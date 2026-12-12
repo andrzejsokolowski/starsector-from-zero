@@ -1,0 +1,6 @@
+Version 0.1.0 (2026-12-12)
+- First release.
+- Every new campaign starts with your own tier 0 leader ship, the Zero: one small ballistic mount, no shield, weak engines.
+- Only one leader ship exists. A fleet with more than one puts them all at 0% combat readiness.
+- The leader ship is always recoverable after a won battle.
+- Sold or lost, it comes back as it was from the From Zero tab on the Manage screen, while docked at any market with a spaceport or station, for the value of the hull and its weapons.
