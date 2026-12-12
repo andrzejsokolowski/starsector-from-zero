@@ -1,0 +1,204 @@
+plugins {
+    id 'java'
+}
+
+java {
+    sourceCompatibility = JavaVersion.VERSION_17
+    targetCompatibility = JavaVersion.VERSION_17
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}
+
+sourceSets {
+    main {
+        java.srcDirs = ['src']
+    }
+    // Headless checks, run on the game's own Java. Never shipped.
+    check {
+        java.srcDirs = ['check']
+    }
+}
+
+repositories {
+    mavenCentral()
+}
+
+// Starsector core (obfuscated game classes + bundled libs: lwjgl, json, log4j, xstream, ...)
+def gameJars = fileTree(dir: "${starsectorPath}/starsector-core", include: '*.jar')
+// OddiszCommons gives the Manage page. Build ../OddiszCommons first.
+def commonsJar = files('../OddiszCommons/jars/OddiszCommons.jar')
+
+dependencies {
+    compileOnly gameJars
+    compileOnly commonsJar
+    // LunaLib supplies the settings page. Found wherever the mod happens to be installed.
+    compileOnly fileTree(dir: "${starsectorPath}/mods", include: '**/LunaLib.jar')
+    checkImplementation gameJars
+    checkImplementation files(sourceSets.main.output)
+    checkImplementation commonsJar
+}
+
+jar {
+    destinationDirectory = file('jars')
+    archiveFileName = 'FromZero.jar'
+}
+
+// Starsector's classloader refuses java.io, java.nio.file and java.lang.reflect to mod code, and the
+// refusal happens at class-resolution time, so a stray import surfaces as a crash somewhere else
+// entirely. Catch it at build time instead by scanning every compiled class's constant pool.
+tasks.register('checkNoForbiddenApis') {
+    dependsOn tasks.named('classes')
+    outputs.upToDateWhen { false }
+    doLast {
+        def forbidden = ['java/io/', 'java/nio/file/', 'java/lang/reflect/']
+        def offenders = []
+        sourceSets.main.output.classesDirs.each { dir ->
+            fileTree(dir: dir, include: '**/*.class').each { f ->
+                def text = new String(f.bytes, 'ISO-8859-1')
+                forbidden.each { needle ->
+                    if (text.contains(needle)) offenders << "${f.name} references ${needle}"
+                }
+            }
+        }
+        if (!offenders.isEmpty()) {
+            throw new GradleException("Forbidden API used (Starsector will refuse to load it):\n  " +
+                    offenders.join('\n  '))
+        }
+    }
+}
+
+tasks.named('jar') { dependsOn tasks.named('checkNoForbiddenApis') }
+
+/** The save state and the game clock on the game's own Java, with an XStream save round trip. */
+tasks.register('checkRuntime', JavaExec) {
+    dependsOn tasks.named('checkClasses')
+    classpath = sourceSets.check.runtimeClasspath
+    mainClass = 'fromzero.RuntimeCheck'
+    executable = "${starsectorPath}/jre/bin/java.exe"
+    jvmArgs '-XX:+UnlockDiagnosticVMOptions', '-XX:-BytecodeVerificationRemote', '-XX:-BytecodeVerificationLocal',
+            '--add-opens', 'java.base/java.util=ALL-UNNAMED', '--add-opens', 'java.base/java.lang=ALL-UNNAMED',
+            '--add-opens', 'java.base/java.lang.reflect=ALL-UNNAMED', '--add-opens', 'java.base/java.text=ALL-UNNAMED',
+            '--add-opens', 'java.desktop/java.awt.font=ALL-UNNAMED'
+}
+
+/** mod_info.json, the .version file and the Version Checker registration must agree. */
+tasks.register('checkVersionMetadata') {
+    doLast {
+        def infoFile = file('mod_info.json')
+        def versionFile = file('from_zero.version')
+        def registrationFile = file('data/config/version/version_files.csv')
+        [infoFile, versionFile, registrationFile].each { metadata ->
+            if (!metadata.isFile()) throw new GradleException("Missing update metadata: ${metadata.name}")
+        }
+        def parser = new groovy.json.JsonSlurper()
+        def info = parser.parse(infoFile, 'UTF-8')
+        def remote = parser.parse(versionFile, 'UTF-8')
+        def parts = ['major', 'minor', 'patch'].collect { remote.modVersion?.get(it)?.toString() }
+        if (parts.any { it == null || !(it ==~ /\d+/) } || info.version != parts.join('.'))
+            throw new GradleException('mod_info.json and from_zero.version must have the same numeric version')
+        def masterUrl = 'https://raw.githubusercontent.com/andrzejsokolowski/starsector-from-zero/main/from_zero.version'
+        def downloadUrl = 'https://github.com/andrzejsokolowski/starsector-from-zero/releases/latest/download/FromZero.zip'
+        def changelogUrl = 'https://raw.githubusercontent.com/andrzejsokolowski/starsector-from-zero/main/changelog.txt'
+        if (info.id != 'from_zero' || info.name != remote.modName)
+            throw new GradleException('Update metadata must identify From Zero')
+        if (info.updateCheckURL != masterUrl || remote.masterVersionFile != masterUrl)
+            throw new GradleException('Both update URLs must point to the published from_zero.version file')
+        if (remote.directDownloadURL != downloadUrl)
+            throw new GradleException('The update download must point to the FromZero.zip release asset')
+        if (remote.changelogURL != changelogUrl)
+            throw new GradleException('changelogURL must point to changelog.txt on main')
+        if (info.modThreadId?.toString() != remote.modThreadId?.toString())
+            throw new GradleException('mod_info.json and the .version file must name the same forum topic')
+        if (info.gameVersion != remote.starsectorVersion)
+            throw new GradleException('The supported Starsector versions do not match')
+        if (registrationFile.readLines('UTF-8').findAll { !it.trim().isEmpty() } != ['version file', 'from_zero.version'])
+            throw new GradleException('Version Checker must register from_zero.version')
+        // A library dependency named with a version must match exactly or the game disables the mod.
+        def commons = info.dependencies.find { it.id == 'oddisz_commons' }
+        if (commons == null || commons.version != null)
+            throw new GradleException('Depend on oddisz_commons by id and name only, with no version')
+        logger.lifecycle("Update metadata verified for From Zero ${info.version}")
+    }
+}
+
+/** Only a release needs the changelog entry for its version. */
+tasks.register('checkChangelog') {
+    doLast {
+        def info = new groovy.json.JsonSlurper().parse(file('mod_info.json'), 'UTF-8')
+        def log = file('changelog.txt')
+        if (!log.isFile() || !log.getText('UTF-8').startsWith("Version ${info.version} ("))
+            throw new GradleException("changelog.txt must start with Version ${info.version}")
+    }
+}
+
+/**
+ * Checks the files that ship: no UTF-8 BOM (it breaks every Starsector JSON and CSV), every art path
+ * exists, LunaLib text has no %, and the LunaLib icon is keyed by the mod id.
+ */
+tasks.register('checkReleaseFiles') {
+    dependsOn tasks.named('classes')
+    doLast {
+        def problems = []
+        fileTree(projectDir) {
+            include 'mod_info.json', '*.version', 'data/**/*.json', 'data/**/*.csv', 'data/**/*.ship', 'data/**/*.variant'
+        }.each { f ->
+            def bytes = f.bytes
+            if (bytes.length >= 3 && (bytes[0] & 0xFF) == 0xEF && (bytes[1] & 0xFF) == 0xBB && (bytes[2] & 0xFF) == 0xBF)
+                problems << "UTF-8 BOM in ${projectDir.toPath().relativize(f.toPath())}"
+        }
+
+        def core = file("${starsectorPath}/starsector-core")
+        def artRef = ~/graphics\/[A-Za-z0-9_\-\/. ]+?\.(png|jpg|webp)/
+        fileTree(projectDir) { include 'data/**', 'src/**/*.java' }.each { f ->
+            (f.getText('UTF-8') =~ artRef).each { match ->
+                def path = match[0]
+                if (!file(path).isFile() && !new File(core, path).isFile())
+                    problems << "${projectDir.toPath().relativize(f.toPath())} names missing art ${path}"
+            }
+        }
+
+        // LunaLib runs setting names and descriptions through String.format: a bare % crashes the
+        // game the moment that settings tab opens. Write "percent" instead.
+        def lunaCsv = file('data/config/LunaSettings.csv')
+        if (lunaCsv.isFile()) lunaCsv.readLines('UTF-8').eachWithIndex { line, i ->
+            if (line.contains('%')) problems << "LunaSettings.csv line ${i + 1} contains % (crashes LunaLib): write \"percent\""
+        }
+        def luna = new groovy.json.JsonSlurper().parse(file('data/config/LunaSettingsConfig.json'))
+        if (!luna.containsKey('from_zero')) problems << 'LunaLib icon is not keyed by the mod id'
+        luna.each { modId, config -> if (!file(config.iconPath).isFile()) problems << "LunaLib icon missing: ${config.iconPath}" }
+        if (!file('icon.png').isFile()) problems << 'icon.png is missing'
+
+        if (problems) throw new GradleException("Release files are not ready:\n  " + problems.join('\n  '))
+        logger.lifecycle('Release files verified')
+    }
+}
+
+tasks.named('check') {
+    dependsOn tasks.named('checkNoForbiddenApis'), tasks.named('checkRuntime'),
+            tasks.named('checkVersionMetadata'), tasks.named('checkReleaseFiles')
+}
+
+// Only what the game loads.
+def releaseFiles = copySpec {
+    from(projectDir) {
+        include 'mod_info.json', 'from_zero.version', 'icon.png'
+        include 'data/**', 'graphics/**', 'jars/FromZero.jar'
+    }
+}
+
+// Sync, not Copy: files that no longer ship must not linger in the staging folder.
+tasks.register('stageRelease', Sync) {
+    dependsOn tasks.named('jar')
+    with releaseFiles
+    into layout.projectDirectory.dir('FromZero')
+}
+
+// Package directly from the source files so stale staging contents cannot enter a release.
+tasks.register('releaseZip', Zip) {
+    dependsOn tasks.named('stageRelease'), tasks.named('check'), tasks.named('checkChangelog')
+    destinationDirectory = layout.projectDirectory
+    archiveFileName = 'FromZero.zip'
+    into('FromZero') { with releaseFiles }
+}

@@ -1,0 +1,48 @@
+# From Zero
+
+These instructions apply to this repository, including when it is opened without the parent mod workspace.
+The workspace `AGENTS.md` one folder up still governs releases, packaging, Git identity and communication.
+
+## Venolio
+
+Tasks, history and test lists: the **From Zero board** in the author's Venolio app (space Local files,
+page Starsector mods), database `3fb76713-6f74-43da-b623-a72e4d541dc4`. Ticket ids start with FZ and are
+written at the start of each ticket title. Update the board during the work. The Venolio tools
+(`mcp__venolio__*`) are deferred: load them with ToolSearch first.
+
+- **Design:** Claude Information page "From Zero: design" (decisions with dates, a Superseded list of
+  rejected ideas, open points). Read it before changing how the mod plays.
+- **Build plan:** Claude Information page "From Zero: build plan". Each ticket has a Version (the release
+  that ships it) and a Wave (order inside a release: tickets with the same release and wave can be built
+  at the same time). Blocked by and Blocking say what waits on what. Blocking is filled by hand (two way
+  relations need a Venolio server), so update both sides when adding a dependency.
+- **Engine notes:** Claude Information page "Game API: upgrading one ship (hull swaps, private hull
+  copies, part sprites, modules)".
+
+## What it is
+
+One mod with two halves that share one upgrade system and one tab on the OddiszCommons Manage (Y)
+screen: the leader ship (the combat ship the player starts with and flies, upgraded from tier 0) and the
+flotilla (civilian frames that exist only as artwork in the tab). id `from_zero`, package `fromzero`,
+staging folder `FromZero`, plain Java 17. Needs LunaLib and OddiszCommons (by id and name only).
+
+Do not copy code from Nomad Flotilla or Project Arondight (GPL 3). Their behaviour is written up on the
+Claude Information pages. Assume a fresh save: no migrations for older saves.
+
+## Build
+
+`./gradlew releaseZip` compiles against the game (`starsectorPath` in gradle.properties), LunaLib and
+`../OddiszCommons/jars/OddiszCommons.jar` (build OddiszCommons first), runs the checks and writes
+`FromZero.zip`.
+
+Checks: `checkNoForbiddenApis` (no java.io or reflection anywhere in the jar), `checkRuntime` (on the
+game's own Java: the save state survives an XStream round trip, the clock's day number), 
+`checkVersionMetadata`, `checkReleaseFiles` (BOM, art paths, LunaLib), and for a release `checkChangelog`.
+
+## Layout
+
+- `State` - everything the mod remembers, in sector persistent data `from_zero_state`. It is in the
+  save: keep field names, new fields must work when an older save loads them as 0, false or null.
+- `Clock` - transient, added on every load: `Clock.onDay` and `Clock.onMonth` hooks (month end comes
+  from the economy month-end tick).
+- `data/hulls/fz_leader_t0.ship` - the tier 0 leader ship, hull name Zero.

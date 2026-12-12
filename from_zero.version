@@ -1,0 +1,12 @@
+{
+	"masterVersionFile":"https://raw.githubusercontent.com/andrzejsokolowski/starsector-from-zero/main/from_zero.version",
+	"changelogURL":"https://raw.githubusercontent.com/andrzejsokolowski/starsector-from-zero/main/changelog.txt",
+	"modName":"From Zero",
+	"modVersion": {
+		"major":0,
+		"minor":1,
+		"patch":0
+	},
+	"starsectorVersion":"0.98.5a-RC10",
+	"directDownloadURL":"https://github.com/andrzejsokolowski/starsector-from-zero/releases/latest/download/FromZero.zip"
+}

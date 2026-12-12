@@ -1,0 +1,22 @@
+{
+  "id": "from_zero",
+  "name": "From Zero",
+  "author": "Oddisz",
+  "version": "0.1.0",
+  "description": "Start every game with your own tier 0 leader ship: one small gun, no shield and weak engines. Only one exists, and it is never gone for good.",
+  "gameVersion": "0.98.5a-RC10",
+  "jars": ["jars/FromZero.jar"],
+  "modPlugin": "fromzero.FromZeroModPlugin",
+  "updateCheckURL": "https://raw.githubusercontent.com/andrzejsokolowski/starsector-from-zero/main/from_zero.version",
+  "dependencies": [
+    {
+      "id": "lunalib",
+      "name": "LunaLib",
+      "version": { "major": "2", "minor": "0", "patch": "0" }
+    },
+    {
+      "id": "oddisz_commons",
+      "name": "OddiszCommons"
+    }
+  ]
+}

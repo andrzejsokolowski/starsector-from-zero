@@ -1,0 +1,22 @@
+# Gradle
+.gradle/
+build/
+
+# Claude / planning scratch
+.claude/
+
+# IntelliJ
+.idea/
+*.iml
+
+# Built jar, rebuilt by every build.
+/jars/
+
+# Staging folder and release archive, made by `gradlew releaseZip`.
+# Root-anchored: an unanchored rule would also hide src/fromzero/ on case-insensitive Windows.
+/FromZero/
+/FromZero.zip
+/FromZero-*.zip
+
+# Full-size picture originals from Gemini; the trimmed copies go to graphics/.
+/art-source/

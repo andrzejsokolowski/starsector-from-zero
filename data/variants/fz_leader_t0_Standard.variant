@@ -1,0 +1,18 @@
+{
+    "displayName": "Standard",
+    "fluxCapacitors": 0,
+    "fluxVents": 0,
+    "goalVariant": false,
+    "hullId": "fz_leader_t0",
+    "hullMods": [],
+    "permaMods": [],
+    "sMods": [],
+    "variantId": "fz_leader_t0_Standard",
+    "weaponGroups": [
+        {
+            "autofire": false,
+            "mode": "LINKED",
+            "weapons": {"WS 001": "lightmg"}
+        }
+    ]
+}
