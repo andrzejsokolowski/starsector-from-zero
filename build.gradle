@@ -133,6 +133,16 @@ tasks.register('checkChangelog') {
     }
 }
 
+/** Release only: every frame picture is From Zero's own art, not a base game sprite standing in for it. */
+tasks.register('checkFrameArt') {
+    doLast {
+        def settings = new groovy.json.JsonSlurper().parse(file('data/config/settings.json'), 'UTF-8')
+        def frames = settings.graphics?.fz_frames ?: [:]
+        def bad = frames.findAll { key, path -> !path.startsWith('graphics/from_zero/') || !file(path).isFile() }
+        if (!bad.isEmpty()) throw new GradleException("Frame art still missing or borrowed: ${bad.keySet().join(', ')}")
+    }
+}
+
 /**
  * Checks the files that ship: no UTF-8 BOM (it breaks every Starsector JSON and CSV), every art path
  * exists, LunaLib text has no %, and the LunaLib icon is keyed by the mod id.
@@ -197,7 +207,8 @@ tasks.register('stageRelease', Sync) {
 
 // Package directly from the source files so stale staging contents cannot enter a release.
 tasks.register('releaseZip', Zip) {
-    dependsOn tasks.named('stageRelease'), tasks.named('check'), tasks.named('checkChangelog')
+    dependsOn tasks.named('stageRelease'), tasks.named('check'), tasks.named('checkChangelog'),
+            tasks.named('checkFrameArt')
     destinationDirectory = layout.projectDirectory
     archiveFileName = 'FromZero.zip'
     into('FromZero') { with releaseFiles }

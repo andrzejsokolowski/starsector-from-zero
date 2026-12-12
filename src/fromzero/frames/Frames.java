@@ -1,0 +1,114 @@
+package fromzero.frames;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Random;
+
+import com.fs.starfarer.api.Global;
+
+import fromzero.State;
+import fromzero.yard.Job;
+
+/** The player's frames: adding, naming, selling and scrapping, and rolling traits for frames on sale. */
+public final class Frames {
+
+    public static final int MAX_NAME = 28;
+
+    private Frames() {
+    }
+
+    public static List<Frame> owned() {
+        return State.get().frames();
+    }
+
+    public static Frame find(String id) {
+        if (id == null) return null;
+        for (Frame f : owned()) if (id.equals(f.id)) return f;
+        return null;
+    }
+
+    /** A new frame in the flotilla, named from the player faction's ship names. */
+    public static Frame add(Catalog.Model model, List<String> traits, float paid, String origin) {
+        Frame f = new Frame();
+        f.id = State.get().newId("frame");
+        f.model = model.id;
+        f.traits = new ArrayList<>(traits == null ? new ArrayList<String>() : traits);
+        f.paid = paid;
+        f.origin = origin;
+        String name = null;
+        try {
+            name = Global.getSector().getPlayerFaction().pickRandomShipName();
+        } catch (RuntimeException ignored) {
+            // A faction without ship names: fall back to the model name below.
+        }
+        f.name = clean(name == null || name.trim().isEmpty() ? model.name : name);
+        owned().add(f);
+        return f;
+    }
+
+    /** Printable characters only, at most {@link #MAX_NAME}: other characters can make a save unloadable. */
+    public static String clean(String name) {
+        if (name == null) return "";
+        StringBuilder sb = new StringBuilder();
+        for (char c : name.toCharArray()) {
+            if (c >= 32 && c != 127 && !Character.isISOControl(c) && Character.isDefined(c)) sb.append(c);
+            if (sb.length() >= MAX_NAME) break;
+        }
+        return sb.toString().trim();
+    }
+
+    public static void rename(Frame f, String name) {
+        String n = clean(name);
+        if (!n.isEmpty()) f.name = n;
+    }
+
+    /** True while frame-wrights have work queued on it. */
+    public static boolean busy(Frame f) {
+        for (Job j : State.get().jobs()) if (f.id.equals(j.frameId)) return true;
+        return false;
+    }
+
+    public static float sellValue(Frame f) {
+        Catalog.Model m = f.model();
+        return m == null ? 0f : round(m.price * Catalog.get().sellFraction);
+    }
+
+    public static float scrapValue(Frame f) {
+        Catalog.Model m = f.model();
+        return m == null ? 0f : round(m.price * Catalog.get().scrapFraction);
+    }
+
+    /** Takes the frame out of the flotilla and pays {@code value} credits. */
+    public static void remove(Frame f, float value) {
+        if (!owned().remove(f)) return;
+        if (value > 0) Global.getSector().getPlayerFleet().getCargo().getCredits().add(value);
+    }
+
+    /** 0, 1 or 2 traits, never two that change the same property. */
+    public static List<String> rollTraits(Random random) {
+        Catalog c = Catalog.get();
+        float r = random.nextFloat();
+        int count = r < c.rollNone ? 0 : (r < c.rollNone + c.rollOne ? 1 : 2);
+        List<String> out = new ArrayList<>();
+        List<Catalog.Trait> pool = new ArrayList<>(c.traits.values());
+        for (int i = 0; i < count && !pool.isEmpty(); i++) {
+            Catalog.Trait t = pool.remove(random.nextInt(pool.size()));
+            boolean clash = false;
+            for (String id : out) {
+                Catalog.Trait o = c.trait(id);
+                for (String p : t.shifts.keySet()) if (o.shifts.containsKey(p)) clash = true;
+                if (t.shifts.isEmpty() && o.shifts.isEmpty()) clash = true;
+            }
+            if (clash) {
+                i--;
+                continue;
+            }
+            out.add(t.id);
+        }
+        return out;
+    }
+
+    public static float round(float credits) {
+        return Math.round(credits / 100f) * 100f;
+    }
+}

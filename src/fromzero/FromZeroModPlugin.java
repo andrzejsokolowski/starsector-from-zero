@@ -1,10 +1,15 @@
 package fromzero;
 
 import java.awt.Color;
+import java.util.Random;
 
 import com.fs.starfarer.api.BaseModPlugin;
+import com.fs.starfarer.api.Global;
 
-import fromzero.ui.LeaderPage;
+import fromzero.frames.Catalog;
+import fromzero.shop.Merchants;
+import fromzero.ui.FromZeroPage;
+import fromzero.yard.Yards;
 import oddiszcommons.manage.Manage;
 
 /** Entry point. Every system hangs on the save state and the clock set up here. */
@@ -13,8 +18,15 @@ public class FromZeroModPlugin extends BaseModPlugin {
     public static final String MOD_ID = "from_zero";
 
     @Override
-    public void onApplicationLoad() {
-        Manage.addPage(MOD_ID, LeaderPage.TAB_NAME, new Color(200, 170, 80), new LeaderPage());
+    public void onApplicationLoad() throws Exception {
+        try {
+            Catalog.set(Catalog.parse(Global.getSettings().getMergedJSON(Catalog.FRAMES_PATH),
+                    Global.getSettings().getMergedJSON(Catalog.TRAITS_PATH)));
+        } catch (Exception e) {
+            throw new RuntimeException("From Zero: " + Catalog.FRAMES_PATH + " or " + Catalog.TRAITS_PATH
+                    + " is broken: " + e.getMessage(), e);
+        }
+        Manage.addPage(MOD_ID, FromZeroPage.TAB_NAME, new Color(200, 170, 80), new FromZeroPage());
         Clock.onDay(DAILY);
     }
 
@@ -23,7 +35,14 @@ public class FromZeroModPlugin extends BaseModPlugin {
         State.get();
         Clock.install();
         Leader.install();
+        Feats.install();
+        Merchants.update(new Random());
     }
 
-    private static final Clock.Daily DAILY = Leader::snapshot;
+    private static final Clock.Daily DAILY = () -> {
+        Leader.snapshot();
+        Feats.scan();
+        Merchants.update(new Random());
+        Yards.daily();
+    };
 }

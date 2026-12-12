@@ -1,0 +1,18 @@
+id,trigger,conditions,script,text,options
+# Frame merchants (shop/Merchants.java): talking to one opens the frame shop.
+fz_merchant_greeting,PickGreeting,"$fz_frameMerchant score:5","ShowPersonVisual
+FireAll PopulateOptions","After a short wait, your connection request is accepted.
+
+""$personName, frame merchant. Looking for a frame?""",,
+fz_merchant_option,PopulateOptions,"$isPerson
+$fz_frameMerchant",,,10:fz_open_shop:Show me your frames.,
+fz_open_shop_selected,DialogOptionSelected,$option == fz_open_shop,FZ_OpenFrameShop,,
+# Frame-wright foremen (shop/Merchants.java): they hire out frame-wright crews.
+fz_foreman_greeting,PickGreeting,"$fz_foreman score:5","ShowPersonVisual
+FireAll PopulateOptions","After a short wait, your connection request is accepted.
+
+""$personName, frame-wright foreman. My crews build and improve frames for anyone who pays them.""",,
+fz_foreman_options,PopulateOptions,"$isPerson
+$fz_foreman",FZ_ForemanOptions,,,
+fz_hire_crew_selected,DialogOptionSelected,$option == fz_hire_crew,"FZ_HireCrew
+FireAll PopulateOptions",,

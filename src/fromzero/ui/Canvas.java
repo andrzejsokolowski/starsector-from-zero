@@ -21,20 +21,23 @@ import com.fs.starfarer.api.ui.UIComponentAPI;
 import com.fs.starfarer.api.util.Misc;
 
 /**
- * A panel that draws and hit-tests its own buttons, a trimmed copy of Landlordsector's ui/Canvas (same
- * author). Buttons made from tooltips inside custom panels can look right and never report a click, so
- * every control here is a rectangle this class draws, with a label on top, and clicks are read from the
- * mouse in {@link #advance}.
+ * A panel that draws and hit-tests its own buttons, a trimmed copy of Landlordsector's ui/Canvas (same author).
+ * Buttons made from tooltips inside custom panels can look right and never report a click, so every control here is
+ * a rectangle this class draws, with a label on top, and clicks are read from the mouse in {@link #advance}.
  *
  * <p>Coordinates are from the panel's top left, y growing downwards.
  */
 public abstract class Canvas implements CustomUIPanelPlugin {
 
+    public static final Color BG = new Color(10, 14, 22, 250);
     public static final Color CARD = new Color(22, 30, 44, 255);
     public static final Color CARD_EDGE = new Color(70, 84, 110, 255);
+    public static final Color ROW = new Color(26, 34, 50, 255);
+    public static final Color ROW_SELECTED = new Color(64, 54, 26, 255);
     public static final Color BTN = new Color(30, 44, 66, 255);
     public static final Color BTN_HOVER = new Color(46, 66, 98, 255);
     public static final Color BTN_OFF = new Color(26, 28, 34, 255);
+    public static final Color BTN_ON = new Color(80, 66, 28, 255);
     public static final Color GOLD = new Color(200, 170, 80, 255);
 
     /** A control this panel draws itself. */
@@ -42,7 +45,9 @@ public abstract class Canvas implements CustomUIPanelPlugin {
         final Object action;
         final float x, y, w, h;
         boolean enabled = true;
+        boolean on;
         boolean hovered;
+        LabelAPI label;
 
         Btn(Object action, float x, float y, float w, float h) {
             this.action = action;
@@ -55,21 +60,25 @@ public abstract class Canvas implements CustomUIPanelPlugin {
 
     private static final class Box {
         final float x, y, w, h;
+        final Color fill;
+        final Color edge;
 
-        Box(float x, float y, float w, float h) {
+        Box(float x, float y, float w, float h, Color fill, Color edge) {
             this.x = x;
             this.y = y;
             this.w = w;
             this.h = h;
+            this.fill = fill;
+            this.edge = edge;
         }
     }
 
     private static final class Pic {
-        final String path;
+        final SpriteAPI sprite;
         final float x, y, w, h;
 
-        Pic(String path, float x, float y, float w, float h) {
-            this.path = path;
+        Pic(SpriteAPI sprite, float x, float y, float w, float h) {
+            this.sprite = sprite;
             this.x = x;
             this.y = y;
             this.w = w;
@@ -90,7 +99,8 @@ public abstract class Canvas implements CustomUIPanelPlugin {
         }
     }
 
-    private static final float TIP_W = 340f;
+    private static final float TIP_W = 380f;
+    public static final int MAX_TYPED = 28;
 
     protected CustomPanelAPI panel;
     protected PositionAPI p;
@@ -104,10 +114,21 @@ public abstract class Canvas implements CustomUIPanelPlugin {
     private Tip shownTip;
     private CustomPanelAPI tipPanel;
     private boolean wasDown = true;
+    private float mouseX, mouseY;
+    private Object typingKey;
+    private StringBuilder typed;
 
     protected Canvas(float width, float height) {
         this.width = width;
         this.height = height;
+    }
+
+    public float width() {
+        return width;
+    }
+
+    public float height() {
+        return height;
     }
 
     /** Hands the panel over and builds the contents. */
@@ -128,12 +149,79 @@ public abstract class Canvas implements CustomUIPanelPlugin {
         pics.clear();
         tips.clear();
         hideTip();
-        build();
+        try {
+            build();
+        } catch (RuntimeException e) {
+            // A drawing bug must not end the game: say so on the page and keep the log.
+            Global.getLogger(Canvas.class).error("From Zero: a page could not be drawn", e);
+            text("This page hit an error and could not be drawn. The details are in starsector.log.",
+                    Misc.getNegativeHighlightColor(), 20f, height - 60f, width - 40f);
+        }
     }
 
     protected abstract void build();
 
     protected abstract void onAction(Object action);
+
+    /** The mouse wheel over the panel: 1 up, -1 down, at x, y from the top left. True when used. */
+    protected boolean onScroll(int dir, float x, float y) {
+        return false;
+    }
+
+    /** Enter was pressed while typing a line. */
+    protected void onTyped(Object key, String text) {
+    }
+
+    // ---- Typing a line (a frame's name) ----
+
+    /** Starts taking keys for a line; Enter ends it in {@link #onTyped}, Escape cancels. */
+    protected void startTyping(Object key, String start) {
+        typingKey = key;
+        typed = new StringBuilder(start == null ? "" : start);
+        rebuild();
+    }
+
+    protected boolean isTyping(Object key) {
+        return typed != null && key != null && key.equals(typingKey);
+    }
+
+    protected String typedText() {
+        return typed == null ? "" : typed.toString();
+    }
+
+    protected void stopTyping() {
+        typed = null;
+        typingKey = null;
+    }
+
+    /** All keys go to the line while typing. True when the line took the event. */
+    private boolean typeKey(InputEventAPI e) {
+        if (typed == null || !e.isKeyboardEvent()) return false;
+        if (e.isKeyDownEvent()) {
+            int k = e.getEventValue();
+            if (k == Keyboard.KEY_ESCAPE) {
+                stopTyping();
+                rebuild();
+            } else if (k == Keyboard.KEY_RETURN || k == Keyboard.KEY_NUMPADENTER) {
+                Object key = typingKey;
+                String text = typed.toString().trim();
+                stopTyping();
+                onTyped(key, text);
+                rebuild();
+            } else if (k == Keyboard.KEY_BACK) {
+                if (typed.length() > 0) typed.setLength(typed.length() - 1);
+                rebuild();
+            } else {
+                char ch = e.getEventChar();
+                if (ch >= 32 && ch != 127 && typed.length() < MAX_TYPED) {
+                    typed.append(ch);
+                    rebuild();
+                }
+            }
+        }
+        e.consume();
+        return true;
+    }
 
     // ---- Building ----
 
@@ -150,30 +238,72 @@ public abstract class Canvas implements CustomUIPanelPlugin {
         return label(text, color, x, y, w, 18f, Alignment.LMID, Fonts.DEFAULT_SMALL);
     }
 
+    protected LabelAPI text(String text, float x, float y, float w) {
+        return text(text, Misc.getTextColor(), x, y, w);
+    }
+
+    /** Text with some parts in another color, such as a grade. */
+    protected LabelAPI highlighted(String text, Color base, Color hl, float x, float y, float w, String... parts) {
+        LabelAPI l = text(text, base, x, y, w);
+        if (parts.length > 0) {
+            l.setHighlight(parts);
+            Color[] colors = new Color[parts.length];
+            for (int i = 0; i < colors.length; i++) colors[i] = hl;
+            l.setHighlightColors(colors);
+        }
+        return l;
+    }
+
     protected LabelAPI title(String text, float x, float y, float w) {
         return label(text, GOLD, x, y, w, 26f, Alignment.LMID, Fonts.ORBITRON_20AA);
+    }
+
+    protected LabelAPI heading(String text, float x, float y, float w) {
+        return label(text, GOLD, x, y, w, 22f, Alignment.LMID, Fonts.INSIGNIA_LARGE);
     }
 
     protected Btn button(Object action, String caption, float x, float y, float w, float h, boolean enabled) {
         Btn b = new Btn(action, x, y, w, h);
         b.enabled = enabled;
-        label(caption, enabled ? Misc.getButtonTextColor() : Misc.getGrayColor(), x, y, w, h, Alignment.MID,
+        b.label = label(caption, enabled ? Misc.getButtonTextColor() : Misc.getGrayColor(), x, y, w, h, Alignment.MID,
                 Fonts.DEFAULT_SMALL);
         buttons.add(b);
         return b;
     }
 
-    protected void box(float x, float y, float w, float h) {
-        boxes.add(new Box(x, y, w, h));
+    /** A tab or toggle: drawn lit while {@code on}. */
+    protected Btn toggle(Object action, String caption, float x, float y, float w, float h, boolean on) {
+        Btn b = button(action, caption, x, y, w, h, true);
+        b.on = on;
+        return b;
     }
 
-    /** A picture drawn to fill the box exactly: size the box to the picture's own shape. */
-    protected void picture(String path, float x, float y, float w, float h) {
-        if (path != null) pics.add(new Pic(path, x, y, w, h));
+    protected void box(float x, float y, float w, float h) {
+        boxes.add(new Box(x, y, w, h, CARD, CARD_EDGE));
+    }
+
+    protected void box(float x, float y, float w, float h, Color fill, Color edge) {
+        boxes.add(new Box(x, y, w, h, fill, edge));
+    }
+
+    /** A sprite drawn as large as fits in the box, keeping its shape, centred. False when there is no sprite. */
+    protected boolean picture(SpriteAPI s, float x, float y, float maxW, float maxH) {
+        if (s == null || s.getWidth() <= 0f || s.getHeight() <= 0f) return false;
+        float scale = Math.min(maxW / s.getWidth(), maxH / s.getHeight());
+        float w = s.getWidth() * scale;
+        float h = s.getHeight() * scale;
+        pics.add(new Pic(s, x + (maxW - w) / 2f, y + (maxH - h) / 2f, w, h));
+        return true;
+    }
+
+    protected boolean picture(String path, float x, float y, float maxW, float maxH) {
+        if (path == null) return false;
+        return picture(Global.getSettings().getSprite(path), x, y, maxW, maxH);
     }
 
     /** Tooltip lines shown while the mouse is over the area. */
     protected void tip(float x, float y, float w, float h, String... lines) {
+        if (lines == null || lines.length == 0) return;
         tips.add(new Tip(x, y, w, h, lines));
     }
 
@@ -187,14 +317,23 @@ public abstract class Canvas implements CustomUIPanelPlugin {
 
     private void showTip(Tip t, float mx, float my) {
         hideTip();
-        float h = 12f + t.lines.length * 18f;
-        tipPanel = panel.createCustomPanel(TIP_W, h, new TipPlugin());
-        float y = 6f;
+        // Long lines wrap: size each label to its text so nothing spills out of the box.
+        List<LabelAPI> labels = new ArrayList<>();
+        List<Float> heights = new ArrayList<>();
+        float h = 12f;
         for (String line : t.lines) {
             LabelAPI l = Global.getSettings().createLabel(line, Fonts.DEFAULT_SMALL);
             l.setColor(Misc.getTextColor());
-            tipPanel.addComponent((UIComponentAPI) l).inTL(10f, y).setSize(TIP_W - 20f, 18f);
-            y += 18f;
+            float lh = Math.max(18f, l.autoSizeToWidth(TIP_W - 20f).getHeight() + 2f);
+            labels.add(l);
+            heights.add(lh);
+            h += lh;
+        }
+        tipPanel = panel.createCustomPanel(TIP_W, h, new TipPlugin());
+        float y = 6f;
+        for (int i = 0; i < labels.size(); i++) {
+            tipPanel.addComponent((UIComponentAPI) labels.get(i)).inTL(10f, y);
+            y += heights.get(i);
         }
         float px = Math.min(mx + 18f, width - TIP_W - 4f);
         float py = my + 18f;
@@ -271,6 +410,8 @@ public abstract class Canvas implements CustomUIPanelPlugin {
         float scale = Global.getSettings().getScreenScaleMult();
         float mx = Mouse.getX() / scale - p.getX();
         float my = p.getY() + p.getHeight() - Mouse.getY() / scale;
+        mouseX = mx;
+        mouseY = my;
         boolean inside = mx >= 0 && my >= 0 && mx <= p.getWidth() && my <= p.getHeight();
         for (Btn b : buttons) b.hovered = inside && b.enabled && contains(b, mx, my);
 
@@ -307,10 +448,15 @@ public abstract class Canvas implements CustomUIPanelPlugin {
 
     @Override
     public void processInput(List<InputEventAPI> events) {
-        // Escape is left alone, so the Manage screen still closes on it.
         if (events == null) return;
         for (InputEventAPI e : events) {
-            if (!e.isConsumed() && e.isKeyDownEvent() && e.getEventValue() == Keyboard.KEY_ESCAPE) return;
+            if (e.isConsumed()) continue;
+            if (e.isMouseScrollEvent()) {
+                if (onScroll(e.getEventValue() > 0 ? 1 : -1, mouseX, mouseY)) e.consume();
+                continue;
+            }
+            // While typing every key is the line's; otherwise Escape is left to the Manage screen.
+            typeKey(e);
         }
     }
 
@@ -330,19 +476,24 @@ public abstract class Canvas implements CustomUIPanelPlugin {
             GL11.glDisable(GL11.GL_TEXTURE_2D);
             GL11.glEnable(GL11.GL_BLEND);
             GL11.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
+            drawBackground(alphaMult);
             for (Box b : boxes) {
-                quad(b.x, b.y, b.w, b.h, CARD, alphaMult);
-                frame(b.x, b.y, b.w, b.h, CARD_EDGE, alphaMult * 0.8f);
+                quad(b.x, b.y, b.w, b.h, b.fill, alphaMult);
+                if (b.edge != null) frame(b.x, b.y, b.w, b.h, b.edge, alphaMult * 0.8f);
             }
             for (Btn b : buttons) {
-                Color fill = !b.enabled ? BTN_OFF : b.hovered ? BTN_HOVER : BTN;
+                Color fill = !b.enabled ? BTN_OFF : b.hovered ? BTN_HOVER : b.on ? BTN_ON : BTN;
                 quad(b.x, b.y, b.w, b.h, fill, alphaMult);
-                frame(b.x, b.y, b.w, b.h, b.enabled ? GOLD : CARD_EDGE, alphaMult * (b.hovered ? 1f : 0.5f));
+                frame(b.x, b.y, b.w, b.h, b.enabled ? GOLD : CARD_EDGE, alphaMult * (b.hovered || b.on ? 1f : 0.5f));
             }
-            for (Pic pic : pics) sprite(pic.path, pic.x, pic.y, pic.w, pic.h, alphaMult);
+            for (Pic pic : pics) sprite(pic, alphaMult);
         } finally {
             GL11.glPopAttrib();
         }
+    }
+
+    /** Drawn before everything else: nothing on a Manage page, a dark backdrop on a screen of its own. */
+    protected void drawBackground(float alpha) {
     }
 
     // ---- Drawing helpers, all in top-down panel coordinates ----
@@ -355,7 +506,7 @@ public abstract class Canvas implements CustomUIPanelPlugin {
         return p.getY() + p.getHeight() - y - h;
     }
 
-    private void quad(float x, float y, float w, float h, Color c, float alpha) {
+    protected void quad(float x, float y, float w, float h, Color c, float alpha) {
         GL11.glDisable(GL11.GL_TEXTURE_2D);
         GL11.glColor4f(c.getRed() / 255f, c.getGreen() / 255f, c.getBlue() / 255f, c.getAlpha() / 255f * alpha);
         float gx = glX(x);
@@ -368,24 +519,26 @@ public abstract class Canvas implements CustomUIPanelPlugin {
         GL11.glEnd();
     }
 
-    private void frame(float x, float y, float w, float h, Color c, float alpha) {
+    protected void frame(float x, float y, float w, float h, Color c, float alpha) {
         quad(x, y, w, 1f, c, alpha);
         quad(x, y + h - 1f, w, 1f, c, alpha);
         quad(x, y, 1f, h, c, alpha);
         quad(x + w - 1f, y, 1f, h, c, alpha);
     }
 
-    private void sprite(String path, float x, float y, float w, float h, float alpha) {
-        if (path == null || w <= 0f || h <= 0f) return;
-        SpriteAPI s = Global.getSettings().getSprite(path);
-        if (s == null) return;
+    private void sprite(Pic pic, float alpha) {
+        SpriteAPI s = pic.sprite;
         s.setTexX(0f);
         s.setTexY(0f);
         s.setTexWidth(s.getTextureWidth());
         s.setTexHeight(s.getTextureHeight());
-        s.setSize(w, h);
+        float ow = s.getWidth();
+        float oh = s.getHeight();
+        s.setSize(pic.w, pic.h);
         s.setAlphaMult(alpha);
         s.setNormalBlend();
-        s.render(glX(x), glY(y, h));
+        s.render(glX(pic.x), glY(pic.y, pic.h));
+        // Sprites are shared by the game: give it back its own size.
+        s.setSize(ow, oh);
     }
 }

@@ -1,0 +1,19 @@
+{
+	"bonusXP": {
+		"fz_upgrade": 1
+	},
+	"graphics": {
+		"fz_frames": {
+			"raft": "graphics/from_zero/frames/raft.png",
+			"crate": "graphics/from_zero/frames/crate.png",
+			"barge": "graphics/from_zero/frames/barge.png",
+			"trellis": "graphics/from_zero/frames/trellis.png",
+			"hulk": "graphics/from_zero/frames/hulk.png",
+			"spindle": "graphics/from_zero/frames/spindle.png",
+			"carrack": "graphics/from_zero/frames/carrack.png",
+			"longhaul": "graphics/from_zero/frames/longhaul.png",
+			"ark": "graphics/from_zero/frames/ark.png",
+			"cradle": "graphics/from_zero/frames/cradle.png"
+		}
+	}
+}

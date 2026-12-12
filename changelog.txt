@@ -1,3 +1,11 @@
+Version 0.2.0 (2026-12-12)
+- Frames: ten civilian frame models in five tiers, each with graded properties (capacity, weight, fuel efficiency, stealth, comfort). Frames have no effect yet: modules, crew and production come later.
+- Frame merchants in the comm directory of every market of size 4 or more with a spaceport sell frames with random traits. Listings change every 60 days; higher tiers also ask for materials and for things you have done, such as star systems visited.
+- Frame-wright foremen at markets with Heavy Industry hire out frame-wright crews (up to 3).
+- Order frames at your own colonies with Heavy Industry: up to tier 3, every tier with Orbital Works or a nanoforge. Orders cost credits and materials and take 20 to 90 days.
+- Frame-wrights improve a frame's properties one grade at a time, for credits, metals and days of work.
+- The From Zero tab now has three pages: Leader, Frames (rename, improve, sell to a frame merchant, scrap) and Yard (orders and the work queue, with cancel for work not started).
+
 Version 0.1.0 (2026-12-12)
 - First release.
 - Every new campaign starts with your own tier 0 leader ship, the Zero: one small ballistic mount, no shield, weak engines.

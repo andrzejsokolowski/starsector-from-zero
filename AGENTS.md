@@ -55,5 +55,32 @@ game's own Java: the save state survives an XStream round trip, the clock's day 
   keeps it).
 - `hullmods/LeaderCore` - hidden hull mod `fz_leader` built into every leader hull: always recoverable (as
   Reinforced Bulkheads), 0% max CR on all of them when a fleet holds more than one.
-- `ui/LeaderPage` - the From Zero tab on the OddiszCommons Manage screen (`Manage.addPage` in the mod plugin).
-  `ui/Canvas` is a trimmed copy of Landlordsector's: it draws and hit-tests its own buttons.
+- `ui/FromZeroPage` - the From Zero tab on the OddiszCommons Manage screen (`Manage.addPage` in the mod plugin),
+  with the pages Leader, Frames and Yard. `ui/Canvas` is a trimmed copy of Landlordsector's: it draws and
+  hit-tests its own buttons, types a line (`startTyping`), and a page that throws shows an error line instead of
+  ending the game. `ui/FrameCard` draws the frame sheet and requirement lists for every screen.
+
+0.2.0 (frames):
+
+- `req/` - the shared requirement lists (FZ-4): `Requirements.parse` reads JSON lists (credits, commodity,
+  item, storyPoints, feat, flag, level, anyOf groups of kinds that take nothing), `met`, `lines`, `pay` (all or
+  nothing), `refund`. `Player` is what they read; `GamePlayer` is the real one (fleet cargo), the runtime check
+  has a fake one. Bonus XP for story points: `bonusXP.fz_upgrade` in data/config/settings.json.
+- `Feats` - counts in `State.feats` (FZ-5): star systems visited (`getLastPlayerVisitTimestamp() != 0`, never
+  `isEnteredByPlayer`), planets surveyed (SurveyPlanetListener), battles won (reportBattleFinished), ships
+  destroyed and by kind (reportPlayerEngagement: Remnant capitals, Threat, Omega, Tesseract, Dwellers).
+- `frames/Catalog` reads data/config/from_zero/frames.json (properties, grade multipliers, tiers with buy and
+  order requirements, models, shop, yard and improvement numbers) and frame_traits.json; a broken file stops
+  the game at startup with the reason. Grades F to S+ are indexes 0 to 7. `Frame` (in the save) is an owned
+  frame: model, name, traits, improvement steps. `Frames` adds, names, sells, scraps and rolls traits.
+- `shop/Merchants` - frame merchants (`$fz_frameMerchant`, post `fz_frame_merchant`) on every market of size
+  4+ with a spaceport, not yours; listings rolled every 60 days, top tier by market size. Foremen
+  (`$fz_foreman`, post `fz_foreman`) on markets with a heavyindustry-tagged industry hire out crews (prices in
+  frames.json). rules.csv `fz_*`, rule commands `FZ_OpenFrameShop`, `FZ_ForemanOptions`, `FZ_HireCrew`.
+  `ui/FrameShop` is the merchant's screen.
+- `yard/Yards` - orders at your colonies with Heavy Industry (tier 3, every tier with Orbital Works or a
+  nanoforge) and improvements; `Job` (in the save) keeps what was paid so a job not started can be cancelled
+  for everything back. The first `crews` jobs in `State.jobs` work one day a day (`Yards.daily` on the clock).
+- Frame pictures: settings.json graphics category `fz_frames`, files in graphics/from_zero/frames, made with
+  Gemini from `art-source/frames` (`make_ref_sheet.py`, `process_frames.py`). `checkFrameArt` (release only)
+  fails while any picture is missing or borrowed from the base game.

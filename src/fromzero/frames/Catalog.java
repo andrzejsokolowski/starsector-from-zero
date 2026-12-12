@@ -1,0 +1,281 @@
+package fromzero.frames;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+import org.json.JSONArray;
+import org.json.JSONException;
+import org.json.JSONObject;
+
+import fromzero.req.Requirements;
+
+/**
+ * Frame models, their tiers, properties and the trait table, from data/config/from_zero/frames.json and
+ * frame_traits.json. Read once when the game starts; a broken file stops the game with the reason.
+ */
+public final class Catalog {
+
+    public static final String FRAMES_PATH = "data/config/from_zero/frames.json";
+    public static final String TRAITS_PATH = "data/config/from_zero/frame_traits.json";
+
+    /** Grades from worst to best: index 0 is F, 7 is S+. */
+    public static final String[] GRADES = {"F", "E", "D", "C", "B", "A", "S", "S+"};
+    public static final int MAX_GRADE = GRADES.length - 1;
+
+    public static final String CAPACITY = "capacity";
+    public static final String WEIGHT = "weight";
+
+    public static final class Property {
+        public String id;
+        public String name;
+        public String desc;
+    }
+
+    public static final class Tier {
+        public int tier;
+        public float capacity;
+        public float weight;
+        /** Days an order of this tier takes. */
+        public int days;
+        /** What a merchant asks on top of the price. */
+        public Requirements buy = Requirements.NONE;
+        /** What an order at your colony takes on top of its credits. */
+        public Requirements order = Requirements.NONE;
+    }
+
+    public static final class Model {
+        public String id;
+        public String name;
+        public int tier;
+        public float price;
+        public String desc;
+        /** Sprite key in the "fz_frames" graphics category (data/config/settings.json). */
+        public String art;
+        public final Map<String, Integer> grades = new HashMap<>();
+
+        public int grade(String property) {
+            Integer g = grades.get(property);
+            return g == null ? 3 : g;
+        }
+    }
+
+    public static final class Trait {
+        public String id;
+        public String name;
+        public boolean good;
+        public String desc;
+        public final Map<String, Integer> shifts = new HashMap<>();
+        /** Improvements on a frame with this trait cost this many times as much. */
+        public float improveMult = 1f;
+    }
+
+    public final Map<String, Property> properties = new LinkedHashMap<>();
+    public final Map<Integer, Tier> tiers = new HashMap<>();
+    public final Map<String, Model> models = new LinkedHashMap<>();
+    public final Map<String, Trait> traits = new LinkedHashMap<>();
+    public float[] capacityMult = new float[GRADES.length];
+    public float[] weightMult = new float[GRADES.length];
+
+    // Shop
+    public float shopRefreshDays;
+    public int shopBaseListings;
+    public int shopMinSize;
+    public final Map<Integer, Integer> shopMaxTierBySize = new HashMap<>();
+    public float traitPriceStep;
+    public float sellFraction;
+    public float scrapFraction;
+
+    // Yards and frame-wrights
+    public int yardBasicMaxTier;
+    public int yardAdvancedMaxTier;
+    public final List<String> advancedIndustries = new ArrayList<>();
+    public final List<String> advancedItems = new ArrayList<>();
+    public float orderPriceMult;
+    public final List<Float> crewPrices = new ArrayList<>();
+
+    // Improvements
+    public float improvePriceFraction;
+    public float improveGradeStep;
+    public float improveMetalsPerTier;
+    public int improveDaysBase;
+    public int improveDaysPerTier;
+
+    /** Trait rolls: chance of none, one and two traits. */
+    public float rollNone;
+    public float rollOne;
+
+    private static Catalog current;
+
+    public static Catalog get() {
+        if (current == null) throw new IllegalStateException("From Zero: the frame catalog is not loaded");
+        return current;
+    }
+
+    public static void set(Catalog c) {
+        current = c;
+    }
+
+    public static String grade(int g) {
+        return GRADES[Math.max(0, Math.min(MAX_GRADE, g))];
+    }
+
+    public Model model(String id) {
+        return models.get(id);
+    }
+
+    public Trait trait(String id) {
+        return traits.get(id);
+    }
+
+    public Tier tier(int t) {
+        return tiers.get(t);
+    }
+
+    public List<Model> modelsOfTier(int tier) {
+        List<Model> out = new ArrayList<>();
+        for (Model m : models.values()) if (m.tier == tier) out.add(m);
+        return out;
+    }
+
+    public int maxTier() {
+        int max = 0;
+        for (Integer t : tiers.keySet()) max = Math.max(max, t);
+        return max;
+    }
+
+    public List<Model> allModels() {
+        return Collections.unmodifiableList(new ArrayList<>(models.values()));
+    }
+
+    // ---- Reading ----
+
+    public static Catalog parse(JSONObject frames, JSONObject traitFile) throws JSONException {
+        Catalog c = new Catalog();
+        JSONArray props = frames.getJSONArray("properties");
+        for (int i = 0; i < props.length(); i++) {
+            JSONObject o = props.getJSONObject(i);
+            Property p = new Property();
+            p.id = o.getString("id");
+            p.name = o.getString("name");
+            p.desc = o.getString("desc");
+            c.properties.put(p.id, p);
+        }
+        if (!c.properties.containsKey(CAPACITY) || !c.properties.containsKey(WEIGHT)) {
+            throw new JSONException("properties: capacity and weight are needed");
+        }
+        c.capacityMult = floats(frames.getJSONArray("capacityMult"), "capacityMult");
+        c.weightMult = floats(frames.getJSONArray("weightMult"), "weightMult");
+
+        JSONArray tiers = frames.getJSONArray("tiers");
+        for (int i = 0; i < tiers.length(); i++) {
+            JSONObject o = tiers.getJSONObject(i);
+            Tier t = new Tier();
+            t.tier = o.getInt("tier");
+            String where = "tiers[" + i + "]";
+            t.capacity = (float) o.getDouble("capacity");
+            t.weight = (float) o.getDouble("weight");
+            t.days = o.getInt("days");
+            t.buy = Requirements.parse(o.optJSONArray("buy"), where + ".buy");
+            t.order = Requirements.parse(o.optJSONArray("order"), where + ".order");
+            if (c.tiers.put(t.tier, t) != null) throw new JSONException(where + ": tier " + t.tier + " twice");
+        }
+
+        JSONArray models = frames.getJSONArray("models");
+        for (int i = 0; i < models.length(); i++) {
+            JSONObject o = models.getJSONObject(i);
+            String where = "models[" + i + "]";
+            Model m = new Model();
+            m.id = o.getString("id");
+            m.name = o.getString("name");
+            m.tier = o.getInt("tier");
+            m.price = (float) o.getDouble("price");
+            m.desc = o.getString("desc");
+            m.art = o.getString("art");
+            if (!c.tiers.containsKey(m.tier)) throw new JSONException(where + ": no tier " + m.tier);
+            JSONObject g = o.getJSONObject("grades");
+            for (String p : c.properties.keySet()) {
+                if (!g.has(p)) throw new JSONException(where + " (" + m.id + "): no grade for " + p);
+                m.grades.put(p, gradeIndex(g.getString(p), where + ".grades." + p));
+            }
+            if (c.models.put(m.id, m) != null) throw new JSONException(where + ": model id " + m.id + " twice");
+        }
+        for (Integer t : c.tiers.keySet()) {
+            if (c.modelsOfTier(t).isEmpty()) throw new JSONException("tier " + t + " has no models");
+        }
+
+        JSONObject shop = frames.getJSONObject("shop");
+        c.shopRefreshDays = (float) shop.getDouble("refreshDays");
+        c.shopBaseListings = shop.getInt("baseListings");
+        c.shopMinSize = shop.getInt("minSize");
+        JSONObject bySize = shop.getJSONObject("maxTierBySize");
+        for (java.util.Iterator<?> it = bySize.keys(); it.hasNext(); ) {
+            String k = (String) it.next();
+            c.shopMaxTierBySize.put(Integer.parseInt(k), bySize.getInt(k));
+        }
+        c.traitPriceStep = (float) shop.getDouble("traitPriceStep");
+        c.sellFraction = (float) shop.getDouble("sellFraction");
+        c.scrapFraction = (float) shop.getDouble("scrapFraction");
+
+        JSONObject yard = frames.getJSONObject("yard");
+        c.yardBasicMaxTier = yard.getInt("basicMaxTier");
+        c.yardAdvancedMaxTier = yard.getInt("advancedMaxTier");
+        strings(yard.getJSONArray("advancedIndustries"), c.advancedIndustries);
+        strings(yard.getJSONArray("advancedItems"), c.advancedItems);
+        c.orderPriceMult = (float) yard.getDouble("orderPriceMult");
+        JSONArray crews = yard.getJSONArray("crewPrices");
+        for (int i = 0; i < crews.length(); i++) c.crewPrices.add((float) crews.getDouble(i));
+        if (c.crewPrices.isEmpty()) throw new JSONException("yard.crewPrices: at least one crew");
+
+        JSONObject imp = frames.getJSONObject("improve");
+        c.improvePriceFraction = (float) imp.getDouble("priceFraction");
+        c.improveGradeStep = (float) imp.getDouble("gradeStep");
+        c.improveMetalsPerTier = (float) imp.getDouble("metalsPerTier");
+        c.improveDaysBase = imp.getInt("daysBase");
+        c.improveDaysPerTier = imp.getInt("daysPerTier");
+
+        JSONArray traits = traitFile.getJSONArray("traits");
+        for (int i = 0; i < traits.length(); i++) {
+            JSONObject o = traits.getJSONObject(i);
+            String where = "frame_traits.json traits[" + i + "]";
+            Trait t = new Trait();
+            t.id = o.getString("id");
+            t.name = o.getString("name");
+            t.good = o.getBoolean("good");
+            t.desc = o.getString("desc");
+            if (o.has("grades") && !o.isNull("grades")) {
+                JSONObject g = o.getJSONObject("grades");
+                for (java.util.Iterator<?> it = g.keys(); it.hasNext(); ) {
+                    String p = (String) it.next();
+                    if (!c.properties.containsKey(p)) throw new JSONException(where + ": no property " + p);
+                    t.shifts.put(p, g.getInt(p));
+                }
+            }
+            if (o.has("improveMult") && !o.isNull("improveMult")) t.improveMult = (float) o.getDouble("improveMult");
+            if (c.traits.put(t.id, t) != null) throw new JSONException(where + ": trait id " + t.id + " twice");
+        }
+        JSONObject roll = traitFile.getJSONObject("roll");
+        c.rollNone = (float) roll.getDouble("none");
+        c.rollOne = (float) roll.getDouble("one");
+        return c;
+    }
+
+    private static int gradeIndex(String g, String where) throws JSONException {
+        for (int i = 0; i < GRADES.length; i++) if (GRADES[i].equals(g)) return i;
+        throw new JSONException(where + ": \"" + g + "\" is not a grade (F, E, D, C, B, A, S, S+)");
+    }
+
+    private static float[] floats(JSONArray a, String where) throws JSONException {
+        if (a.length() != GRADES.length) throw new JSONException(where + ": needs " + GRADES.length + " numbers");
+        float[] f = new float[a.length()];
+        for (int i = 0; i < f.length; i++) f[i] = (float) a.getDouble(i);
+        return f;
+    }
+
+    private static void strings(JSONArray a, List<String> out) throws JSONException {
+        for (int i = 0; i < a.length(); i++) out.add(a.getString(i));
+    }
+}
