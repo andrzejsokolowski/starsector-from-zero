@@ -45,4 +45,15 @@ game's own Java: the save state survives an XStream round trip, the clock's day 
   save: keep field names, new fields must work when an older save loads them as 0, false or null.
 - `Clock` - transient, added on every load: `Clock.onDay` and `Clock.onMonth` hooks (month end comes
   from the economy month-end tick).
-- `data/hulls/fz_leader_t0.ship` - the tier 0 leader ship, hull name Zero.
+- `data/hulls/fz_leader_t0.ship` - the tier 0 leader ship, hull name Zero, sprite
+  `graphics/ships/from_zero/fz_leader_t0.png` (Gemini, cut and fitted by `art-source/leader_t0/fit_hull.py`,
+  art-source is gitignored). Every leader hull id starts with `fz_leader_`.
+- `Leader` - given once per campaign on the first game load (`State.leaderGiven`), a daily copy of its
+  variant and name (`State.leaderSnapshot`), where it is (fleet, storage, gone), Bring it back (docked at a
+  market with a spaceport or station, fee = hull, weapons and wings at base value, at least 1,000). As a
+  `ColonyInteractionListener` it takes a sold leader ship off the market so only one ever exists (storage
+  keeps it).
+- `hullmods/LeaderCore` - hidden hull mod `fz_leader` built into every leader hull: always recoverable (as
+  Reinforced Bulkheads), 0% max CR on all of them when a fleet holds more than one.
+- `ui/LeaderPage` - the From Zero tab on the OddiszCommons Manage screen (`Manage.addPage` in the mod plugin).
+  `ui/Canvas` is a trimmed copy of Landlordsector's: it draws and hit-tests its own buttons.

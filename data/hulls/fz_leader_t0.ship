@@ -37,7 +37,7 @@
         30.0, 6.5,
         34.0, 4.5
     ],
-    "builtInMods": [],
+    "builtInMods": ["fz_leader"],
     "center": [22, 34],
     "collisionRadius": 38,
     "coversColor": "",

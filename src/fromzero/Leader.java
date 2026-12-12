@@ -1,0 +1,193 @@
+package fromzero;
+
+import com.fs.starfarer.api.Global;
+import com.fs.starfarer.api.campaign.CampaignFleetAPI;
+import com.fs.starfarer.api.campaign.CargoAPI;
+import com.fs.starfarer.api.campaign.InteractionDialogAPI;
+import com.fs.starfarer.api.campaign.PlayerMarketTransaction;
+import com.fs.starfarer.api.campaign.SectorEntityToken;
+import com.fs.starfarer.api.campaign.SubmarketPlugin;
+import com.fs.starfarer.api.campaign.econ.MarketAPI;
+import com.fs.starfarer.api.campaign.econ.SubmarketAPI;
+import com.fs.starfarer.api.campaign.listeners.ColonyInteractionListener;
+import com.fs.starfarer.api.combat.ShipVariantAPI;
+import com.fs.starfarer.api.fleet.FleetMemberAPI;
+import com.fs.starfarer.api.fleet.FleetMemberType;
+import com.fs.starfarer.api.impl.campaign.ids.Tags;
+import com.fs.starfarer.api.loading.FighterWingSpecAPI;
+import com.fs.starfarer.api.loading.WeaponSpecAPI;
+import com.fs.starfarer.api.loading.VariantSource;
+import com.fs.starfarer.api.util.Misc;
+import org.apache.log4j.Logger;
+
+/**
+ * The leader ship: given once at the start of every game, one of a kind, never gone for good.
+ * Sold or lost, it can be brought back as it was from the From Zero tab, docked at any market
+ * with a spaceport or station, for a fee.
+ */
+public final class Leader implements ColonyInteractionListener {
+
+    public static final String HULL_PREFIX = "fz_leader_";
+    public static final String START_VARIANT = "fz_leader_t0_Standard";
+    /** Bring it back never costs less than this. */
+    public static final float MIN_FEE = 1000f;
+
+    private static final Logger LOG = Global.getLogger(Leader.class);
+
+    /** Where the leader ship is right now. */
+    public enum Where { FLEET, STORAGE, GONE }
+
+    private Leader() {
+    }
+
+    /** Called on every game load. */
+    public static void install() {
+        Global.getSector().getListenerManager().addListener(new Leader(), true);
+        giveIfNew();
+        snapshot();
+    }
+
+    public static boolean isLeader(FleetMemberAPI member) {
+        if (member == null || member.getHullSpec() == null) return false;
+        String id = member.getHullSpec().getBaseHullId();
+        if (id == null) id = member.getHullId();
+        return id != null && id.startsWith(HULL_PREFIX);
+    }
+
+    /** The first game load of a campaign adds the leader ship to the player's fleet. */
+    static void giveIfNew() {
+        State state = State.get();
+        CampaignFleetAPI fleet = Global.getSector().getPlayerFleet();
+        if (state.isLeaderGiven() || fleet == null) return;
+        FleetMemberAPI member = build(null, null);
+        fleet.getFleetData().addFleetMember(member);
+        fill(member);
+        state.setLeaderGiven(true);
+        state.setLeaderMemberId(member.getId());
+        state.setLeaderSnapshot(member.getVariant().clone(), member.getShipName());
+    }
+
+    /** A new leader ship: from the saved variant if there is one, else the tier 0 start. */
+    private static FleetMemberAPI build(ShipVariantAPI from, String name) {
+        ShipVariantAPI variant = from != null ? from.clone() : Global.getSettings().getVariant(START_VARIANT).clone();
+        variant.setSource(VariantSource.REFIT);
+        FleetMemberAPI member = Global.getFactory().createFleetMember(FleetMemberType.SHIP, variant);
+        member.setShipName(name != null ? name : Global.getSector().getPlayerFaction().pickRandomShipName());
+        return member;
+    }
+
+    /** Full combat readiness and repaired, once it is in a fleet. */
+    private static void fill(FleetMemberAPI member) {
+        member.updateStats();
+        member.getRepairTracker().setCR(member.getRepairTracker().getMaxCR());
+        member.getStatus().repairFully();
+    }
+
+    /** Daily: keep a copy of the leader ship as it is now, for Bring it back. */
+    public static void snapshot() {
+        FleetMemberAPI member = inFleet();
+        if (member == null) return;
+        State state = State.get();
+        state.setLeaderMemberId(member.getId());
+        state.setLeaderSnapshot(member.getVariant().clone(), member.getShipName());
+    }
+
+    public static FleetMemberAPI inFleet() {
+        CampaignFleetAPI fleet = Global.getSector().getPlayerFleet();
+        if (fleet == null) return null;
+        for (FleetMemberAPI m : fleet.getFleetData().getMembersListCopy()) {
+            if (isLeader(m)) return m;
+        }
+        return null;
+    }
+
+    /** The market whose storage holds the leader ship, or null. */
+    public static MarketAPI inStorage() {
+        for (MarketAPI market : Global.getSector().getEconomy().getMarketsCopy()) {
+            CargoAPI storage = Misc.getStorageCargo(market);
+            if (storage == null || storage.getMothballedShips() == null) continue;
+            for (FleetMemberAPI m : storage.getMothballedShips().getMembersListCopy()) {
+                if (isLeader(m)) return market;
+            }
+        }
+        return null;
+    }
+
+    public static Where where() {
+        if (inFleet() != null) return Where.FLEET;
+        if (inStorage() != null) return Where.STORAGE;
+        return Where.GONE;
+    }
+
+    /** What Bring it back costs: the hull, its weapons and its fighters at their base value. */
+    public static float fee() {
+        ShipVariantAPI v = State.get().getLeaderSnapshot();
+        if (v == null) v = Global.getSettings().getVariant(START_VARIANT);
+        float value = v.getHullSpec().getBaseValue();
+        for (String slot : v.getFittedWeaponSlots()) {
+            WeaponSpecAPI w = v.getWeaponSpec(slot);
+            if (w != null && !v.getHullSpec().isBuiltIn(slot)) value += w.getBaseValue();
+        }
+        for (String wing : v.getNonBuiltInWings()) {
+            FighterWingSpecAPI spec = Global.getSettings().getFighterWingSpec(wing);
+            if (spec != null) value += spec.getBaseValue();
+        }
+        return Math.max(MIN_FEE, Math.round(value / 100f) * 100f);
+    }
+
+    /** The market the player is docked at, if it has a spaceport or is a station; else null. */
+    public static MarketAPI dock() {
+        InteractionDialogAPI dialog = Global.getSector().getCampaignUI().getCurrentInteractionDialog();
+        SectorEntityToken target = dialog == null ? null : dialog.getInteractionTarget();
+        MarketAPI market = target == null ? null : target.getMarket();
+        if (market == null || market.isPlanetConditionMarketOnly()) return null;
+        boolean station = market.getPrimaryEntity() != null && market.getPrimaryEntity().hasTag(Tags.STATION);
+        return market.hasSpaceport() || station ? market : null;
+    }
+
+    public static float credits() {
+        return Global.getSector().getPlayerFleet().getCargo().getCredits().get();
+    }
+
+    /** Pays the fee and puts the leader ship back in the fleet as it was. False if it cannot be done now. */
+    public static boolean bringBack() {
+        if (where() != Where.GONE || dock() == null) return false;
+        float fee = fee();
+        if (credits() < fee) return false;
+        State state = State.get();
+        FleetMemberAPI member = build(state.getLeaderSnapshot(), state.getLeaderName());
+        Global.getSector().getPlayerFleet().getCargo().getCredits().subtract(fee);
+        Global.getSector().getPlayerFleet().getFleetData().addFleetMember(member);
+        fill(member);
+        state.setLeaderMemberId(member.getId());
+        return true;
+    }
+
+    /** A sold leader ship leaves the game, so only one ever exists. Storage keeps it. */
+    @Override
+    public void reportPlayerMarketTransaction(PlayerMarketTransaction transaction) {
+        try {
+            SubmarketAPI sub = transaction.getSubmarket();
+            SubmarketPlugin plugin = sub == null ? null : sub.getPlugin();
+            if (plugin == null || plugin.isFreeTransfer()) return;
+            for (PlayerMarketTransaction.ShipSaleInfo sale : transaction.getShipsSold()) {
+                FleetMemberAPI m = sale.getMember();
+                if (isLeader(m)) sub.getCargo().getMothballedShips().removeFleetMember(m);
+            }
+        } catch (RuntimeException e) {
+            LOG.error("From Zero: could not take the sold leader ship off the market", e);
+        }
+    }
+
+    @Override
+    public void reportPlayerOpenedMarket(MarketAPI market) {
+    }
+
+    @Override
+    public void reportPlayerClosedMarket(MarketAPI market) {
+    }
+
+    @Override
+    public void reportPlayerOpenedMarketAndCargoUpdated(MarketAPI market) {
+    }
+}

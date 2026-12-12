@@ -1,6 +1,7 @@
 package fromzero;
 
 import com.fs.starfarer.api.Global;
+import com.fs.starfarer.api.combat.ShipVariantAPI;
 
 import java.util.Map;
 
@@ -18,6 +19,15 @@ public final class State {
 
     /** Fleet member id of the leader ship, or null before the game has one. */
     private String leaderMemberId;
+
+    /** True once this game has handed out its leader ship. */
+    private boolean leaderGiven;
+
+    /** The leader ship as it was the last time it was in the fleet: what Bring it back rebuilds. */
+    private ShipVariantAPI leaderSnapshot;
+
+    /** The leader ship's name at that time. */
+    private String leaderName;
 
     /** The state of the current game, made on first use. */
     public static State get() {
@@ -40,5 +50,26 @@ public final class State {
 
     public void setLeaderMemberId(String id) {
         leaderMemberId = id;
+    }
+
+    public boolean isLeaderGiven() {
+        return leaderGiven;
+    }
+
+    public void setLeaderGiven(boolean given) {
+        leaderGiven = given;
+    }
+
+    public ShipVariantAPI getLeaderSnapshot() {
+        return leaderSnapshot;
+    }
+
+    public String getLeaderName() {
+        return leaderName;
+    }
+
+    public void setLeaderSnapshot(ShipVariantAPI variant, String name) {
+        leaderSnapshot = variant;
+        leaderName = name;
     }
 }
