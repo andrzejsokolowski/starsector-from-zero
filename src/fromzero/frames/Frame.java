@@ -23,6 +23,13 @@ public class Frame {
     public float paid;
     /** Where it came from, such as "Bought at Jangala" or "Built at Corvus IIIa". */
     public String origin;
+    /** 0.3.0: the modules built into it. */
+    public List<fromzero.flotilla.Module> modules;
+
+    public List<fromzero.flotilla.Module> modules() {
+        if (modules == null) modules = new ArrayList<>();
+        return modules;
+    }
 
     public List<String> traits() {
         if (traits == null) traits = new ArrayList<>();

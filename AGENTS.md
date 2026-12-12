@@ -83,4 +83,30 @@ game's own Java: the save state survives an XStream round trip, the clock's day 
   for everything back. The first `crews` jobs in `State.jobs` work one day a day (`Yards.daily` on the clock).
 - Frame pictures: settings.json graphics category `fz_frames`, files in graphics/from_zero/frames, made with
   Gemini from `art-source/frames` (`make_ref_sheet.py`, `process_frames.py`). `checkFrameArt` (release only)
-  fails while any picture is missing or borrowed from the base game.
+  fails while any picture in an `fz_` graphics category is missing or borrowed from the base game.
+
+0.3.0 (the flotilla):
+
+- `flotilla/Modules` reads data/config/from_zero/modules.json: families (effect cargo, fuel, crew or housing),
+  module types (weight, crew units for 100%, amount, crew-days of work, cost list), synergies (scope set, frame
+  or fleet), housing per capacity, salary share, removal refund and the starting flotilla. `Module` (in a
+  `Frame`'s `modules`) and `Build` (in `State.builds`) are in the save.
+- `flotilla/Flotilla` is plain math (checked by RuntimeCheck): capacity, used weight, housing (capacity / 8
+  plus Quarters), strength = assigned / crew, synergies, totals, fill, days left.
+- `flotilla/Crew`: embark (units of `Settings.crewUnit()` people from cargo, within housing), disembark (spare
+  only), salary (game crew salary x share) added per economy tick under Fleet as "Embarked crew payroll"
+  (`custom` = MonthlyReport.CREW, no mod class in the saved report).
+- `flotilla/Workshop`: builds (start needs a dock and room; spare crew does one crew-day each a day on the
+  first build), cancel (before any work, full refund), remove (needs a dock, 25% of the credits back), assign,
+  fill, the starting flotilla (`State.flotillaGiven`), `refreshFleet` (forces a fleet sync).
+- `hullmods/FleetRules` (hidden hull mod `fz_fleet_rules`, on no ship): the game calls `onFleetSync` of every
+  hull mod class after each ship's stats are rebuilt and before cargo, fuel and crew space are summed
+  (decompiled `FleetData.syncIfNeeded`). For the player's fleet it strips the Logistics hull mods (read by UI
+  tag, plus `repair_gantry`) off campaign stats, multiplies civilian cargo and fuel by 0 (crew space down to
+  min crew, salvage bonus 0) and combat cargo and fuel by 0.5, and adds the flotilla's space as flat bonuses on
+  the leader ship (else flagship, else any combat ship), divided by the stat's multipliers so it counts in full.
+- `Settings` reads LunaLib (data/config/LunaSettings.csv): `fz_crewUnit`, `fz_civilianOff`, `fz_combatHalf`,
+  `fz_logisticsModsOff`.
+- `FromZeroModPlugin` refuses to start next to Nomad Flotilla (`nomadic_fleet`).
+- `ui/ModuleViews`: the Modules column of the Frames page and the Crew page. Module pictures: graphics
+  category `fz_modules`, graphics/from_zero/modules (160 px), made in Gemini (`process_frames.py --module`).

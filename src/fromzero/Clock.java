@@ -26,9 +26,19 @@ public final class Clock implements EveryFrameScript, EconomyTickListener {
         void month();
     }
 
+    /** Runs on every economy tick (economyIterPerMonth of them a month), before the month-end payout. */
+    public interface Tick {
+        void tick();
+    }
+
     private static final Logger LOG = Global.getLogger(Clock.class);
     private static final List<Daily> DAILY = new ArrayList<>();
     private static final List<Monthly> MONTHLY = new ArrayList<>();
+    private static final List<Tick> TICKS = new ArrayList<>();
+
+    public static void onTick(Tick hook) {
+        if (!TICKS.contains(hook)) TICKS.add(hook);
+    }
 
     /** Day number last seen, or -1 until the first frame after a load. */
     private int lastDay = -1;
@@ -75,6 +85,13 @@ public final class Clock implements EveryFrameScript, EconomyTickListener {
 
     @Override
     public void reportEconomyTick(int iterIndex) {
+        for (Tick hook : new ArrayList<>(TICKS)) {
+            try {
+                hook.tick();
+            } catch (RuntimeException e) {
+                LOG.error("From Zero: an economy tick update failed", e);
+            }
+        }
     }
 
     @Override

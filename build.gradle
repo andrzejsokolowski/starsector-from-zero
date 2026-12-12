@@ -137,9 +137,12 @@ tasks.register('checkChangelog') {
 tasks.register('checkFrameArt') {
     doLast {
         def settings = new groovy.json.JsonSlurper().parse(file('data/config/settings.json'), 'UTF-8')
-        def frames = settings.graphics?.fz_frames ?: [:]
-        def bad = frames.findAll { key, path -> !path.startsWith('graphics/from_zero/') || !file(path).isFile() }
-        if (!bad.isEmpty()) throw new GradleException("Frame art still missing or borrowed: ${bad.keySet().join(', ')}")
+        // Every From Zero picture category: frames, modules and whatever comes next.
+        def bad = []
+        (settings.graphics ?: [:]).findAll { cat, map -> cat.startsWith('fz_') }.each { cat, map ->
+            map.each { key, path -> if (!path.startsWith('graphics/from_zero/') || !file(path).isFile()) bad << "${cat}.${key}" }
+        }
+        if (!bad.isEmpty()) throw new GradleException("Art still missing or borrowed: ${bad.join(', ')}")
     }
 }
 

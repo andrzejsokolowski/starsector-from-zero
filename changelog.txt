@@ -1,3 +1,12 @@
+Version 0.3.0 (2026-12-12)
+- Your logistics now come from the flotilla. Your civilian ships carry no cargo or fuel and no spare crew, salvage rigs give no salvage bonus, your combat ships carry half their cargo and fuel, and logistics hull mods do nothing outside combat. Other fleets are not changed. Each rule has a LunaLib switch.
+- Modules: Small and Large Haulers (cargo), Fuel Tanks (fuel), Berthing (crew space) and Quarters (room for embarked crew), built into a frame's capacity from the Frames page. Starting a build or taking a module out needs a dock.
+- The flotilla's cargo, fuel and crew space is added to your leader ship, or to your flagship while the leader ship is gone.
+- Synergies: a frame of one module kind (+20%), Quarters beside Berthing (+15%), Fuel tanks beside a Hauler (+10%), the same kind on 3 or more frames (+10%).
+- Embarked crew: move crew from your cargo onto the flotilla on the new Crew page (100 people each, a LunaLib setting). They work in modules (a module with half its crew works at half strength), build new ones with their spare hands, live in the frames and Quarters, and are paid half what combat crew gets, shown as Embarked crew payroll in the monthly report.
+- Every new game starts with a Crate frame holding two Small Haulers, a Small Fuel Tank and a Small Berthing, and 5 embarked crew to run them.
+- From Zero and Nomad Flotilla cannot be used together: the game says so at startup.
+
 Version 0.2.0 (2026-12-12)
 - Frames: ten civilian frame models in five tiers, each with graded properties (capacity, weight, fuel efficiency, stealth, comfort). Frames have no effect yet: modules, crew and production come later.
 - Frame merchants in the comm directory of every market of size 4 or more with a spaceport sell frames with random traits. Listings change every 60 days; higher tiers also ask for materials and for things you have done, such as star systems visited.

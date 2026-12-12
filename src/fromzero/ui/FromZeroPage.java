@@ -31,7 +31,7 @@ public final class FromZeroPage implements ManagePage {
 
     public static final String TAB_NAME = "From Zero";
 
-    enum Mode { LEADER, FRAMES, YARD }
+    enum Mode { LEADER, FRAMES, CREW, YARD }
 
     /** The page shown last, so the tab opens where the player left it. */
     private static Mode last = Mode.LEADER;
@@ -58,7 +58,11 @@ public final class FromZeroPage implements ManagePage {
         private Mode mode = last;
         private String selectedFrame;
         private int framesFirst;
-        private Object armed;
+        Object armed;
+        /** 0.3.0: the Modules column shows the list of modules to build. */
+        boolean picking;
+        String pickType;
+        int modulesFirst;
         private String message = "";
         private Color messageColor = Misc.getTextColor();
         private int yardIndex;
@@ -74,22 +78,32 @@ public final class FromZeroPage implements ManagePage {
             toggle(Mode.LEADER, "Leader", M, 12f, 140f, 30f, mode == Mode.LEADER);
             toggle(Mode.FRAMES, "Frames (" + Frames.owned().size() + ")", M + 150f, 12f, 140f, 30f,
                     mode == Mode.FRAMES);
-            toggle(Mode.YARD, "Yard", M + 300f, 12f, 140f, 30f, mode == Mode.YARD);
+            toggle(Mode.CREW, "Crew (" + fromzero.flotilla.Crew.embarked() + ")", M + 300f, 12f, 140f, 30f,
+                    mode == Mode.CREW);
+            toggle(Mode.YARD, "Yard", M + 450f, 12f, 140f, 30f, mode == Mode.YARD);
             if (mode == Mode.LEADER) buildLeader();
             else if (mode == Mode.FRAMES) buildFrames();
+            else if (mode == Mode.CREW) ModuleViews.crewPage(this, TOP);
             else buildYard();
             // Next to the page buttons: the bottom of the page sits under the game's own button bar.
-            if (message != null && !message.isEmpty()) text(message, messageColor, M + 460f, 18f, width - M - 480f);
+            if (message != null && !message.isEmpty()) text(message, messageColor, M + 610f, 18f, width - M - 630f);
         }
 
-        private void say(String text, Color color) {
+        void say(String text, Color color) {
             message = text;
             messageColor = color;
         }
 
+        /** The frame shown on the Frames page, or null when there are none. */
+        Frame selectedFrameOrNull() {
+            return selected();
+        }
+
         @Override
         protected void onAction(Object action) {
-            if (!(action instanceof Mode) && !"sell".equals(action) && !"scrap".equals(action)) armed = null;
+            boolean armable = "sell".equals(action) || "scrap".equals(action)
+                    || String.valueOf(action).startsWith("mod_remove:");
+            if (!(action instanceof Mode) && !armable) armed = null;
             boolean naming = "rename".equals(action) || "rename_save".equals(action)
                     || "rename_cancel".equals(action);
             if (!naming) stopTyping();
@@ -105,11 +119,14 @@ public final class FromZeroPage implements ManagePage {
         }
 
         private void act(String a) {
+            if (ModuleViews.act(this, a)) return;
             if ("bring_back".equals(a)) {
                 Leader.bringBack();
             } else if (a.startsWith("frame:")) {
                 selectedFrame = a.substring(6);
                 message = "";
+                picking = false;
+                modulesFirst = 0;
             } else if ("up".equals(a)) {
                 framesFirst = Math.max(0, framesFirst - 1);
             } else if ("down".equals(a)) {
@@ -150,6 +167,11 @@ public final class FromZeroPage implements ManagePage {
 
         @Override
         protected boolean onScroll(int dir, float x, float y) {
+            if (mode == Mode.FRAMES && x > modulesX && modulesX > 0 && y >= TOP) {
+                modulesFirst = Math.max(0, modulesFirst - dir);
+                rebuild();
+                return true;
+            }
             if (x > M + LIST_W || y < TOP) return false;
             if (mode == Mode.FRAMES) framesFirst = Math.max(0, framesFirst - dir);
             else if (mode == Mode.YARD) modelsFirst = Math.max(0, modelsFirst - dir);
@@ -220,9 +242,11 @@ public final class FromZeroPage implements ManagePage {
 
         private void buildFrames() {
             float y = TOP;
-            text("Frames have no effect yet. Modules, crew and production come in later versions.",
+            modulesX = 0f;
+            text("Frames hold modules. Weight, fuel efficiency, stealth and comfort do nothing yet.",
                     Misc.getGrayColor(), M, y, width - 2 * M);
             y += 28f;
+            float top = y;
             List<Frame> frames = Frames.owned();
             if (frames.isEmpty()) {
                 text("You have no frames.", M, y, width - 2 * M);
@@ -257,7 +281,11 @@ public final class FromZeroPage implements ManagePage {
             Catalog.Model m = sel.model();
             if (m == null) return;
             float dx = M + LIST_W + 24f;
-            float dw = Math.min(640f, width - dx - M);
+            // The frame in the middle, its modules on the right.
+            float available = width - dx - M;
+            float dw = Math.max(420f, Math.min(560f, available - 24f - 360f));
+            modulesX = dx + dw + 24f;
+            ModuleViews.column(this, sel, modulesX, top, Math.min(600f, width - modulesX - M), height - 60f);
             if (isTyping(NAME)) {
                 box(dx, y, 300f, 28f, ROW, GOLD);
                 text(typedText() + "_", dx + 8f, y + 5f, 290f);
@@ -269,7 +297,8 @@ public final class FromZeroPage implements ManagePage {
             }
             y += 34f;
             if (sel.origin != null) {
-                text(sel.origin + " for " + Misc.getDGSCredits(sel.paid) + ".", Misc.getGrayColor(), dx, y, dw);
+                String paid = sel.paid > 0 ? " for " + Misc.getDGSCredits(sel.paid) : "";
+                text(sel.origin + paid + ".", Misc.getGrayColor(), dx, y, dw);
                 y += 22f;
             }
             float below = FrameCard.sheetHeight(sel.traits().size()) + 10f + 30f + 60f;
@@ -280,7 +309,7 @@ public final class FromZeroPage implements ManagePage {
             final Frame frame = sel;
             final GamePlayer player = GamePlayer.INSTANCE;
             final int crews = State.get().getCrews();
-            final boolean busy = Frames.busy(sel);
+            final boolean busy = Frames.busy(sel) || fromzero.flotilla.Workshop.hasBuilds(sel);
             y = FrameCard.sheet(this, dx, y, dw, m, sel.traits(), sel.steps(), (prop, bx, by) -> {
                 int g = frame.grade(prop);
                 Catalog.Property p = Catalog.get().properties.get(prop);
@@ -312,15 +341,20 @@ public final class FromZeroPage implements ManagePage {
             boolean merchantHere = dock != null && Merchants.shopAt(dock) != null;
             String sellCap = "sell".equals(armed) ? "Click again to sell"
                     : "Sell: " + Misc.getDGSCredits(Frames.sellValue(sel));
+            String busyLine = "Work is queued on this frame: wait for it or cancel it.";
+            String modulesLine = sel.modules().isEmpty() ? "" : " Its modules go with it.";
             button("sell", sellCap, dx, y, 220f, 30f, merchantHere && !busy);
-            if (busy) tip(dx, y, 220f, 30f, "The frame-wrights have work queued on this frame.");
+            if (busy) tip(dx, y, 220f, 30f, busyLine);
             else if (!merchantHere) tip(dx, y, 220f, 30f, "Dock at a market with a frame merchant to sell.");
+            else if (!modulesLine.isEmpty()) tip(dx, y, 220f, 30f, modulesLine.trim());
             String scrapCap = "scrap".equals(armed) ? "Click again to scrap"
                     : "Scrap: " + Misc.getDGSCredits(Frames.scrapValue(sel));
             button("scrap", scrapCap, dx + 230f, y, 220f, 30f, !busy);
-            tip(dx + 230f, y, 220f, 30f, busy ? "The frame-wrights have work queued on this frame."
-                    : "Break it up for parts, anywhere.");
+            tip(dx + 230f, y, 220f, 30f, busy ? busyLine : "Break it up for parts, anywhere." + modulesLine);
         }
+
+        /** Where the Modules column starts, for the mouse wheel; 0 when it is not shown. */
+        private float modulesX;
 
         private void improve(String property) {
             Frame f = selected();
@@ -337,7 +371,7 @@ public final class FromZeroPage implements ManagePage {
 
         private void sellOrScrap(String what) {
             Frame f = selected();
-            if (f == null || Frames.busy(f)) return;
+            if (f == null || Frames.busy(f) || fromzero.flotilla.Workshop.hasBuilds(f)) return;
             if (!what.equals(armed)) {
                 armed = what;
                 return;
@@ -355,6 +389,8 @@ public final class FromZeroPage implements ManagePage {
                 say("Scrapped " + f.name + " for " + Misc.getDGSCredits(v) + ".", Misc.getPositiveHighlightColor());
             }
             selectedFrame = null;
+            // Its modules are gone: the fleet's space follows at once.
+            fromzero.flotilla.Workshop.refreshFleet();
         }
 
         // ---- Yard ----

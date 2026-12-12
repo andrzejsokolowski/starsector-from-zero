@@ -55,6 +55,15 @@ public final class State {
     /** 0.2.0: frame-wright foremen, by market id. */
     private Map<String, PersonAPI> foremen;
 
+    /** 0.3.0: embarked crew units on the flotilla. */
+    private int embarked;
+
+    /** 0.3.0: modules being built by the embarked crew, first in line first. */
+    private List<fromzero.flotilla.Build> builds;
+
+    /** 0.3.0: true once this game has handed out its starting frame. */
+    private boolean flotillaGiven;
+
     /** The state of the current game, made on first use. */
     public static State get() {
         Map<String, Object> data = Global.getSector().getPersistentData();
@@ -130,5 +139,26 @@ public final class State {
     public Map<String, PersonAPI> foremen() {
         if (foremen == null) foremen = new HashMap<>();
         return foremen;
+    }
+
+    public int getEmbarked() {
+        return embarked;
+    }
+
+    public void setEmbarked(int units) {
+        embarked = Math.max(0, units);
+    }
+
+    public List<fromzero.flotilla.Build> builds() {
+        if (builds == null) builds = new ArrayList<>();
+        return builds;
+    }
+
+    public boolean isFlotillaGiven() {
+        return flotillaGiven;
+    }
+
+    public void setFlotillaGiven(boolean given) {
+        flotillaGiven = given;
     }
 }

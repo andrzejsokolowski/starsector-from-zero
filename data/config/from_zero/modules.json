@@ -1,0 +1,46 @@
+{
+	"families": [
+		{"id": "hauler", "name": "Hauler", "effect": "cargo", "desc": "Cargo space for the fleet."},
+		{"id": "fuel", "name": "Fuel tanks", "effect": "fuel", "desc": "Fuel space for the fleet."},
+		{"id": "berthing", "name": "Berthing", "effect": "crew", "desc": "Crew space for the fleet."},
+		{"id": "quarters", "name": "Quarters", "effect": "housing", "desc": "Room for embarked crew."}
+	],
+	"modules": [
+		{"id": "small_hauler", "name": "Small Hauler", "family": "hauler", "weight": 10, "crew": 1, "amount": 100, "work": 20, "art": "small_hauler",
+			"cost": [{"credits": 8000}, {"commodity": "metals", "amount": 50}]},
+		{"id": "large_hauler", "name": "Large Hauler", "family": "hauler", "weight": 30, "crew": 2, "amount": 350, "work": 60, "art": "large_hauler",
+			"cost": [{"credits": 30000}, {"commodity": "metals", "amount": 150}, {"commodity": "heavy_machinery", "amount": 20}]},
+		{"id": "small_tank", "name": "Small Fuel Tank", "family": "fuel", "weight": 10, "crew": 1, "amount": 100, "work": 20, "art": "small_tank",
+			"cost": [{"credits": 8000}, {"commodity": "metals", "amount": 50}]},
+		{"id": "large_tank", "name": "Large Fuel Tank", "family": "fuel", "weight": 30, "crew": 2, "amount": 350, "work": 60, "art": "large_tank",
+			"cost": [{"credits": 30000}, {"commodity": "metals", "amount": 150}, {"commodity": "heavy_machinery", "amount": 20}]},
+		{"id": "small_berthing", "name": "Small Berthing", "family": "berthing", "weight": 10, "crew": 1, "amount": 50, "work": 20, "art": "small_berthing",
+			"cost": [{"credits": 8000}, {"commodity": "metals", "amount": 40}, {"commodity": "supplies", "amount": 20}]},
+		{"id": "large_berthing", "name": "Large Berthing", "family": "berthing", "weight": 30, "crew": 2, "amount": 175, "work": 60, "art": "large_berthing",
+			"cost": [{"credits": 30000}, {"commodity": "metals", "amount": 120}, {"commodity": "supplies", "amount": 60}]},
+		{"id": "small_quarters", "name": "Small Quarters", "family": "quarters", "weight": 10, "crew": 0, "amount": 5, "work": 15, "art": "small_quarters",
+			"cost": [{"credits": 6000}, {"commodity": "metals", "amount": 40}, {"commodity": "supplies", "amount": 20}]},
+		{"id": "large_quarters", "name": "Large Quarters", "family": "quarters", "weight": 30, "crew": 0, "amount": 18, "work": 45, "art": "large_quarters",
+			"cost": [{"credits": 22000}, {"commodity": "metals", "amount": 120}, {"commodity": "supplies", "amount": 60}, {"commodity": "domestic_goods", "amount": 30}]}
+	],
+	"synergies": [
+		{"id": "dedicated", "name": "Dedicated frame", "scope": "set", "minModules": 2, "bonus": 0.2,
+			"desc": "A frame with 2 or more modules, all of one kind: those modules work 20% better."},
+		{"id": "living", "name": "Living decks", "scope": "frame", "needs": ["quarters", "berthing"], "boosts": ["berthing"], "bonus": 0.15,
+			"desc": "Quarters and Berthing on the same frame: Berthing works 15% better."},
+		{"id": "fed_loaders", "name": "Fuel-fed loaders", "scope": "frame", "needs": ["fuel", "hauler"], "boosts": ["hauler"], "bonus": 0.1,
+			"desc": "Fuel tanks and a Hauler on the same frame: the Hauler works 10% better."},
+		{"id": "tank_farm", "name": "Tank farm", "scope": "fleet", "family": "fuel", "minFrames": 3, "boosts": ["fuel"], "bonus": 0.1,
+			"desc": "Fuel tanks on 3 or more frames: every fuel tank works 10% better."},
+		{"id": "convoy", "name": "Convoy", "scope": "fleet", "family": "hauler", "minFrames": 3, "boosts": ["hauler"], "bonus": 0.1,
+			"desc": "Haulers on 3 or more frames: every Hauler works 10% better."}
+	],
+	"housingPerCapacity": 8,
+	"salaryShare": 0.5,
+	"removeRefund": 0.25,
+	"start": {
+		"frame": "crate",
+		"modules": ["small_hauler", "small_hauler", "small_tank", "small_berthing"],
+		"embarked": 5
+	}
+}

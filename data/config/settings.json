@@ -14,6 +14,16 @@
 			"longhaul": "graphics/from_zero/frames/longhaul.png",
 			"ark": "graphics/from_zero/frames/ark.png",
 			"cradle": "graphics/from_zero/frames/cradle.png"
+		},
+		"fz_modules": {
+			"small_hauler": "graphics/from_zero/modules/small_hauler.png",
+			"large_hauler": "graphics/from_zero/modules/large_hauler.png",
+			"small_tank": "graphics/from_zero/modules/small_tank.png",
+			"large_tank": "graphics/from_zero/modules/large_tank.png",
+			"small_berthing": "graphics/from_zero/modules/small_berthing.png",
+			"large_berthing": "graphics/from_zero/modules/large_berthing.png",
+			"small_quarters": "graphics/from_zero/modules/small_quarters.png",
+			"large_quarters": "graphics/from_zero/modules/large_quarters.png"
 		}
 	}
 }
