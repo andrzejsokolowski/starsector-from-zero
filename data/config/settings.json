@@ -41,6 +41,28 @@
 			"fw_fikenhild": "graphics/from_zero/portraits/fw_fikenhild.png",
 			"fw_ancyra": "graphics/from_zero/portraits/fw_ancyra.png"
 		},
+		"fz_trait_icons": {
+			"light": "graphics/from_zero/traits/light.png",
+			"heavy": "graphics/from_zero/traits/heavy.png",
+			"frugal": "graphics/from_zero/traits/frugal.png",
+			"thirsty": "graphics/from_zero/traits/thirsty.png",
+			"quiet": "graphics/from_zero/traits/quiet.png",
+			"loud": "graphics/from_zero/traits/loud.png",
+			"well_kept": "graphics/from_zero/traits/well_kept.png",
+			"patched": "graphics/from_zero/traits/patched.png",
+			"tuned": "graphics/from_zero/traits/tuned.png",
+			"worn": "graphics/from_zero/traits/worn.png",
+			"deep_holds": "graphics/from_zero/traits/deep_holds.png",
+			"tight_holds": "graphics/from_zero/traits/tight_holds.png",
+			"wide_tanks": "graphics/from_zero/traits/wide_tanks.png",
+			"cracked_tanks": "graphics/from_zero/traits/cracked_tanks.png",
+			"snug_berths": "graphics/from_zero/traits/snug_berths.png",
+			"drafty_berths": "graphics/from_zero/traits/drafty_berths.png",
+			"spacious": "graphics/from_zero/traits/spacious.png",
+			"cramped": "graphics/from_zero/traits/cramped.png",
+			"workshop": "graphics/from_zero/traits/workshop.png",
+			"shaky": "graphics/from_zero/traits/shaky.png"
+		},
 		"fz_ui": {
 			"crew": "graphics/from_zero/ui/crew.png",
 			"crew_white": "graphics/from_zero/ui/crew_white.png",

@@ -46,8 +46,13 @@ public class FleetRules extends BaseHullMod implements HullModFleetEffect {
 
     /** The fleet's bubble burn the last time it was worked out, for the Fleet page. */
     public static volatile float lastBurn = -1f;
-    /** 0.8.0: the last drive bubble's parts: the ships' thrust and weight, the frames', the fastest ship's burn. */
-    public static volatile float lastShipThrust, lastShipWeight, lastFrameThrust, lastFrameWeight, lastFastest;
+    /**
+     * The last drive bubble's parts, for the Fleet page. 0.9.2: thrust from tugs (lastShipThrust) and frames, the frames'
+     * weight, the slowest ship's burn and name, one line per tug.
+     */
+    public static volatile float lastShipThrust, lastFrameThrust, lastFrameWeight, lastSlowest;
+    public static volatile String lastSlowestName;
+    public static volatile List<String> lastTugLines = new ArrayList<>();
 
     @Override
     public void advanceInCampaign(CampaignFleetAPI fleet) {
@@ -169,45 +174,51 @@ public class FleetRules extends BaseHullMod implements HullModFleetEffect {
     }
 
     /**
-     * Drive bubble burn (FZ-30, the author: "a dedicated tug ship can boost many heavy ship into high burn"): every ship
-     * pushes with its mass times its burn, tugs three times as hard, every frame with its own engines; the whole fleet
-     * moves at the push over the mass, never faster than its fastest ship. Every ship is set to that burn, so the
-     * fleet's speed (the slowest ship) is the bubble's, and fleetwide bonuses (Navigation, Sustained Burn, terrain)
-     * still apply on top.
+     * Drive bubble burn. 0.9.2 (FZ-61, the author: "thrust and weight as a multiple of one another ... 1000 thrust and 900
+     * weight, then you essentially have +1 burn"): the slowest ship's burn, plus 1 for every 100 thrust over weight, minus
+     * 1 for every 100 weight over thrust. Thrust comes from the frames' engines and from tugs, weight from the frames and
+     * their modules. Every ship is set to that burn, so fleetwide bonuses (Navigation, Sustained Burn, terrain) still apply
+     * on top.
      */
     private static void bubble(List<FleetMemberAPI> members) {
         Catalog c = Catalog.get();
-        float push = 0f;
-        float mass = 0f;
-        float fastest = 0f;
+        float tugs = 0f;
+        float slowest = Float.MAX_VALUE;
+        String slowestName = null;
         List<FleetMemberAPI> ships = new ArrayList<>();
+        List<String> tugLines = new ArrayList<>();
         for (FleetMemberAPI m : members) {
             if (m.isFighterWing() || m.getHullSpec() == null) continue;
             float burn = m.getStats().getMaxBurnLevel().getModifiedValue();
-            Float w = c.shipMass.get(m.getHullSpec().getHullSize().name());
-            if (w == null || burn <= 0f) continue;
-            boolean tug = false;
-            for (String id : c.tugMods) if (m.getVariant() != null && m.getVariant().hasHullMod(id)) tug = true;
-            push += w * burn * (tug ? c.tugMult : 1f);
-            mass += w;
-            fastest = Math.max(fastest, burn);
+            if (burn <= 0f) continue;
+            for (String id : c.tugMods) {
+                if (m.getVariant() == null || !m.getVariant().hasHullMod(id)) continue;
+                Float push = c.tugThrust.get(m.getHullSpec().getHullSize().name());
+                if (push != null) {
+                    tugs += push;
+                    tugLines.add(m.getShipName() + " (" + m.getHullSpec().getHullName() + "): " + Math.round(push));
+                }
+                break;
+            }
+            if (burn < slowest) {
+                slowest = burn;
+                slowestName = m.getShipName() + " (" + m.getHullSpec().getHullName() + ")";
+            }
             ships.add(m);
         }
         Flotilla.Totals t = Flotilla.totals(Frames.owned());
-        // 0.8.0 (FZ-30, the author: "What is the total push? What is the total size? I have no idea"): kept for the
-        // Fleet page, which shows the sum.
-        lastShipThrust = push;
-        lastShipWeight = mass;
+        // Kept for the Fleet page, which spells the sum out.
+        lastShipThrust = tugs;
+        lastTugLines = tugLines;
         lastFrameThrust = t.thrust;
         lastFrameWeight = t.weight;
-        lastFastest = fastest;
-        push += t.thrust;
-        mass += t.weight;
+        lastSlowest = slowest == Float.MAX_VALUE ? 0f : slowest;
+        lastSlowestName = slowestName;
         if (ships.isEmpty()) {
             lastBurn = -1f;
             return;
         }
-        float b = Flotilla.bubble(push, mass, fastest);
+        float b = Flotilla.burn(slowest, tugs + t.thrust, t.weight, c.burnStep, c.maxBurn);
         lastBurn = b;
         for (FleetMemberAPI m : ships) {
             MutableStat burn = m.getStats().getMaxBurnLevel();

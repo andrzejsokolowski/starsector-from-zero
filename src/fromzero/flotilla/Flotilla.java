@@ -44,7 +44,25 @@ public final class Flotilla {
 
     /** Embarked crew units a frame houses by itself, before quarters: one per few cells. */
     public static int frameHousing(Frame f) {
-        return (int) Math.floor(Grid.cells(f) / Modules.get().cellsPerHousing);
+        int h = (int) Math.floor(Grid.cells(f) / Modules.get().cellsPerHousing);
+        // 0.9.2 (FZ-60): Spacious and Cramped.
+        for (String id : f.traits()) {
+            Catalog.Trait t = Catalog.get().traits.get(id);
+            if (t != null) h += t.housing;
+        }
+        return Math.max(0, h);
+    }
+
+    /** 0.9.2 (FZ-60): the share more (or less) the frame's traits give this module, by its family. */
+    public static float traitBonus(Frame f, Module m) {
+        if (f == null || m.type() == null) return 0f;
+        float b = 0f;
+        for (String id : f.traits()) {
+            Catalog.Trait t = Catalog.get().traits.get(id);
+            Float v = t == null ? null : t.families.get(m.type().family);
+            if (v != null) b += v;
+        }
+        return b;
     }
 
     /** The frame's own weight, by its Weight grade. */
@@ -147,15 +165,21 @@ public final class Flotilla {
      */
     public static float workRate(Frame f, Module fab) {
         if (fab == null || fab.assigned <= 0) return 0f;
-        return fab.assigned * (1f + (f == null ? 0f : specBonus(f, fab)));
+        return fab.assigned * Math.max(0f, 1f + (f == null ? 0f : specBonus(f, fab) + traitBonus(f, fab)));
     }
 
     /**
-     * Drive bubble burn (0.5.0, FZ-30): the total push over the total mass, never above {@code cap} (the fastest ship).
+     * 0.9.2 (FZ-61, the author: "if you have 1000 thrust and 900 weight, then you essentially have +1 burn ... 1500 thrust
+     * and 900 weight, you would get +6"): how much thrust over weight changes burn, whole steps only, either way.
      */
-    public static float bubble(float push, float mass, float cap) {
-        if (mass <= 0f) return cap;
-        return Math.min(cap, push / mass);
+    public static int burnChange(float thrust, float weight, float step) {
+        if (step <= 0f) return 0;
+        return (int) ((thrust - weight) / step);
+    }
+
+    /** The fleet's burn: the slowest ship's plus {@link #burnChange}, between 1 and {@code max}. */
+    public static float burn(float slowest, float thrust, float weight, float step, float max) {
+        return Math.max(1f, Math.min(max, slowest + burnChange(thrust, weight, step)));
     }
 
     /** 0 to 1: the share of its crew the module has. Modules that need nobody always work fully. */
@@ -251,7 +275,7 @@ public final class Flotilla {
     public static float effect(Frame f, Module m, List<Frame> all) {
         Modules.Type t = m.type();
         if (t == null) return 0f;
-        float lift = 1f + bonus(f, m, all) + specBonus(f, m);
+        float lift = 1f + bonus(f, m, all) + specBonus(f, m) + traitBonus(f, m);
         return Math.max(0f, (t.amount * lift + flat(f, m, all)) * strength(m));
     }
 

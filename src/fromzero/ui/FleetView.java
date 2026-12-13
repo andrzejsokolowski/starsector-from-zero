@@ -64,11 +64,15 @@ final class FleetView {
             y += Math.max(18f, l.autoSizeToWidth(w - 30f).getHeight()) + 2f;
         }
         float thrust = FleetRules.lastShipThrust + FleetRules.lastFrameThrust;
-        float weight = FleetRules.lastShipWeight + FleetRules.lastFrameWeight;
+        float weight = FleetRules.lastFrameWeight;
         if (Settings.bubbleBurn() && FleetRules.lastBurn >= 0f) {
-            y = line(p, FrameCard.THRUST_ICON, "Thrust " + FrameCard.num(thrust), x, y, w);
-            y = line(p, FrameCard.WEIGHT_ICON, "Weight " + Canvas.red(FrameCard.num(weight)), x, y, w);
             p.tip(x, by, w, y - by, burnLines(fleet, burn, thrust, weight));
+            float ty = y;
+            y = line(p, FrameCard.THRUST_ICON, "Thrust " + Canvas.green(FrameCard.num(thrust)), x, y, w);
+            p.tip(x, ty, w, y - ty, thrustLines(thrust));
+            float wy = y;
+            y = line(p, FrameCard.WEIGHT_ICON, "Weight " + Canvas.red(FrameCard.num(weight)), x, y, w);
+            p.tip(x, wy, w, y - wy, weightLines(weight));
         } else {
             y = line(p, FrameCard.WEIGHT_ICON, "Frames " + Canvas.red(FrameCard.num(t.weight)), x, y, w);
             p.tip(x, by, w, y - by, "Burn " + FrameCard.num(burn) + ": your slowest ship's.",
@@ -142,23 +146,56 @@ final class FleetView {
     private static String[] burnLines(CampaignFleetAPI fleet, float burn, float thrust, float weight) {
         Catalog c = Catalog.get();
         List<String> out = new ArrayList<>();
-        out.add("Burn " + FrameCard.num(burn) + ": how fast your fleet travels.");
-        out.add("Drive bubble: thrust " + FrameCard.num(thrust) + " / weight " + FrameCard.num(weight) + " = "
-                + Canvas.yellow(FrameCard.one(FleetRules.lastBurn)) + ", at most your fastest ship's burn ("
-                + FrameCard.num(FleetRules.lastFastest) + ").");
-        out.add("Ships: thrust " + FrameCard.num(FleetRules.lastShipThrust) + ", weight "
-                + FrameCard.num(FleetRules.lastShipWeight) + ". A ship weighs " + num(c.shipMass.get("FRIGATE")) + ", "
-                + num(c.shipMass.get("DESTROYER")) + ", " + num(c.shipMass.get("CRUISER")) + " or "
-                + num(c.shipMass.get("CAPITAL_SHIP")) + " by size (frigate to capital); its thrust is its weight times its"
-                + " burn, three times that for a tug such as the Ox.");
-        out.add("Frames: thrust " + FrameCard.num(FleetRules.lastFrameThrust) + " from their engines, weight "
-                + FrameCard.num(FleetRules.lastFrameWeight) + " with their modules.");
-        out.add("More thrust or less weight: a faster fleet.");
+        int change = Flotilla.burnChange(thrust, weight, c.burnStep);
+        out.add("Burn " + Canvas.yellow(FrameCard.num(burn)) + ": how fast your fleet travels.");
+        out.add("Your slowest ship: " + FrameCard.num(FleetRules.lastSlowest)
+                + (FleetRules.lastSlowestName == null ? "" : ", " + FleetRules.lastSlowestName) + ".");
+        String diff = FrameCard.num(Math.abs(thrust - weight));
+        out.add("Thrust " + FrameCard.num(thrust) + " - weight " + FrameCard.num(weight) + " = "
+                + (thrust >= weight ? diff : "-" + diff) + ": "
+                + (change >= 0 ? Canvas.green("+" + change) : Canvas.red(String.valueOf(change))) + " burn.");
+        out.add("Every " + FrameCard.num(c.burnStep) + " thrust over weight is +1 burn, every " + FrameCard.num(c.burnStep)
+                + " weight over thrust is -1 (burn " + FrameCard.num(FleetRules.lastBurn) + ").");
         List<String> effects = effects(fleet);
         if (!effects.isEmpty()) {
             out.add("Then, on your whole fleet:");
             out.addAll(effects);
         }
+        return out.toArray(new String[0]);
+    }
+
+    /** 0.9.2 (FZ-61, the author: "display where this thrust comes from"): every frame's engines and every tug. */
+    private static String[] thrustLines(float thrust) {
+        List<String> out = new ArrayList<>();
+        out.add("Thrust " + Canvas.green(FrameCard.num(thrust)) + ":");
+        for (Frame f : Frames.owned()) {
+            Catalog.Model m = f.model();
+            out.add("    " + f.name + " (" + (m == null ? f.model : m.name) + ", engines "
+                    + Catalog.grade(f.grade(Catalog.ENGINES)) + "): " + Canvas.green(FrameCard.num(Flotilla.thrust(f))));
+        }
+        for (String tug : FleetRules.lastTugLines) out.add("    Tug " + tug);
+        if (Frames.owned().isEmpty() && FleetRules.lastTugLines.isEmpty()) out.add("    No frames or tugs.");
+        // How much of it the weight takes away, and the tugs that would add more.
+        float left = thrust - FleetRules.lastFrameWeight;
+        out.add("Weight " + Canvas.red(FrameCard.num(FleetRules.lastFrameWeight)) + " takes it to "
+                + (left < 0 ? Canvas.red(FrameCard.num(left)) : Canvas.green(FrameCard.num(left))) + ".");
+        Catalog c = Catalog.get();
+        out.add("A tug (a ship with a tow cable) adds " + FrameCard.num(c.tugThrust.getOrDefault("FRIGATE", 0f)) + " to "
+                + FrameCard.num(c.tugThrust.getOrDefault("CAPITAL_SHIP", 0f)) + " by size.");
+        return out.toArray(new String[0]);
+    }
+
+    /** Every frame's weight: the frame and its modules. */
+    private static String[] weightLines(float weight) {
+        List<String> out = new ArrayList<>();
+        out.add("Weight " + Canvas.red(FrameCard.num(weight)) + ":");
+        for (Frame f : Frames.owned()) {
+            float own = Flotilla.frameWeight(f);
+            float all = Flotilla.weight(f);
+            out.add("    " + f.name + ": frame " + FrameCard.num(own) + " + modules " + FrameCard.num(all - own) + " = "
+                    + Canvas.red(FrameCard.num(all)));
+        }
+        if (Frames.owned().isEmpty()) out.add("    No frames.");
         return out.toArray(new String[0]);
     }
 

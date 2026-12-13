@@ -83,15 +83,15 @@ public final class Frames {
         while (out.size() < count && !pool.isEmpty()) {
             Catalog.Trait t = pool.remove(random.nextInt(pool.size()));
             boolean clash = false;
-            for (String p : t.shifts.keySet()) if (used.contains(p)) clash = true;
+            for (String p : t.touches()) if (used.contains(p)) clash = true;
             if (clash) continue;
-            used.addAll(t.shifts.keySet());
+            used.addAll(t.touches());
             out.add(t.id);
         }
         return out;
     }
 
-    /** 0, 1 or 2 traits, never two that change the same property. */
+    /** 0, 1 or 2 traits, never two that change the same thing (a property, a module family, housing). */
     public static List<String> rollTraits(Random random) {
         Catalog c = Catalog.get();
         float r = random.nextFloat();
@@ -103,8 +103,7 @@ public final class Frames {
             boolean clash = false;
             for (String id : out) {
                 Catalog.Trait o = c.trait(id);
-                for (String p : t.shifts.keySet()) if (o.shifts.containsKey(p)) clash = true;
-                if (t.shifts.isEmpty() && o.shifts.isEmpty()) clash = true;
+                for (String p : t.touches()) if (o.touches().contains(p)) clash = true;
             }
             if (clash) {
                 i--;

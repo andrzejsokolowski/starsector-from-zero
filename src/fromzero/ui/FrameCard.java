@@ -100,8 +100,9 @@ final class FrameCard {
      * a month, its engines' push.
      */
     static String badgeNumber(Catalog.Model m, String property, int g) {
-        if (Catalog.FUEL.equals(property)) return three(Frame.fuelUse(1f, g));
-        if (Catalog.STEALTH.equals(property)) return two(Frame.profile(1f, g));
+        // 0.9.2: weights are ten times bigger (FZ-61), so the badges show the numbers for 100 weight.
+        if (Catalog.FUEL.equals(property)) return two(Frame.fuelUse(100f, g));
+        if (Catalog.STEALTH.equals(property)) return one(Frame.profile(100f, g));
         if (Catalog.MAINTENANCE.equals(property)) return one(Frame.supplies(m, g));
         if (Catalog.ENGINES.equals(property)) return num(Frame.thrust(m, g));
         return "";
@@ -182,17 +183,18 @@ final class FrameCard {
             out.add("The frame weighs " + Canvas.red(num(frameWeight)) + ".");
             if (owned != null) out.add("With its modules: " + Canvas.red(num(weight)) + ".");
         } else if (Catalog.FUEL.equals(property)) {
-            out.add(three(Frame.fuelUse(1f, g)) + " fuel per light-year for each point of weight.");
+            out.add(two(Frame.fuelUse(100f, g)) + " fuel per light-year for each 100 weight.");
             out.add(one(Frame.fuelUse(weight, g)) + " fuel per light-year" + with);
         } else if (Catalog.STEALTH.equals(property)) {
-            out.add(two(Frame.profile(1f, g)) + " sensor profile for each point of weight.");
+            out.add(one(Frame.profile(100f, g)) + " sensor profile for each 100 weight.");
             out.add("Sensor profile " + num(Frame.profile(weight, g)) + with);
         } else if (Catalog.MAINTENANCE.equals(property)) {
             out.add("The frame uses " + one(Frame.supplies(m, g)) + " supplies a month. Its modules add none.");
         } else if (Catalog.ENGINES.equals(property)) {
             // 0.8.0 (the author: "its engines push the fleet's drive bubble with 364. With 364 what?").
             out.add("Thrust " + num(Frame.thrust(m, g)) + " for your fleet's drive bubble.");
-            out.add("Your fleet's burn is its total thrust over its total weight: the Fleet page shows both.");
+            out.add("Every " + num(Catalog.get().burnStep) + " thrust over your frames' weight is +1 burn on top of your"
+                    + " slowest ship's: the Fleet page shows both.");
         }
         return out.toArray(new String[0]);
     }
@@ -228,20 +230,46 @@ final class FrameCard {
         }
         y += BADGE + 26f;
         if (traits != null) {
+            // 0.9.2 (FZ-60, the author: "display them ... as icons, same as landlord sector does it").
             for (String id : traits) {
                 Catalog.Trait t = cat.trait(id);
                 if (t == null) continue;
                 Color col = t.good ? Misc.getPositiveHighlightColor() : Misc.getNegativeHighlightColor();
-                c.highlighted(t.name + ": " + t.desc, Misc.getGrayColor(), col, x, y, w, t.name);
-                y += 20f;
+                traitIcon(c, t, x, y, TRAIT_ICON);
+                c.highlighted(t.name, Misc.getGrayColor(), col, x + TRAIT_ICON + 8f, y + 2f, w - TRAIT_ICON - 8f, t.name);
+                c.text(t.desc, Misc.getGrayColor(), x + TRAIT_ICON + 8f, y + 18f, w - TRAIT_ICON - 8f);
+                y += TRAIT_ICON + 8f;
             }
         }
         return y;
     }
 
+    static final float TRAIT_ICON = 36f;
+
+    /** A trait's icon (graphics category fz_trait_icons), a green or red line under it, its name and line on hover. */
+    static void traitIcon(Canvas c, Catalog.Trait t, float x, float y, float size) {
+        Color col = t.good ? Misc.getPositiveHighlightColor() : Misc.getNegativeHighlightColor();
+        String path = traitIconPath(t.id);
+        if (path == null || !c.picture(path, x, y, size, size)) {
+            c.box(x, y, size, size, new Color(0, 0, 0, 230), Canvas.CARD_EDGE);
+        }
+        // Under the icon, not over it: boxes are drawn before pictures.
+        c.box(x, y + size + 1f, size, 2f, col, null);
+        c.tip(x, y, size, size, (t.good ? Canvas.green(t.name) : Canvas.red(t.name)) + ": " + t.desc);
+    }
+
+    static String traitIconPath(String id) {
+        try {
+            String p = Global.getSettings().getSpriteName("fz_trait_icons", id);
+            return p == null || p.isEmpty() ? null : p;
+        } catch (RuntimeException e) {
+            return null;
+        }
+    }
+
     /** How tall {@link #sheet} draws with this many traits. */
     static float sheetHeight(int traits) {
-        return 44f + 34f + BADGE + 26f + traits * 20f;
+        return 44f + 34f + BADGE + 26f + traits * (TRAIT_ICON + 8f);
     }
 
     // ---- 0.4.0 (FZ-44): costs as icons ----

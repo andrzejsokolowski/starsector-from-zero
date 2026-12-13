@@ -24,8 +24,9 @@ public final class Cabin {
     private Cabin() {
     }
 
+    /** 0.9.2: 3 at leader tier 0, one more per leader tier, plus what research adds. */
     public static int slots() {
-        return CabinDefs.get().slots(Leader.tier());
+        return CabinDefs.get().slots(Leader.tier()) + State.get().cabinExtraSlots();
     }
 
     /** The cabin's slots, "" for an empty one, sized to the slots there are now. */

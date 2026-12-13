@@ -206,6 +206,17 @@ public final class State {
     /** 0.9.1: when a piece last gave cargo with a recovered ship, by piece id. */
     private Map<String, Long> recoveryCargo;
 
+    /** 0.9.2: cabin slots research adds on top of the leader ship tier's (none until research exists). */
+    private int cabinExtraSlots;
+
+    public int cabinExtraSlots() {
+        return Math.max(0, cabinExtraSlots);
+    }
+
+    public void setCabinExtraSlots(int slots) {
+        cabinExtraSlots = Math.max(0, slots);
+    }
+
     public int cabinTier() {
         return Math.max(1, cabinTier);
     }

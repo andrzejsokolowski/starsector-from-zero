@@ -40,6 +40,9 @@ final class CabinBoard {
     /** {x, y, w, h} of the storage column, where a piece dragged from a slot is dropped to take it out. */
     private float[] storageArea;
     private int skipRows;
+    /** 0.9.2: the effect list's first shown line, and where it is (for the wheel). */
+    private int skipLines;
+    private float[] linesArea;
 
     /** What the mouse took: a stored piece's id, or a slot number; null for nothing. */
     private String pressedId;
@@ -68,10 +71,15 @@ final class CabinBoard {
         float iw = leftW - 16f;
 
         SpriteAPI art = Canvas.sprite(CABIN_ART);
+        picRect = null;
         if (art != null && art.getWidth() > 0f) {
             float picH = Math.min(230f, iw / 3f + 4f);
             p.box(ix, y, iw, picH, Canvas.CARD, Canvas.CARD_EDGE);
             p.picture(art, ix + 2f, y + 2f, iw - 4f, picH - 4f);
+            // Where picture() put it (as large as fits, centred): the furniture is drawn over it at these numbers.
+            float k = Math.min((iw - 4f) / art.getWidth(), (picH - 4f) / art.getHeight());
+            float dw = art.getWidth() * k, dh = art.getHeight() * k;
+            picRect = new float[] {ix + 2f + (iw - 4f - dw) / 2f, y + 2f + (picH - 4f - dh) / 2f, dw, dh};
             y += picH + 10f;
         }
 
@@ -97,12 +105,25 @@ final class CabinBoard {
             p.text("Nothing yet.", Misc.getGrayColor(), ix, y, iw);
         }
         Color text = Cabin.working() ? Misc.getTextColor() : Misc.getGrayColor();
+        // 0.9.2: with research's extra slots the list can pass the bottom: the wheel scrolls it.
+        List<String> all = new ArrayList<>();
         for (String id : placed) {
             for (String line : Cabin.lines(id)) {
-                if (y > height - LINE - 4f) break;
-                p.marked(Furniture.name(id) + ": " + (Cabin.working() ? Canvas.green(line) : line), text, ix, y, iw);
-                y += LINE;
+                all.add(Furniture.name(id) + ": " + (Cabin.working() ? Canvas.green(line) : line));
             }
+        }
+        int fitLines = Math.max(1, (int) ((height - y - 4f) / LINE));
+        boolean more = all.size() > fitLines;
+        if (more) fitLines = Math.max(1, fitLines - 1);
+        skipLines = Math.max(0, Math.min(skipLines, all.size() - fitLines));
+        linesArea = new float[] {ix, y, iw, height - y};
+        for (int i = skipLines; i < all.size() && i < skipLines + fitLines; i++) {
+            p.marked(all.get(i), text, ix, y, iw);
+            y += LINE;
+        }
+        if (more) {
+            p.text((skipLines + 1) + "-" + Math.min(all.size(), skipLines + fitLines) + " of " + all.size() + " lines",
+                    Misc.getGrayColor(), ix, y, iw);
         }
 
         // ---- The storage ----
@@ -147,9 +168,48 @@ final class CabinBoard {
         }
     }
 
+    /** {x, y, w, h} of the cabin picture as drawn, or null without one. */
+    private float[] picRect;
+    /** The pieces in the cabin are lit like the room: a little darker and warmer than their icons. */
+    private static final Color ROOM_LIGHT = new Color(225, 215, 200);
+
+    /**
+     * 0.9.2 (the author: "it would be nice if we could overlay the sprites of the furniture on top of the image ... the cat
+     * always spawns here, the bed always is added"): every piece in the cabin at its kind's spot in the picture, the
+     * back of the room first. A second piece of a kind takes the kind's next spot; past the last spot it does not show.
+     */
+    private void drawRoom(float alpha) {
+        if (picRect == null) return;
+        Map<String, Integer> used = new java.util.HashMap<>();
+        List<Object[]> draw = new ArrayList<>();
+        for (String id : Cabin.placed()) {
+            Furniture.Piece piece = Furniture.get(id);
+            if (piece == null) continue;
+            List<float[]> spots = fromzero.cabin.CabinDefs.get().spots.get(piece.kind);
+            if (spots == null) continue;
+            int n = used.getOrDefault(piece.kind, 0);
+            if (n >= spots.size()) continue;
+            used.put(piece.kind, n + 1);
+            draw.add(new Object[] {piece, spots.get(n)});
+        }
+        draw.sort((a, b) -> Float.compare(((float[]) a[1])[1], ((float[]) b[1])[1]));
+        float fade = Cabin.working() ? 1f : 0.6f;
+        for (Object[] d : draw) {
+            Furniture.Piece piece = (Furniture.Piece) d[0];
+            float[] s = (float[]) d[1];
+            SpriteAPI sprite = Canvas.sprite(piece.picture);
+            if (sprite == null || sprite.getWidth() <= 0f) continue;
+            float h = s[2] * picRect[3];
+            float w = h * sprite.getWidth() / sprite.getHeight();
+            p.drawSprite(sprite, picRect[0] + s[0] * picRect[2], picRect[1] + s[1] * picRect[3], w, h, 0f, ROOM_LIGHT,
+                    alpha * fade);
+        }
+    }
+
     // ---- Drawing, every frame ----
 
     void drawUnder(float alpha) {
+        drawRoom(alpha);
         for (int i = 0; i < slots.size(); i++) {
             String id = Cabin.at(i);
             if (id.isEmpty() || (dragging && pressedSlot == i)) continue;
@@ -264,6 +324,12 @@ final class CabinBoard {
     }
 
     boolean onScroll(int dir, float x, float y) {
+        float[] a = linesArea;
+        if (a != null && x >= a[0] && x <= a[0] + a[2] && y >= a[1] && y <= a[1] + a[3]) {
+            skipLines = Math.max(0, skipLines - dir);
+            p.rebuild();
+            return true;
+        }
         if (!inStorage(x, y)) return false;
         skipRows = Math.max(0, skipRows - dir);
         p.rebuild();

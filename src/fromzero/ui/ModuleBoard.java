@@ -93,6 +93,9 @@ final class ModuleBoard {
     // The mouse
     private Module pressed;
     private boolean dragging;
+    /** 0.9.2 (FZ-62): what pressing Build did, shown on that module's card until another module is chosen. */
+    private String queuedNote, queuedNoteId;
+    private java.awt.Color queuedNoteColor;
     private float pressX, pressY;
     private int dragRot;
     private int[] snap;
@@ -355,6 +358,11 @@ final class ModuleBoard {
                 w - 20f);
         sy += 22f;
         FrameCard.costIcons(p, t.cost, GamePlayer.INSTANCE, x + 10f, sy, w - 20f);
+        // 0.9.2 (FZ-62, the author: "the queued small hauler text to go under the build, if possible, or above it next to
+        // the metals cost"): on the cost line, at its right.
+        if (queuedNote != null && t.id.equals(queuedNoteId)) {
+            p.label(queuedNote, queuedNoteColor, x + 10f, sy + 2f, w - 20f, 20f, Alignment.RMID, Fonts.DEFAULT_SMALL);
+        }
         String why = Workshop.cannotBuild(t);
         p.button("mod_build:" + t.id, "Build", x + 10f, y + DETAIL_H - 34f, w - 20f, 26f, why == null);
         if (why != null) p.tip(x + 10f, y + DETAIL_H - 34f, w - 20f, 26f, why);
@@ -811,8 +819,9 @@ final class ModuleBoard {
             Modules.Type t = Modules.get().type(a.substring(10));
             if (t != null) {
                 Build b = Workshop.build(t);
-                if (b == null) p.say("The build could not be started.", Misc.getNegativeHighlightColor());
-                else p.say("Queued: " + t.name + ".", Misc.getPositiveHighlightColor());
+                queuedNoteId = t.id;
+                queuedNote = b == null ? "Could not be started." : "Queued: " + t.name + ".";
+                queuedNoteColor = b == null ? Misc.getNegativeHighlightColor() : Misc.getPositiveHighlightColor();
             }
         } else if (a.startsWith("mod_cancel:")) {
             String id = a.substring(11);

@@ -1,6 +1,22 @@
 {
 	"#": "0.9.0 (FZ-47): the captain's cabin on the leader ship. slots: cabin slots by leader ship tier (0, 1, ...). finds: how From Zero's own pieces turn up (rarity weights per source). Effects per piece are in cabin.csv. 0.9.1: power by furniture tier (1, 2, ...; research raises it), tier 3 is Captain's Quarters' numbers.",
-	"slots": [5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
+	"#slots": "0.9.2 (the author: three slots at base, research adds more later): by leader ship tier, plus State.cabinExtraSlots (research).",
+	"slots": [3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13],
+	"#spots": "0.9.2 (the author: 'the cat always spawns here, the bed always is added'): where each kind of piece shows in the cabin picture: x and y of its middle as a share of the picture's width and height, and its height as a share of the picture's. A second piece of a kind takes the next spot; past the last spot it does not show.",
+	"spots": {
+		"bed": [[0.235, 0.645, 0.3], [0.115, 0.8, 0.42]],
+		"wall": [[0.405, 0.36, 0.22], [0.595, 0.36, 0.22], [0.33, 0.3, 0.2]],
+		"rug": [[0.5, 0.87, 0.2], [0.5, 0.72, 0.16]],
+		"pet": [[0.4, 0.86, 0.2], [0.6, 0.88, 0.2]],
+		"plant": [[0.44, 0.7, 0.17], [0.365, 0.73, 0.17]],
+		"desk": [[0.77, 0.72, 0.3], [0.68, 0.74, 0.26]],
+		"shelf": [[0.76, 0.36, 0.2], [0.67, 0.3, 0.18]],
+		"light": [[0.92, 0.42, 0.22], [0.08, 0.42, 0.22]],
+		"galley": [[0.645, 0.7, 0.2], [0.57, 0.71, 0.17]],
+		"game": [[0.88, 0.84, 0.3], [0.8, 0.9, 0.26]],
+		"seat": [[0.3, 0.86, 0.28], [0.7, 0.88, 0.28]],
+		"appliance": [[0.955, 0.7, 0.3], [0.3, 0.8, 0.26]]
+	},
 	"power": [0.5, 0.75, 1.0, 1.25, 1.5],
 	"kinds": {
 		"bed": "Bed",
@@ -28,7 +44,7 @@
 		"battle": {"common": 2, "uncommon": 2, "rare": 1, "exceptional": 0.3}
 	},
 	"dockedDays": 2,
-	"openingSeconds": 60,
+	"openingSeconds": 150,
 	"tariffShareMax": 60,
 	"recoveryCargoDays": 30
 }

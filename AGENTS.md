@@ -272,3 +272,24 @@ tier 3."):
 - Landlordsector's 20 pieces (kinds seat, appliance and the rest) have cabin effects from the same set. Landlordsector
   2.9.0 is on the shared storage, so they work in the cabin; home effects for From Zero's pieces are Landlordsector's
   work.
+
+0.9.2 (the author's notes after 0.9.1 on FZ-47 and FZ-14; new FZ-60 to FZ-63):
+
+- Burn (FZ-61, the author: "1000 thrust and 900 weight ... +1 burn ... 1500 thrust and 900 weight ... +6"): base burn =
+  the slowest ship's burn + trunc((thrust - weight) / `fleet.burnStep`), 1 to `fleet.maxBurn`
+  (`Flotilla.burnChange` / `burn`). Thrust = frame engines (tier weight x `frameThrust` x engineMult) + every ship's
+  `fleet.tugThrust` by hull size. Weights in frames.json and modules.json are x10 (fuel and profile per weight /10).
+  `FleetRules` keeps `lastSlowest`, `lastSlowestName`, `lastTugLines`; the Fleet page's Burn, Thrust and Weight lines
+  list the parts.
+- Prices (FZ-14): about x2.7 a tier (Raft 25,000 to Cradle 1,700,000), `traitPriceStep` 0.15.
+- Traits (FZ-60): 20 in frame_traits.json, half good. Besides `grades` a trait may have `families` (module family id to
+  a share, applied in `Flotilla.traitBonus` through `effect` and `workRate`) or `housing` (in `frameHousing`).
+  `Trait.touches()` keeps two traits off the same thing. Icons: graphics category `fz_trait_icons` keyed by trait id,
+  graphics/from_zero/traits (128 px), cut from Gemini sheets by `tools/cut_icons.py` (gap lines found as flat rows and
+  columns), Landlordsector's trait icons as the style reference. `FrameCard.traitIcon` draws icon, green or red line,
+  hover line; the merchant's list shows icons only.
+- Cabin (FZ-47 Changes 2): cabin.json `spots` by furniture kind ({x, y, height} as fractions of the picture);
+  `CabinBoard.drawRoom` draws each placed piece's picture at its kind's next spot, back to front, under the slots.
+  Slots start at 3 (`State.cabinExtraSlots` for research). `openingSeconds` 150.
+- Frame art: `tools/clean_islands.py` takes loose specks off frame pictures; `tools/recut_smooth.py` re-cuts a master
+  with an opening (the Spindle).

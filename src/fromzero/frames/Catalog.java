@@ -78,6 +78,18 @@ public final class Catalog {
         public boolean good;
         public String desc;
         public final Map<String, Integer> shifts = new HashMap<>();
+        /** 0.9.2 (FZ-60): by module family, a share more (or less) that its modules on this frame give. */
+        public final Map<String, Float> families = new HashMap<>();
+        /** 0.9.2: embarked crew the frame houses on top of its own. */
+        public int housing;
+
+        /** 0.9.2: what the trait touches (properties, module families, housing): two traits never touch the same thing. */
+        public java.util.Set<String> touches() {
+            java.util.Set<String> out = new java.util.HashSet<>(shifts.keySet());
+            for (String f : families.keySet()) out.add("family:" + f);
+            if (housing != 0) out.add("housing");
+            return out;
+        }
     }
 
     /** 0.5.0 (FZ-15): what a frame ordered at a colony with this industry gets. */
@@ -120,10 +132,12 @@ public final class Catalog {
     /** 0.5.0: by industry id, best first as listed. */
     public final Map<String, YardBonus> yardBonus = new LinkedHashMap<>();
 
-    // 0.5.0: the fleet's rules (FZ-30 drive bubble burn, FZ-52 other mods)
-    public final Map<String, Float> shipMass = new HashMap<>();
+    // 0.5.0: the fleet's rules (FZ-30 drive bubble burn, FZ-52 other mods). 0.9.2 (FZ-61): burn is the slowest ship's
+    // plus 1 for every burnStep of thrust over weight; tugs add tugThrust by hull size.
+    public final Map<String, Float> tugThrust = new HashMap<>();
     public float frameThrust;
-    public float tugMult;
+    public float burnStep;
+    public float maxBurn;
     public final List<String> tugMods = new ArrayList<>();
     public final List<String> logisticsTags = new ArrayList<>();
     public final List<String> logisticsMods = new ArrayList<>();
@@ -249,12 +263,13 @@ public final class Catalog {
         c.sellFraction = (float) shop.getDouble("sellFraction");
 
         JSONObject fleet = frames.getJSONObject("fleet");
-        JSONObject mass = fleet.getJSONObject("shipMass");
+        JSONObject tug = fleet.getJSONObject("tugThrust");
         for (String size : new String[] {"FRIGATE", "DESTROYER", "CRUISER", "CAPITAL_SHIP"}) {
-            c.shipMass.put(size, (float) mass.getDouble(size));
+            c.tugThrust.put(size, (float) tug.getDouble(size));
         }
         c.frameThrust = (float) fleet.getDouble("frameThrust");
-        c.tugMult = (float) fleet.getDouble("tugMult");
+        c.burnStep = (float) fleet.getDouble("burnStep");
+        c.maxBurn = (float) fleet.getDouble("maxBurn");
         strings(fleet.getJSONArray("tugMods"), c.tugMods);
         strings(fleet.getJSONArray("logisticsTags"), c.logisticsTags);
         strings(fleet.getJSONArray("logisticsMods"), c.logisticsMods);
@@ -300,6 +315,14 @@ public final class Catalog {
                     t.shifts.put(p, g.getInt(p));
                 }
             }
+            if (o.has("families") && !o.isNull("families")) {
+                JSONObject g = o.getJSONObject("families");
+                for (java.util.Iterator<?> it = g.keys(); it.hasNext(); ) {
+                    String fam = (String) it.next();
+                    t.families.put(fam, (float) g.getDouble(fam));
+                }
+            }
+            t.housing = o.optInt("housing", 0);
             if (c.traits.put(t.id, t) != null) throw new JSONException(where + ": trait id " + t.id + " twice");
         }
         JSONObject roll = traitFile.getJSONObject("roll");

@@ -1,4 +1,5 @@
 {
+	"#": "Traits merchant frames roll. grades: grade steps; families (0.9.2): by module family, a share more or less those modules give on this frame; housing: embarked crew housed on top of the frame's own. Each trait has an icon: graphics category fz_trait_icons, keyed by its id.",
 	"roll": {"none": 0.3, "one": 0.5},
 	"traits": [
 		{"id": "light", "name": "Light", "good": true, "desc": "Weight one grade better.", "grades": {"weight": 1}},
@@ -10,6 +11,16 @@
 		{"id": "well_kept", "name": "Well kept", "good": true, "desc": "Maintenance one grade better.", "grades": {"maintenance": 1}},
 		{"id": "patched", "name": "Patched", "good": false, "desc": "Maintenance one grade worse.", "grades": {"maintenance": -1}},
 		{"id": "tuned", "name": "Tuned", "good": true, "desc": "Engines one grade better.", "grades": {"engines": 1}},
-		{"id": "worn", "name": "Worn", "good": false, "desc": "Engines one grade worse.", "grades": {"engines": -1}}
+		{"id": "worn", "name": "Worn", "good": false, "desc": "Engines one grade worse.", "grades": {"engines": -1}},
+		{"id": "deep_holds", "name": "Deep holds", "good": true, "desc": "Haulers on it carry 15% more.", "families": {"hauler": 0.15}},
+		{"id": "tight_holds", "name": "Tight holds", "good": false, "desc": "Haulers on it carry 15% less.", "families": {"hauler": -0.15}},
+		{"id": "wide_tanks", "name": "Wide tanks", "good": true, "desc": "Fuel tanks on it hold 15% more.", "families": {"fuel": 0.15}},
+		{"id": "cracked_tanks", "name": "Cracked tanks", "good": false, "desc": "Fuel tanks on it hold 15% less.", "families": {"fuel": -0.15}},
+		{"id": "snug_berths", "name": "Snug berths", "good": true, "desc": "Berthing on it holds 15% more crew.", "families": {"berthing": 0.15}},
+		{"id": "drafty_berths", "name": "Drafty berths", "good": false, "desc": "Berthing on it holds 15% less crew.", "families": {"berthing": -0.15}},
+		{"id": "spacious", "name": "Spacious", "good": true, "desc": "Houses 1 more embarked crew.", "housing": 1},
+		{"id": "cramped", "name": "Cramped", "good": false, "desc": "Houses 1 less embarked crew.", "housing": -1},
+		{"id": "workshop", "name": "Workshop", "good": true, "desc": "Fabricators on it work 15% faster.", "families": {"fabricator": 0.15}},
+		{"id": "shaky", "name": "Shaky", "good": false, "desc": "Fabricators on it work 15% slower.", "families": {"fabricator": -0.15}}
 	]
 }

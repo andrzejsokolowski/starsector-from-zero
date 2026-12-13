@@ -1,3 +1,15 @@
+Version 0.9.2 (2026-12-13)
+- Burn is now thrust minus weight: every 100 thrust over your frames' weight is +1 burn on top of your slowest ship's, every 100 weight over thrust is -1. The Burn, Thrust and Weight lines on the Fleet page list where each number comes from.
+- Thrust comes from each frame's engines and from tugs (ships with a tow cable, such as the Ox) by hull size: frigate 150, destroyer 250, cruiser 400, capital 600. Frame and module weights are 10 times larger to match.
+- Frames cost more, growing with each tier: a Raft is 25,000 and an Ark 1,500,000. Good traits raise the price more.
+- 10 new frame traits: holds, fuel tanks, berthing and fabricators that do 15% more or less, and frames that house 1 more or 1 less crew.
+- Every frame trait has a picture, shown on the frame merchant's list and on the frame's sheet. Hover one for what it does.
+- The cabin picture shows the furniture you place, each kind in its own spot.
+- The cabin starts with 3 slots. Research will add more later.
+- Beds that work in the opening of a battle now work for the first 150 seconds.
+- Modules page: "Queued" shows on the cost line next to the Build button.
+- Cleaner edges on the Spindle's picture and on several other frames.
+
 Version 0.9.1 (2026-12-13)
 - Each kind of furniture now has Captain's Quarters' effects: beds help the leader ship in battle, wall pieces give back part of your tariffs, pets and rugs help the fleet, plants bring back crew and combat readiness after battles, desks raise relations and your contact limit, shelves take d-mods off recovered ships, lights work in certain places, the galley makes goods each month and games give experience.
 - 20 new pieces of furniture: 5 of each kind now.

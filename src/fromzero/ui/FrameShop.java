@@ -103,7 +103,17 @@ public final class FrameShop extends Canvas implements CustomVisualDialogDelegat
             toggle("pick:" + i, "", M, ry, LIST_W, ROW_H, i == selected);
             text("Tier " + m.tier + " " + m.name, GOLD, M + 10f, ry + 6f, LIST_W - 20f);
             text(Misc.getDGSCredits(l.price), M + 10f, ry + 24f, LIST_W - 20f);
-            text(traitNames(l.traits()), Misc.getGrayColor(), M + 10f, ry + 40f, LIST_W - 20f);
+            // 0.9.2 (FZ-60): the traits as icons, like Landlordsector's homes; their names on hover.
+            float tx = M + LIST_W - 10f;
+            int shown = 0;
+            for (int k = l.traits().size() - 1; k >= 0; k--) {
+                Catalog.Trait t = Catalog.get().trait(l.traits().get(k));
+                if (t == null) continue;
+                tx -= 26f;
+                FrameCard.traitIcon(this, t, tx, ry + 22f, 24f);
+                shown++;
+            }
+            if (shown == 0) text("No traits", Misc.getGrayColor(), M + 10f, ry + 40f, LIST_W - 20f);
         }
 
         Shop.Listing l = list.get(selected);
@@ -141,18 +151,6 @@ public final class FrameShop extends Canvas implements CustomVisualDialogDelegat
 
     private void showMessage() {
         if (message != null && !message.isEmpty()) text(message, messageColor, M, height - 32f, width - 2 * M);
-    }
-
-    private static String traitNames(List<String> traits) {
-        if (traits.isEmpty()) return "No traits";
-        StringBuilder sb = new StringBuilder();
-        for (String id : traits) {
-            Catalog.Trait t = Catalog.get().trait(id);
-            if (t == null) continue;
-            if (sb.length() > 0) sb.append(", ");
-            sb.append(t.name);
-        }
-        return sb.toString();
     }
 
     @Override

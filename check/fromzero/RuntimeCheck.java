@@ -69,7 +69,7 @@ public final class RuntimeCheck {
         expect("Orbital Works: every grade +1", 1, c.yardBonus.get("orbitalworks").grades);
         expect("Skunkworks: two good traits", 2, c.yardBonus.get("triheavy").goodTraits);
         expect("tow cables are tugs", true, c.tugMods.contains("tow_cable"));
-        expect("a frigate's mass", 10f, c.shipMass.get("FRIGATE"));
+        expect("a frigate tug's thrust", 150f, c.tugThrust.get("FRIGATE"));
         JSONObject graphics = json("data/config/settings.json").getJSONObject("graphics").getJSONObject("fz_frames");
         for (Catalog.Model m : c.allModels()) {
             expect("art key " + m.art + " is in settings.json", true, graphics.has(m.art));
@@ -173,25 +173,32 @@ public final class RuntimeCheck {
         expect("raft weight D", 2, raft.grade("weight"));
         expect("light and nine steps clamp at S+", Catalog.MAX_GRADE, Frame.grade(raft, traits, steps, "weight"));
         expect("frugal takes fuel E to D", 2, Frame.grade(raft, traits, steps, "fuel"));
-        expect("raft weight at C", 20f, Frame.weight(raft, 3));
-        expect("40 weight at C burns 1 fuel per light-year", 1f, Frame.fuelUse(40f, 3));
-        expect("10 weight at D is profile 11.5", 11.5f, Frame.profile(10f, 2));
+        // 0.9.2 (FZ-61): weights are ten times what they were, fuel and profile per weight a tenth.
+        expect("raft weight at C", 200f, Frame.weight(raft, 3));
+        expect("400 weight at C burns 1 fuel per light-year", 1f, Frame.fuelUse(400f, 3));
+        expect("100 weight at D is profile 11.5", 11.5f, Frame.profile(100f, 2));
         // 0.7.0 (the author: "maintenance ... would only be the base ship's maintenance without any modules").
         expect("a tier 1 frame at C uses 3 supplies a month", 3f, Frame.supplies(raft, 3));
         expect("a tier 5 frame at B uses 18 x 0.87", 18f * 0.87f, Frame.supplies(Catalog.get().model("cradle"), 4));
         expect("grade name", "S+", Catalog.grade(7));
-        // Drive bubble: a frigate at 10 with a frame's push of 440 for 56 weight moves at (100 + 440) / 66.
-        expect("bubble burn", 540f / 66f, fromzero.flotilla.Flotilla.bubble(540f, 66f, 10f));
-        expect("never faster than the fastest ship", 10f, fromzero.flotilla.Flotilla.bubble(900f, 66f, 10f));
+        // 0.9.2 (FZ-61, the author's examples): 1000 thrust over 900 weight is +1 burn, 1500 over 900 is +6.
+        expect("1000 thrust, 900 weight: +1", 1, fromzero.flotilla.Flotilla.burnChange(1000f, 900f, 100f));
+        expect("1500 thrust, 900 weight: +6", 6, fromzero.flotilla.Flotilla.burnChange(1500f, 900f, 100f));
+        expect("950 weight over 900 thrust: 0", 0, fromzero.flotilla.Flotilla.burnChange(900f, 950f, 100f));
+        expect("250 weight over thrust: -2", -2, fromzero.flotilla.Flotilla.burnChange(600f, 850f, 100f));
+        expect("slowest ship 9, +6", 15f, fromzero.flotilla.Flotilla.burn(9f, 1500f, 900f, 100f, 20f));
+        expect("never below burn 1", 1f, fromzero.flotilla.Flotilla.burn(9f, 0f, 2000f, 100f, 20f));
+        expect("never above the most", 20f, fromzero.flotilla.Flotilla.burn(9f, 5000f, 0f, 100f, 20f));
+        expect("a destroyer tug pushes 250", 250f, Catalog.get().tugThrust.get("DESTROYER"));
         Frame built = new Frame();
         built.model = "crate";
-        // 0.7.0: Engines D push 20 x 26 x 0.85.
-        expect("a Crate's own engines push 442", 442f, fromzero.flotilla.Flotilla.thrust(built));
+        // Engines D: 200 x 3.2 x 0.85.
+        expect("a Crate's own engines push 544", 544f, fromzero.flotilla.Flotilla.thrust(built));
         expect("tuned engines push harder", true, Frame.thrust(Catalog.get().model("crate"), 3)
                 > fromzero.flotilla.Flotilla.thrust(built));
     }
 
-    private static void checkTraitRolls() {
+    private static void checkTraitRolls() throws Exception {
         Random random = new Random(1);
         Catalog c = Catalog.get();
         int[] counts = new int[3];
@@ -199,18 +206,28 @@ public final class RuntimeCheck {
             List<String> t = Frames.rollTraits(random);
             counts[t.size()]++;
             Set<String> props = new HashSet<>();
-            int plain = 0;
             for (String id : t) {
                 Catalog.Trait tr = c.trait(id);
-                if (tr.shifts.isEmpty()) plain++;
-                for (String p : tr.shifts.keySet()) {
+                for (String p : tr.touches()) {
                     if (!props.add(p)) {
-                        fail("two traits on one property: " + t);
+                        fail("two traits on one thing: " + t);
                     }
                 }
             }
-            if (plain > 1) fail("two price traits: " + t);
         }
+        // 0.9.2 (FZ-60): 20 traits, half good, each with an icon, family traits on real module families.
+        expect("20 traits", 20, c.traits.size());
+        int goodCount = 0;
+        for (Catalog.Trait tr : c.traits.values()) {
+            if (tr.good) goodCount++;
+            expect(tr.id + " has an icon file", true,
+                    Files.exists(Paths.get("graphics/from_zero/traits/" + tr.id + ".png")));
+            expect(tr.id + " touches something", false, tr.touches().isEmpty());
+            expect(tr.id + " line says less, never fewer", false, tr.desc.contains("fewer"));
+        }
+        expect("half the traits are good", 10, goodCount);
+        JSONObject traitIcons = json("data/config/settings.json").getJSONObject("graphics").getJSONObject("fz_trait_icons");
+        for (String id : c.traits.keySet()) expect(id + " icon is in settings.json", true, traitIcons.has(id));
         expect("some frames have no traits", true, counts[0] > 400);
         expect("some have two", true, counts[2] > 200);
         for (int i = 0; i < 200; i++) {
@@ -296,7 +313,9 @@ public final class RuntimeCheck {
         // The berthing touches the quarters: 50 + 15% (Living decks), rounded.
         expect("start crew space with Living decks", 58f, t.crew);
         // The Crate weighs 20 x 1.3 at F, its modules 32.
-        expect("start weight", 58f, t.weight);
+        // 0.9.2: weights x10; the Crate's D engines push 544, so the start fleet is at its slowest ship's burn.
+        expect("start weight", 580f, t.weight);
+        expect("start fleet: no burn change", 0, fromzero.flotilla.Flotilla.burnChange(t.thrust, t.weight, 100f));
         expect("start fuel use", 58f * 0.025f * 1.3f, t.fuelUse);
         expect("start profile", 58f * 1.5f, t.profile);
         expect("start supplies: the frame's own", 3f * 0.87f, t.supplies);
@@ -446,8 +465,9 @@ public final class RuntimeCheck {
         fromzero.yard.Foremen.Def varro = fromzero.yard.Foremen.def("fw_arena");
         fromzero.yard.Foremen.Def ada = fromzero.yard.Foremen.def("fw_procurement");
         fromzero.yard.Foremen.Def marta = fromzero.yard.Foremen.def("fw_chicomoztoc");
-        expect("Nyx: 50% less credits", 4500f, fromzero.yard.Yards.orderCost(crate, nyx).credits());
-        expect("the yard: full credits", 9000f, fromzero.yard.Yards.orderCost(crate, null).credits());
+        // 0.9.2 (FZ-14): the Crate costs 30,000; a yard order 60% of that.
+        expect("Nyx: 50% less credits", 9000f, fromzero.yard.Yards.orderCost(crate, nyx).credits());
+        expect("the yard: full credits", 18000f, fromzero.yard.Yards.orderCost(crate, null).credits());
         expect("Dell: 75 metals instead of 100", 75f, metals(fromzero.yard.Yards.orderCost(crate, dell)));
         expect("Varro: no rare metals on a Hulk", 0f, goods(fromzero.yard.Yards.orderCost(hulk, varro), "rare_metals"));
         expect("the yard: rare metals on a Hulk", 50f, goods(fromzero.yard.Yards.orderCost(hulk, null), "rare_metals"));
@@ -593,8 +613,19 @@ public final class RuntimeCheck {
         fromzero.cabin.CabinDefs d = fromzero.cabin.CabinDefs.parse(json(fromzero.cabin.CabinDefs.JSON),
                 csv(fromzero.cabin.CabinDefs.CSV));
         fromzero.cabin.CabinDefs.set(d);
-        expect("tier 0 cabin slots", 5, d.slots(0));
-        expect("slots past the last tier", 15, d.slots(40));
+        // 0.9.2 (the author: three slots at base, research adds more later).
+        expect("tier 0 cabin slots", 3, d.slots(0));
+        expect("slots past the last tier", 13, d.slots(40));
+        // 0.9.2: every kind has a spot in the cabin picture, inside the picture.
+        for (String kind : d.kindNames.keySet()) {
+            expect(kind + " has a spot in the picture", true, d.spots.containsKey(kind) && !d.spots.get(kind).isEmpty());
+        }
+        for (Map.Entry<String, List<float[]>> e : d.spots.entrySet()) {
+            for (float[] s : e.getValue()) {
+                expect(e.getKey() + " spot is inside the picture", true, s[0] > 0f && s[0] < 1f && s[1] > 0f && s[1] < 1f
+                        && s[2] > 0f && s[2] < 0.5f);
+            }
+        }
         expect("pieces with cabin effects", 70, d.defs.size());
         // 0.9.1 (the author: "Match captains quarter's power level as tier 3"): weaker first, research raises it.
         expect("tier 1 power", 0.5f, d.power(1));
@@ -653,7 +684,7 @@ public final class RuntimeCheck {
                 linesOf(d.def("fz_star_chart"), 1f).get(0));
         expect("banner line names the faction", "50% of tariffs back at {hegemony} markets, up to 5,000 credits a month",
                 linesOf(d.def("fz_hegemony_banner"), 1f).get(0));
-        expect("cot line at tier 1", "+3.5% top speed for the leader ship for the first 60 seconds of a battle",
+        expect("cot line at tier 1", "+3.5% top speed for the leader ship for the first 150 seconds of a battle",
                 linesOf(d.def("fz_cot"), 0.5f).get(0));
         expect("red lamp line at tier 3", "+12% sensor range while the transponder is off",
                 linesOf(d.def("fz_red_lamp"), 1f).get(0));

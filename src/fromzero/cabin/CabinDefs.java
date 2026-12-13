@@ -151,6 +151,8 @@ public final class CabinDefs {
     public final List<Integer> slots = new ArrayList<>();
     public final List<Float> power = new ArrayList<>();
     public final Map<String, String> kindNames = new LinkedHashMap<>();
+    /** 0.9.2: where each kind shows in the cabin picture: {x, y, height} as shares of the picture, first spot first. */
+    public final Map<String, List<float[]>> spots = new LinkedHashMap<>();
     public int marketDays, marketMinSize, recoveryCargoDays;
     public float marketChance, marketChancePerSize, salvageChance, battleChance;
     public float dockedDays, openingSeconds, tariffShareMax;
@@ -193,6 +195,16 @@ public final class CabinDefs {
         if (d.power.isEmpty()) throw new IllegalArgumentException("cabin.json: power is empty");
         JSONObject kinds = json.getJSONObject("kinds");
         for (String k : JSONObject.getNames(kinds)) d.kindNames.put(k, kinds.getString(k));
+        JSONObject spots = json.getJSONObject("spots");
+        for (String k : JSONObject.getNames(spots)) {
+            JSONArray list = spots.getJSONArray(k);
+            List<float[]> out = new ArrayList<>();
+            for (int i = 0; i < list.length(); i++) {
+                JSONArray s = list.getJSONArray(i);
+                out.add(new float[] {(float) s.getDouble(0), (float) s.getDouble(1), (float) s.getDouble(2)});
+            }
+            d.spots.put(k, out);
+        }
         JSONObject f = json.getJSONObject("finds");
         d.marketDays = f.getInt("marketDays");
         d.marketMinSize = f.getInt("marketMinSize");
