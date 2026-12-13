@@ -1,3 +1,7 @@
+Version 0.8.1 (2026-12-13)
+- Scrapjaw Nyx: orders cost 50% less credits (was 30%), still with a bad trait on each frame.
+- Foremen's bonuses say less instead of fewer.
+
 Version 0.8.0 (2026-12-13)
 - Specializations are now set bonuses with levels. A frame's level is its biggest module of that kind: small modules give level 1 (+10%), a medium one level 2 (+20%), a large one level 3 (+35%), with two more levels for later.
 - A specialization now survives a few other modules: other kinds may take up to 10% of the frame's cells, rounded up.

@@ -445,7 +445,7 @@ public final class RuntimeCheck {
         fromzero.yard.Foremen.Def varro = fromzero.yard.Foremen.def("fw_arena");
         fromzero.yard.Foremen.Def ada = fromzero.yard.Foremen.def("fw_procurement");
         fromzero.yard.Foremen.Def marta = fromzero.yard.Foremen.def("fw_chicomoztoc");
-        expect("Nyx: 30% fewer credits", 6300f, fromzero.yard.Yards.orderCost(crate, nyx).credits());
+        expect("Nyx: 50% less credits", 4500f, fromzero.yard.Yards.orderCost(crate, nyx).credits());
         expect("the yard: full credits", 9000f, fromzero.yard.Yards.orderCost(crate, null).credits());
         expect("Dell: 75 metals instead of 100", 75f, metals(fromzero.yard.Yards.orderCost(crate, dell)));
         expect("Varro: no rare metals on a Hulk", 0f, goods(fromzero.yard.Yards.orderCost(hulk, varro), "rare_metals"));
