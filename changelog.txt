@@ -1,3 +1,6 @@
+Version 0.8.2 (2026-12-13)
+- New foreman portraits, drawn in the game's own portrait style.
+
 Version 0.8.1 (2026-12-13)
 - Scrapjaw Nyx: orders cost 50% less credits (was 30%), still with a bad trait on each frame.
 - Foremen's bonuses say less instead of fewer.
