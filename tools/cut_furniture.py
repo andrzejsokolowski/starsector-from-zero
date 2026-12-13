@@ -1,6 +1,7 @@
 """Cuts a Gemini sheet of furniture (3 columns x 2 rows on flat magenta) into cargo icons.
 
     python tools/cut_furniture.py <sheet.jpg> <id1> <id2> ... <id6>
+    python tools/cut_furniture.py --grid=2x1 <sheet.jpg> <id1> <id2>
 
 Each item becomes graphics/icons/cargo/from_zero/<id>.png (80x80, transparent, as Landlordsector's furniture icons)
 and a 256 px master in art-source/furniture/<id>.png (art-source is gitignored). Ids are the item ids without "fz_".
@@ -32,7 +33,9 @@ def key_out(rgb):
     return out, alpha
 
 
-def cut(sheet_path, ids):
+def cut(sheet_path, ids, cols=COLS, rows=ROWS):
+    global COLS, ROWS
+    COLS, ROWS = cols, rows
     im = Image.open(sheet_path).convert("RGB")
     rgb, alpha = key_out(np.array(im))
     h, w = alpha.shape
@@ -66,4 +69,9 @@ def cut(sheet_path, ids):
 
 
 if __name__ == "__main__":
-    cut(sys.argv[1], sys.argv[2:])
+    args = sys.argv[1:]
+    cols, rows = COLS, ROWS
+    if args and args[0].startswith("--grid="):
+        cols, rows = (int(v) for v in args[0][len("--grid="):].split("x"))
+        args = args[1:]
+    cut(args[0], args[1:], cols, rows)

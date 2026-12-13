@@ -19,62 +19,117 @@ import org.json.JSONObject;
  * 0.9.0 (FZ-47): what each piece of furniture does in the captain's cabin (data/config/from_zero/cabin.csv) and the
  * cabin's numbers (cabin.json). Plain data and text, so the runtime check can read the real files without a game.
  *
- * <p>Every effect has a scope: the fleet, every ship, the leader ship, the month's end, docking or a won battle. An
- * occasion ({@code when}) limits a piece's effects to the fleet's situation (fleet and ship effects) or a moment in
- * battle (leader ship effects).
+ * <p>0.9.1 (the author: "I like'd captains' quarters effects. But you can also make them weaker first, and with research
+ * from From zero, they can become stronger. Match captains quarter's power level as tier 3."): each kind of piece has
+ * Captain's Quarters' effects at its numbers; {@link #power(int)} scales every amount by the furniture tier (tier 3 is
+ * 1.0). Caps (credits, crew) are not scaled.
+ *
+ * <p>Every effect has a scope. An occasion ({@code when}) limits a piece's effects to the fleet's situation (fleet, ship,
+ * captain and leader ship effects) or a moment in battle (leader ship effects).
  */
 public final class CabinDefs {
 
     public static final String CSV = "data/config/from_zero/cabin.csv";
     public static final String JSON = "data/config/from_zero/cabin.json";
 
-    public enum Scope { FLEET, SHIP, LEADER, MONTH, DOCK, BATTLE }
+    /**
+     * FLEET: the fleet's stats. CAPTAIN: the player's character stats (contacts, command points). SHIP: every ship.
+     * LEADER: the leader ship. MONTH: month end. DOCK: docking at a market. MARKET: trading (tariffs). BATTLE: after a
+     * battle. RAID: after a raid. RECOVERY: recovering a ship.
+     */
+    public enum Scope { FLEET, CAPTAIN, SHIP, LEADER, MONTH, DOCK, MARKET, BATTLE, RAID, RECOVERY }
 
     /** Effect kinds and their scope. */
     public static final Map<String, Scope> KINDS = new LinkedHashMap<>();
-    /** Occasions a fleet or ship effect may have. */
+    /** Occasions a fleet, captain, ship or leader ship effect may have. */
     public static final Set<String> FLEET_WHEN = new HashSet<>(Arrays.asList(
-            "hyperspace", "dark", "slow", "burn", "no_market", "low_supplies", "docked"));
-    /** Occasions a leader ship effect may have. */
-    public static final Set<String> BATTLE_WHEN = new HashSet<>(Arrays.asList(
-            "opening", "outnumbered", "peak_out", "vented"));
+            "hyperspace", "dark", "go_dark", "slow", "burn", "no_market", "docked"));
+    /** Occasions a leader ship effect may have in battle. */
+    public static final Set<String> BATTLE_WHEN = new HashSet<>(Arrays.asList("opening", "outnumbered", "peak_out"));
+    /** Kinds that count whole things: the powered amount is rounded up (contacts, command points). */
+    static final Set<String> ROUNDED_UP = new HashSet<>(Arrays.asList("max_contacts", "command_points"));
+    /** Recovered ship groups. */
+    public static final Set<String> GROUPS = new HashSet<>(Arrays.asList("frigate", "destroyer", "cruiser", "capital",
+            "civilian", "low_tech", "midline", "high_tech", "pirate", "derelict"));
+    /** Who gains experience. */
+    public static final Set<String> XP_WHO = new HashSet<>(Arrays.asList("player", "officers", "officer_highest",
+            "officer_lowest", "officers_below_3", "marines"));
+    /** Whose relationship rises when docking. */
+    public static final Set<String> REL_WHO = new HashSet<>(Arrays.asList("contacts", "trade", "military",
+            "underworld", "faction"));
 
     static {
-        for (String k : new String[] {"sensor", "stealth", "salvage", "battle_salvage", "ground", "marines", "crew_safety"}) {
+        for (String k : new String[] {"sensor", "stealth", "rare_salvage", "battle_salvage", "crew_safety"}) {
             KINDS.put(k, Scope.FLEET);
         }
-        for (String k : new String[] {"supplies", "fuel", "recovery", "repair"}) KINDS.put(k, Scope.SHIP);
-        for (String k : new String[] {"speed", "range", "dissipation", "flux", "shield", "armor", "max_cr", "peak",
-                "handling", "overload", "emp", "time"}) {
+        for (String k : new String[] {"max_contacts", "command_points"}) KINDS.put(k, Scope.CAPTAIN);
+        for (String k : new String[] {"supplies", "fuel", "recovery", "repair", "corona"}) KINDS.put(k, Scope.SHIP);
+        for (String k : new String[] {"speed", "range", "dissipation", "shield", "armor", "handling", "overload", "time"}) {
             KINDS.put(k, Scope.LEADER);
         }
-        for (String k : new String[] {"yield", "officer_xp", "player_xp"}) KINDS.put(k, Scope.MONTH);
-        for (String k : new String[] {"contacts", "faction"}) KINDS.put(k, Scope.DOCK);
-        KINDS.put("cr_back", Scope.BATTLE);
+        for (String k : new String[] {"yield", "xp"}) KINDS.put(k, Scope.MONTH);
+        KINDS.put("relationship", Scope.DOCK);
+        KINDS.put("tariff", Scope.MARKET);
+        for (String k : new String[] {"crew_returned", "cr_regained"}) KINDS.put(k, Scope.BATTLE);
+        KINDS.put("marines_returned", Scope.RAID);
+        for (String k : new String[] {"recovery_dmods", "recovery_cargo"}) KINDS.put(k, Scope.RECOVERY);
     }
 
     /** One effect of a piece. */
     public static final class Effect {
         public final String kind;
+        /** At tier 3 (Captain's Quarters' number); see {@link #powered}. */
         public final float amount;
-        /** The commodity of a yield; blank otherwise. */
+        /** Credits a month (tariffs), crew or marines a battle or raid; 0 for none. Never scaled. */
+        public final float cap;
+        /** The commodity of a yield, who gains experience, the market group, and so on; blank otherwise. */
         public final String arg;
 
-        Effect(String kind, float amount, String arg) {
+        Effect(String kind, float amount, float cap, String arg) {
             this.kind = kind;
             this.amount = amount;
+            this.cap = cap;
             this.arg = arg == null ? "" : arg;
         }
 
         public Scope scope() {
             return KINDS.get(kind);
         }
+
+        /** The amount at a power level, rounded up for whole things (contacts, command points). */
+        public float powered(float power) {
+            float a = amount * power;
+            return ROUNDED_UP.contains(kind) ? (float) Math.ceil(a - 0.001f) : a;
+        }
+
+        /** The part of arg before ':' ("trade" of "trade:15"). */
+        public String argHead() {
+            int c = arg.indexOf(':');
+            return c < 0 ? arg : arg.substring(0, c);
+        }
+
+        /** The number after ':' in arg ("15" of "trade:15"), or the fallback. */
+        public int argDays(int fallback) {
+            int c = arg.indexOf(':');
+            if (c < 0) return fallback;
+            try {
+                return Integer.parseInt(arg.substring(c + 1).trim());
+            } catch (NumberFormatException e) {
+                return fallback;
+            }
+        }
+
+        /** The part of arg after ':' ("supplies" of "low_tech:supplies"), or "". */
+        public String argTail() {
+            int c = arg.indexOf(':');
+            return c < 0 ? "" : arg.substring(c + 1).trim();
+        }
     }
 
     /** What one piece does in the cabin. */
     public static final class Def {
         public final String id;
-        /** common, uncommon or rare for From Zero's own pieces, which it drops; blank for other mods' pieces. */
+        /** common, uncommon, rare or exceptional for From Zero's own pieces, which it drops; blank for others'. */
         public final String rarity;
         /** Blank, or the occasion all its effects need. */
         public final String when;
@@ -94,10 +149,11 @@ public final class CabinDefs {
 
     public final Map<String, Def> defs = new LinkedHashMap<>();
     public final List<Integer> slots = new ArrayList<>();
+    public final List<Float> power = new ArrayList<>();
     public final Map<String, String> kindNames = new LinkedHashMap<>();
-    public int marketDays, marketMinSize, contactDays, factionDays;
+    public int marketDays, marketMinSize, recoveryCargoDays;
     public float marketChance, marketChancePerSize, salvageChance, battleChance;
-    public float dockedDays, lowSupplyDays, openingSeconds, ventedSeconds;
+    public float dockedDays, openingSeconds, tariffShareMax;
     public final Map<String, Map<String, Float>> weights = new HashMap<>();
 
     private static CabinDefs current = new CabinDefs();
@@ -120,12 +176,21 @@ public final class CabinDefs {
         return slots.get(Math.max(0, Math.min(tier, slots.size() - 1)));
     }
 
+    /** How strong furniture is at a furniture tier (1, 2, ...): tier 3 is 1.0, Captain's Quarters' numbers. */
+    public float power(int tier) {
+        if (power.isEmpty()) return 1f;
+        return power.get(Math.max(0, Math.min(tier - 1, power.size() - 1)));
+    }
+
     /** Reads both files. A broken row throws with the reason, so the game stops at startup and says why. */
     public static CabinDefs parse(JSONObject json, JSONArray rows) throws JSONException {
         CabinDefs d = new CabinDefs();
         JSONArray slots = json.getJSONArray("slots");
         for (int i = 0; i < slots.length(); i++) d.slots.add(slots.getInt(i));
         if (d.slots.isEmpty()) throw new IllegalArgumentException("cabin.json: slots is empty");
+        JSONArray power = json.getJSONArray("power");
+        for (int i = 0; i < power.length(); i++) d.power.add((float) power.getDouble(i));
+        if (d.power.isEmpty()) throw new IllegalArgumentException("cabin.json: power is empty");
         JSONObject kinds = json.getJSONObject("kinds");
         for (String k : JSONObject.getNames(kinds)) d.kindNames.put(k, kinds.getString(k));
         JSONObject f = json.getJSONObject("finds");
@@ -141,19 +206,17 @@ public final class CabinDefs {
             for (String r : JSONObject.getNames(w)) m.put(r, (float) w.getDouble(r));
             d.weights.put(source, m);
         }
-        d.contactDays = json.getInt("contactDays");
-        d.factionDays = json.getInt("factionDays");
         d.dockedDays = (float) json.getDouble("dockedDays");
-        d.lowSupplyDays = (float) json.getDouble("lowSupplyDays");
         d.openingSeconds = (float) json.getDouble("openingSeconds");
-        d.ventedSeconds = (float) json.getDouble("ventedSeconds");
+        d.tariffShareMax = (float) json.getDouble("tariffShareMax");
+        d.recoveryCargoDays = json.getInt("recoveryCargoDays");
 
         for (int i = 0; i < rows.length(); i++) {
             JSONObject row = rows.getJSONObject(i);
             String id = str(row, "id");
             if (id.isEmpty() || id.startsWith("#")) continue;
             String rarity = str(row, "rarity");
-            if (!rarity.isEmpty() && !Arrays.asList("common", "uncommon", "rare").contains(rarity)) {
+            if (!rarity.isEmpty() && !Arrays.asList("common", "uncommon", "rare", "exceptional").contains(rarity)) {
                 throw new IllegalArgumentException("cabin.csv " + id + ": rarity " + rarity);
             }
             String when = str(row, "when");
@@ -163,29 +226,73 @@ public final class CabinDefs {
                 if (kind.isEmpty()) continue;
                 Scope scope = KINDS.get(kind);
                 if (scope == null) throw new IllegalArgumentException("cabin.csv " + id + ": no effect " + kind);
-                String amount = str(row, "amount" + n);
-                float a;
-                try {
-                    a = Float.parseFloat(amount);
-                } catch (NumberFormatException e) {
-                    throw new IllegalArgumentException("cabin.csv " + id + ": amount " + amount);
-                }
-                if (!(a > 0f)) throw new IllegalArgumentException("cabin.csv " + id + ": amount " + amount);
+                float a = number(id, str(row, "amount" + n), false);
+                String capText = str(row, "cap" + n);
+                float cap = capText.isEmpty() ? 0f : number(id, capText, true);
                 String arg = str(row, "arg" + n);
-                if ("yield".equals(kind) && arg.isEmpty()) {
-                    throw new IllegalArgumentException("cabin.csv " + id + ": a yield needs a commodity in arg");
-                }
+                Effect e = new Effect(kind, a, cap, arg);
+                check(id, e);
                 if (!when.isEmpty()) {
-                    boolean fits = (scope == Scope.FLEET || scope == Scope.SHIP) ? FLEET_WHEN.contains(when)
-                            : scope == Scope.LEADER && BATTLE_WHEN.contains(when);
+                    boolean fits = (scope == Scope.FLEET || scope == Scope.SHIP || scope == Scope.CAPTAIN)
+                            ? FLEET_WHEN.contains(when)
+                            : scope == Scope.LEADER && (FLEET_WHEN.contains(when) || BATTLE_WHEN.contains(when));
                     if (!fits) throw new IllegalArgumentException("cabin.csv " + id + ": " + kind + " can't be " + when);
                 }
-                effects.add(new Effect(kind, a, arg));
+                effects.add(e);
             }
             if (effects.isEmpty()) throw new IllegalArgumentException("cabin.csv " + id + ": no effect");
             d.defs.put(id, new Def(id, rarity, when, effects));
         }
         return d;
+    }
+
+    private static float number(String id, String text, boolean cap) {
+        float a;
+        try {
+            a = Float.parseFloat(text);
+        } catch (NumberFormatException e) {
+            throw new IllegalArgumentException("cabin.csv " + id + ": " + (cap ? "cap " : "amount ") + text);
+        }
+        if (!(a > 0f)) throw new IllegalArgumentException("cabin.csv " + id + ": " + (cap ? "cap " : "amount ") + text);
+        return a;
+    }
+
+    /** The arg and cap each kind needs. */
+    private static void check(String id, Effect e) {
+        String where = "cabin.csv " + id + ": " + e.kind;
+        switch (e.kind) {
+            case "yield":
+                if (e.arg.isEmpty()) throw new IllegalArgumentException(where + " needs a commodity in arg");
+                break;
+            case "xp":
+                if (!XP_WHO.contains(e.arg)) throw new IllegalArgumentException(where + " needs who in arg, not " + e.arg);
+                break;
+            case "relationship":
+                if (!REL_WHO.contains(e.argHead())) throw new IllegalArgumentException(where + " arg " + e.arg);
+                break;
+            case "tariff":
+                if (e.arg.isEmpty() || e.cap <= 0f) throw new IllegalArgumentException(where + " needs a market group and a cap");
+                break;
+            case "crew_returned":
+                if (e.cap <= 0f) throw new IllegalArgumentException(where + " needs a cap");
+                if (!e.arg.isEmpty() && !e.arg.equals("hyperspace") && !e.arg.equals("no_ship_destroyed")) {
+                    throw new IllegalArgumentException(where + " arg " + e.arg);
+                }
+                break;
+            case "marines_returned":
+                if (e.cap <= 0f) throw new IllegalArgumentException(where + " needs a cap");
+                break;
+            case "recovery_dmods":
+                if (!GROUPS.contains(e.arg)) throw new IllegalArgumentException(where + " arg " + e.arg);
+                break;
+            case "recovery_cargo":
+                if (!GROUPS.contains(e.argHead()) || e.argTail().isEmpty()) {
+                    throw new IllegalArgumentException(where + " needs group:commodity, not " + e.arg);
+                }
+                break;
+            default:
+                break;
+        }
     }
 
     /** A CSV cell as text: blank for a missing cell or a JSON null (optString would give "null"). */
@@ -196,50 +303,119 @@ public final class CabinDefs {
 
     // ---- Text ----
 
-    /** Names commodities for yield lines; the runtime check has no game, so it gives a stand-in. */
+    /** Names commodities and factions for the lines; the runtime check has no game, so it gives stand-ins. */
     public interface Names {
         String commodity(String id);
+
+        default String faction(String id) {
+            return id;
+        }
     }
 
-    /** One plain line per effect, the occasion at its end, such as "+15% sensor range in hyperspace". */
-    public static String line(Effect e, String when, Names names) {
-        String n = number(e.amount);
+    /** One plain line per effect at a power level, the occasion at its end, such as "+6% sensor range in hyperspace". */
+    public static String line(Effect e, String when, float power, Names names) {
+        float a = e.powered(power);
+        String n = number(a);
         String text;
         switch (e.kind) {
             case "sensor": text = "+" + n + "% sensor range"; break;
             case "stealth": text = "-" + n + "% detected-at range"; break;
-            case "salvage": text = "+" + n + "% resources from salvage"; break;
+            case "rare_salvage": text = "+" + n + "% resources from salvage, rare items too"; break;
             case "battle_salvage": text = "+" + n + "% post-battle salvage"; break;
-            case "ground": text = "+" + n + "% ground forces strength"; break;
-            case "marines": text = "-" + n + "% marine losses in ground battles"; break;
             case "crew_safety": text = "-" + n + "% crew lost outside of combat"; break;
+            case "max_contacts": text = "+" + n + " to your contact limit"; break;
+            case "command_points": text = "+" + n + " command point" + (a == 1f ? "" : "s") + " in battle"; break;
             case "supplies": text = "-" + n + "% supply use for every ship"; break;
             case "fuel": text = "-" + n + "% fuel use for every ship"; break;
             case "recovery": text = "+" + n + "% combat readiness recovery for every ship"; break;
             case "repair": text = "+" + n + "% repair rate for every ship"; break;
+            case "corona": text = "-" + n + "% damage from coronas and storms for every ship"; break;
             case "speed": text = "+" + n + "% top speed for the leader ship"; break;
             case "range": text = "+" + n + "% weapon range for the leader ship"; break;
             case "dissipation": text = "+" + n + "% flux dissipation for the leader ship"; break;
-            case "flux": text = "+" + n + "% flux capacity for the leader ship"; break;
             case "shield": text = "-" + n + "% shield damage taken by the leader ship"; break;
             case "armor": text = "-" + n + "% armor damage taken by the leader ship"; break;
-            case "max_cr": text = "+" + n + "% maximum combat readiness for the leader ship"; break;
-            case "peak": text = "+" + n + "% peak performance time for the leader ship"; break;
             case "handling": text = "+" + n + "% maneuverability for the leader ship"; break;
             case "overload": text = "-" + n + "% overload time for the leader ship"; break;
-            case "emp": text = "-" + n + "% EMP damage taken by the leader ship"; break;
             case "time": text = "+" + n + "% time flow for the leader ship"; break;
             case "yield": text = "+" + n + " " + names.commodity(e.arg) + " each month"; break;
-            case "officer_xp": text = "+" + n + " experience for each officer each month"; break;
-            case "player_xp": text = "+" + n + " experience each month"; break;
-            case "contacts": text = "+" + n + " relationship with your contacts at markets you dock at, once every "
-                    + get().contactDays + " days"; break;
-            case "faction": text = "+" + n + " relationship with the faction of markets you dock at, once every "
-                    + get().factionDays + " days"; break;
-            case "cr_back": text = "+" + n + "% combat readiness for the leader ship after a battle you win"; break;
+            case "xp": text = xpLine(e.arg, n); break;
+            case "relationship": text = relationshipLine(e, n); break;
+            case "tariff":
+                text = n + "% of tariffs back at " + group(e.arg, names) + " markets, up to " + number(e.cap)
+                        + " credits a month";
+                break;
+            case "crew_returned":
+                text = n + "% of crew lost in a battle come back, up to " + number(e.cap)
+                        + ("hyperspace".equals(e.arg) ? ", in hyperspace battles"
+                        : "no_ship_destroyed".equals(e.arg) ? ", if none of your ships is destroyed" : "");
+                break;
+            case "marines_returned":
+                text = n + "% of marines lost in a raid come back, up to " + number(e.cap);
+                break;
+            case "cr_regained": text = "The leader ship gets back " + n + "% of the combat readiness a battle cost it"; break;
+            case "recovery_dmods":
+                text = a >= 1f ? "Recovered " + groupShips(e.arg) + " have " + number((float) Math.floor(a))
+                        + (a > Math.floor(a) + 0.001f ? "-" + number((float) Math.ceil(a)) : "") + " less d-mod"
+                        + (a >= 2f ? "s" : "")
+                        : number(a * 100f) + "% chance that recovered " + groupShips(e.arg) + " have 1 less d-mod";
+                break;
+            case "recovery_cargo":
+                text = "Recovered " + groupShips(e.argHead()) + " come with " + n + " " + names.commodity(e.argTail())
+                        + ", once every " + get().recoveryCargoDays + " days";
+                break;
             default: text = e.kind;
         }
         return text + occasion(when);
+    }
+
+    private static String xpLine(String who, String n) {
+        switch (who) {
+            case "player": return "+" + n + " experience each month";
+            case "officers": return "+" + n + " experience for each officer each month";
+            case "officer_highest": return "+" + n + " experience each month for your 2 highest-level officers below the top level";
+            case "officer_lowest": return "+" + n + " experience each month for your 2 lowest-level officers";
+            case "officers_below_3": return "+" + n + " experience each month for each officer below level 3";
+            case "marines": return "+" + n + "% marine experience each month";
+            default: return "+" + n + " experience each month";
+        }
+    }
+
+    private static String relationshipLine(Effect e, String n) {
+        String head = e.argHead();
+        int days = e.argDays("faction".equals(head) ? 90 : 30);
+        String who = "faction".equals(head) ? "the faction of markets you dock at"
+                : "contacts".equals(head) ? "your contacts at markets you dock at"
+                : "your " + head + " contacts at markets you dock at";
+        return "+" + n + " relationship with " + who + ", once every " + days + " days";
+    }
+
+    /** A market group as a word: independent, Hegemony, Luddic majority, military base. */
+    static String group(String g, Names names) {
+        switch (g) {
+            case "independent": return "independent";
+            case "luddic_majority": return "Luddic majority";
+            case "military_base": return "military base";
+            case "commission": return "your commission's";
+            case "heavy_industry": return "heavy industry";
+            default: return names.faction(g);
+        }
+    }
+
+    static String groupShips(String g) {
+        switch (g) {
+            case "frigate": return "frigates";
+            case "destroyer": return "destroyers";
+            case "cruiser": return "cruisers";
+            case "capital": return "capital ships";
+            case "civilian": return "civilian ships";
+            case "low_tech": return "low tech ships";
+            case "midline": return "midline ships";
+            case "high_tech": return "high tech ships";
+            case "pirate": return "pirate ships";
+            case "derelict": return "derelict ships";
+            default: return g;
+        }
     }
 
     public static String occasion(String when) {
@@ -248,22 +424,23 @@ public final class CabinDefs {
         switch (when) {
             case "hyperspace": return " in hyperspace";
             case "dark": return " while the transponder is off";
+            case "go_dark": return " while Go Dark is on";
             case "slow": return " while moving slowly";
             case "burn": return " while Sustained Burn is on";
             case "no_market": return " in star systems with no market";
-            case "low_supplies": return " with less than " + number(d.lowSupplyDays) + " days of supplies";
             case "docked": return " for " + number(d.dockedDays) + " days after leaving a market";
             case "opening": return " for the first " + number(d.openingSeconds) + " seconds of a battle";
             case "outnumbered": return " while outnumbered";
             case "peak_out": return " after peak performance time runs out";
-            case "vented": return " for " + number(d.ventedSeconds) + " seconds after an overload or venting";
             default: return "";
         }
     }
 
-    /** 5 for 5.0, 2.5 for 2.5, with thousands separated (1,500). */
+    /** 5 for 5.0, 3.5 for 3.5, with thousands separated (1,500). */
     static String number(float v) {
-        if (Math.abs(v - Math.round(v)) < 0.001f) return String.format(Locale.US, "%,d", Math.round(v));
-        return String.format(Locale.US, "%.1f", v);
+        if (Math.abs(v - Math.round(v)) < 0.01f) return String.format(Locale.US, "%,d", Math.round(v));
+        String s = String.format(Locale.US, "%.2f", v);
+        while (s.endsWith("0")) s = s.substring(0, s.length() - 1);
+        return s;
     }
 }

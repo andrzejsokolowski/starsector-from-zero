@@ -1,6 +1,7 @@
 {
-	"#": "0.9.0 (FZ-47): the captain's cabin on the leader ship. slots: cabin slots by leader ship tier (0, 1, ...). finds: how From Zero's own pieces turn up (rarity weights per source). Effects per piece are in cabin.csv.",
+	"#": "0.9.0 (FZ-47): the captain's cabin on the leader ship. slots: cabin slots by leader ship tier (0, 1, ...). finds: how From Zero's own pieces turn up (rarity weights per source). Effects per piece are in cabin.csv. 0.9.1: power by furniture tier (1, 2, ...; research raises it), tier 3 is Captain's Quarters' numbers.",
 	"slots": [5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
+	"power": [0.5, 0.75, 1.0, 1.25, 1.5],
 	"kinds": {
 		"bed": "Bed",
 		"wall": "Wall",
@@ -11,7 +12,9 @@
 		"rug": "Rug",
 		"light": "Light",
 		"galley": "Galley",
-		"game": "Game"
+		"game": "Game",
+		"seat": "Seat",
+		"appliance": "Appliance"
 	},
 	"finds": {
 		"marketDays": 30,
@@ -20,14 +23,12 @@
 		"marketChancePerSize": 0.05,
 		"salvageChance": 0.25,
 		"battleChance": 0.2,
-		"market": {"common": 3, "uncommon": 1},
-		"salvage": {"common": 1, "uncommon": 2, "rare": 1},
-		"battle": {"common": 2, "uncommon": 2, "rare": 1}
+		"market": {"common": 3, "uncommon": 1.5, "rare": 0.5},
+		"salvage": {"common": 1, "uncommon": 2, "rare": 1.5, "exceptional": 0.6},
+		"battle": {"common": 2, "uncommon": 2, "rare": 1, "exceptional": 0.3}
 	},
-	"contactDays": 30,
-	"factionDays": 90,
 	"dockedDays": 2,
-	"lowSupplyDays": 10,
 	"openingSeconds": 60,
-	"ventedSeconds": 30
+	"tariffShareMax": 60,
+	"recoveryCargoDays": 30
 }

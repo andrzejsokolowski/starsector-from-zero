@@ -139,22 +139,51 @@ public final class Cabin {
 
     // ---- Text ----
 
-    private static final CabinDefs.Names NAMES = id -> {
-        try {
-            CommoditySpecAPI spec = Global.getSettings().getCommoditySpec(id);
-            if (spec != null) return spec.getName();
-        } catch (RuntimeException ignored) {
-            // Not a commodity: the id is shown.
+    /** Commodity and faction names from the game. */
+    static final CabinDefs.Names NAMES = new CabinDefs.Names() {
+        @Override
+        public String commodity(String id) {
+            try {
+                CommoditySpecAPI spec = Global.getSettings().getCommoditySpec(id);
+                if (spec != null) return spec.getName();
+            } catch (RuntimeException ignored) {
+                // Not a commodity: the id is shown.
+            }
+            return id;
         }
-        return id;
+
+        @Override
+        public String faction(String id) {
+            try {
+                com.fs.starfarer.api.campaign.FactionAPI f = Global.getSector().getFaction(id);
+                if (f != null) return f.getDisplayName();
+            } catch (RuntimeException ignored) {
+                // No such faction: the id is shown.
+            }
+            return id;
+        }
     };
 
-    /** What a piece does in the cabin, one line per effect; empty when it does nothing here. */
+    /** 0.9.1: the furniture tier (research raises it) and how strong furniture is at it (tier 3 is 1.0). */
+    public static int tier() {
+        try {
+            return State.get().cabinTier();
+        } catch (RuntimeException e) {
+            return 1;
+        }
+    }
+
+    public static float power() {
+        return CabinDefs.get().power(tier());
+    }
+
+    /** What a piece does in the cabin, one line per effect at today's power; empty when it does nothing here. */
     public static List<String> lines(String id) {
         List<String> out = new ArrayList<>();
         CabinDefs.Def d = CabinDefs.get().def(id);
         if (d == null) return out;
-        for (CabinDefs.Effect e : d.effects) out.add(CabinDefs.line(e, d.when, NAMES));
+        float p = power();
+        for (CabinDefs.Effect e : d.effects) out.add(CabinDefs.line(e, d.when, p, NAMES));
         return out;
     }
 

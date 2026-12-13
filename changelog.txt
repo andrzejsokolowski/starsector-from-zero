@@ -1,3 +1,10 @@
+Version 0.9.1 (2026-12-13)
+- Each kind of furniture now has Captain's Quarters' effects: beds help the leader ship in battle, wall pieces give back part of your tariffs, pets and rugs help the fleet, plants bring back crew and combat readiness after battles, desks raise relations and your contact limit, shelves take d-mods off recovered ships, lights work in certain places, the galley makes goods each month and games give experience.
+- 20 new pieces of furniture: 5 of each kind now.
+- Furniture power: the cabin starts at 50% of Captain's Quarters' numbers. From Zero's research will raise it later, up to the full numbers at tier 3.
+- The rarest pieces only turn up in salvage and after battles.
+- Landlordsector's furniture has new cabin effects from the same set.
+
 Version 0.9.0 (2026-12-13)
 - Captain's cabin on the leader ship: a new Quarters page with 5 slots for furniture. More slots come with higher leader ship tiers.
 - 30 pieces of furniture in 10 kinds (beds, wall pieces, pets, plants, desks, shelves, rugs, lights, galley, games). Each one helps the fleet, every ship or the leader ship, gives goods or experience each month, or improves relations when you dock. Some work only at certain times, such as in hyperspace or for the first 60 seconds of a battle.

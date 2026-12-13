@@ -2,6 +2,7 @@ package fromzero.cabin;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -17,6 +18,7 @@ import com.fs.starfarer.api.campaign.BattleAPI;
 import com.fs.starfarer.api.campaign.CampaignFleetAPI;
 import com.fs.starfarer.api.campaign.CargoAPI;
 import com.fs.starfarer.api.campaign.CargoStackAPI;
+import com.fs.starfarer.api.campaign.EngagementResultForFleetAPI;
 import com.fs.starfarer.api.campaign.FactionAPI;
 import com.fs.starfarer.api.campaign.InteractionDialogAPI;
 import com.fs.starfarer.api.campaign.PlayerMarketTransaction;
@@ -24,17 +26,32 @@ import com.fs.starfarer.api.campaign.RepLevel;
 import com.fs.starfarer.api.campaign.SectorEntityToken;
 import com.fs.starfarer.api.campaign.SpecialItemData;
 import com.fs.starfarer.api.campaign.comm.IntelInfoPlugin;
+import com.fs.starfarer.api.campaign.econ.Industry;
 import com.fs.starfarer.api.campaign.econ.MarketAPI;
 import com.fs.starfarer.api.campaign.econ.SubmarketAPI;
 import com.fs.starfarer.api.campaign.listeners.ColonyInteractionListener;
+import com.fs.starfarer.api.campaign.listeners.ColonyPlayerHostileActListener;
+import com.fs.starfarer.api.campaign.listeners.ShipRecoveryListener;
 import com.fs.starfarer.api.campaign.listeners.ShowLootListener;
 import com.fs.starfarer.api.characters.OfficerDataAPI;
 import com.fs.starfarer.api.characters.PersonAPI;
+import com.fs.starfarer.api.combat.EngagementResultAPI;
+import com.fs.starfarer.api.combat.ShipHullSpecAPI;
+import com.fs.starfarer.api.combat.ShipVariantAPI;
 import com.fs.starfarer.api.fleet.FleetMemberAPI;
+import com.fs.starfarer.api.impl.PlayerFleetPersonnelTracker;
+import com.fs.starfarer.api.impl.campaign.DModManager;
+import com.fs.starfarer.api.impl.campaign.ids.Conditions;
+import com.fs.starfarer.api.impl.campaign.ids.Entities;
 import com.fs.starfarer.api.impl.campaign.ids.Factions;
+import com.fs.starfarer.api.impl.campaign.ids.Industries;
 import com.fs.starfarer.api.impl.campaign.ids.MemFlags;
 import com.fs.starfarer.api.impl.campaign.ids.Submarkets;
+import com.fs.starfarer.api.impl.campaign.ids.Tags;
 import com.fs.starfarer.api.impl.campaign.intel.contacts.ContactIntel;
+import com.fs.starfarer.api.impl.campaign.rulecmd.salvage.MarketCMD.TempData;
+import com.fs.starfarer.api.loading.HullModSpecAPI;
+import com.fs.starfarer.api.plugins.OfficerLevelupPlugin;
 import com.fs.starfarer.api.ui.TooltipMakerAPI;
 import com.fs.starfarer.api.util.Misc;
 import com.fs.starfarer.api.util.WeightedRandomPicker;
@@ -49,23 +66,33 @@ import oddiszcommons.furniture.Furniture;
 
 /**
  * 0.9.0 (FZ-47): the cabin over time, added on every load and never saved. Twice a second it sets the fleet effects
- * for what the fleet is doing; it pays the month's yields and experience, the relationship from docking and the combat
- * readiness after a won battle; and it puts From Zero's own furniture in markets and loot.
+ * for what the fleet is doing. It pays the month's goods and experience, the relationship from docking, tariffs back,
+ * crew and combat readiness after battles, marines after raids and the bonuses on recovered ships (0.9.1, Captain's
+ * Quarters' effects), and puts From Zero's own furniture in markets and loot.
  */
-public final class CabinWatch implements EveryFrameScript, ColonyInteractionListener, ShowLootListener {
+public final class CabinWatch implements EveryFrameScript, ColonyInteractionListener, ShowLootListener,
+        ColonyPlayerHostileActListener, ShipRecoveryListener {
 
     private static final Logger LOG = Global.getLogger(CabinWatch.class);
     private static final float EVERY = 0.5f;
+    private static final String MSG = "Captain's cabin: ";
 
     private final Random random = new Random();
     private float since = EVERY;
     private String lastShips = null;
+
+    /** Crew, marines and the leader ship's combat readiness before a battle: the campaign pauses in its dialog. */
+    private static int crewBefore = -1;
+    private static float leaderCrBefore = -1f;
+    private static boolean shipLost;
 
     public static void install() {
         CabinWatch w = new CabinWatch();
         Global.getSector().addTransientScript(w);
         Global.getSector().getListenerManager().addListener(w, true);
         Global.getSector().addTransientListener(new Battles());
+        crewBefore = -1;
+        leaderCrBefore = -1f;
         Cabin.tidy();
     }
 
@@ -80,16 +107,40 @@ public final class CabinWatch implements EveryFrameScript, ColonyInteractionList
         return true;
     }
 
-    // ---- Twice a second ----
+    private static void say(String text) {
+        try {
+            Global.getSector().getCampaignUI().addMessage(MSG + text, Misc.getPositiveHighlightColor());
+        } catch (RuntimeException ignored) {
+            // No campaign UI: nothing to show.
+        }
+    }
+
+    /** The placed pieces' effects of a kind, with their pieces, while the cabin works. */
+    private static List<Object[]> active(String kind) {
+        List<Object[]> out = new ArrayList<>();
+        if (!Cabin.working()) return out;
+        for (String id : Cabin.placed()) {
+            Def d = CabinDefs.get().def(id);
+            if (d == null) continue;
+            for (Effect e : d.effects) if (kind.equals(e.kind)) out.add(new Object[] {d, e});
+        }
+        return out;
+    }
+
+    // ---- Every frame (the pre-battle numbers), twice a second (fleet effects) ----
 
     @Override
     public void advance(float amount) {
-        since += amount;
-        if (since < EVERY) return;
-        since = 0f;
         try {
             CampaignFleetAPI fleet = Global.getSector().getPlayerFleet();
             if (fleet == null) return;
+            crewBefore = fleet.getCargo().getCrew();
+            FleetMemberAPI leader = Leader.inFleet();
+            leaderCrBefore = leader == null ? -1f : leader.getRepairTracker().getCR();
+            shipLost = false;
+            since += amount;
+            if (since < EVERY) return;
+            since = 0f;
             CabinEffects.Situation s = CabinEffects.now(fleet);
             CabinEffects.applyFleet(fleet, s);
             String ships = CabinEffects.shipSignature(s);
@@ -115,46 +166,59 @@ public final class CabinWatch implements EveryFrameScript, ColonyInteractionList
     public static final Clock.Monthly MONTHLY = CabinWatch::month;
 
     static void month() {
+        State.get().tariffBack().clear();
         if (!Cabin.working()) return;
         CampaignFleetAPI fleet = Global.getSector().getPlayerFleet();
+        float power = Cabin.power();
         List<String> said = new ArrayList<>();
         for (String id : Cabin.placed()) {
             Def d = CabinDefs.get().def(id);
             if (d == null) continue;
             for (Effect e : d.effects) {
                 if (e.scope() != Scope.MONTH) continue;
-                int n = Math.round(e.amount);
+                float a = e.powered(power);
                 if ("yield".equals(e.kind)) {
-                    fleet.getCargo().addCommodity(e.arg, n);
-                } else if ("officer_xp".equals(e.kind)) {
-                    for (OfficerDataAPI o : fleet.getFleetData().getOfficersCopy()) {
-                        if (o.getPerson() != null && !o.getPerson().isAICore()) o.addXP(n);
-                    }
-                } else if ("player_xp".equals(e.kind)) {
-                    Global.getSector().getPlayerStats().addXP(n);
+                    fleet.getCargo().addCommodity(e.arg, Math.round(a));
+                } else if ("xp".equals(e.kind)) {
+                    experience(fleet, e.arg, a);
                 }
-                said.add(CabinDefs.line(e, "", NAMES_FOR_MONTH));
+                said.add(CabinDefs.line(e, "", power, Cabin.NAMES).replace(" each month", ""));
             }
         }
-        if (!said.isEmpty()) {
-            Global.getSector().getCampaignUI().addMessage("Captain's cabin: " + String.join(", ", trim(said)) + ".",
-                    Misc.getPositiveHighlightColor());
-        }
+        if (!said.isEmpty()) say(String.join(", ", said) + ".");
     }
 
-    private static final CabinDefs.Names NAMES_FOR_MONTH = id -> {
-        try {
-            return Global.getSettings().getCommoditySpec(id).getName();
-        } catch (RuntimeException e) {
-            return id;
+    /** Experience for the player, officers (all, the 2 highest below the top level, the 2 lowest, below level 3) or marines. */
+    static void experience(CampaignFleetAPI fleet, String who, float a) {
+        if ("player".equals(who)) {
+            Global.getSector().getPlayerStats().addXP(Math.round(a));
+            return;
         }
-    };
-
-    /** "+20 Food each month" reads "+20 Food" in the month's message. */
-    private static List<String> trim(List<String> lines) {
-        List<String> out = new ArrayList<>();
-        for (String l : lines) out.add(l.replace(" each month", ""));
-        return out;
+        if ("marines".equals(who)) {
+            int marines = fleet.getCargo().getMarines();
+            if (marines > 0) PlayerFleetPersonnelTracker.getInstance().getMarineData().addXP(marines * a / 100f);
+            return;
+        }
+        List<OfficerDataAPI> officers = new ArrayList<>();
+        for (OfficerDataAPI o : fleet.getFleetData().getOfficersCopy()) {
+            if (o.getPerson() != null && !o.getPerson().isAICore()) officers.add(o);
+        }
+        Comparator<OfficerDataAPI> byLevel = Comparator.comparingInt(o -> o.getPerson().getStats().getLevel());
+        List<OfficerDataAPI> gain = new ArrayList<>();
+        if ("officers".equals(who)) {
+            gain.addAll(officers);
+        } else if ("officers_below_3".equals(who)) {
+            for (OfficerDataAPI o : officers) if (o.getPerson().getStats().getLevel() < 3) gain.add(o);
+        } else if ("officer_lowest".equals(who)) {
+            officers.sort(byLevel);
+            gain.addAll(officers.subList(0, Math.min(2, officers.size())));
+        } else if ("officer_highest".equals(who)) {
+            OfficerLevelupPlugin plugin = (OfficerLevelupPlugin) Global.getSettings().getPlugin("officerLevelUp");
+            officers.removeIf(o -> plugin != null && o.getPerson().getStats().getLevel() >= plugin.getMaxLevel(o.getPerson()));
+            officers.sort(byLevel.reversed());
+            gain.addAll(officers.subList(0, Math.min(2, officers.size())));
+        }
+        for (OfficerDataAPI o : gain) o.addXP(Math.round(a));
     }
 
     // ---- Docking ----
@@ -183,54 +247,101 @@ public final class CabinWatch implements EveryFrameScript, ColonyInteractionList
         }
     }
 
-    @Override
-    public void reportPlayerMarketTransaction(PlayerMarketTransaction transaction) {
-    }
-
     private void docked(MarketAPI market) {
-        if (market == null || market.isPlanetConditionMarketOnly() || !Cabin.working()) return;
+        if (market == null || market.isPlanetConditionMarketOnly()) return;
         Map<String, Long> gains = State.get().dockGains();
-        CabinDefs defs = CabinDefs.get();
-        float contacts = 0f, faction = 0f;
-        for (String id : Cabin.placed()) {
-            Def d = defs.def(id);
-            if (d == null) continue;
-            for (Effect e : d.effects) {
-                if ("contacts".equals(e.kind)) contacts += e.amount;
-                if ("faction".equals(e.kind)) faction += e.amount;
+        float power = Cabin.power();
+        Set<String> said = new HashSet<>();
+        for (Object[] de : active("relationship")) {
+            Def d = (Def) de[0];
+            Effect e = (Effect) de[1];
+            float points = e.powered(power) / 100f;
+            String head = e.argHead();
+            int days = e.argDays("faction".equals(head) ? 90 : 30);
+            if ("faction".equals(head)) {
+                FactionAPI f = market.getFaction();
+                if (f == null || f.isPlayerFaction() || f.isHostileTo(Factions.PLAYER)) continue;
+                String key = "f:" + d.id + ":" + f.getId();
+                if (due(gains, key, days) && f.adjustRelationship(Factions.PLAYER, points, RepLevel.WELCOMING)) {
+                    gains.put(key, Global.getSector().getClock().getTimestamp());
+                    said.add(f.getDisplayNameWithArticle());
+                }
+                continue;
             }
-        }
-        List<String> said = new ArrayList<>();
-        if (contacts > 0f) {
             for (IntelInfoPlugin intel : Global.getSector().getIntelManager().getIntel(ContactIntel.class)) {
-                ContactIntel c = (ContactIntel) intel;
-                PersonAPI p = c.getPerson();
+                PersonAPI p = ((ContactIntel) intel).getPerson();
                 if (p == null || p.getMarket() != market || !ContactIntel.playerHasContact(p, false)) continue;
-                String key = "c:" + p.getId();
-                if (!due(gains, key, defs.contactDays)) continue;
-                if (p.getRelToPlayer().adjustRelationship(contacts / 100f, RepLevel.COOPERATIVE)) {
+                if (!"contacts".equals(head) && !p.hasTag(head)) continue;
+                if (p.getRelToPlayer().isHostile()) continue;
+                String key = "c:" + d.id + ":" + p.getId();
+                if (!due(gains, key, days)) continue;
+                if (p.getRelToPlayer().adjustRelationship(points, RepLevel.COOPERATIVE)) {
                     gains.put(key, Global.getSector().getClock().getTimestamp());
                     said.add(p.getNameString());
                 }
             }
         }
-        FactionAPI f = market.getFaction();
-        if (faction > 0f && f != null && !f.isPlayerFaction() && !f.isHostileTo(Factions.PLAYER)) {
-            String key = "f:" + f.getId();
-            if (due(gains, key, defs.factionDays) && f.adjustRelationship(Factions.PLAYER, faction / 100f, RepLevel.WELCOMING)) {
-                gains.put(key, Global.getSector().getClock().getTimestamp());
-                said.add(f.getDisplayNameWithArticle());
-            }
-        }
-        if (!said.isEmpty()) {
-            Global.getSector().getCampaignUI().addMessage("Captain's cabin: better relations with "
-                    + Misc.getAndJoined(said.toArray(new String[0])) + ".", Misc.getPositiveHighlightColor());
-        }
+        if (!said.isEmpty()) say("better relations with " + Misc.getAndJoined(said.toArray(new String[0])) + ".");
     }
 
     private static boolean due(Map<String, Long> gains, String key, int days) {
         Long at = gains.get(key);
         return at == null || at == 0L || Global.getSector().getClock().getElapsedDaysSince(at) >= days;
+    }
+
+    // ---- Tariffs ----
+
+    @Override
+    public void reportPlayerMarketTransaction(PlayerMarketTransaction transaction) {
+        try {
+            tariffs(transaction);
+        } catch (RuntimeException e) {
+            LOG.error("From Zero: the cabin's tariffs failed", e);
+        }
+    }
+
+    private void tariffs(PlayerMarketTransaction t) {
+        MarketAPI market = t == null ? null : t.getMarket();
+        if (market == null) return;
+        float tariff = 0f;
+        for (PlayerMarketTransaction.TransactionLineItem line : t.getLineItems()) tariff += Math.abs(line.getTariff());
+        if (tariff <= 0f) return;
+        float power = Cabin.power();
+        Map<String, Float> used = State.get().tariffBack();
+        float shareLeft = CabinDefs.get().tariffShareMax;
+        float back = 0f;
+        for (Object[] de : active("tariff")) {
+            Def d = (Def) de[0];
+            Effect e = (Effect) de[1];
+            if (!inGroup(market, e.arg)) continue;
+            float share = Math.min(shareLeft, e.powered(power));
+            if (share <= 0f) break;
+            Float u = used.get(d.id);
+            float left = e.cap - (u == null ? 0f : u);
+            float give = Math.min(left, tariff * share / 100f);
+            if (give < 1f) continue;
+            give = (float) Math.floor(give);
+            used.put(d.id, (u == null ? 0f : u) + give);
+            shareLeft -= share;
+            back += give;
+        }
+        if (back > 0f) {
+            Global.getSector().getPlayerFleet().getCargo().getCredits().add(back);
+            say(Misc.getDGSCredits(back) + " of tariffs back.");
+        }
+    }
+
+    /** True when the market is in the group: a faction id, independent, luddic_majority, military_base, commission. */
+    static boolean inGroup(MarketAPI m, String group) {
+        switch (group) {
+            case "luddic_majority": return m.hasCondition(Conditions.LUDDIC_MAJORITY);
+            case "military_base": return m.hasIndustry(Industries.MILITARYBASE) || m.hasIndustry(Industries.HIGHCOMMAND);
+            case "commission": return m.getFactionId() != null && m.getFactionId().equals(Misc.getCommissionFactionId());
+            case "heavy_industry":
+                for (Industry i : m.getIndustries()) if (i.getSpec().hasTag(Industries.TAG_HEAVYINDUSTRY)) return true;
+                return false;
+            default: return group.equals(m.getFactionId());
+        }
     }
 
     // ---- After a battle ----
@@ -241,27 +352,189 @@ public final class CabinWatch implements EveryFrameScript, ColonyInteractionList
         }
 
         @Override
-        public void reportBattleFinished(CampaignFleetAPI primaryWinner, BattleAPI battle) {
+        public void reportPlayerEngagement(EngagementResultAPI result) {
             try {
-                if (battle == null || !battle.isPlayerInvolved() || primaryWinner == null
-                        || !battle.isOnPlayerSide(primaryWinner) || !Cabin.working()) {
-                    return;
-                }
-                float back = 0f;
-                for (String id : Cabin.placed()) {
-                    Def d = CabinDefs.get().def(id);
-                    if (d == null) continue;
-                    for (Effect e : d.effects) if ("cr_back".equals(e.kind)) back += e.amount;
-                }
-                FleetMemberAPI leader = Leader.inFleet();
-                if (back <= 0f || leader == null) return;
-                float max = leader.getRepairTracker().getMaxCR();
-                float cr = leader.getRepairTracker().getCR();
-                if (cr < max) leader.getRepairTracker().setCR(Math.min(max, cr + back / 100f));
+                EngagementResultForFleetAPI player = result.getWinnerResult().isPlayer() ? result.getWinnerResult()
+                        : result.getLoserResult();
+                if (player != null && player.getDestroyed() != null && !player.getDestroyed().isEmpty()) shipLost = true;
             } catch (RuntimeException e) {
-                LOG.error("From Zero: the cabin's after-battle effect failed", e);
+                LOG.error("From Zero: the cabin could not read a battle", e);
             }
         }
+
+        @Override
+        public void reportBattleFinished(CampaignFleetAPI primaryWinner, BattleAPI battle) {
+            try {
+                if (battle == null || !battle.isPlayerInvolved()) return;
+                afterBattle();
+            } catch (RuntimeException e) {
+                LOG.error("From Zero: the cabin's after-battle effects failed", e);
+            }
+        }
+    }
+
+    static void afterBattle() {
+        CampaignFleetAPI fleet = Global.getSector().getPlayerFleet();
+        float power = Cabin.power();
+        List<String> said = new ArrayList<>();
+        int lost = crewBefore < 0 ? 0 : crewBefore - fleet.getCargo().getCrew();
+        if (lost > 0) {
+            int back = 0;
+            for (Object[] de : active("crew_returned")) {
+                Effect e = (Effect) de[1];
+                if ("hyperspace".equals(e.arg) && !fleet.isInHyperspace()) continue;
+                if ("no_ship_destroyed".equals(e.arg) && shipLost) continue;
+                back += (int) Math.min(e.cap, Math.round(lost * e.powered(power) / 100f));
+            }
+            back = Math.min(back, lost);
+            if (back > 0) {
+                fleet.getCargo().addCrew(back);
+                said.add(back + " crew came back");
+            }
+        }
+        FleetMemberAPI leader = Leader.inFleet();
+        if (leader != null && leaderCrBefore >= 0f) {
+            float cr = leader.getRepairTracker().getCR();
+            float cost = leaderCrBefore - cr;
+            float share = 0f;
+            for (Object[] de : active("cr_regained")) share += ((Effect) de[1]).powered(power);
+            if (cost > 0f && share > 0f) {
+                float gain = Math.min(cost, cost * share / 100f);
+                leader.getRepairTracker().setCR(Math.min(leader.getRepairTracker().getMaxCR(), cr + gain));
+                said.add("the leader ship got back " + Math.round(gain * 100f) + "% combat readiness");
+            }
+        }
+        crewBefore = fleet.getCargo().getCrew();
+        leaderCrBefore = leader == null ? -1f : leader.getRepairTracker().getCR();
+        if (!said.isEmpty()) say(String.join(", ", said) + ".");
+    }
+
+    // ---- After a raid ----
+
+    @Override
+    public void reportRaidForValuablesFinishedBeforeCargoShown(InteractionDialogAPI dialog, MarketAPI market,
+            TempData actionData, CargoAPI cargo) {
+        raided(actionData);
+    }
+
+    @Override
+    public void reportRaidToDisruptFinished(InteractionDialogAPI dialog, MarketAPI market, TempData actionData,
+            Industry industry) {
+        raided(actionData);
+    }
+
+    @Override
+    public void reportTacticalBombardmentFinished(InteractionDialogAPI dialog, MarketAPI market, TempData actionData) {
+    }
+
+    @Override
+    public void reportSaturationBombardmentFinished(InteractionDialogAPI dialog, MarketAPI market, TempData actionData) {
+    }
+
+    private void raided(TempData data) {
+        try {
+            int lost = data == null ? 0 : data.marinesLost;
+            if (lost <= 0) return;
+            float power = Cabin.power();
+            int back = 0;
+            for (Object[] de : active("marines_returned")) {
+                Effect e = (Effect) de[1];
+                back += (int) Math.min(e.cap, Math.round(lost * e.powered(power) / 100f));
+            }
+            back = Math.min(back, lost);
+            if (back <= 0) return;
+            Global.getSector().getPlayerFleet().getCargo().addMarines(back);
+            say(back + " marines came back.");
+        } catch (RuntimeException e) {
+            LOG.error("From Zero: the cabin's raid effect failed", e);
+        }
+    }
+
+    // ---- Recovered ships ----
+
+    @Override
+    public void reportShipsRecovered(List<FleetMemberAPI> ships, InteractionDialogAPI dialog) {
+        try {
+            recovered(ships, dialog);
+        } catch (RuntimeException e) {
+            LOG.error("From Zero: the cabin's recovery effects failed", e);
+        }
+    }
+
+    private void recovered(List<FleetMemberAPI> ships, InteractionDialogAPI dialog) {
+        if (ships == null || ships.isEmpty()) return;
+        SectorEntityToken target = dialog == null ? null : dialog.getInteractionTarget();
+        boolean derelict = target != null && Entities.WRECK.equals(target.getCustomEntityType());
+        float power = Cabin.power();
+        List<String> said = new ArrayList<>();
+        for (FleetMemberAPI m : ships) {
+            int fewer = 0;
+            for (Object[] de : active("recovery_dmods")) {
+                Effect e = (Effect) de[1];
+                if (!inGroup(m, e.arg, derelict)) continue;
+                float a = e.powered(power);
+                int n = (int) Math.floor(a);
+                if (random.nextFloat() < a - n) n++;
+                fewer += n;
+            }
+            int removed = removeDMods(m, fewer);
+            if (removed > 0) said.add(m.getShipName() + " has " + removed + " less d-mod" + (removed > 1 ? "s" : ""));
+        }
+        Map<String, Long> last = State.get().recoveryCargo();
+        for (Object[] de : active("recovery_cargo")) {
+            Def d = (Def) de[0];
+            Effect e = (Effect) de[1];
+            boolean match = false;
+            for (FleetMemberAPI m : ships) if (inGroup(m, e.argHead(), derelict)) match = true;
+            Long at = last.get(d.id);
+            if (!match || (at != null && at != 0L
+                    && Global.getSector().getClock().getElapsedDaysSince(at) < CabinDefs.get().recoveryCargoDays)) {
+                continue;
+            }
+            int n = Math.round(e.powered(power));
+            Global.getSector().getPlayerFleet().getCargo().addCommodity(e.argTail(), n);
+            last.put(d.id, Global.getSector().getClock().getTimestamp());
+            said.add("+" + n + " " + Cabin.NAMES.commodity(e.argTail()));
+        }
+        if (!said.isEmpty()) say(String.join(", ", said) + ".");
+    }
+
+    /** True when the ship is in the group: a hull size, civilian, a design type, pirate, or from a derelict. */
+    static boolean inGroup(FleetMemberAPI m, String group, boolean derelict) {
+        ShipHullSpecAPI h = m.getHullSpec();
+        if (h == null) return false;
+        String maker = h.getManufacturer() == null ? "" : h.getManufacturer().toLowerCase();
+        switch (group) {
+            case "frigate": return m.isFrigate();
+            case "destroyer": return m.isDestroyer();
+            case "cruiser": return m.isCruiser();
+            case "capital": return m.isCapital();
+            case "civilian": return m.isCivilian();
+            case "low_tech": return maker.equals("low tech");
+            case "midline": return maker.equals("midline");
+            case "high_tech": return maker.equals("high tech");
+            case "pirate": return maker.equals("pirate");
+            case "derelict": return derelict;
+            default: return false;
+        }
+    }
+
+    /** Takes up to n d-mods off a recovered ship, always leaving one; a ship the game marks unrestorable keeps all. */
+    static int removeDMods(FleetMemberAPI m, int n) {
+        ShipVariantAPI v = m.getVariant();
+        if (n <= 0 || v == null || v.hasTag(Tags.VARIANT_UNRESTORABLE)) return 0;
+        List<String> dmods = new ArrayList<>();
+        for (String id : v.getHullMods()) {
+            HullModSpecAPI spec = Global.getSettings().getHullModSpec(id);
+            if (spec != null && spec.hasTag(Tags.HULLMOD_DMOD)) dmods.add(id);
+        }
+        int removed = 0;
+        while (removed < n && dmods.size() > 1) {
+            DModManager.removeDMod(v, dmods.remove(dmods.size() - 1));
+            removed++;
+        }
+        if (removed > 0) m.updateStats();
+        return removed;
     }
 
     // ---- Where From Zero's furniture comes from ----

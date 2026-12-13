@@ -9,13 +9,13 @@ import com.fs.starfarer.api.Global;
 import com.fs.starfarer.api.campaign.CampaignFleetAPI;
 import com.fs.starfarer.api.campaign.econ.MarketAPI;
 import com.fs.starfarer.api.characters.AbilityPlugin;
+import com.fs.starfarer.api.characters.MutableCharacterStatsAPI;
 import com.fs.starfarer.api.combat.CombatEngineAPI;
 import com.fs.starfarer.api.combat.MutableShipStatsAPI;
 import com.fs.starfarer.api.combat.ShipAPI;
 import com.fs.starfarer.api.fleet.FleetMemberAPI;
 import com.fs.starfarer.api.fleet.MutableFleetStatsAPI;
 import com.fs.starfarer.api.impl.campaign.ids.Abilities;
-import com.fs.starfarer.api.impl.campaign.ids.Commodities;
 import com.fs.starfarer.api.impl.campaign.ids.Stats;
 import com.fs.starfarer.api.util.Misc;
 
@@ -25,10 +25,11 @@ import fromzero.cabin.CabinDefs.Effect;
 import fromzero.cabin.CabinDefs.Scope;
 
 /**
- * 0.9.0 (FZ-47): puts the cabin's effects on the game's stats. Fleet effects go on the fleet's stats ({@link CabinWatch}
- * checks the fleet's situation twice a second), every-ship effects on each ship when the fleet syncs (FleetRules),
- * leader ship effects on the leader ship (LeaderCore): always-on ones when its stats are built, battle ones every frame
- * of a battle. Nothing works while the leader ship is out of the fleet.
+ * 0.9.0 (FZ-47): puts the cabin's effects on the game's stats. Fleet and captain effects go on the fleet's and the
+ * player's stats ({@link CabinWatch} checks the fleet's situation twice a second), every-ship effects on each ship when
+ * the fleet syncs (FleetRules), leader ship effects on the leader ship (LeaderCore): always-on and fleet-situation ones
+ * when its stats are built, battle ones every frame of a battle. Nothing works while the leader ship is out of the
+ * fleet. 0.9.1: every amount at {@link Cabin#power()}.
  */
 public final class CabinEffects {
 
@@ -46,17 +47,17 @@ public final class CabinEffects {
 
     /** What the fleet is doing now, for occasions. */
     public static final class Situation {
-        boolean hyperspace, dark, slow, burn, noMarket, lowSupplies, docked;
+        boolean hyperspace, dark, goDark, slow, burn, noMarket, docked;
 
         boolean ok(String when) {
             if (when == null || when.isEmpty()) return true;
             switch (when) {
                 case "hyperspace": return hyperspace;
                 case "dark": return dark;
+                case "go_dark": return goDark;
                 case "slow": return slow;
                 case "burn": return burn;
                 case "no_market": return noMarket;
-                case "low_supplies": return lowSupplies;
                 case "docked": return docked;
                 default: return false;
             }
@@ -69,6 +70,8 @@ public final class CabinEffects {
         CabinDefs d = CabinDefs.get();
         s.hyperspace = fleet.isInHyperspace();
         s.dark = !fleet.isTransponderOn();
+        AbilityPlugin goDark = fleet.getAbility(Abilities.GO_DARK);
+        s.goDark = goDark != null && goDark.isActive();
         s.slow = Misc.isSlowMoving(fleet);
         AbilityPlugin burn = fleet.getAbility(Abilities.SUSTAINED_BURN);
         s.burn = burn != null && burn.isActive();
@@ -79,33 +82,37 @@ public final class CabinEffects {
             }
             s.noMarket = !market;
         }
-        float perDay = fleet.getLogistics().getTotalSuppliesPerDay();
-        float supplies = fleet.getCargo().getCommodityQuantity(Commodities.SUPPLIES);
-        s.lowSupplies = perDay > 0f && supplies / perDay < d.lowSupplyDays;
         long left = State.get().lastUndock();
         s.docked = left != 0L && Global.getSector().getClock().getElapsedDaysSince(left) < d.dockedDays;
         return s;
     }
 
-    // ---- Fleet effects ----
+    /** True when the effect works in this situation (a battle moment never does here). */
+    private static boolean fleetOk(Def d, Situation s) {
+        return d.when.isEmpty() || (CabinDefs.FLEET_WHEN.contains(d.when) && s.ok(d.when));
+    }
 
-    /** Turns every fleet effect on or off for the situation. */
+    // ---- Fleet and captain effects ----
+
+    /** Turns every fleet and captain effect on or off for the situation. */
     public static void applyFleet(CampaignFleetAPI fleet, Situation s) {
         if (fleet == null) return;
         boolean working = Cabin.working();
         Set<String> placed = new HashSet<>(Cabin.placed());
+        float power = Cabin.power();
         MutableFleetStatsAPI fs = fleet.getStats();
+        MutableCharacterStatsAPI cs = Global.getSector().getPlayerStats();
         for (Def d : CabinDefs.get().defs.values()) {
-            boolean on = working && placed.contains(d.id) && s.ok(d.when);
+            boolean on = working && placed.contains(d.id) && fleetOk(d, s);
             for (int i = 0; i < d.effects.size(); i++) {
                 Effect e = d.effects.get(i);
-                if (e.scope() == Scope.FLEET) fleetStat(fs, e, key(d, i), on);
+                if (e.scope() == Scope.FLEET) fleetStat(fs, e, key(d, i), on, e.powered(power));
+                else if (e.scope() == Scope.CAPTAIN && cs != null) captainStat(cs, e, key(d, i), on, e.powered(power));
             }
         }
     }
 
-    static void fleetStat(MutableFleetStatsAPI fs, Effect e, String key, boolean on) {
-        float a = e.amount;
+    static void fleetStat(MutableFleetStatsAPI fs, Effect e, String key, boolean on, float a) {
         switch (e.kind) {
             case "sensor":
                 if (on) fs.getSensorRangeMod().modifyPercent(key, a, DESC);
@@ -115,21 +122,13 @@ public final class CabinEffects {
                 if (on) fs.getDetectedRangeMod().modifyMult(key, 1f - a / 100f, DESC);
                 else fs.getDetectedRangeMod().unmodify(key);
                 break;
-            case "salvage":
-                if (on) fs.getDynamic().getStat(Stats.SALVAGE_VALUE_MULT_FLEET_NOT_RARE).modifyFlat(key, a / 100f, DESC);
-                else fs.getDynamic().getStat(Stats.SALVAGE_VALUE_MULT_FLEET_NOT_RARE).unmodify(key);
+            case "rare_salvage":
+                if (on) fs.getDynamic().getStat(Stats.SALVAGE_VALUE_MULT_FLEET_INCLUDES_RARE).modifyFlat(key, a / 100f, DESC);
+                else fs.getDynamic().getStat(Stats.SALVAGE_VALUE_MULT_FLEET_INCLUDES_RARE).unmodify(key);
                 break;
             case "battle_salvage":
                 if (on) fs.getDynamic().getStat(Stats.BATTLE_SALVAGE_MULT_FLEET).modifyFlat(key, a / 100f, DESC);
                 else fs.getDynamic().getStat(Stats.BATTLE_SALVAGE_MULT_FLEET).unmodify(key);
-                break;
-            case "ground":
-                if (on) fs.getDynamic().getMod(Stats.PLANETARY_OPERATIONS_MOD).modifyPercent(key, a, DESC);
-                else fs.getDynamic().getMod(Stats.PLANETARY_OPERATIONS_MOD).unmodify(key);
-                break;
-            case "marines":
-                if (on) fs.getDynamic().getStat(Stats.PLANETARY_OPERATIONS_CASUALTIES_MULT).modifyMult(key, 1f - a / 100f, DESC);
-                else fs.getDynamic().getStat(Stats.PLANETARY_OPERATIONS_CASUALTIES_MULT).unmodify(key);
                 break;
             case "crew_safety":
                 if (on) fs.getDynamic().getStat(Stats.NON_COMBAT_CREW_LOSS_MULT).modifyMult(key, 1f - a / 100f, DESC);
@@ -140,19 +139,36 @@ public final class CabinEffects {
         }
     }
 
-    // ---- Every-ship effects (at each fleet sync) ----
+    static void captainStat(MutableCharacterStatsAPI cs, Effect e, String key, boolean on, float a) {
+        switch (e.kind) {
+            case "max_contacts":
+                if (on) cs.getDynamic().getMod(Stats.NUM_MAX_CONTACTS_MOD).modifyFlat(key, a, DESC);
+                else cs.getDynamic().getMod(Stats.NUM_MAX_CONTACTS_MOD).unmodify(key);
+                break;
+            case "command_points":
+                if (on) cs.getCommandPoints().modifyFlat(key, a, DESC);
+                else cs.getCommandPoints().unmodify(key);
+                break;
+            default:
+                break;
+        }
+    }
 
-    /** The every-ship effects on now, as one string: when it changes, the fleet syncs again. */
+    // ---- Every-ship effects and the leader ship's fleet-situation ones (at each fleet sync) ----
+
+    /** The every-ship and leader ship effects on now, as one string: when it changes, the fleet syncs again. */
     public static String shipSignature(Situation s) {
         if (!Cabin.working()) return "";
         StringBuilder b = new StringBuilder();
         for (String id : Cabin.placed()) {
             Def d = CabinDefs.get().def(id);
-            if (d == null || !s.ok(d.when)) continue;
+            if (d == null || !fleetOk(d, s)) continue;
             for (int i = 0; i < d.effects.size(); i++) {
-                if (d.effects.get(i).scope() == Scope.SHIP) b.append(key(d, i)).append(';');
+                Scope scope = d.effects.get(i).scope();
+                if (scope == Scope.SHIP || (scope == Scope.LEADER && !d.when.isEmpty())) b.append(key(d, i)).append(';');
             }
         }
+        b.append(Cabin.tier());
         return b.toString();
     }
 
@@ -160,17 +176,17 @@ public final class CabinEffects {
     public static void applyShip(MutableShipStatsAPI st, Situation s) {
         boolean working = Cabin.working();
         Set<String> placed = new HashSet<>(Cabin.placed());
+        float power = Cabin.power();
         for (Def d : CabinDefs.get().defs.values()) {
-            boolean on = working && placed.contains(d.id) && s.ok(d.when);
+            boolean on = working && placed.contains(d.id) && fleetOk(d, s);
             for (int i = 0; i < d.effects.size(); i++) {
                 Effect e = d.effects.get(i);
-                if (e.scope() == Scope.SHIP) shipStat(st, e, key(d, i), on);
+                if (e.scope() == Scope.SHIP) shipStat(st, e, key(d, i), on, e.powered(power));
             }
         }
     }
 
-    static void shipStat(MutableShipStatsAPI st, Effect e, String key, boolean on) {
-        float a = e.amount;
+    static void shipStat(MutableShipStatsAPI st, Effect e, String key, boolean on, float a) {
         switch (e.kind) {
             case "supplies":
                 if (on) st.getSuppliesPerMonth().modifyPercent(key, -a, DESC);
@@ -188,6 +204,10 @@ public final class CabinEffects {
                 if (on) st.getRepairRatePercentPerDay().modifyPercent(key, a, DESC);
                 else st.getRepairRatePercentPerDay().unmodify(key);
                 break;
+            case "corona":
+                if (on) st.getDynamic().getStat(Stats.CORONA_EFFECT_MULT).modifyMult(key, 1f - a / 100f, DESC);
+                else st.getDynamic().getStat(Stats.CORONA_EFFECT_MULT).unmodify(key);
+                break;
             default:
                 break;
         }
@@ -196,30 +216,34 @@ public final class CabinEffects {
     // ---- The leader ship ----
 
     /**
-     * When the leader ship's stats are built: always-on effects on, battle ones off (a battle turns them on as their
-     * moment comes).
+     * When the leader ship's stats are built: always-on and fleet-situation effects as the fleet is now, battle ones off
+     * (a battle turns them on as their moment comes).
      */
     public static void applyLeader(MutableShipStatsAPI st) {
         boolean working;
         Set<String> placed;
+        Situation s;
+        float power;
         try {
-            if (Global.getSector() == null || Global.getSector().getPlayerFleet() == null) return;
+            CampaignFleetAPI fleet = Global.getSector() == null ? null : Global.getSector().getPlayerFleet();
+            if (fleet == null) return;
             working = Cabin.working();
             placed = new HashSet<>(Cabin.placed());
+            s = now(fleet);
+            power = Cabin.power();
         } catch (RuntimeException e) {
             return;
         }
         for (Def d : CabinDefs.get().defs.values()) {
-            boolean on = working && placed.contains(d.id) && d.when.isEmpty();
+            boolean on = working && placed.contains(d.id) && fleetOk(d, s);
             for (int i = 0; i < d.effects.size(); i++) {
                 Effect e = d.effects.get(i);
-                if (e.scope() == Scope.LEADER) leaderStat(st, e, key(d, i), on);
+                if (e.scope() == Scope.LEADER) leaderStat(st, e, key(d, i), on, e.powered(power));
             }
         }
     }
 
-    static void leaderStat(MutableShipStatsAPI st, Effect e, String key, boolean on) {
-        float a = e.amount;
+    static void leaderStat(MutableShipStatsAPI st, Effect e, String key, boolean on, float a) {
         float less = 1f - a / 100f;
         switch (e.kind) {
             case "speed":
@@ -239,10 +263,6 @@ public final class CabinEffects {
                 if (on) st.getFluxDissipation().modifyPercent(key, a);
                 else st.getFluxDissipation().unmodify(key);
                 break;
-            case "flux":
-                if (on) st.getFluxCapacity().modifyPercent(key, a);
-                else st.getFluxCapacity().unmodify(key);
-                break;
             case "shield":
                 if (on) st.getShieldDamageTakenMult().modifyMult(key, less);
                 else st.getShieldDamageTakenMult().unmodify(key);
@@ -250,14 +270,6 @@ public final class CabinEffects {
             case "armor":
                 if (on) st.getArmorDamageTakenMult().modifyMult(key, less);
                 else st.getArmorDamageTakenMult().unmodify(key);
-                break;
-            case "max_cr":
-                if (on) st.getMaxCombatReadiness().modifyFlat(key, a / 100f, DESC);
-                else st.getMaxCombatReadiness().unmodify(key);
-                break;
-            case "peak":
-                if (on) st.getPeakCRDuration().modifyPercent(key, a);
-                else st.getPeakCRDuration().unmodify(key);
                 break;
             case "handling":
                 if (on) {
@@ -276,10 +288,6 @@ public final class CabinEffects {
                 if (on) st.getOverloadTimeMod().modifyMult(key, less);
                 else st.getOverloadTimeMod().unmodify(key);
                 break;
-            case "emp":
-                if (on) st.getEmpDamageTakenMult().modifyMult(key, less);
-                else st.getEmpDamageTakenMult().unmodify(key);
-                break;
             case "time":
                 if (on) st.getTimeMult().modifyMult(key, 1f + a / 100f);
                 else st.getTimeMult().unmodify(key);
@@ -293,8 +301,6 @@ public final class CabinEffects {
 
     private static final String OUTNUMBERED = "fz_cabin_outnumbered";
     private static final String OUTNUMBERED_AT = "fz_cabin_outnumbered_at";
-    private static final String VENTING = "fz_cabin_venting";
-    private static final String VENTED_LEFT = "fz_cabin_vented_left";
 
     /** Every frame of a battle, from the leader ship's hull mod: battle effects on while their moment lasts. */
     public static void combat(ShipAPI ship, float amount) {
@@ -302,55 +308,42 @@ public final class CabinEffects {
         if (engine == null || ship == null) return;
         List<String> placed;
         boolean working;
+        float power;
         try {
             if (Global.getSector() == null || Global.getSector().getPlayerFleet() == null) return;
             placed = Cabin.placed();
             working = Cabin.working();
+            power = Cabin.power();
         } catch (RuntimeException e) {
             return;
         }
         boolean alive = ship.isAlive() && !ship.isHulk();
-        Map<String, Object> data = ship.getCustomData();
-        // Vented: the 30 seconds after an overload or a vent ends.
-        boolean venting = ship.getFluxTracker() != null && ship.getFluxTracker().isOverloadedOrVenting();
-        float left = data.get(VENTED_LEFT) instanceof Float ? (Float) data.get(VENTED_LEFT) : 0f;
-        if (venting) {
-            ship.setCustomData(VENTING, Boolean.TRUE);
-            left = 0f;
-        } else if (Boolean.TRUE.equals(data.get(VENTING))) {
-            ship.setCustomData(VENTING, Boolean.FALSE);
-            left = CabinDefs.get().ventedSeconds;
-        } else {
-            left = Math.max(0f, left - amount);
-        }
-        ship.setCustomData(VENTED_LEFT, left);
-
         MutableShipStatsAPI st = ship.getMutableStats();
         boolean player = ship == engine.getPlayerShip();
         for (String id : placed) {
             Def d = CabinDefs.get().def(id);
-            if (d == null || d.when.isEmpty() || !CabinDefs.BATTLE_WHEN.contains(d.when)) continue;
-            boolean on = working && alive && moment(d.when, ship, engine, left);
+            if (d == null || !CabinDefs.BATTLE_WHEN.contains(d.when)) continue;
+            boolean on = working && alive && moment(d.when, ship, engine);
             for (int i = 0; i < d.effects.size(); i++) {
                 Effect e = d.effects.get(i);
                 if (e.scope() != Scope.LEADER) continue;
                 String key = key(d, i);
-                leaderStat(st, e, key, on);
+                float a = e.powered(power);
+                leaderStat(st, e, key, on, a);
                 if ("time".equals(e.kind)) {
                     // As Temporal Shell does: the battle slows for the player so the ship's faster time is felt.
-                    if (on && player) engine.getTimeMult().modifyMult(key, 1f / (1f + e.amount / 100f));
+                    if (on && player) engine.getTimeMult().modifyMult(key, 1f / (1f + a / 100f));
                     else engine.getTimeMult().unmodify(key);
                 }
             }
         }
     }
 
-    private static boolean moment(String when, ShipAPI ship, CombatEngineAPI engine, float ventedLeft) {
+    private static boolean moment(String when, ShipAPI ship, CombatEngineAPI engine) {
         switch (when) {
             case "opening": return ship.getFullTimeDeployed() < CabinDefs.get().openingSeconds;
             case "outnumbered": return outnumbered(ship, engine);
             case "peak_out": return ship.getFullTimeDeployed() > 1f && ship.getPeakTimeRemaining() <= 0f;
-            case "vented": return ventedLeft > 0f;
             default: return false;
         }
     }

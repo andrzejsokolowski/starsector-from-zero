@@ -252,3 +252,23 @@ screens and his forum guide "Custom UI Guide: Necessary Basics"):
 - Icons: Gemini sheets of 6 on magenta, with Landlordsector's furniture icons as the style reference, cut by
   `tools/cut_furniture.py` into graphics/icons/cargo/from_zero (80x80) and art-source/furniture (256 px masters, the
   sheets and the cabin master).
+
+0.9.1 (FZ-47 Changes, the author: "The effects are random. I like'd captains' quarters effects. But you can also make
+them weaker first, and with research from From zero, they can become stronger. Match captains quarter's power level as
+tier 3."):
+
+- 50 own pieces, 5 per kind, each with the Captain's Quarters effect of its kind at its number (cabin.csv columns id,
+  rarity, when, effect, amount, cap, arg, effect2...). Rarity adds exceptional (salvage and battles only). Mamick's
+  piece names are not used.
+- Power: cabin.json `power` by furniture tier (`State.cabinTier`, 0 reads as 1; research will raise it): 50%, 75%,
+  100% (tier 3 = Captain's Quarters), 125%, 150%. `Effect.powered` scales amounts; caps (credits, crew) never; contact
+  limit and command points round up; d-mods below 1 are a chance.
+- New scopes: CAPTAIN (contact limit, command points on the player's stats), MARKET (tariff refunds from
+  `PlayerMarketTransaction` line tariffs, a monthly cap per piece in `State.tariffBack`, 60% of a tariff at most),
+  BATTLE (crew back: crew before the battle dialog minus after, the campaign is paused in it; leader CR back the same
+  way), RAID (marines back from `MarketCMD.TempData.marinesLost`), RECOVERY (`ShipRecoveryListener`: d-mods off, always
+  leaving one; cargo once per `recoveryCargoDays`). Relationship takes contacts:N, trade/military/underworld:N (person
+  tags) or faction:N. Leader effects may have a fleet occasion (Go Dark): they are set at fleet sync.
+- Landlordsector's 20 pieces (kinds seat, appliance and the rest) have cabin effects from the same set. Landlordsector
+  2.9.0 is on the shared storage, so they work in the cabin; home effects for From Zero's pieces are Landlordsector's
+  work.

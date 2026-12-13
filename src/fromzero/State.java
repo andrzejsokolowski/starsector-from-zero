@@ -199,6 +199,31 @@ public final class State {
         return dockGains;
     }
 
+    /** 0.9.1: the furniture tier (research raises it); 0 in older saves reads as tier 1. */
+    private int cabinTier;
+    /** 0.9.1: tariffs given back this month, by piece id. */
+    private Map<String, Float> tariffBack;
+    /** 0.9.1: when a piece last gave cargo with a recovered ship, by piece id. */
+    private Map<String, Long> recoveryCargo;
+
+    public int cabinTier() {
+        return Math.max(1, cabinTier);
+    }
+
+    public void setCabinTier(int tier) {
+        cabinTier = Math.max(1, tier);
+    }
+
+    public Map<String, Float> tariffBack() {
+        if (tariffBack == null) tariffBack = new HashMap<>();
+        return tariffBack;
+    }
+
+    public Map<String, Long> recoveryCargo() {
+        if (recoveryCargo == null) recoveryCargo = new HashMap<>();
+        return recoveryCargo;
+    }
+
     public long lastUndock() {
         return lastUndock;
     }

@@ -85,7 +85,8 @@ final class CabinBoard {
         }
         y += ((n + perRow - 1) / perRow) * (SLOT + SLOT_GAP) + 4f;
 
-        p.section("In the cabin", ix, y, iw);
+        // 0.9.1: research raises the furniture's power (tier 3 is Captain's Quarters' numbers).
+        p.section("In the cabin (" + Math.round(Cabin.power() * 100f) + "% power)", ix, y, iw);
         y += Canvas.SECTION_H + 6f;
         if (!Cabin.working()) {
             p.text("The leader ship is not in your fleet.", Misc.getNegativeHighlightColor(), ix, y, iw);
