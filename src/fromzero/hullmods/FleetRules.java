@@ -99,9 +99,12 @@ public class FleetRules extends BaseHullMod implements HullModFleetEffect {
         boolean modsOff = Settings.logisticsModsOff();
         FleetMemberAPI carrier = carrier(fleet);
         List<FleetMemberAPI> members = fleet.getFleetData().getMembersListCopy();
+        // 0.9.0 (FZ-47): the captain's cabin's every-ship effects, for what the fleet is doing now.
+        fromzero.cabin.CabinEffects.Situation now = fromzero.cabin.CabinEffects.now(fleet);
         for (FleetMemberAPI m : members) {
             if (m.isFighterWing()) continue;
             MutableShipStatsAPI s = m.getStats();
+            fromzero.cabin.CabinEffects.applyShip(s, now);
             s.getCargoMod().unmodify(ID);
             s.getFuelMod().unmodify(ID);
             s.getMaxCrewMod().unmodify(ID);

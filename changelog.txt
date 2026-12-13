@@ -1,3 +1,10 @@
+Version 0.9.0 (2026-12-13)
+- Captain's cabin on the leader ship: a new Quarters page with 5 slots for furniture. More slots come with higher leader ship tiers.
+- 30 pieces of furniture in 10 kinds (beds, wall pieces, pets, plants, desks, shelves, rugs, lights, galley, games). Each one helps the fleet, every ship or the leader ship, gives goods or experience each month, or improves relations when you dock. Some work only at certain times, such as in hyperspace or for the first 60 seconds of a battle.
+- Furniture is sold in markets and found in salvage and after battles. Right-click a piece in your cargo to put it in your furniture storage, then drag it into a cabin slot.
+- The cabin works only while the leader ship is in your fleet.
+- Needs OddiszCommons 1.3.0 or newer.
+
 Version 0.8.2 (2026-12-13)
 - New foreman portraits, drawn in the game's own portrait style.
 

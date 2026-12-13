@@ -41,7 +41,7 @@ public final class FromZeroPage implements ManagePage {
 
     public static final String TAB_NAME = "From Zero";
 
-    enum Mode { FLEET, FRAMES, MODULES, CREW, FOREMEN, LEADER }
+    enum Mode { FLEET, FRAMES, MODULES, CREW, FOREMEN, LEADER, QUARTERS }
 
     /** The page shown last, so the tab opens where the player left it. */
     private static Mode last = Mode.FLEET;
@@ -72,6 +72,8 @@ public final class FromZeroPage implements ManagePage {
         private static final float TOP = 56f;
         private static final float LIST_W = 280f;
         private static final float GAP = 4f;
+        /** 0.9.0: seven page buttons, a little narrower so they leave room for the message. */
+        private static final float TAB_STEP = 124f;
         private static final String NAME = "name";
 
         private Mode mode = last;
@@ -83,6 +85,8 @@ public final class FromZeroPage implements ManagePage {
         private String selectedModel;
         private int modelsFirst;
         private final ModuleBoard board = new ModuleBoard(this);
+        /** 0.9.0 (FZ-47): the Quarters page. */
+        private final CabinBoard cabin = new CabinBoard(this);
         /** The frame picture on the Frames page, for hover tooltips and its cells. */
         private GridView framesView;
         private Module framesHover;
@@ -95,10 +99,11 @@ public final class FromZeroPage implements ManagePage {
         protected void build() {
             String[] names = {"Fleet", "Frames (" + Frames.owned().size() + ")",
                     "Modules (" + State.get().stock().size() + ")", "Crew (" + Crew.embarked() + ")",
-                    "Foremen (" + Foremen.hired().size() + ")", "Leader"};
+                    "Foremen (" + Foremen.hired().size() + ")", "Leader",
+                    "Quarters (" + fromzero.cabin.Cabin.placed().size() + "/" + fromzero.cabin.Cabin.slots() + ")"};
             Mode[] modes = Mode.values();
             for (int i = 0; i < modes.length; i++) {
-                toggle(modes[i], names[i], M + i * 132f, 12f, 126f, 30f, mode == modes[i]);
+                toggle(modes[i], names[i], M + i * TAB_STEP, 12f, TAB_STEP - 6f, 30f, mode == modes[i]);
             }
             framesView = null;
             ModuleViews.strip = null;
@@ -107,9 +112,10 @@ public final class FromZeroPage implements ManagePage {
             else if (mode == Mode.MODULES) board.build(TOP);
             else if (mode == Mode.CREW) ModuleViews.crewPage(this, TOP);
             else if (mode == Mode.FOREMEN) buildForemen();
+            else if (mode == Mode.QUARTERS) cabin.build(TOP);
             else buildLeader();
             // Next to the page buttons: the bottom of the page sits under the game's own button bar.
-            float mx = M + modes.length * 132f + 10f;
+            float mx = M + modes.length * TAB_STEP + 10f;
             if (message != null && !message.isEmpty()) text(message, messageColor, mx, 18f, width - mx - M);
         }
 
@@ -251,6 +257,7 @@ public final class FromZeroPage implements ManagePage {
         protected boolean onPress(int button, float x, float y) {
             if (mode == Mode.MODULES) return board.onPress(button, x, y);
             if (mode == Mode.CREW) return ModuleViews.click(this, button, x, y);
+            if (mode == Mode.QUARTERS) return cabin.onPress(button, x, y);
             if (mode == Mode.FRAMES && !ordering && button == 0 && framesView != null
                     && framesView.moduleAt(x, y) != null) {
                 // A click on the frame's modules opens them on the Modules page.
@@ -264,11 +271,13 @@ public final class FromZeroPage implements ManagePage {
         @Override
         protected void onRelease(int button, float x, float y) {
             if (mode == Mode.MODULES) board.onRelease(button, x, y);
+            else if (mode == Mode.QUARTERS) cabin.onRelease(button, x, y);
         }
 
         @Override
         protected void onMouse(float x, float y) {
             if (mode == Mode.MODULES) board.onMouse(x, y);
+            else if (mode == Mode.QUARTERS) cabin.onMouse(x, y);
             else framesHover = framesView == null || ordering ? null : framesView.moduleAt(x, y);
         }
 
@@ -285,6 +294,8 @@ public final class FromZeroPage implements ManagePage {
                 ModuleViews.drawStrip(this, alpha);
             } else if (mode == Mode.FLEET) {
                 FleetView.draw(this, alpha);
+            } else if (mode == Mode.QUARTERS) {
+                cabin.drawUnder(alpha);
             } else if (framesView != null) {
                 if (framesPlacement) framesView.drawCells(this, alpha);
                 framesView.drawModules(this, alpha, null);
@@ -295,11 +306,13 @@ public final class FromZeroPage implements ManagePage {
         @Override
         protected void drawOver(float alpha) {
             if (mode == Mode.MODULES) board.drawOver(alpha);
+            else if (mode == Mode.QUARTERS) cabin.drawOver(alpha);
         }
 
         @Override
         protected Object hoverKey(float x, float y) {
             if (mode == Mode.MODULES) return board.hoverKey(x, y);
+            if (mode == Mode.QUARTERS) return cabin.hoverKey(x, y);
             if (mode == Mode.FRAMES && framesHover != null) return "f:" + framesHover.id;
             return null;
         }
@@ -307,6 +320,7 @@ public final class FromZeroPage implements ManagePage {
         @Override
         protected String[] hoverTip(Object key) {
             if (mode == Mode.MODULES) return board.hoverTip(key);
+            if (mode == Mode.QUARTERS) return cabin.hoverTip(key);
             Module m = framesHover;
             Frame f = selected();
             if (m == null || m.type() == null || f == null) return null;
@@ -317,6 +331,7 @@ public final class FromZeroPage implements ManagePage {
         @Override
         protected boolean onScroll(int dir, float x, float y) {
             if (mode == Mode.MODULES) return board.onScroll(dir, x, y);
+            if (mode == Mode.QUARTERS) return cabin.onScroll(dir, x, y);
             if (mode == Mode.FOREMEN) {
                 if (y < TOP) return false;
                 foremenSkip = Math.max(0, foremenSkip - dir);

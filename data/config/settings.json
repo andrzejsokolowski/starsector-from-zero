@@ -44,6 +44,7 @@
 		"fz_ui": {
 			"crew": "graphics/from_zero/ui/crew.png",
 			"crew_white": "graphics/from_zero/ui/crew_white.png",
+			"cabin": "graphics/from_zero/cabin/cabin.jpg",
 			"weight": "graphics/from_zero/ui/weight.png"
 		},
 		"fz_grades": {

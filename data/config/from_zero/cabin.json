@@ -1,0 +1,33 @@
+{
+	"#": "0.9.0 (FZ-47): the captain's cabin on the leader ship. slots: cabin slots by leader ship tier (0, 1, ...). finds: how From Zero's own pieces turn up (rarity weights per source). Effects per piece are in cabin.csv.",
+	"slots": [5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
+	"kinds": {
+		"bed": "Bed",
+		"wall": "Wall",
+		"pet": "Pet",
+		"plant": "Plant",
+		"desk": "Desk",
+		"shelf": "Shelf",
+		"rug": "Rug",
+		"light": "Light",
+		"galley": "Galley",
+		"game": "Game"
+	},
+	"finds": {
+		"marketDays": 30,
+		"marketMinSize": 3,
+		"marketChance": 0.35,
+		"marketChancePerSize": 0.05,
+		"salvageChance": 0.25,
+		"battleChance": 0.2,
+		"market": {"common": 3, "uncommon": 1},
+		"salvage": {"common": 1, "uncommon": 2, "rare": 1},
+		"battle": {"common": 2, "uncommon": 2, "rare": 1}
+	},
+	"contactDays": 30,
+	"factionDays": 90,
+	"dockedDays": 2,
+	"lowSupplyDays": 10,
+	"openingSeconds": 60,
+	"ventedSeconds": 30
+}

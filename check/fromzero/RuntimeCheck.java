@@ -42,6 +42,7 @@ public final class RuntimeCheck {
         checkTraitRolls();
         checkModules();
         checkForemen();
+        checkCabin();
         checkStateRoundTrip();
         checkDayNumber();
         if (failures > 0) {
@@ -543,6 +544,10 @@ public final class RuntimeCheck {
         build.paidGoods().put("supplies", 20f);
         state.builds().add(build);
         state.setFlotillaGiven(true);
+        state.cabin().addAll(Arrays.asList("fz_cot", "", "fz_ships_cat"));
+        state.dockGains().put("f:hegemony", 12345L);
+        state.furnitureStocked().put("jangala", -999L);
+        state.setLastUndock(-777L);
 
         XStream xstream = new XStream(new DomDriver());
         String xml = xstream.toXML(state);
@@ -568,8 +573,140 @@ public final class RuntimeCheck {
         expect("build survives", 3.5f, loaded.builds().get(0).done);
         expect("build payment survives", 20f, loaded.builds().get(0).paidGoods().get("supplies"));
         expect("starting flotilla flag survives", true, loaded.isFlotillaGiven());
+        expect("cabin slots survive, empty ones too", Arrays.asList("fz_cot", "", "fz_ships_cat"), loaded.cabin());
+        expect("dock gains survive", 12345L, loaded.dockGains().get("f:hegemony"));
+        expect("furniture stocking survives", -999L, loaded.furnitureStocked().get("jangala"));
+        expect("last undock survives", -777L, loaded.lastUndock());
         expect("no control characters in the save", true, xml.chars().noneMatch(ch -> ch < 32 && ch != 10
                 && ch != 13 && ch != 9));
+    }
+
+    /** 0.9.0 (FZ-47): the cabin's files, every piece's item and shared-list rows, the lines, slots by tier. */
+    private static void checkCabin() throws Exception {
+        fromzero.cabin.CabinDefs d = fromzero.cabin.CabinDefs.parse(json(fromzero.cabin.CabinDefs.JSON),
+                csv(fromzero.cabin.CabinDefs.CSV));
+        fromzero.cabin.CabinDefs.set(d);
+        expect("tier 0 cabin slots", 5, d.slots(0));
+        expect("slots past the last tier", 15, d.slots(40));
+        expect("pieces with cabin effects", 50, d.defs.size());
+        JSONArray items = csv("data/campaign/special_items.csv");
+        JSONArray shared = csv("data/config/oddisz_commons/furniture.csv");
+        Set<String> itemIds = new HashSet<>();
+        for (int i = 0; i < items.length(); i++) {
+            JSONObject row = items.getJSONObject(i);
+            itemIds.add(row.getString("id"));
+            expect(row.getString("id") + " is shared furniture", "oddiszcommons.furniture.FurnitureItemPlugin",
+                    row.getString("plugin"));
+            expect(row.getString("id") + " is one cargo space", "1", row.getString("cargo space"));
+        }
+        Set<String> sharedIds = new HashSet<>();
+        for (int i = 0; i < shared.length(); i++) {
+            JSONObject row = shared.getJSONObject(i);
+            sharedIds.add(row.getString("id"));
+            expect(row.getString("id") + " has a kind with a name", true,
+                    d.kindNames.containsKey(row.getString("kind")));
+        }
+        int drops = 0;
+        Set<String> kindsUsed = new HashSet<>();
+        Set<String> whenUsed = new HashSet<>();
+        for (fromzero.cabin.CabinDefs.Def def : d.defs.values()) {
+            boolean own = def.id.startsWith("fz_");
+            expect(def.id + ": only From Zero's own pieces drop", own, def.drops());
+            if (own) {
+                drops++;
+                expect(def.id + " has an item", true, itemIds.contains(def.id));
+                expect(def.id + " is in the shared list", true, sharedIds.contains(def.id));
+            }
+            for (fromzero.cabin.CabinDefs.Effect e : def.effects) kindsUsed.add(e.kind);
+            if (!def.when.isEmpty()) whenUsed.add(def.when);
+            for (String line : linesOf(def)) {
+                expect(def.id + " says less, never fewer", false, line.contains("fewer"));
+                expect(def.id + " line is plain ASCII", true, line.chars().allMatch(c -> c >= 32 && c < 127));
+            }
+        }
+        expect("From Zero's own pieces", 30, drops);
+        expect("every item has cabin effects", true, d.defs.keySet().containsAll(itemIds));
+        expect("every effect kind is used", fromzero.cabin.CabinDefs.KINDS.keySet(), kindsUsed);
+        Set<String> allWhen = new HashSet<>(fromzero.cabin.CabinDefs.FLEET_WHEN);
+        allWhen.addAll(fromzero.cabin.CabinDefs.BATTLE_WHEN);
+        expect("every occasion is used", allWhen, whenUsed);
+        expect("star chart line", "+5% sensor range", linesOf(d.def("fz_star_chart")).get(0));
+        expect("sextant line", "+15% sensor range in hyperspace", linesOf(d.def("fz_sextant")).get(0));
+        expect("grow tray line", "+20 [food] each month", linesOf(d.def("fz_grow_tray")).get(0));
+        expect("logbook line", "+5,000 experience for each officer each month", linesOf(d.def("fz_logbook")).get(0));
+        expect("cot line", "+10% top speed for the leader ship for the first 60 seconds of a battle",
+                linesOf(d.def("fz_cot")).get(0));
+        expect("tier of the start hull", 0, Leader.tierOf("fz_leader_t0"));
+        expect("tier 12", 12, Leader.tierOf("fz_leader_t12_b"));
+        expect("no tier in the id", 0, Leader.tierOf("fz_leader"));
+        expectThrows("an effect that can't have the occasion", () -> fromzero.cabin.CabinDefs.parse(
+                json(fromzero.cabin.CabinDefs.JSON), rows("x,,opening,sensor,5,,,,")));
+        expectThrows("an unknown effect", () -> fromzero.cabin.CabinDefs.parse(json(fromzero.cabin.CabinDefs.JSON),
+                rows("x,,,jump,5,,,,")));
+        expectThrows("a yield with no commodity", () -> fromzero.cabin.CabinDefs.parse(
+                json(fromzero.cabin.CabinDefs.JSON), rows("x,,,yield,5,,,,")));
+    }
+
+    private static List<String> linesOf(fromzero.cabin.CabinDefs.Def def) {
+        List<String> out = new ArrayList<>();
+        for (fromzero.cabin.CabinDefs.Effect e : def.effects) {
+            out.add(fromzero.cabin.CabinDefs.line(e, def.when, id -> "[" + id + "]"));
+        }
+        return out;
+    }
+
+    private static JSONArray rows(String row) throws Exception {
+        return parseCsv("id,rarity,when,effect,amount,arg,effect2,amount2,arg2\n" + row + "\n");
+    }
+
+    private static JSONArray csv(String path) throws Exception {
+        return parseCsv(new String(Files.readAllBytes(Paths.get(path)), StandardCharsets.UTF_8));
+    }
+
+    /** A CSV as the game reads it: a JSON object per row keyed by the header, quoted cells allowed. */
+    private static JSONArray parseCsv(String text) throws Exception {
+        List<List<String>> rows = new ArrayList<>();
+        List<String> row = new ArrayList<>();
+        StringBuilder cell = new StringBuilder();
+        boolean quoted = false;
+        for (int i = 0; i < text.length(); i++) {
+            char c = text.charAt(i);
+            if (quoted) {
+                if (c == '"' && i + 1 < text.length() && text.charAt(i + 1) == '"') {
+                    cell.append('"');
+                    i++;
+                } else if (c == '"') {
+                    quoted = false;
+                } else {
+                    cell.append(c);
+                }
+            } else if (c == '"') {
+                quoted = true;
+            } else if (c == ',') {
+                row.add(cell.toString());
+                cell.setLength(0);
+            } else if (c == '\n' || c == '\r') {
+                if (c == '\r' && i + 1 < text.length() && text.charAt(i + 1) == '\n') i++;
+                row.add(cell.toString());
+                cell.setLength(0);
+                if (!(row.size() == 1 && row.get(0).isEmpty())) rows.add(row);
+                row = new ArrayList<>();
+            } else {
+                cell.append(c);
+            }
+        }
+        if (cell.length() > 0 || !row.isEmpty()) {
+            row.add(cell.toString());
+            rows.add(row);
+        }
+        JSONArray out = new JSONArray();
+        List<String> head = rows.get(0);
+        for (int r = 1; r < rows.size(); r++) {
+            JSONObject o = new JSONObject();
+            for (int c = 0; c < head.size(); c++) o.put(head.get(c), c < rows.get(r).size() ? rows.get(r).get(c) : "");
+            out.put(o);
+        }
+        return out;
     }
 
     private static void checkDayNumber() {

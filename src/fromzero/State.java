@@ -175,6 +175,38 @@ public final class State {
         return foremanStates;
     }
 
+    /** 0.9.0 (FZ-47): the captain's cabin, one piece of furniture per slot, "" for an empty slot. */
+    private List<String> cabin;
+    /** 0.9.0: when From Zero last stocked furniture in each market's open market, by market id. */
+    private Map<String, Long> furnitureStocked;
+    /** 0.9.0: the last relationship gain from docking, by "c:" person id or "f:" faction id. */
+    private Map<String, Long> dockGains;
+    /** 0.9.0: when the fleet last left a market, 0 for never. */
+    private long lastUndock;
+
+    public List<String> cabin() {
+        if (cabin == null) cabin = new ArrayList<>();
+        return cabin;
+    }
+
+    public Map<String, Long> furnitureStocked() {
+        if (furnitureStocked == null) furnitureStocked = new HashMap<>();
+        return furnitureStocked;
+    }
+
+    public Map<String, Long> dockGains() {
+        if (dockGains == null) dockGains = new HashMap<>();
+        return dockGains;
+    }
+
+    public long lastUndock() {
+        return lastUndock;
+    }
+
+    public void setLastUndock(long timestamp) {
+        lastUndock = timestamp;
+    }
+
     /** 0.5.0: frame models the player can order at a colony. Filled from frames.json on first use. */
     private List<String> frameBlueprints;
 

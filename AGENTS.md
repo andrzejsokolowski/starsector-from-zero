@@ -56,7 +56,7 @@ game's own Java: the save state survives an XStream round trip, the clock's day 
 - `hullmods/LeaderCore` - hidden hull mod `fz_leader` built into every leader hull: always recoverable (as
   Reinforced Bulkheads), 0% max CR on all of them when a fleet holds more than one.
 - `ui/FromZeroPage` - the From Zero tab on the OddiszCommons Manage screen (`Manage.addPage` in the mod plugin),
-  with the pages Fleet, Frames, Modules, Crew, Foremen (0.6.0) and Leader. `ui/Canvas` is a trimmed copy of Landlordsector's: it draws and
+  with the pages Fleet, Frames, Modules, Crew, Foremen (0.6.0), Leader and Quarters (0.9.0). `ui/Canvas` is a trimmed copy of Landlordsector's: it draws and
   hit-tests its own buttons, types a line (`startTyping`), and a page that throws shows an error line instead of
   ending the game. `ui/FrameCard` draws the frame sheet and requirement lists for every screen.
 
@@ -226,3 +226,29 @@ screens and his forum guide "Custom UI Guide: Necessary Basics"):
   `lastFrameWeight`, `lastFastest`); the burn tooltip lists every fleetwide burn effect (`getFleetwideMaxBurnMod`), and the
   worst one shows in red under Burn. Vanilla `overcap_speed_penalty` (over capacity) is x0: the likely cause of his Burn 0.
 - Frames page sorting (`frameSort`, `sortBest`); the Raft's picture lost two truss bands (`art-source/frames/raft_cut.png`).
+
+0.9.0 (FZ-47, FZ-48: the Captain's Quarters remake on furniture shared through OddiszCommons 1.3.0, which this needs):
+
+- Shared furniture: OddiszCommons `oddiszcommons.furniture.Furniture` (piece list, storage, places) and
+  `FurnitureItemPlugin`. From Zero's 30 pieces are `fz_` rows in data/campaign/special_items.csv (that plugin) and in
+  data/config/oddisz_commons/furniture.csv (kind). `FromZeroModPlugin` registers the cabin as a place
+  (`CabinWatch.PLACE`), so every piece's tooltip says what it does in the cabin.
+- `cabin/CabinDefs`: data/config/from_zero/cabin.csv (id, rarity, when, effect, amount, arg, effect2...; only rows
+  with a rarity drop; the 20 `lls_` rows give Landlordsector's pieces cabin effects once that mod moves its furniture
+  to the shared storage) and cabin.json (slots by leader tier, finds, occasion numbers). Effect kinds by scope (fleet,
+  every ship, leader ship, month, dock, battle) and occasions (fleet: hyperspace, dark, slow, burn, no_market,
+  low_supplies, docked; battle: opening, outnumbered, peak_out, vented); a broken row stops the game at startup.
+- `cabin/Cabin`: slots (`State.cabin`, "" for empty, `Leader.tier()`), place / remove / tidy; works only with the
+  leader ship in the fleet. `cabin/CabinEffects`: fleet stats (twice a second from `CabinWatch`), every-ship stats in
+  `FleetRules.apply` (the fleet syncs again when the set changes), leader stats in `LeaderCore` (always-on at stat
+  build, battle ones in `advanceInCombat`; time flow slows the battle for the player as Temporal Shell does).
+  `cabin/CabinWatch`: month end (yields, officer and player XP, one message), docking (contacts and faction
+  relationship with cooldowns in `State.dockGains`, `State.lastUndock`), won battles (leader CR back), market stock
+  (open market, every `marketDays`, only through the trade screen's cargo update) and loot (salvage and battles, never
+  Omega, Threat, Dwellers or story fleets).
+- `ui/CabinBoard` is the Quarters page (7th tab, tabs 124 px): cabin picture (graphics/from_zero/cabin/cabin.jpg,
+  Gemini), slots, effect lines, the storage on the right. Click a stored piece: first empty slot; drag onto a slot (a
+  piece there goes back); drag a slot to the storage or right-click it: back to the storage.
+- Icons: Gemini sheets of 6 on magenta, with Landlordsector's furniture icons as the style reference, cut by
+  `tools/cut_furniture.py` into graphics/icons/cargo/from_zero (80x80) and art-source/furniture (256 px masters, the
+  sheets and the cabin master).

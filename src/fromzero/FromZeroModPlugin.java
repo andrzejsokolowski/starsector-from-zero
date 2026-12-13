@@ -6,6 +6,8 @@ import java.util.Random;
 import com.fs.starfarer.api.BaseModPlugin;
 import com.fs.starfarer.api.Global;
 
+import fromzero.cabin.CabinDefs;
+import fromzero.cabin.CabinWatch;
 import fromzero.flotilla.Crew;
 import fromzero.flotilla.Modules;
 import fromzero.flotilla.Workshop;
@@ -13,6 +15,7 @@ import fromzero.frames.Catalog;
 import fromzero.shop.Merchants;
 import fromzero.ui.FromZeroPage;
 import fromzero.yard.Yards;
+import oddiszcommons.furniture.Furniture;
 import oddiszcommons.manage.Manage;
 
 /** Entry point. Every system hangs on the save state and the clock set up here. */
@@ -34,12 +37,17 @@ public class FromZeroModPlugin extends BaseModPlugin {
             Modules.set(Modules.parse(Global.getSettings().getMergedJSON(Modules.PATH),
                     Catalog.get().models.keySet()));
             fromzero.yard.Foremen.parse(Global.getSettings().getMergedJSON(fromzero.yard.Foremen.PATH));
+            CabinDefs.set(CabinDefs.parse(Global.getSettings().getMergedJSON(CabinDefs.JSON),
+                    Global.getSettings().getMergedSpreadsheetDataForMod("id", CabinDefs.CSV, MOD_ID)));
         } catch (Exception e) {
             throw new RuntimeException("From Zero: a file in data/config/from_zero is broken: " + e.getMessage(), e);
         }
         Manage.addPage(MOD_ID, FromZeroPage.TAB_NAME, new Color(200, 170, 80), new FromZeroPage());
+        // 0.9.0 (FZ-47): furniture tooltips say what each piece does in the captain's cabin.
+        Furniture.addPlace(MOD_ID + "_cabin", CabinWatch.PLACE);
         Clock.onDay(DAILY);
         Clock.onTick(Crew::economyTick);
+        Clock.onMonth(CabinWatch.MONTHLY);
         // 0.5.0 (FZ-44): the game's own icons on the From Zero pages; some are only loaded by the screens that use them.
         for (String icon : GAME_ICONS) {
             try {
@@ -72,6 +80,7 @@ public class FromZeroModPlugin extends BaseModPlugin {
         if (newGame) fromzero.yard.Foremen.carryIn();
         Workshop.tidy();
         Workshop.giveStart();
+        CabinWatch.install();
         Workshop.refreshFleet();
     }
 

@@ -113,6 +113,24 @@ public final class Leader implements ColonyInteractionListener {
         return null;
     }
 
+    /** 0.9.0: the leader ship's tier, the number after "_t" in its hull id (0 for fz_leader_t0). */
+    public static int tier() {
+        FleetMemberAPI member = inFleet();
+        ShipVariantAPI v = member != null ? member.getVariant() : State.get().getLeaderSnapshot();
+        String id = v == null || v.getHullSpec() == null ? null : v.getHullSpec().getBaseHullId();
+        return tierOf(id);
+    }
+
+    static int tierOf(String hullId) {
+        if (hullId == null) return 0;
+        int at = hullId.lastIndexOf("_t");
+        if (at < 0) return 0;
+        int end = at + 2;
+        while (end < hullId.length() && Character.isDigit(hullId.charAt(end))) end++;
+        if (end == at + 2) return 0;
+        return Integer.parseInt(hullId.substring(at + 2, end));
+    }
+
     public static Where where() {
         if (inFleet() != null) return Where.FLEET;
         if (inStorage() != null) return Where.STORAGE;
