@@ -9,7 +9,6 @@ import com.fs.starfarer.api.Global;
 import com.fs.starfarer.api.campaign.CampaignFleetAPI;
 import com.fs.starfarer.api.util.Misc;
 
-import fromzero.Leader;
 import fromzero.State;
 import fromzero.frames.Catalog;
 import fromzero.frames.Frame;
@@ -18,21 +17,55 @@ import fromzero.req.GamePlayer;
 import fromzero.req.Requirement;
 
 /**
- * Building modules (FZ-18), putting them on frames and taking them off, and moving crew between them (FZ-20). Spare
- * embarked crew builds: all of it works on the first build in line, one crew-day of work per unit per day. 0.4.0: a
- * finished module goes to Your modules ({@link State#stock}); placing and moving work anywhere, only starting a build
- * needs a dock.
+ * Building modules (FZ-18), putting them on frames and taking them off, and moving crew between them (FZ-20). 0.5.0
+ * (FZ-50): module fabricators build, each with its own crew, one crew-day of work per unit per day; a finished module
+ * goes to Your modules ({@link State#stock}). Placing and moving work anywhere.
  */
 public final class Workshop {
 
     private Workshop() {
     }
 
-    /** Why a module cannot be started now, or null when it can. */
+    /**
+     * Why a module cannot be started now, or null when it can. 0.5.0 (FZ-50): it needs its blueprint and a module
+     * fabricator on a frame that builds its size; the fabricator is the build spot, so no dock.
+     */
     public static String cannotBuild(Modules.Type t) {
-        if (Leader.dock() == null) return "Dock at a market with a spaceport or station to start building.";
+        if (!State.get().blueprints().contains(t.id)) return "You have no blueprint for it.";
+        if (!canBeBuilt(t)) return "No module fabricator on your frames builds this size.";
         if (!t.cost.met(GamePlayer.INSTANCE)) return "You are missing something on the list.";
         return null;
+    }
+
+    /** Fabricators placed on frames. */
+    public static List<Module> fabricators() {
+        List<Module> out = new ArrayList<>();
+        for (Frame f : Frames.owned()) {
+            for (Module m : f.modules()) if (m.type() != null && m.type().isFabricator()) out.add(m);
+        }
+        return out;
+    }
+
+    private static boolean builds(Module fab, Modules.Type t) {
+        return Modules.sizeRank(fab.type().builds) >= Modules.sizeRank(t.size);
+    }
+
+    public static boolean canBeBuilt(Modules.Type t) {
+        for (Module fab : fabricators()) if (builds(fab, t)) return true;
+        return false;
+    }
+
+    /** The fabricator working on a build, or null while it waits. */
+    public static Module fabricatorOf(Build b) {
+        if (b.fab == null) return null;
+        for (Module fab : fabricators()) if (b.fab.equals(fab.id)) return fab;
+        return null;
+    }
+
+    /** Days a build still needs at its fabricator's crew; infinite while it waits. */
+    public static float daysLeft(Build b) {
+        Module fab = fabricatorOf(b);
+        return Flotilla.daysLeft(b, fab == null ? 0 : fab.assigned);
     }
 
     public static Build build(Modules.Type t) {
@@ -54,7 +87,25 @@ public final class Workshop {
             }
         }
         State.get().builds().add(b);
+        takeWaiting();
         return b;
+    }
+
+    /** Every fabricator without work takes the first waiting build of a size it builds. */
+    private static void takeWaiting() {
+        List<Build> builds = State.get().builds();
+        for (Build b : builds) if (b.fab != null && fabricatorOf(b) == null) b.fab = null;
+        for (Module fab : fabricators()) {
+            boolean busy = false;
+            for (Build b : builds) if (fab.id.equals(b.fab)) busy = true;
+            if (busy) continue;
+            for (Build b : builds) {
+                if (b.fab == null && b.type() != null && builds(fab, b.type())) {
+                    b.fab = fab.id;
+                    break;
+                }
+            }
+        }
     }
 
     /** Only a build no one has worked on can be cancelled; it gives back everything. */
@@ -99,6 +150,21 @@ public final class Workshop {
         return true;
     }
 
+    /**
+     * 0.5.0 (the author: "I want to be able to overwrite the position of another block"): puts a module where it fits in
+     * the bay's cells, sending any module under it to the stock. False, and nothing moves, when it is outside the bay.
+     */
+    public static boolean placeOver(Module m, Frame to, int bay, int x, int y, int rot) {
+        Modules.Type t = m.type();
+        if (t == null || to == null || !Grid.inBay(to, t, bay, x, y, rot)) return false;
+        for (Module under : Grid.under(to, t, bay, x, y, rot, m)) {
+            to.modules().remove(under);
+            under.assigned = 0;
+            State.get().stock().add(under);
+        }
+        return place(m, to, bay, x, y, rot);
+    }
+
     /** Takes a module off its frame into the stock. Its crew becomes spare. */
     public static boolean toStock(Module m) {
         Frame from = frameOf(m);
@@ -110,7 +176,7 @@ public final class Workshop {
         return true;
     }
 
-    /** Every module of a frame that leaves the flotilla goes to the stock (a sold or scrapped frame). */
+    /** Every module of a frame that leaves the fleet goes to the stock (a sold or destroyed frame). */
     public static void emptyFrame(Frame f) {
         for (Module m : new ArrayList<>(f.modules())) {
             m.assigned = 0;
@@ -134,29 +200,32 @@ public final class Workshop {
         return placed;
     }
 
-    /** One day of building, by every spare unit, on the first build in line. */
+    /**
+     * One day of building (0.5.0, FZ-50): every fabricator on a frame works its build, or takes the first waiting one
+     * of a size it builds; each of its crew does one crew-day of work. A finished module goes to the stock.
+     */
     public static void daily() {
         List<Build> builds = State.get().builds();
-        if (builds.isEmpty()) return;
-        Build b = builds.get(0);
-        Modules.Type t = b.type();
-        if (t == null) {
-            builds.remove(b);
-            return;
+        builds.removeIf(b -> b.type() == null);
+        takeWaiting();
+        for (Module fab : fabricators()) {
+            Build work = null;
+            for (Build b : builds) if (fab.id.equals(b.fab)) work = b;
+            if (work == null || fab.assigned <= 0) continue;
+            work.done += fab.assigned;
+            if (work.done < work.type().work) continue;
+            builds.remove(work);
+            Modules.Type t = work.type();
+            Module m = new Module();
+            m.id = State.get().newId("module");
+            m.type = t.id;
+            State.get().stock().add(m);
+            Color hl = Misc.getHighlightColor();
+            Global.getSoundPlayer().playUISound("ui_cargo_special_industrial_drop", 1f, 1f);
+            Global.getSector().getCampaignUI().addMessage("Your crew built a " + t.name + ".", Misc.getTextColor(),
+                    t.name, t.name, hl, hl);
         }
-        int spare = Crew.spare();
-        if (spare <= 0) return;
-        b.done += spare;
-        if (b.done < t.work) return;
-        builds.remove(b);
-        Module m = new Module();
-        m.id = State.get().newId("module");
-        m.type = t.id;
-        State.get().stock().add(m);
-        Color hl = Misc.getHighlightColor();
-        Global.getSoundPlayer().playUISound("ui_cargo_special_industrial_drop", 1f, 1f);
-        Global.getSector().getCampaignUI().addMessage("Your crew built a " + t.name + ".", Misc.getTextColor(), t.name,
-                t.name, hl, hl);
+        takeWaiting();
     }
 
     /** The fleet's cargo, fuel and crew space follow the modules at once. */
@@ -175,7 +244,7 @@ public final class Workshop {
         Modules mods = Modules.get();
         Catalog.Model model = Catalog.get().model(mods.startFrame);
         if (model == null) return;
-        Frame f = Frames.add(model, null, 0f, "Your first frame");
+        Frame f = Frames.add(model, null, 0f, null);
         for (Modules.Placed p : mods.startModules) {
             Module m = new Module();
             m.id = s.newId("module");
@@ -189,6 +258,7 @@ public final class Workshop {
         }
         s.setEmbarked(mods.startEmbarked);
         Flotilla.fill(mods.startEmbarked, Frames.owned());
+        for (String id : mods.startBlueprints) if (!s.blueprints().contains(id)) s.blueprints().add(id);
         s.setFlotillaGiven(true);
         refreshFleet();
     }

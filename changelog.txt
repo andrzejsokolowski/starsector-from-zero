@@ -1,3 +1,21 @@
+Version 0.5.0 (2026-12-13)
+- The flotilla is now called your fleet of frames, and the From Zero tab opens on a new Fleet page: burn, weight, space added, fuel per light-year, sensor profile, supplies a month, embarked crew, and every frame with its modules (click one to open it).
+- Pages are now Fleet, Frames, Modules, Crew and Leader. The Yard page is gone: the Frames page has Your frames and Order frames.
+- Frame pictures repainted with square holds, and each hold's cells match the squares painted on it. A Show hull / Show placement button hides or shows the empty cells (hull on the Frames page, placement on the Modules page).
+- The Modules page opens on one frame from the Frames page (Modules button). The left side has Your modules, Build and Queue. Build has category buttons, a search box, pages of compact tiles and a card for the chosen module with its shape, effect, weight, synergies and cost.
+- Dropping a module over other modules is allowed: the ones under it go to Your modules (outlined in orange while you drag).
+- Module fabricators build modules, worked by their own embarked crew. Every new game starts with a Small Fabricator and blueprints for the Small Fuel Tank, Small Quarters, Small Hauler, Small Berthing and Small Fabricator; only small modules can be built for now. Spare crew no longer builds.
+- Only fabricators need crew. Haulers, tanks, berthing and quarters work fully without any.
+- Modules cost far more: hundreds to thousands of metals, plus supplies, heavy machinery or domestic goods.
+- Small Quarters are 1x2 and house 2 embarked crew. The Small Fuel Tank is 1x1. New Small Hauler and module pictures.
+- Weight is shown as a number with a weight icon. Fuel efficiency and stealth badges show their amount per point of weight. New Maintenance grade: supplies a month per point of weight, added to your fleet's supplies.
+- Drive bubble burn (LunaLib switch, on by default): your fleet moves at the total push of its ships (tugs three times as hard) and frames over its total size and weight, never faster than its fastest ship, instead of at its slowest ship's burn.
+- Frame orders: only the Crate can be ordered at first; no frame-wright crews are needed; each colony builds one frame at a time. Orbital Works builds frames one grade better in every property; AoTD's Orbital Skunkworks also adds two good traits.
+- Frame-wright foremen, crews and frame improvements are removed. Scrap is now Destroy, for free. Higher frame tiers no longer ask for things you have done.
+- Requirement lists read "have/need", such as Metals: 120/400.
+- Logistics hull mods tagged Logistics+ (Carter's Junk Hull Mods) and a few others are turned off like vanilla ones; tow cables from other mods count as tugs; percent bonuses on the carrier no longer shrink the frames' space, and Bulk Transport now counts for it.
+- Cargo, fuel and crew use the game's own icons; synergies are in green, weight in red.
+- Console Commands: FZFinishBuilds, FZFinishOrders, FZAddFrame, FZAddModule, FZBlueprints, FZEmbark and FZMaterials.
 Version 0.4.0 (2026-12-13)
 - Frames are now grids of square cells laid over their pictures, in bays. Each model has its own layout: some have one big hold where every module sits next to the others, others several holds apart. The grid replaces the Capacity grade.
 - Modules have shapes, like puzzle pieces, from 1 to 6 cells. Drag them onto a frame and they snap into its cells; turn them while dragging with right click, R or the mouse wheel. Drag one back to Your modules to take it off, with nothing lost.

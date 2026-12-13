@@ -10,6 +10,7 @@ import com.fs.starfarer.api.campaign.CampaignFleetAPI;
 import com.fs.starfarer.api.combat.BaseHullMod;
 import com.fs.starfarer.api.combat.HullModFleetEffect;
 import com.fs.starfarer.api.combat.MutableShipStatsAPI;
+import com.fs.starfarer.api.combat.MutableStat;
 import com.fs.starfarer.api.combat.ShipHullSpecAPI;
 import com.fs.starfarer.api.combat.StatBonus;
 import com.fs.starfarer.api.fleet.FleetMemberAPI;
@@ -20,21 +21,31 @@ import com.fs.starfarer.api.loading.HullModSpecAPI;
 import fromzero.Leader;
 import fromzero.Settings;
 import fromzero.flotilla.Flotilla;
+import fromzero.frames.Catalog;
 import fromzero.frames.Frames;
 
 /**
  * A hidden hull mod no ship carries: the game calls {@link #onFleetSync} on every hull mod class whenever a fleet is
  * updated, after each ship's stats are rebuilt and before cargo, fuel and crew space are added up. For the player's
- * fleet only, it turns the base game's logistics down (FZ-22) and adds the flotilla's space to the leader ship, or to
- * the flagship while the leader ship is gone (FZ-21).
+ * fleet only, it turns the base game's logistics down (FZ-22), adds the frames' space, fuel use, sensor profile and
+ * supplies to the leader ship, or to the flagship while the leader ship is gone (FZ-21), and sets every ship to the
+ * drive bubble burn (0.5.0, FZ-30).
+ *
+ * <p>0.5.0 (FZ-52, a read of the game and the installed mods): a flat bonus is scaled by a stat's multipliers but never
+ * by its percent bonuses, so only multipliers are divided out; the skills' multipliers in {@code keepMults} stay, so
+ * Bulk Transport and the like count for the frames too.
  */
 public class FleetRules extends BaseHullMod implements HullModFleetEffect {
 
     public static final String ID = "fz_fleet_rules";
     private static final String FLOTILLA = "fz_flotilla";
+    private static final String BUBBLE = "fz_bubble";
     private static final Logger LOG = Global.getLogger(FleetRules.class);
-    /** The hull mods under Logistics in refit, read from the game once. */
+    /** The hull mods under Logistics in refit (and the ids in frames.json), read from the game once. */
     private static List<String> logisticsMods;
+
+    /** The fleet's bubble burn the last time it was worked out, for the Fleet page. */
+    public static volatile float lastBurn = -1f;
 
     @Override
     public void advanceInCampaign(CampaignFleetAPI fleet) {
@@ -62,12 +73,19 @@ public class FleetRules extends BaseHullMod implements HullModFleetEffect {
 
     private static List<String> logisticsMods() {
         if (logisticsMods == null) {
+            Catalog c = Catalog.get();
             List<String> out = new ArrayList<>();
             for (HullModSpecAPI s : Global.getSettings().getAllHullModSpecs()) {
-                if (s.hasUITag("Logistics")) out.add(s.getId());
+                for (String tag : c.logisticsTags) {
+                    if (s.hasUITag(tag)) {
+                        out.add(s.getId());
+                        break;
+                    }
+                }
             }
-            // Salvage rigs' gantry has no Logistics tag but is logistics all the same.
-            out.add("repair_gantry");
+            // Tugs keep their cable: they push the drive bubble.
+            out.removeAll(c.tugMods);
+            for (String id : c.logisticsMods) if (!out.contains(id)) out.add(id);
             logisticsMods = out;
         }
         return logisticsMods;
@@ -78,7 +96,8 @@ public class FleetRules extends BaseHullMod implements HullModFleetEffect {
         boolean half = Settings.combatHalf();
         boolean modsOff = Settings.logisticsModsOff();
         FleetMemberAPI carrier = carrier(fleet);
-        for (FleetMemberAPI m : fleet.getFleetData().getMembersListCopy()) {
+        List<FleetMemberAPI> members = fleet.getFleetData().getMembersListCopy();
+        for (FleetMemberAPI m : members) {
             if (m.isFighterWing()) continue;
             MutableShipStatsAPI s = m.getStats();
             s.getCargoMod().unmodify(ID);
@@ -89,6 +108,8 @@ public class FleetRules extends BaseHullMod implements HullModFleetEffect {
             s.getMaxCrewMod().unmodify(FLOTILLA);
             s.getFuelUseMod().unmodify(FLOTILLA);
             s.getSensorProfile().unmodify(FLOTILLA);
+            s.getSuppliesPerMonth().unmodify(FLOTILLA);
+            s.getMaxBurnLevel().unmodify(BUBBLE);
             s.getDynamic().getMod(Stats.SALVAGE_VALUE_MULT_MOD).unmodify(ID);
 
             if (modsOff) {
@@ -100,48 +121,115 @@ public class FleetRules extends BaseHullMod implements HullModFleetEffect {
             if (civilian && civOff) {
                 s.getCargoMod().modifyMult(ID, 0f, "Civilian hull (From Zero)");
                 s.getFuelMod().modifyMult(ID, 0f, "Civilian hull (From Zero)");
-                // No spare berths: room for its own crew only.
+                // No spare berths: room for its own crew only. Crew multipliers (Bulk Transport) scale the flat too.
                 float extra = m.getMaxCrew() - m.getMinCrew();
-                if (extra > 0) s.getMaxCrewMod().modifyFlat(ID, -extra, "Civilian hull (From Zero)");
+                float crewMult = mult(s.getMaxCrewMod(), false);
+                if (extra > 0 && crewMult > 0) {
+                    s.getMaxCrewMod().modifyFlat(ID, -extra / crewMult, "Civilian hull (From Zero)");
+                }
                 s.getDynamic().getMod(Stats.SALVAGE_VALUE_MULT_MOD).modifyMult(ID, 0f);
             } else if (!civilian && half) {
                 s.getCargoMod().modifyMult(ID, 0.5f, "Combat hull (From Zero)");
                 s.getFuelMod().modifyMult(ID, 0.5f, "Combat hull (From Zero)");
             }
-            if (m == carrier) {
-                Flotilla.Totals t = Flotilla.totals(Frames.owned());
-                // Flat space goes in before the multipliers above count it, so undo them for the flotilla's share.
-                float cargoMult = mult(s.getCargoMod());
-                float fuelMult = mult(s.getFuelMod());
-                if (t.cargo > 0) s.getCargoMod().modifyFlat(FLOTILLA, cargoMult > 0 ? t.cargo / cargoMult : 0f, "Flotilla");
-                if (t.fuel > 0) s.getFuelMod().modifyFlat(FLOTILLA, fuelMult > 0 ? t.fuel / fuelMult : 0f, "Flotilla");
-                if (t.crew > 0) s.getMaxCrewMod().modifyFlat(FLOTILLA, t.crew, "Flotilla");
-                // 0.4.0 (FZ-45): the flotilla's weight burns fuel and shows on sensors. The fleet adds up every ship's
-                // fuel use, and its profile from its 5 largest ship profiles, so the carrier's share counts in full.
-                float useMult = mult(s.getFuelUseMod());
-                if (t.fuelUse > 0 && useMult > 0) s.getFuelUseMod().modifyFlat(FLOTILLA, t.fuelUse / useMult, "Flotilla");
-                float profileMult = 1f;
-                for (com.fs.starfarer.api.combat.MutableStat.StatMod mod : s.getSensorProfile().getMultMods().values()) {
-                    profileMult *= mod.getValue();
-                }
-                if (t.profile > 0 && profileMult > 0) {
-                    s.getSensorProfile().modifyFlat(FLOTILLA, t.profile / profileMult, "Flotilla");
-                }
-            }
+            if (m == carrier) addFrames(s);
+        }
+        if (Settings.bubbleBurn()) bubble(members);
+        else lastBurn = -1f;
+    }
+
+    /** The frames' space, fuel use, sensor profile and supplies on the carrier, counted in full. */
+    private static void addFrames(MutableShipStatsAPI s) {
+        Flotilla.Totals t = Flotilla.totals(Frames.owned());
+        float cargoMult = mult(s.getCargoMod(), true);
+        float fuelMult = mult(s.getFuelMod(), true);
+        float crewMult = mult(s.getMaxCrewMod(), true);
+        if (t.cargo > 0 && cargoMult > 0) s.getCargoMod().modifyFlat(FLOTILLA, t.cargo / cargoMult, "Frames");
+        if (t.fuel > 0 && fuelMult > 0) s.getFuelMod().modifyFlat(FLOTILLA, t.fuel / fuelMult, "Frames");
+        if (t.crew > 0 && crewMult > 0) s.getMaxCrewMod().modifyFlat(FLOTILLA, t.crew / crewMult, "Frames");
+        // The fleet adds up every ship's fuel use and supplies, and its profile from its 5 largest ship profiles, so
+        // the carrier's share counts in full.
+        float useMult = mult(s.getFuelUseMod(), true);
+        if (t.fuelUse > 0 && useMult > 0) s.getFuelUseMod().modifyFlat(FLOTILLA, t.fuelUse / useMult, "Frames");
+        float profileMult = mult(s.getSensorProfile());
+        if (t.profile > 0 && profileMult > 0) s.getSensorProfile().modifyFlat(FLOTILLA, t.profile / profileMult, "Frames");
+        float supplyMult = mult(s.getSuppliesPerMonth());
+        if (t.supplies > 0 && supplyMult > 0) {
+            s.getSuppliesPerMonth().modifyFlat(FLOTILLA, t.supplies / supplyMult, "Frames");
         }
     }
 
-    /** The product of a stat's multipliers and its percent bonus, the factor a flat bonus is scaled by. */
-    private static float mult(StatBonus b) {
-        float m = 1f;
-        for (com.fs.starfarer.api.combat.MutableStat.StatMod mod : b.getMultBonuses().values()) m *= mod.getValue();
-        float pct = 0f;
-        for (com.fs.starfarer.api.combat.MutableStat.StatMod mod : b.getPercentBonuses().values()) pct += mod.getValue();
-        return m * (1f + pct / 100f);
+    /**
+     * Drive bubble burn (FZ-30, the author: "a dedicated tug ship can boost many heavy ship into high burn"): every ship
+     * pushes with its mass times its burn, tugs three times as hard, every frame with its own engines; the whole fleet
+     * moves at the push over the mass, never faster than its fastest ship. Every ship is set to that burn, so the
+     * fleet's speed (the slowest ship) is the bubble's, and fleetwide bonuses (Navigation, Sustained Burn, terrain)
+     * still apply on top.
+     */
+    private static void bubble(List<FleetMemberAPI> members) {
+        Catalog c = Catalog.get();
+        float push = 0f;
+        float mass = 0f;
+        float fastest = 0f;
+        List<FleetMemberAPI> ships = new ArrayList<>();
+        for (FleetMemberAPI m : members) {
+            if (m.isFighterWing() || m.getHullSpec() == null) continue;
+            float burn = m.getStats().getMaxBurnLevel().getModifiedValue();
+            Float w = c.shipMass.get(m.getHullSpec().getHullSize().name());
+            if (w == null || burn <= 0f) continue;
+            boolean tug = false;
+            for (String id : c.tugMods) if (m.getVariant() != null && m.getVariant().hasHullMod(id)) tug = true;
+            push += w * burn * (tug ? c.tugMult : 1f);
+            mass += w;
+            fastest = Math.max(fastest, burn);
+            ships.add(m);
+        }
+        Flotilla.Totals t = Flotilla.totals(Frames.owned());
+        push += t.thrust;
+        mass += t.weight;
+        if (ships.isEmpty()) {
+            lastBurn = -1f;
+            return;
+        }
+        float b = Flotilla.bubble(push, mass, fastest);
+        lastBurn = b;
+        for (FleetMemberAPI m : ships) {
+            MutableStat burn = m.getStats().getMaxBurnLevel();
+            float k = mult(burn);
+            if (k <= 0f) continue;
+            float cur = burn.getModifiedValue();
+            if (Math.abs(b - cur) > 0.001f) burn.modifyFlat(BUBBLE, (b - cur) / k, "Drive bubble");
+        }
     }
 
     /**
-     * The leader ship carries the flotilla's space; while it is gone, the flagship does, or any combat ship. A civilian
+     * The factor a flat bonus on this stat is scaled by: the product of its multipliers (percent bonuses never scale a
+     * flat bonus). With {@code keepSkills}, the multipliers listed in frames.json keepMults are left out, so they scale
+     * the frames' share too.
+     */
+    private static float mult(StatBonus b, boolean keepSkills) {
+        float m = 1f;
+        for (java.util.Map.Entry<String, MutableStat.StatMod> e : b.getMultBonuses().entrySet()) {
+            if (keepSkills && kept(e.getKey())) continue;
+            m *= e.getValue().getValue();
+        }
+        return m;
+    }
+
+    private static float mult(MutableStat s) {
+        float m = 1f;
+        for (MutableStat.StatMod mod : s.getMultMods().values()) m *= mod.getValue();
+        return m;
+    }
+
+    private static boolean kept(String modId) {
+        if (modId == null) return false;
+        for (String k : Catalog.get().keepMults) if (modId.startsWith(k)) return true;
+        return false;
+    }
+
+    /**
+     * The leader ship carries the frames' space; while it is gone, the flagship does, or any combat ship. A civilian
      * hull can't: with the civilian rule on, its space is multiplied by 0.
      */
     private static FleetMemberAPI carrier(CampaignFleetAPI fleet) {

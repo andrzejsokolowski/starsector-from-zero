@@ -44,4 +44,9 @@ public final class Settings {
     public static boolean logisticsModsOff() {
         return bool("fz_logisticsModsOff", true);
     }
+
+    /** 0.5.0 (FZ-30): the fleet moves at its drive bubble burn instead of its slowest ship's. */
+    public static boolean bubbleBurn() {
+        return bool("fz_bubbleBurn", true);
+    }
 }

@@ -2,112 +2,102 @@
 	"properties": [
 		{"id": "weight", "name": "Weight", "desc": "The frame's own weight. Modules add theirs."},
 		{"id": "fuel", "name": "Fuel efficiency", "desc": "Fuel burned per light-year for each point of weight."},
-		{"id": "stealth", "name": "Stealth", "desc": "Sensor profile for each point of weight."}
+		{"id": "stealth", "name": "Stealth", "desc": "Sensor profile for each point of weight."},
+		{"id": "maintenance", "name": "Maintenance", "desc": "Supplies used each month for each point of weight."}
 	],
 	"weightMult": [1.3, 1.2, 1.1, 1.0, 0.92, 0.85, 0.77, 0.7],
 	"useMult": [1.5, 1.3, 1.15, 1.0, 0.87, 0.75, 0.62, 0.5],
 	"fuelPerWeight": 0.025,
 	"profilePerWeight": 1.0,
+	"suppliesPerWeight": 0.08,
 	"tiers": [
 		{"tier": 1, "weight": 20, "days": 20,
 			"order": [{"commodity": "metals", "amount": 100}]},
 		{"tier": 2, "weight": 40, "days": 30,
 			"order": [{"commodity": "metals", "amount": 200}, {"commodity": "heavy_machinery", "amount": 25}]},
 		{"tier": 3, "weight": 70, "days": 45,
-			"buy": [{"feat": "systems", "atLeast": 10}],
 			"order": [{"commodity": "metals", "amount": 400}, {"commodity": "rare_metals", "amount": 50},
-				{"commodity": "heavy_machinery", "amount": 50}, {"feat": "systems", "atLeast": 10}]},
+				{"commodity": "heavy_machinery", "amount": 50}]},
 		{"tier": 4, "weight": 110, "days": 60,
-			"buy": [{"commodity": "metals", "amount": 200}, {"feat": "systems", "atLeast": 25}],
+			"buy": [{"commodity": "metals", "amount": 200}],
 			"order": [{"commodity": "metals", "amount": 800}, {"commodity": "rare_metals", "amount": 150},
-				{"commodity": "heavy_machinery", "amount": 100}, {"feat": "systems", "atLeast": 25}]},
+				{"commodity": "heavy_machinery", "amount": 100}]},
 		{"tier": 5, "weight": 160, "days": 90,
-			"buy": [{"commodity": "rare_metals", "amount": 300},
-				{"anyOf": 2, "of": [
-					{"feat": "systems", "atLeast": 50},
-					{"feat": "surveys", "atLeast": 50},
-					{"feat": "battles", "atLeast": 50},
-					{"feat": "remnant_capitals", "atLeast": 1}]}],
+			"buy": [{"commodity": "rare_metals", "amount": 300}],
 			"order": [{"commodity": "metals", "amount": 1500}, {"commodity": "rare_metals", "amount": 300},
-				{"commodity": "heavy_machinery", "amount": 200}, {"item": "corrupted_nanoforge", "count": 1},
-				{"anyOf": 2, "of": [
-					{"feat": "systems", "atLeast": 50},
-					{"feat": "surveys", "atLeast": 50},
-					{"feat": "battles", "atLeast": 50},
-					{"feat": "remnant_capitals", "atLeast": 1}]}]}
+				{"commodity": "heavy_machinery", "amount": 200}, {"item": "corrupted_nanoforge", "count": 1}]}
 	],
 	"#grid": "Cells on the picture, in pixels of the picture drawn 384 tall: cell is a cell's side, each bay its top left corner, columns and rows, and an optional mask (# a cell, . none).",
 	"models": [
 		{"id": "raft", "name": "Raft", "tier": 1, "price": 12000, "art": "raft",
-			"desc": "Light and cheap: two small pods on a truss.",
-			"grades": {"weight": "B", "fuel": "C", "stealth": "B"},
-			"grid": {"cell": 30, "bays": [
-				{"x": 11, "y": 153, "cols": 2, "rows": 3},
-				{"x": 125, "y": 153, "cols": 2, "rows": 3}]}},
+			"desc": "A light frame: two small pods on a truss.",
+			"grades": {"weight": "B", "fuel": "C", "stealth": "B", "maintenance": "C"},
+			"grid": {"cell": 29.5, "bays": [
+				{"x": 9.5, "y": 152, "cols": 2, "rows": 3},
+				{"x": 124.5, "y": 152, "cols": 2, "rows": 3}]}},
 		{"id": "crate", "name": "Crate", "tier": 1, "price": 15000, "art": "crate",
-			"desc": "A heavy box of three wide holds.",
-			"grades": {"weight": "E", "fuel": "D", "stealth": "D"},
-			"grid": {"cell": 28, "bays": [
-				{"x": 53, "y": 86, "cols": 4, "rows": 2},
-				{"x": 53, "y": 161, "cols": 4, "rows": 2},
-				{"x": 53, "y": 237, "cols": 4, "rows": 2}]}},
+			"desc": "A heavy frame of three wide holds.",
+			"grades": {"weight": "E", "fuel": "D", "stealth": "D", "maintenance": "B"},
+			"grid": {"cell": 36.5, "bays": [
+				{"x": 55, "y": 76.5, "cols": 3, "rows": 2},
+				{"x": 55, "y": 156.5, "cols": 3, "rows": 2},
+				{"x": 55, "y": 236.5, "cols": 3, "rows": 2}]}},
 		{"id": "barge", "name": "Barge", "tier": 2, "price": 35000, "art": "barge",
-			"desc": "Roomy and slow: four deep holds apart from each other.",
-			"grades": {"weight": "D", "fuel": "C", "stealth": "D"},
-			"grid": {"cell": 22, "bays": [
-				{"x": 53, "y": 88.5, "cols": 2, "rows": 4},
-				{"x": 136.5, "y": 88.5, "cols": 2, "rows": 4},
-				{"x": 53, "y": 206, "cols": 2, "rows": 4},
-				{"x": 136.5, "y": 206, "cols": 2, "rows": 4}]}},
+			"desc": "A slow frame of four deep holds, apart from each other.",
+			"grades": {"weight": "D", "fuel": "C", "stealth": "D", "maintenance": "C"},
+			"grid": {"cell": 29.3, "bays": [
+				{"x": 45.5, "y": 89, "cols": 2, "rows": 3},
+				{"x": 129.5, "y": 89, "cols": 2, "rows": 3},
+				{"x": 45.5, "y": 206, "cols": 2, "rows": 3},
+				{"x": 129.5, "y": 206, "cols": 2, "rows": 3}]}},
 		{"id": "trellis", "name": "Trellis", "tier": 2, "price": 40000, "art": "trellis",
-			"desc": "An open truss of four rings and a long spine: light and frugal.",
-			"grades": {"weight": "A", "fuel": "B", "stealth": "C"},
-			"grid": {"cell": 26, "bays": [
-				{"x": 20.5, "y": 109.5, "cols": 2, "rows": 2},
-				{"x": 164, "y": 109.5, "cols": 2, "rows": 2},
-				{"x": 20.5, "y": 221.5, "cols": 2, "rows": 2},
-				{"x": 164, "y": 221.5, "cols": 2, "rows": 2},
-				{"x": 107, "y": 109, "cols": 1, "rows": 7}]}},
+			"desc": "An open truss frame of four rings and a long spine.",
+			"grades": {"weight": "A", "fuel": "B", "stealth": "C", "maintenance": "D"},
+			"grid": {"cell": 32, "bays": [
+				{"x": 14.5, "y": 103.5, "cols": 2, "rows": 2},
+				{"x": 159.5, "y": 103.5, "cols": 2, "rows": 2},
+				{"x": 14.5, "y": 213.5, "cols": 2, "rows": 2},
+				{"x": 159.5, "y": 213.5, "cols": 2, "rows": 2},
+				{"x": 103, "y": 104, "cols": 1, "rows": 6}]}},
+		{"id": "spindle", "name": "Spindle", "tier": 2, "price": 38000, "art": "spindle",
+			"desc": "A long, narrow frame of six small rings and a spine.",
+			"grades": {"weight": "B", "fuel": "A", "stealth": "B", "maintenance": "D"},
+			"grid": {"cell": 25, "bays": [
+				{"x": 11.25, "y": 90, "cols": 1, "rows": 2, "cw": 25, "ch": 24.4},
+				{"x": 86.25, "y": 90, "cols": 1, "rows": 2, "cw": 25, "ch": 24.4},
+				{"x": 11.25, "y": 161.25, "cols": 1, "rows": 2, "cw": 25, "ch": 24.4},
+				{"x": 86.25, "y": 161.25, "cols": 1, "rows": 2, "cw": 25, "ch": 24.4},
+				{"x": 11.25, "y": 232.5, "cols": 1, "rows": 2, "cw": 25, "ch": 24.4},
+				{"x": 86.25, "y": 232.5, "cols": 1, "rows": 2, "cw": 25, "ch": 24.4},
+				{"x": 49.5, "y": 90.5, "cols": 1, "rows": 7, "cw": 21, "ch": 27.25}]}},
 		{"id": "hulk", "name": "Hulk", "tier": 3, "price": 90000, "art": "hulk",
-			"desc": "One huge hold: every module sits next to the others.",
-			"grades": {"weight": "E", "fuel": "D", "stealth": "E"},
-			"grid": {"cell": 23, "bays": [
-				{"x": 62, "y": 68, "cols": 6, "rows": 9}]}},
-		{"id": "spindle", "name": "Spindle", "tier": 3, "price": 100000, "art": "spindle",
-			"desc": "A long, narrow frame of six small rings that is cheap to run.",
-			"grades": {"weight": "B", "fuel": "A", "stealth": "B"},
-			"grid": {"cell": 19, "bays": [
-				{"x": 6, "y": 87, "cols": 2, "rows": 3},
-				{"x": 78, "y": 87, "cols": 2, "rows": 3},
-				{"x": 6, "y": 156.5, "cols": 2, "rows": 3},
-				{"x": 78, "y": 156.5, "cols": 2, "rows": 3},
-				{"x": 6, "y": 226.5, "cols": 2, "rows": 3},
-				{"x": 78, "y": 226.5, "cols": 2, "rows": 3}]}},
+			"desc": "A frame of one huge hold, where every module sits next to the others.",
+			"grades": {"weight": "E", "fuel": "D", "stealth": "E", "maintenance": "B"},
+			"grid": {"cell": 23.6, "bays": [
+				{"x": 60, "y": 63, "cols": 6, "rows": 9}]}},
 		{"id": "carrack", "name": "Carrack", "tier": 4, "price": 220000, "art": "carrack",
-			"desc": "Big, with one wide hold.",
-			"grades": {"weight": "C", "fuel": "C", "stealth": "C"},
-			"grid": {"cell": 19.4, "bays": [
-				{"x": 61.8, "y": 79, "cols": 6, "rows": 12}]}},
+			"desc": "A big frame with one wide hold.",
+			"grades": {"weight": "C", "fuel": "C", "stealth": "C", "maintenance": "C"},
+			"grid": {"cell": 21.35, "bays": [
+				{"x": 58, "y": 70.5, "cols": 6, "rows": 11, "cw": 21.6, "ch": 21.1}]}},
 		{"id": "longhaul", "name": "Longhaul", "tier": 4, "price": 240000, "art": "longhaul",
-			"desc": "Built for long trips on little fuel: a long hold between two side tanks.",
-			"grades": {"weight": "B", "fuel": "S", "stealth": "C"},
-			"grid": {"cell": 21.5, "bays": [
-				{"x": 57.75, "y": 65, "cols": 3, "rows": 11},
-				{"x": 23, "y": 64.5, "cols": 1, "rows": 9},
-				{"x": 135, "y": 64.5, "cols": 1, "rows": 9}]}},
+			"desc": "A frame for long trips: one long hold between two fuel tanks.",
+			"grades": {"weight": "B", "fuel": "S", "stealth": "C", "maintenance": "C"},
+			"grid": {"cell": 20.3, "bays": [
+				{"x": 60, "y": 61, "cols": 3, "rows": 12}]}},
 		{"id": "ark", "name": "Ark", "tier": 5, "price": 550000, "art": "ark",
-			"desc": "The most room of any frame, and the heaviest: a big hold, two rings and a spine.",
-			"grades": {"weight": "D", "fuel": "C", "stealth": "D"},
-			"grid": {"cell": 16, "bays": [
-				{"x": 64, "y": 183, "cols": 7, "rows": 8},
-				{"x": 12, "y": 94, "cols": 5, "rows": 5, "mask": [".###.", "#####", "#####", "#####", ".###."]},
-				{"x": 150, "y": 94, "cols": 5, "rows": 5, "mask": [".###.", "#####", "#####", "#####", ".###."]},
-				{"x": 112, "y": 92, "cols": 1, "rows": 4}]}},
+			"desc": "The biggest frame: a big hold, two rings and a spine.",
+			"grades": {"weight": "D", "fuel": "C", "stealth": "D", "maintenance": "D"},
+			"grid": {"cell": 14.5, "bays": [
+				{"x": 69.2, "y": 186.7, "cols": 8, "rows": 8, "cw": 13.9, "ch": 15.4},
+				{"x": 28, "y": 98, "cols": 4, "rows": 4, "cw": 12.1, "ch": 12.4},
+				{"x": 171.3, "y": 98.3, "cols": 4, "rows": 4, "cw": 12.1, "ch": 12},
+				{"x": 108.4, "y": 80, "cols": 2, "rows": 6, "cw": 16.3, "ch": 17}]}},
 		{"id": "cradle", "name": "Cradle", "tier": 5, "price": 650000, "art": "cradle",
-			"desc": "Good at everything.",
-			"grades": {"weight": "A", "fuel": "A", "stealth": "A"},
-			"grid": {"cell": 15.3, "bays": [
-				{"x": 88, "y": 92, "cols": 6, "rows": 14}]}}
+			"desc": "A fast, light frame with one long hold.",
+			"grades": {"weight": "A", "fuel": "A", "stealth": "A", "maintenance": "A"},
+			"grid": {"cell": 19.1, "bays": [
+				{"x": 87.5, "y": 92.5, "cols": 5, "rows": 11, "cw": 18.6, "ch": 19.66}]}}
 	],
 	"shop": {
 		"refreshDays": 60,
@@ -115,22 +105,29 @@
 		"minSize": 4,
 		"maxTierBySize": {"4": 2, "5": 3, "6": 4, "7": 5},
 		"traitPriceStep": 0.08,
-		"sellFraction": 0.5,
-		"scrapFraction": 0.2
+		"sellFraction": 0.5
 	},
+	"#fleet": "Your fleet's rules (hullmods/FleetRules.java). Drive bubble burn: every ship pushes with its mass times its burn (tugs times tugMult), every frame with its tier's weight times frameThrust; the fleet moves at the total push over the total mass (ships by hull size, frames with their modules), never faster than its fastest ship. logisticsTags and logisticsMods: hull mods that do nothing outside combat while that setting is on. keepMults: multipliers on the carrier that also count for the frames' space (by id start).",
+	"fleet": {
+		"shipMass": {"FRIGATE": 10, "DESTROYER": 20, "CRUISER": 40, "CAPITAL_SHIP": 80},
+		"frameThrust": 22,
+		"tugMult": 3,
+		"tugMods": ["tow_cable", "specialsphmod_fullerene_tow_cable", "aEP_Tugboat"],
+		"logisticsTags": ["Logistics", "Logistics+"],
+		"logisticsMods": ["repair_gantry", "CJHM_burnboost", "CJHM_cargofiller", "CJHM_arsenallockers"],
+		"keepMults": ["bt_", "sal_cargo_cap_mod", "nav_fuel_use_mod", "sp_fuel_use_mod"]
+	},
+	"#yard":"Orders at your colonies with Heavy Industry: one at a time per colony. startBlueprints: the frames you can order from the start. bonus: what a frame built at a colony with that industry gets: every grade up by grades, plus goodTraits good traits.",
 	"yard": {
 		"basicMaxTier": 3,
 		"advancedMaxTier": 5,
-		"advancedIndustries": ["orbitalworks"],
+		"advancedIndustries": ["orbitalworks", "triheavy"],
 		"advancedItems": ["pristine_nanoforge", "corrupted_nanoforge"],
 		"orderPriceMult": 0.6,
-		"crewPrices": [20000, 60000, 150000]
-	},
-	"improve": {
-		"priceFraction": 0.12,
-		"gradeStep": 0.25,
-		"metalsPerTier": 50,
-		"daysBase": 10,
-		"daysPerTier": 5
+		"startBlueprints": ["crate"],
+		"bonus": {
+			"orbitalworks": {"grades": 1, "goodTraits": 0},
+			"triheavy": {"grades": 1, "goodTraits": 2}
+		}
 	}
 }

@@ -2,8 +2,10 @@ package fromzero.yard;
 
 import java.awt.Color;
 import java.util.ArrayList;
-import java.util.Iterator;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Random;
 
 import com.fs.starfarer.api.Global;
 import com.fs.starfarer.api.campaign.econ.Industry;
@@ -20,8 +22,9 @@ import fromzero.req.Requirements;
 import fromzero.shop.Merchants;
 
 /**
- * Frame-wright work: frames ordered at your colonies with Heavy Industry, and improvements to frames. Each crew works
- * one job at a time, first in line first, one day of work a day.
+ * Frames ordered at your colonies with Heavy Industry. 0.5.0 (FZ-15): no frame-wright crews; each colony builds one
+ * frame at a time, first ordered first, one day of work a day. Orbital Works builds better frames, AoTD's Orbital
+ * Skunkworks better still (frames.json yard.bonus). Only models the player has the blueprint of can be ordered.
  */
 public final class Yards {
 
@@ -39,19 +42,57 @@ public final class Yards {
         return out;
     }
 
+    private static List<Industry> heavy(MarketAPI m) {
+        List<Industry> out = new ArrayList<>();
+        for (Industry i : m.getIndustries()) {
+            if (i.getSpec() != null
+                    && i.getSpec().hasTag(com.fs.starfarer.api.impl.campaign.ids.Industries.TAG_HEAVYINDUSTRY)) {
+                out.add(i);
+            }
+        }
+        return out;
+    }
+
     /** The highest tier this colony builds: tier 3 with Heavy Industry, every tier with Orbital Works or a nanoforge. */
     public static int maxTier(MarketAPI m) {
         Catalog c = Catalog.get();
-        for (Industry i : m.getIndustries()) {
-            if (i.getSpec() == null || !i.getSpec().hasTag(com.fs.starfarer.api.impl.campaign.ids.Industries.TAG_HEAVYINDUSTRY)) {
-                continue;
-            }
+        for (Industry i : heavy(m)) {
             if (c.advancedIndustries.contains(i.getId())) return c.yardAdvancedMaxTier;
             if (i.getSpecialItem() != null && c.advancedItems.contains(i.getSpecialItem().getId())) {
                 return c.yardAdvancedMaxTier;
             }
         }
         return c.yardBasicMaxTier;
+    }
+
+    /** What a frame built here gets, or null for plain Heavy Industry. */
+    public static Catalog.YardBonus bonus(MarketAPI m) {
+        if (m == null) return null;
+        Catalog.YardBonus best = null;
+        for (Industry i : heavy(m)) {
+            Catalog.YardBonus b = Catalog.get().yardBonus.get(i.getId());
+            if (b != null && (best == null || b.grades + b.goodTraits > best.grades + best.goodTraits)) best = b;
+        }
+        return best;
+    }
+
+    // ---- Blueprints ----
+
+    public static boolean known(Catalog.Model m) {
+        return State.get().frameBlueprints().contains(m.id);
+    }
+
+    /** The models you can order, in frames.json order. */
+    public static List<Catalog.Model> orderable() {
+        List<Catalog.Model> out = new ArrayList<>();
+        for (Catalog.Model m : Catalog.get().allModels()) if (known(m)) out.add(m);
+        return out;
+    }
+
+    public static boolean learn(String modelId) {
+        if (Catalog.get().model(modelId) == null || State.get().frameBlueprints().contains(modelId)) return false;
+        State.get().frameBlueprints().add(modelId);
+        return true;
     }
 
     // ---- Orders ----
@@ -62,57 +103,28 @@ public final class Yards {
                 .plus(c.tier(model.tier).order);
     }
 
+    /** Why this model cannot be ordered at this colony now, or null when it can. */
+    public static String cannotOrder(Catalog.Model model, MarketAPI yard) {
+        if (yard == null) return "No colony of yours has Heavy Industry.";
+        if (!known(model)) return "You do not have its blueprint.";
+        if (maxTier(yard) < model.tier) {
+            return yard.getName() + " builds up to tier " + maxTier(yard) + ". Orbital Works or a nanoforge builds every"
+                    + " tier.";
+        }
+        if (!orderCost(model).met(GamePlayer.INSTANCE)) return "You are missing something on the list.";
+        return null;
+    }
+
     public static Job order(Catalog.Model model, MarketAPI yard) {
-        if (yard == null || maxTier(yard) < model.tier) return null;
-        Catalog.Tier tier = Catalog.get().tier(model.tier);
-        Job j = start(orderCost(model), tier.days);
-        if (j == null) return null;
-        j.kind = Job.ORDER;
-        j.model = model.id;
-        j.marketId = yard.getId();
-        return j;
-    }
-
-    // ---- Improvements ----
-
-    /** True when the property can still go up a grade and nothing else is queued on the frame. */
-    public static boolean canImprove(Frame f, String property) {
-        return f.grade(property) < Catalog.MAX_GRADE && !Frames.busy(f);
-    }
-
-    public static Requirements improveCost(Frame f, String property) {
-        Catalog c = Catalog.get();
-        Catalog.Model m = f.model();
-        int next = Math.min(Catalog.MAX_GRADE, f.grade(property) + 1);
-        float credits = m.price * c.improvePriceFraction * (1f + c.improveGradeStep * next) * f.improveMult();
-        float metals = c.improveMetalsPerTier * m.tier;
-        return Requirements.of(new Requirement.Credits(Frames.round(credits)),
-                new Requirement.Commodity("metals", Math.round(metals * f.improveMult())));
-    }
-
-    public static int improveDays(Frame f) {
-        Catalog c = Catalog.get();
-        return c.improveDaysBase + c.improveDaysPerTier * f.model().tier;
-    }
-
-    public static Job improve(Frame f, String property) {
-        if (!canImprove(f, property)) return null;
-        Job j = start(improveCost(f, property), improveDays(f));
-        if (j == null) return null;
-        j.kind = Job.IMPROVE;
-        j.frameId = f.id;
-        j.property = property;
-        return j;
-    }
-
-    // ---- The queue ----
-
-    private static Job start(Requirements cost, int days) {
-        if (State.get().getCrews() <= 0) return null;
+        if (cannotOrder(model, yard) != null) return null;
+        Requirements cost = orderCost(model);
         if (!cost.pay(GamePlayer.INSTANCE)) return null;
         Job j = new Job();
         j.id = State.get().newId("job");
-        j.days = days;
+        j.kind = Job.ORDER;
+        j.model = model.id;
+        j.marketId = yard.getId();
+        j.days = Catalog.get().tier(model.tier).days;
         for (Requirement r : cost.list()) {
             if (r instanceof Requirement.Credits) j.paidCredits += ((Requirement.Credits) r).amount;
             if (r instanceof Requirement.Commodity) {
@@ -130,73 +142,82 @@ public final class Yards {
         return j;
     }
 
-    /** True while one of the crews works on this job. */
+    /** The orders being worked on: each colony's first one. */
+    public static List<Job> working() {
+        List<Job> out = new ArrayList<>();
+        java.util.Set<String> seen = new java.util.HashSet<>();
+        for (Job j : State.get().jobs()) {
+            if (j.isOrder() && seen.add(j.marketId)) out.add(j);
+        }
+        return out;
+    }
+
     public static boolean working(Job j) {
-        int i = State.get().jobs().indexOf(j);
-        return i >= 0 && i < State.get().getCrews();
+        return working().contains(j);
     }
 
-    public static int busyCrews() {
-        return Math.min(State.get().getCrews(), State.get().jobs().size());
+    /** Days until this order is done, waiting included. */
+    public static int daysLeft(Job j) {
+        int days = 0;
+        for (Job o : State.get().jobs()) {
+            if (!o.isOrder() || !o.marketId.equals(j.marketId)) continue;
+            days += o.days - o.done;
+            if (o == j) break;
+        }
+        return days;
     }
 
-    /** Only work that has not started can be cancelled; it gives back everything but story points. */
+    /** Only an order not started yet can be cancelled; it gives back everything paid. */
     public static boolean cancel(Job j) {
         if (j.done > 0 || !State.get().jobs().remove(j)) return false;
         GamePlayer p = GamePlayer.INSTANCE;
         p.addCredits(j.paidCredits);
-        for (java.util.Map.Entry<String, Float> e : j.paidGoods().entrySet()) p.addCommodity(e.getKey(), e.getValue());
-        for (java.util.Map.Entry<String, Integer> e : j.paidItems().entrySet()) p.addItems(e.getKey(), e.getValue());
+        for (Map.Entry<String, Float> e : j.paidGoods().entrySet()) p.addCommodity(e.getKey(), e.getValue());
+        for (Map.Entry<String, Integer> e : j.paidItems().entrySet()) p.addItems(e.getKey(), e.getValue());
         return true;
     }
 
-    /** One day of work for every crew. Called by the clock. */
+    /** One day of work at every colony with an order. Called by the clock. */
     public static void daily() {
-        List<Job> jobs = State.get().jobs();
-        int crews = State.get().getCrews();
-        List<Job> finished = new ArrayList<>();
-        for (int i = 0; i < jobs.size() && i < crews; i++) {
-            Job j = jobs.get(i);
+        List<Job> done = new ArrayList<>();
+        for (Job j : working()) {
+            MarketAPI m = Global.getSector().getEconomy().getMarket(j.marketId);
+            // A colony that lost its Heavy Industry stops until it has it again.
+            if (m == null || !m.isPlayerOwned() || !Merchants.hasHeavyIndustry(m)) continue;
             j.done++;
-            if (j.done >= j.days) finished.add(j);
+            if (j.done >= j.days) done.add(j);
         }
-        for (Iterator<Job> it = finished.iterator(); it.hasNext(); ) {
-            Job j = it.next();
-            jobs.remove(j);
+        for (Job j : done) {
+            State.get().jobs().remove(j);
             finish(j);
         }
     }
 
-    private static void finish(Job j) {
-        Color hl = Misc.getHighlightColor();
-        if (j.isOrder()) {
-            Catalog.Model model = Catalog.get().model(j.model);
-            if (model == null) return;
-            MarketAPI m = Global.getSector().getEconomy().getMarket(j.marketId);
-            String where = m == null ? "your colony" : m.getName();
-            Frame f = Frames.add(model, null, j.paidCredits, "Built at " + where);
-            Global.getSector().getCampaignUI().addMessage("The frame-wrights finished the " + model.name + " " + f.name
-                    + " at " + where + ".", Misc.getTextColor(), model.name + " " + f.name, where, hl, hl);
-        } else {
-            Frame f = Frames.find(j.frameId);
-            Catalog.Property p = Catalog.get().properties.get(j.property);
-            if (f == null || p == null) return;
-            f.steps().put(j.property, (f.steps().containsKey(j.property) ? f.steps().get(j.property) : 0) + 1);
-            String grade = Catalog.grade(f.grade(j.property));
-            Global.getSector().getCampaignUI().addMessage("The frame-wrights raised the " + p.name.toLowerCase() + " of "
-                    + f.name + " to " + grade + ".", Misc.getTextColor(), f.name, grade, hl, hl);
+    /** The finished frame, with the colony's bonus. Public for the console command that finishes orders. */
+    public static Frame finish(Job j) {
+        Catalog.Model model = Catalog.get().model(j.model);
+        if (model == null) return null;
+        MarketAPI m = Global.getSector().getEconomy().getMarket(j.marketId);
+        String where = m == null ? "your colony" : m.getName();
+        Catalog.YardBonus b = bonus(m);
+        List<String> traits = b == null || b.goodTraits <= 0 ? null
+                : Frames.rollGoodTraits(new Random(), b.goodTraits);
+        Frame f = Frames.add(model, traits, j.paidCredits, "Built at " + where);
+        if (b != null && b.grades != 0) {
+            Map<String, Integer> steps = new HashMap<>();
+            for (String p : Catalog.get().properties.keySet()) steps.put(p, b.grades);
+            f.steps = steps;
         }
+        Color hl = Misc.getHighlightColor();
+        Global.getSector().getCampaignUI().addMessage("The " + model.name + " " + f.name + " is ready at " + where + ".",
+                Misc.getTextColor(), model.name + " " + f.name, where, hl, hl);
+        return f;
     }
 
-    /** The job's line in the queue, such as "Barge at Corvus IIIa". */
+    /** The order's line, such as "Crate at Corvus IIIa". */
     public static String describe(Job j) {
-        if (j.isOrder()) {
-            Catalog.Model model = Catalog.get().model(j.model);
-            MarketAPI m = Global.getSector().getEconomy().getMarket(j.marketId);
-            return (model == null ? j.model : model.name) + " at " + (m == null ? "a lost colony" : m.getName());
-        }
-        Frame f = Frames.find(j.frameId);
-        Catalog.Property p = Catalog.get().properties.get(j.property);
-        return (p == null ? j.property : p.name) + " of " + (f == null ? "a frame" : f.name);
+        Catalog.Model model = Catalog.get().model(j.model);
+        MarketAPI m = Global.getSector().getEconomy().getMarket(j.marketId);
+        return (model == null ? j.model : model.name) + " at " + (m == null ? "a lost colony" : m.getName());
     }
 }

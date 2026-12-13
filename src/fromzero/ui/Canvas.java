@@ -354,13 +354,65 @@ public abstract class Canvas implements CustomUIPanelPlugin {
 
     protected boolean picture(String path, float x, float y, float maxW, float maxH) {
         if (path == null) return false;
-        return picture(Global.getSettings().getSprite(path), x, y, maxW, maxH);
+        return picture(sprite(path), x, y, maxW, maxH);
     }
 
     /** Tooltip lines shown while the mouse is over the area. */
     protected void tip(float x, float y, float w, float h, String... lines) {
         if (lines == null || lines.length == 0) return;
         tips.add(new Tip(x, y, w, h, lines));
+    }
+
+    // ---- 0.5.0: colored parts in a line: {g:green} {r:red} {y:highlight} ----
+
+    public static String green(String s) {
+        return "{g:" + s + "}";
+    }
+
+    public static String red(String s) {
+        return "{r:" + s + "}";
+    }
+
+    public static String yellow(String s) {
+        return "{y:" + s + "}";
+    }
+
+    /** The line without its marks; the marked parts and their colors are added to the lists. */
+    static String unmark(String line, List<String> parts, List<Color> colors) {
+        if (line == null || line.indexOf('{') < 0) return line;
+        StringBuilder out = new StringBuilder();
+        int i = 0;
+        while (i < line.length()) {
+            int open = line.indexOf('{', i);
+            int close = open < 0 ? -1 : line.indexOf('}', open);
+            if (open < 0 || close < 0 || open + 2 >= line.length() || line.charAt(open + 2) != ':') {
+                out.append(line.substring(i));
+                break;
+            }
+            out.append(line, i, open);
+            char k = line.charAt(open + 1);
+            String part = line.substring(open + 3, close);
+            out.append(part);
+            if (!part.isEmpty()) {
+                parts.add(part);
+                colors.add(k == 'g' ? Misc.getPositiveHighlightColor() : k == 'r' ? Misc.getNegativeHighlightColor()
+                        : Misc.getHighlightColor());
+            }
+            i = close + 1;
+        }
+        return out.toString();
+    }
+
+    /** A line of text with {g:..} {r:..} {y:..} parts in color. */
+    protected LabelAPI marked(String text, Color base, float x, float y, float w) {
+        List<String> parts = new ArrayList<>();
+        List<Color> colors = new ArrayList<>();
+        LabelAPI l = text(unmark(text, parts, colors), base, x, y, w);
+        if (!parts.isEmpty()) {
+            l.setHighlight(parts.toArray(new String[0]));
+            l.setHighlightColors(colors.toArray(new Color[0]));
+        }
+        return l;
     }
 
     // ---- Tooltips ----
@@ -379,8 +431,14 @@ public abstract class Canvas implements CustomUIPanelPlugin {
         List<Float> heights = new ArrayList<>();
         float h = 12f;
         for (String line : t.lines) {
-            LabelAPI l = Global.getSettings().createLabel(line, Fonts.DEFAULT_SMALL);
+            List<String> parts = new ArrayList<>();
+            List<Color> colors = new ArrayList<>();
+            LabelAPI l = Global.getSettings().createLabel(unmark(line, parts, colors), Fonts.DEFAULT_SMALL);
             l.setColor(Misc.getTextColor());
+            if (!parts.isEmpty()) {
+                l.setHighlight(parts.toArray(new String[0]));
+                l.setHighlightColors(colors.toArray(new Color[0]));
+            }
             float lh = Math.max(18f, l.autoSizeToWidth(TIP_W - 20f).getHeight() + 2f);
             labels.add(l);
             heights.add(lh);

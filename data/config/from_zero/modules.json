@@ -1,28 +1,39 @@
 {
+	"#categories": "The Build list's category buttons, in order: id, name and the cargo icon (commodity id) drawn on the button.",
+	"categories": [
+		{"id": "storage", "name": "Storage", "icon": "supplies"},
+		{"id": "fuel", "name": "Fuel", "icon": "fuel"},
+		{"id": "living", "name": "Berthing and quarters", "icon": "crew"},
+		{"id": "industry", "name": "Industry", "icon": "heavy_machinery"}
+	],
 	"families": [
-		{"id": "hauler", "name": "Hauler", "effect": "cargo", "desc": "Cargo space for the fleet."},
-		{"id": "fuel", "name": "Fuel tanks", "effect": "fuel", "desc": "Fuel space for the fleet."},
-		{"id": "berthing", "name": "Berthing", "effect": "crew", "desc": "Crew space for the fleet."},
-		{"id": "quarters", "name": "Quarters", "effect": "housing", "desc": "Room for embarked crew."}
+		{"id": "hauler", "name": "Hauler", "effect": "cargo", "category": "storage", "desc": "Cargo space for the fleet."},
+		{"id": "fuel", "name": "Fuel tanks", "effect": "fuel", "category": "fuel", "desc": "Fuel space for the fleet."},
+		{"id": "berthing", "name": "Berthing", "effect": "crew", "category": "living", "desc": "Crew space for the fleet."},
+		{"id": "quarters", "name": "Quarters", "effect": "housing", "category": "living", "desc": "Room for embarked crew."},
+		{"id": "fabricator", "name": "Module fabricator", "effect": "fabricate", "category": "industry", "desc": "Builds modules, worked by embarked crew."}
 	],
 	"#shape": "Rows of the module's cells as its picture is drawn: # a cell, . none. Every shape is its own mirror image, so turning it covers every way it fits.",
+	"#size": "small or medium: a fabricator builds modules up to its own 'builds' size.",
 	"modules": [
-		{"id": "small_quarters", "name": "Small Quarters", "family": "quarters", "shape": ["#"], "weight": 3, "crew": 0, "amount": 3, "work": 10, "art": "small_quarters",
-			"cost": [{"credits": 4000}, {"commodity": "metals", "amount": 20}, {"commodity": "supplies", "amount": 10}]},
-		{"id": "small_tank", "name": "Small Fuel Tank", "family": "fuel", "shape": ["#", "#"], "weight": 5, "crew": 1, "amount": 80, "work": 15, "art": "small_tank",
-			"cost": [{"credits": 6000}, {"commodity": "metals", "amount": 40}]},
-		{"id": "small_hauler", "name": "Small Hauler", "family": "hauler", "shape": ["##", "#."], "weight": 7, "crew": 1, "amount": 100, "work": 20, "art": "small_hauler",
-			"cost": [{"credits": 8000}, {"commodity": "metals", "amount": 50}]},
-		{"id": "small_berthing", "name": "Small Berthing", "family": "berthing", "shape": ["#", "#", "#"], "weight": 7, "crew": 1, "amount": 50, "work": 20, "art": "small_berthing",
-			"cost": [{"credits": 8000}, {"commodity": "metals", "amount": 40}, {"commodity": "supplies", "amount": 20}]},
-		{"id": "large_quarters", "name": "Large Quarters", "family": "quarters", "shape": ["##", "##"], "weight": 10, "crew": 0, "amount": 14, "work": 35, "art": "large_quarters",
-			"cost": [{"credits": 18000}, {"commodity": "metals", "amount": 100}, {"commodity": "supplies", "amount": 50}, {"commodity": "domestic_goods", "amount": 25}]},
-		{"id": "large_tank", "name": "Large Fuel Tank", "family": "fuel", "shape": ["#", "#", "#", "#"], "weight": 12, "crew": 2, "amount": 250, "work": 45, "art": "large_tank",
-			"cost": [{"credits": 24000}, {"commodity": "metals", "amount": 120}, {"commodity": "heavy_machinery", "amount": 15}]},
-		{"id": "large_berthing", "name": "Large Berthing", "family": "berthing", "shape": ["#.#", "###"], "weight": 15, "crew": 2, "amount": 160, "work": 50, "art": "large_berthing",
-			"cost": [{"credits": 26000}, {"commodity": "metals", "amount": 120}, {"commodity": "supplies", "amount": 60}]},
-		{"id": "large_hauler", "name": "Large Hauler", "family": "hauler", "shape": ["##", "##", "##"], "weight": 18, "crew": 2, "amount": 350, "work": 60, "art": "large_hauler",
-			"cost": [{"credits": 30000}, {"commodity": "metals", "amount": 150}, {"commodity": "heavy_machinery", "amount": 20}]}
+		{"id": "small_tank", "name": "Small Fuel Tank", "family": "fuel", "size": "small", "shape": ["#"], "weight": 4, "crew": 0, "amount": 60, "work": 30, "art": "small_tank",
+			"cost": [{"credits": 5000}, {"commodity": "metals", "amount": 120}]},
+		{"id": "small_quarters", "name": "Small Quarters", "family": "quarters", "size": "small", "shape": ["#", "#"], "weight": 4, "crew": 0, "amount": 2, "work": 40, "art": "small_quarters",
+			"cost": [{"credits": 6000}, {"commodity": "metals", "amount": 150}, {"commodity": "supplies", "amount": 60}]},
+		{"id": "small_hauler", "name": "Small Hauler", "family": "hauler", "size": "small", "shape": ["##", "#."], "weight": 7, "crew": 0, "amount": 100, "work": 50, "art": "small_hauler",
+			"cost": [{"credits": 8000}, {"commodity": "metals", "amount": 250}]},
+		{"id": "small_berthing", "name": "Small Berthing", "family": "berthing", "size": "small", "shape": ["#", "#", "#"], "weight": 7, "crew": 0, "amount": 50, "work": 50, "art": "small_berthing",
+			"cost": [{"credits": 8000}, {"commodity": "metals", "amount": 200}, {"commodity": "supplies", "amount": 100}]},
+		{"id": "small_fabricator", "name": "Small Fabricator", "family": "fabricator", "size": "small", "builds": "small", "shape": ["###", ".#."], "weight": 10, "crew": 3, "amount": 1, "work": 90, "art": "small_fabricator",
+			"cost": [{"credits": 20000}, {"commodity": "metals", "amount": 400}, {"commodity": "heavy_machinery", "amount": 60}]},
+		{"id": "medium_quarters", "name": "Medium Quarters", "family": "quarters", "size": "medium", "shape": ["##", "##"], "weight": 10, "crew": 0, "amount": 5, "work": 120, "art": "medium_quarters",
+			"cost": [{"credits": 22000}, {"commodity": "metals", "amount": 700}, {"commodity": "supplies", "amount": 250}, {"commodity": "domestic_goods", "amount": 120}]},
+		{"id": "medium_tank", "name": "Medium Fuel Tank", "family": "fuel", "size": "medium", "shape": ["#", "#", "#", "#"], "weight": 12, "crew": 0, "amount": 250, "work": 120, "art": "medium_tank",
+			"cost": [{"credits": 24000}, {"commodity": "metals", "amount": 800}, {"commodity": "heavy_machinery", "amount": 80}]},
+		{"id": "medium_berthing", "name": "Medium Berthing", "family": "berthing", "size": "medium", "shape": ["#.#", "###"], "weight": 15, "crew": 0, "amount": 160, "work": 150, "art": "medium_berthing",
+			"cost": [{"credits": 30000}, {"commodity": "metals", "amount": 1000}, {"commodity": "supplies", "amount": 300}]},
+		{"id": "medium_hauler", "name": "Medium Hauler", "family": "hauler", "size": "medium", "shape": ["##", "##", "##"], "weight": 18, "crew": 0, "amount": 350, "work": 180, "art": "medium_hauler",
+			"cost": [{"credits": 32000}, {"commodity": "metals", "amount": 1200}, {"commodity": "heavy_machinery", "amount": 100}]}
 	],
 	"#synergies": "scope touch: a module of 'family' sharing an edge with at least 'atLeast' (default 1) modules of 'touching' in the same bay. set: every module on the frame of one family. fleet: 'family' on 'minFrames' frames or more.",
 	"synergies": [
@@ -31,7 +42,7 @@
 		{"id": "fed_loaders", "name": "Fuel-fed loaders", "scope": "touch", "family": "hauler", "touching": "fuel", "bonus": 0.1,
 			"desc": "A Hauler touching a Fuel Tank: +10% cargo."},
 		{"id": "living", "name": "Living decks", "scope": "touch", "family": "berthing", "touching": "quarters", "bonus": 0.15,
-			"desc": "Berthing touching Quarters: +15% crew space."},
+			"desc": "Berthing touching Quarters: +15% crew space for the fleet."},
 		{"id": "tank_farm", "name": "Tank farm", "scope": "fleet", "family": "fuel", "minFrames": 3, "bonus": 0.1,
 			"desc": "Fuel tanks on 3 or more frames: +10% fuel."},
 		{"id": "convoy", "name": "Convoy", "scope": "fleet", "family": "hauler", "minFrames": 3, "bonus": 0.1,
@@ -41,12 +52,14 @@
 	"salaryShare": 0.5,
 	"start": {
 		"frame": "crate",
-		"embarked": 5,
+		"embarked": 4,
+		"blueprints": ["small_tank", "small_quarters", "small_hauler", "small_berthing", "small_fabricator"],
 		"modules": [
-			{"module": "small_hauler", "bay": 0, "x": 0, "y": 0, "rot": 0},
-			{"module": "small_hauler", "bay": 0, "x": 1, "y": 0, "rot": 2},
-			{"module": "small_tank", "bay": 0, "x": 3, "y": 0, "rot": 0},
-			{"module": "small_berthing", "bay": 1, "x": 0, "y": 0, "rot": 1}
+			{"module": "small_fabricator", "bay": 0, "x": 0, "y": 0, "rot": 0},
+			{"module": "small_hauler", "bay": 1, "x": 0, "y": 0, "rot": 0},
+			{"module": "small_tank", "bay": 1, "x": 2, "y": 0, "rot": 0},
+			{"module": "small_berthing", "bay": 2, "x": 0, "y": 0, "rot": 1},
+			{"module": "small_quarters", "bay": 2, "x": 0, "y": 1, "rot": 1}
 		]
 	}
 }

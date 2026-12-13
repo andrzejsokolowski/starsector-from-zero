@@ -118,7 +118,7 @@ public final class FrameShop extends Canvas implements CustomVisualDialogDelegat
         preview = GridView.preview(this, m, dx, y, picW, picH);
         float sx = dx + picW + 20f;
         float sw = dw - picW - 20f;
-        float cy = FrameCard.sheet(this, sx, y, sw, m, l.traits(), null, null, null);
+        float cy = FrameCard.sheet(this, sx, y, sw, m, l.traits(), null, null);
         cy += 8f;
         heading("Price", sx, cy, sw);
         cy += 26f;

@@ -28,16 +28,13 @@ import fromzero.req.Requirement;
 import fromzero.req.Requirements;
 
 /**
- * Frame merchants (every market of size 4 or more with a spaceport, not your own) and frame-wright foremen (markets
- * with Heavy Industry, not your own), in the markets' comm directories. Merchants' listings are rolled again every
- * 60 days.
+ * Frame merchants (every market of size 4 or more with a spaceport, not your own), in the markets' comm directories.
+ * Their listings are rolled again every 60 days.
  */
 public final class Merchants {
 
     public static final String MERCHANT_FLAG = "$fz_frameMerchant";
     public static final String MERCHANT_POST = "fz_frame_merchant";
-    public static final String FOREMAN_FLAG = "$fz_foreman";
-    public static final String FOREMAN_POST = "fz_foreman";
     private static final int MAX_LISTINGS = 6;
     private static final Logger LOG = Global.getLogger(Merchants.class);
 
@@ -56,10 +53,6 @@ public final class Merchants {
 
     public static boolean sellsFrames(MarketAPI m) {
         return usable(m) && m.getSize() >= Catalog.get().shopMinSize;
-    }
-
-    public static boolean hasForeman(MarketAPI m) {
-        return usable(m) && hasHeavyIndustry(m);
     }
 
     public static boolean hasHeavyIndustry(MarketAPI m) {
@@ -85,7 +78,7 @@ public final class Merchants {
 
     // ---- Placing people ----
 
-    /** On load and every day: merchants and foremen arrive and leave as markets change, listings are renewed. */
+    /** On load and every day: merchants arrive and leave as markets change, listings are renewed. */
     public static void update(Random random) {
         Map<String, Shop> shops = State.get().shops();
         Iterator<Map.Entry<String, Shop>> it = shops.entrySet().iterator();
@@ -112,20 +105,6 @@ public final class Merchants {
             if (age >= Catalog.get().shopRefreshDays) roll(s, m, random);
         }
 
-        Map<String, PersonAPI> foremen = State.get().foremen();
-        Iterator<Map.Entry<String, PersonAPI>> f = foremen.entrySet().iterator();
-        while (f.hasNext()) {
-            Map.Entry<String, PersonAPI> e = f.next();
-            MarketAPI m = Global.getSector().getEconomy().getMarket(e.getKey());
-            if (m != null && hasForeman(m) && e.getValue() != null) continue;
-            leave(e.getValue(), m);
-            f.remove();
-        }
-        for (MarketAPI m : Global.getSector().getEconomy().getMarketsCopy()) {
-            if (foremen.containsKey(m.getId()) || !hasForeman(m)) continue;
-            PersonAPI p = arrive(m, random, FOREMAN_POST, FOREMAN_FLAG, PersonImportance.LOW);
-            if (p != null) foremen.put(m.getId(), p);
-        }
     }
 
     private static PersonAPI arrive(MarketAPI m, Random random, String post, String flag, PersonImportance imp) {
@@ -223,26 +202,5 @@ public final class Merchants {
         if (!cost(l).pay(GamePlayer.INSTANCE)) return null;
         s.listings().remove(l);
         return Frames.add(model, l.traits(), l.price, "Bought at " + m.getName());
-    }
-
-    // ---- Frame-wright crews ----
-
-    /** What the next crew costs, or -1 when you have every crew there is. */
-    public static float nextCrewPrice() {
-        List<Float> prices = new ArrayList<>(Catalog.get().crewPrices);
-        int have = State.get().getCrews();
-        return have >= prices.size() ? -1f : prices.get(have);
-    }
-
-    public static int maxCrews() {
-        return Catalog.get().crewPrices.size();
-    }
-
-    public static boolean hire() {
-        float price = nextCrewPrice();
-        if (price < 0) return false;
-        if (!Requirements.of(new Requirement.Credits(price)).pay(GamePlayer.INSTANCE)) return false;
-        State.get().setCrews(State.get().getCrews() + 1);
-        return true;
     }
 }

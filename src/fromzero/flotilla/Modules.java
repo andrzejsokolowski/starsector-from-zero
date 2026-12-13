@@ -28,6 +28,24 @@ public final class Modules {
     public static final String FUEL = "fuel";
     public static final String CREW = "crew";
     public static final String HOUSING = "housing";
+    /** 0.5.0 (FZ-50): builds modules, worked by its crew. */
+    public static final String FABRICATE = "fabricate";
+
+    public static final String SMALL = "small";
+    public static final String MEDIUM = "medium";
+
+    /** A Build list category button. */
+    public static final class Category {
+        public String id;
+        public String name;
+        /** The commodity whose cargo icon is drawn on the button. */
+        public String icon;
+    }
+
+    /** 0 for small, 1 for medium: a fabricator builds sizes up to its own. */
+    public static int sizeRank(String size) {
+        return MEDIUM.equals(size) ? 1 : 0;
+    }
 
     public static final String SET = "set";
     public static final String TOUCH = "touch";
@@ -38,6 +56,8 @@ public final class Modules {
         public String name;
         public String effect;
         public String desc;
+        /** The Build list category it shows under. */
+        public String category;
     }
 
     public static final class Type {
@@ -52,6 +72,14 @@ public final class Modules {
         /** Crew-days of work to build. */
         public float work;
         public String art;
+        /** small or medium. */
+        public String size = SMALL;
+        /** For a fabricator: the largest size it builds; null for other modules. */
+        public String builds;
+
+        public boolean isFabricator() {
+            return builds != null;
+        }
         public Requirements cost = Requirements.NONE;
         /** The cells as drawn, unturned: {x, y} from the top left. */
         public int[][] shape;
@@ -123,6 +151,20 @@ public final class Modules {
     public float salaryShare;
     public String startFrame;
     public final List<Placed> startModules = new ArrayList<>();
+    /** 0.5.0: the blueprints a new game knows. */
+    public final List<String> startBlueprints = new ArrayList<>();
+    public final List<Category> categories = new ArrayList<>();
+
+    public Category category(String id) {
+        for (Category c : categories) if (c.id.equals(id)) return c;
+        return null;
+    }
+
+    /** The category a module type shows under. */
+    public String categoryOf(Type t) {
+        Family f = family(t.family);
+        return f == null ? null : f.category;
+    }
     public int startEmbarked;
 
     private static Modules current;
@@ -159,9 +201,10 @@ public final class Modules {
             fam.effect = f.getString("effect");
             fam.desc = f.getString("desc");
             if (!CARGO.equals(fam.effect) && !FUEL.equals(fam.effect) && !CREW.equals(fam.effect)
-                    && !HOUSING.equals(fam.effect)) {
+                    && !HOUSING.equals(fam.effect) && !FABRICATE.equals(fam.effect)) {
                 throw new JSONException("families[" + i + "]: unknown effect " + fam.effect);
             }
+            fam.category = f.optString("category", "storage");
             m.families.put(fam.id, fam);
         }
         JSONArray mods = o.getJSONArray("modules");
@@ -178,6 +221,12 @@ public final class Modules {
             type.amount = (float) t.getDouble("amount");
             type.work = (float) t.getDouble("work");
             type.art = t.getString("art");
+            type.size = t.has("size") && !t.isNull("size") ? t.getString("size") : SMALL;
+            if (!SMALL.equals(type.size) && !MEDIUM.equals(type.size)) throw new JSONException(where + ": size is small or medium");
+            type.builds = t.has("builds") && !t.isNull("builds") ? t.getString("builds") : null;
+            boolean fab = FABRICATE.equals(m.families.get(type.family).effect);
+            if (fab != (type.builds != null)) throw new JSONException(where + ": a fabricator, and only a fabricator, has builds");
+            if (fab && type.crew <= 0) throw new JSONException(where + ": a fabricator needs crew");
             type.cost = Requirements.parse(t.optJSONArray("cost"), where + ".cost");
             parseShape(type, t.getJSONArray("shape"), where + ".shape");
             if (type.weight <= 0 || type.crew < 0 || type.work <= 0) throw new JSONException(where + ": bad numbers");
@@ -237,6 +286,24 @@ public final class Modules {
             m.startModules.add(pl);
         }
         m.startEmbarked = start.getInt("embarked");
+        JSONArray bps = start.getJSONArray("blueprints");
+        for (int i = 0; i < bps.length(); i++) {
+            String id = bps.getString(i);
+            if (!m.types.containsKey(id)) throw new JSONException("start.blueprints: no module " + id);
+            m.startBlueprints.add(id);
+        }
+        JSONArray cats = o.getJSONArray("categories");
+        for (int i = 0; i < cats.length(); i++) {
+            JSONObject c = cats.getJSONObject(i);
+            Category cat = new Category();
+            cat.id = c.getString("id");
+            cat.name = c.getString("name");
+            cat.icon = c.getString("icon");
+            m.categories.add(cat);
+        }
+        for (Family f : m.families.values()) {
+            if (m.category(f.category) == null) throw new JSONException("family " + f.id + ": no category " + f.category);
+        }
         return m;
     }
 

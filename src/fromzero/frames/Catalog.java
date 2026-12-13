@@ -30,6 +30,8 @@ public final class Catalog {
     /** 0.4.0: fuel per light-year and sensor profile per point of weight follow these grades. */
     public static final String FUEL = "fuel";
     public static final String STEALTH = "stealth";
+    /** 0.5.0 (FZ-45): supplies per month per point of weight follow this grade. */
+    public static final String MAINTENANCE = "maintenance";
 
     public static final class Property {
         public String id;
@@ -72,8 +74,15 @@ public final class Catalog {
         public boolean good;
         public String desc;
         public final Map<String, Integer> shifts = new HashMap<>();
-        /** Improvements on a frame with this trait cost this many times as much. */
-        public float improveMult = 1f;
+    }
+
+    /** 0.5.0 (FZ-15): what a frame ordered at a colony with this industry gets. */
+    public static final class YardBonus {
+        public String industry;
+        /** Every grade goes up this much. */
+        public int grades;
+        /** This many good traits are rolled. */
+        public int goodTraits;
     }
 
     public final Map<String, Property> properties = new LinkedHashMap<>();
@@ -85,6 +94,8 @@ public final class Catalog {
     public float[] useMult = new float[GRADES.length];
     public float fuelPerWeight;
     public float profilePerWeight;
+    /** 0.5.0: supplies per month per point of weight at grade C. */
+    public float suppliesPerWeight;
 
     // Shop
     public float shopRefreshDays;
@@ -93,22 +104,26 @@ public final class Catalog {
     public final Map<Integer, Integer> shopMaxTierBySize = new HashMap<>();
     public float traitPriceStep;
     public float sellFraction;
-    public float scrapFraction;
 
-    // Yards and frame-wrights
+    // Yards
     public int yardBasicMaxTier;
     public int yardAdvancedMaxTier;
     public final List<String> advancedIndustries = new ArrayList<>();
     public final List<String> advancedItems = new ArrayList<>();
     public float orderPriceMult;
-    public final List<Float> crewPrices = new ArrayList<>();
+    /** 0.5.0: frame models you can order from the start. */
+    public final List<String> startBlueprints = new ArrayList<>();
+    /** 0.5.0: by industry id, best first as listed. */
+    public final Map<String, YardBonus> yardBonus = new LinkedHashMap<>();
 
-    // Improvements
-    public float improvePriceFraction;
-    public float improveGradeStep;
-    public float improveMetalsPerTier;
-    public int improveDaysBase;
-    public int improveDaysPerTier;
+    // 0.5.0: the fleet's rules (FZ-30 drive bubble burn, FZ-52 other mods)
+    public final Map<String, Float> shipMass = new HashMap<>();
+    public float frameThrust;
+    public float tugMult;
+    public final List<String> tugMods = new ArrayList<>();
+    public final List<String> logisticsTags = new ArrayList<>();
+    public final List<String> logisticsMods = new ArrayList<>();
+    public final List<String> keepMults = new ArrayList<>();
 
     /** Trait rolls: chance of none, one and two traits. */
     public float rollNone;
@@ -170,13 +185,14 @@ public final class Catalog {
             p.desc = o.getString("desc");
             c.properties.put(p.id, p);
         }
-        for (String need : new String[] {WEIGHT, FUEL, STEALTH}) {
+        for (String need : new String[] {WEIGHT, FUEL, STEALTH, MAINTENANCE}) {
             if (!c.properties.containsKey(need)) throw new JSONException("properties: " + need + " is needed");
         }
         c.weightMult = floats(frames.getJSONArray("weightMult"), "weightMult");
         c.useMult = floats(frames.getJSONArray("useMult"), "useMult");
         c.fuelPerWeight = (float) frames.getDouble("fuelPerWeight");
         c.profilePerWeight = (float) frames.getDouble("profilePerWeight");
+        c.suppliesPerWeight = (float) frames.getDouble("suppliesPerWeight");
 
         JSONArray tiers = frames.getJSONArray("tiers");
         for (int i = 0; i < tiers.length(); i++) {
@@ -226,7 +242,18 @@ public final class Catalog {
         }
         c.traitPriceStep = (float) shop.getDouble("traitPriceStep");
         c.sellFraction = (float) shop.getDouble("sellFraction");
-        c.scrapFraction = (float) shop.getDouble("scrapFraction");
+
+        JSONObject fleet = frames.getJSONObject("fleet");
+        JSONObject mass = fleet.getJSONObject("shipMass");
+        for (String size : new String[] {"FRIGATE", "DESTROYER", "CRUISER", "CAPITAL_SHIP"}) {
+            c.shipMass.put(size, (float) mass.getDouble(size));
+        }
+        c.frameThrust = (float) fleet.getDouble("frameThrust");
+        c.tugMult = (float) fleet.getDouble("tugMult");
+        strings(fleet.getJSONArray("tugMods"), c.tugMods);
+        strings(fleet.getJSONArray("logisticsTags"), c.logisticsTags);
+        strings(fleet.getJSONArray("logisticsMods"), c.logisticsMods);
+        strings(fleet.getJSONArray("keepMults"), c.keepMults);
 
         JSONObject yard = frames.getJSONObject("yard");
         c.yardBasicMaxTier = yard.getInt("basicMaxTier");
@@ -234,16 +261,22 @@ public final class Catalog {
         strings(yard.getJSONArray("advancedIndustries"), c.advancedIndustries);
         strings(yard.getJSONArray("advancedItems"), c.advancedItems);
         c.orderPriceMult = (float) yard.getDouble("orderPriceMult");
-        JSONArray crews = yard.getJSONArray("crewPrices");
-        for (int i = 0; i < crews.length(); i++) c.crewPrices.add((float) crews.getDouble(i));
-        if (c.crewPrices.isEmpty()) throw new JSONException("yard.crewPrices: at least one crew");
-
-        JSONObject imp = frames.getJSONObject("improve");
-        c.improvePriceFraction = (float) imp.getDouble("priceFraction");
-        c.improveGradeStep = (float) imp.getDouble("gradeStep");
-        c.improveMetalsPerTier = (float) imp.getDouble("metalsPerTier");
-        c.improveDaysBase = imp.getInt("daysBase");
-        c.improveDaysPerTier = imp.getInt("daysPerTier");
+        strings(yard.getJSONArray("startBlueprints"), c.startBlueprints);
+        for (String id : c.startBlueprints) {
+            if (!c.models.containsKey(id)) throw new JSONException("yard.startBlueprints: no model " + id);
+        }
+        JSONObject bonus = yard.optJSONObject("bonus");
+        if (bonus != null) {
+            for (java.util.Iterator<?> it = bonus.keys(); it.hasNext(); ) {
+                String k = (String) it.next();
+                JSONObject o = bonus.getJSONObject(k);
+                YardBonus b = new YardBonus();
+                b.industry = k;
+                b.grades = o.optInt("grades", 0);
+                b.goodTraits = o.optInt("goodTraits", 0);
+                c.yardBonus.put(k, b);
+            }
+        }
 
         JSONArray traits = traitFile.getJSONArray("traits");
         for (int i = 0; i < traits.length(); i++) {
@@ -262,7 +295,6 @@ public final class Catalog {
                     t.shifts.put(p, g.getInt(p));
                 }
             }
-            if (o.has("improveMult") && !o.isNull("improveMult")) t.improveMult = (float) o.getDouble("improveMult");
             if (c.traits.put(t.id, t) != null) throw new JSONException(where + ": trait id " + t.id + " twice");
         }
         JSONObject roll = traitFile.getJSONObject("roll");

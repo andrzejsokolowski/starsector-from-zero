@@ -61,29 +61,41 @@ public final class RuntimeCheck {
         Catalog.set(c);
         expect("ten frame models", 10, c.models.size());
         expect("five tiers", 5, c.tiers.size());
-        for (int t = 1; t <= 5; t++) expect("two models in tier " + t, 2, c.modelsOfTier(t).size());
+        for (int t = 1; t <= 5; t++) expect("a model in tier " + t, true, !c.modelsOfTier(t).isEmpty());
+        // 0.5.0 (FZ-15): only the Crate can be ordered at the start; Orbital Works and Skunkworks build better.
+        expect("start frame blueprints", Arrays.asList("crate"), c.startBlueprints);
+        expect("Orbital Works: every grade +1", 1, c.yardBonus.get("orbitalworks").grades);
+        expect("Skunkworks: two good traits", 2, c.yardBonus.get("triheavy").goodTraits);
+        expect("tow cables are tugs", true, c.tugMods.contains("tow_cable"));
+        expect("a frigate's mass", 10f, c.shipMass.get("FRIGATE"));
         JSONObject graphics = json("data/config/settings.json").getJSONObject("graphics").getJSONObject("fz_frames");
         for (Catalog.Model m : c.allModels()) {
             expect("art key " + m.art + " is in settings.json", true, graphics.has(m.art));
         }
         expect("fuel use and profile fall with grade", true, c.useMult[7] < c.useMult[0]);
         expect("weight falls with grade", true, c.weightMult[7] < c.weightMult[0]);
-        // 0.4.0: the cells of every model, as planned on FZ-11.
+        // 0.5.0: the cells of every model, as painted on the repainted pictures.
         String[] ids = {"raft", "crate", "trellis", "barge", "spindle", "hulk", "longhaul", "carrack", "ark", "cradle"};
-        int[] cells = {12, 24, 23, 32, 36, 54, 51, 72, 102, 84};
+        int[] cells = {12, 18, 22, 24, 19, 54, 36, 66, 108, 55};
         for (int i = 0; i < ids.length; i++) expect(ids[i] + " cells", cells[i], c.model(ids[i]).grid.cells());
         expect("crate has 3 bays", 3, c.model("crate").grid.bays.size());
+        expect("a bay without its own size takes the frame's", 36.5f, c.model("crate").grid.bays.get(0).cw);
+        expect("a bay's own cell width", 21.6f, c.model("carrack").grid.bays.get(0).cw);
+        expect("a bay's own cell height", 21.1f, c.model("carrack").grid.bays.get(0).ch);
         JSONObject grades = json("data/config/settings.json").getJSONObject("graphics").getJSONObject("fz_grades");
         for (String p : c.properties.keySet()) {
+            // 0.5.0: Weight is a number, not a badge.
+            if (Catalog.WEIGHT.equals(p)) continue;
             for (String g : Catalog.GRADES) {
                 String key = p + "_" + g.toLowerCase().replace("+", "plus");
                 expect("grade badge " + key + " is in settings.json", true, grades.has(key));
             }
         }
-        String broken = new String(Files.readAllBytes(Paths.get(Catalog.FRAMES_PATH)), StandardCharsets.UTF_8)
-                .replace("\".###.\", \"#####\"", "\".##.\", \"#####\"");
-        expectThrows("a mask line of the wrong length", () -> {
-            Catalog.parse(new JSONObject(broken), json(Catalog.TRAITS_PATH));
+        JSONObject broken = json(Catalog.FRAMES_PATH);
+        broken.getJSONArray("models").getJSONObject(0).getJSONObject("grid").getJSONArray("bays").getJSONObject(0)
+                .put("mask", new JSONArray("[\"#\"]"));
+        expectThrows("a mask with too few lines", () -> {
+            Catalog.parse(broken, json(Catalog.TRAITS_PATH));
         });
         // A group may not hold something that pays, and feats must be known.
         expectThrows("credits inside a group", () -> Requirements.parse(new JSONArray(
@@ -132,7 +144,7 @@ public final class RuntimeCheck {
         List<Requirements.Line> lines = r.lines(rich);
         expect("a line per requirement plus the group's three", 11, lines.size());
         expect("group lines are indented", 1, lines.get(8).depth);
-        expect("credits line", "Credits: 1,000 (you have 5,000)", lines.get(0).text);
+        expect("credits line: have / need", "Credits: 5,000/1,000", lines.get(0).text);
         expect("scaled credits", 2000f, r.scaled(2f).credits());
         expect("number format", "1,234,567", Requirement.num(1234567f));
     }
@@ -148,7 +160,14 @@ public final class RuntimeCheck {
         expect("raft weight at C", 20f, Frame.weight(raft, 3));
         expect("40 weight at C burns 1 fuel per light-year", 1f, Frame.fuelUse(40f, 3));
         expect("10 weight at D is profile 11.5", 11.5f, Frame.profile(10f, 2));
+        expect("100 weight at C uses 8 supplies a month", 8f, Frame.supplies(100f, 3));
         expect("grade name", "S+", Catalog.grade(7));
+        // Drive bubble: a frigate at 10 with a frame's push of 440 for 56 weight moves at (100 + 440) / 66.
+        expect("bubble burn", 540f / 66f, fromzero.flotilla.Flotilla.bubble(540f, 66f, 10f));
+        expect("never faster than the fastest ship", 10f, fromzero.flotilla.Flotilla.bubble(900f, 66f, 10f));
+        Frame built = new Frame();
+        built.model = "crate";
+        expect("a Crate's own engines push 440", 440f, fromzero.flotilla.Flotilla.thrust(built));
     }
 
     private static void checkTraitRolls() {
@@ -173,6 +192,15 @@ public final class RuntimeCheck {
         }
         expect("some frames have no traits", true, counts[0] > 400);
         expect("some have two", true, counts[2] > 200);
+        for (int i = 0; i < 200; i++) {
+            List<String> good = Frames.rollGoodTraits(random, 2);
+            expect("two good traits", 2, good.size());
+            for (String id : good) if (!c.trait(id).good) fail("a bad trait among the good ones: " + good);
+            Set<String> props = new HashSet<>();
+            for (String id : good) for (String p : c.trait(id).shifts.keySet()) {
+                if (!props.add(p)) fail("two good traits on one property: " + good);
+            }
+        }
     }
 
     private static Frame frame(String id, String model) {
@@ -208,7 +236,12 @@ public final class RuntimeCheck {
         fromzero.flotilla.Modules mods = fromzero.flotilla.Modules.parse(json(fromzero.flotilla.Modules.PATH),
                 Catalog.get().models.keySet());
         fromzero.flotilla.Modules.set(mods);
-        expect("eight modules", 8, mods.types.size());
+        expect("nine modules", 9, mods.types.size());
+        expect("only the fabricator needs crew", 1, (int) mods.allTypes().stream().filter(x -> x.crew > 0).count());
+        expect("the small fabricator builds small modules", "small", mods.type("small_fabricator").builds);
+        expect("small quarters are 1x2 for 2 crew", "1x2:2",
+                mods.type("small_quarters").w + "x" + mods.type("small_quarters").h + ":"
+                        + (int) mods.type("small_quarters").amount);
         JSONObject graphics = json("data/config/settings.json").getJSONObject("graphics").getJSONObject("fz_modules");
         for (fromzero.flotilla.Modules.Type t : mods.allTypes()) {
             expect("module art key " + t.art + " is in settings.json", true, graphics.has(t.art));
@@ -225,45 +258,58 @@ public final class RuntimeCheck {
         }
         fromzero.flotilla.Modules.Type corner = mods.type("small_hauler");
         expect("corner turned once", "0,0;1,0;1,1;", key(corner.cells(1)));
-        expect("U turned once is 2 wide", 2, mods.type("large_berthing").width(1));
+        expect("U turned once is 2 wide", 2, mods.type("medium_berthing").width(1));
 
-        // The starting frame: its modules fit where modules.json puts them, the crew fills them.
+        // The starting frame: its modules fit where modules.json puts them, the crew fills the fabricator.
         Frame start = frame("start", mods.startFrame);
         for (fromzero.flotilla.Modules.Placed pl : mods.startModules) put(start, pl.type, pl.bay, pl.x, pl.y, pl.rot);
         for (fromzero.flotilla.Module m : start.modules()) m.assigned = 0;
-        expect("start crew placed", 4, fromzero.flotilla.Flotilla.fill(mods.startEmbarked, list(start)));
+        expect("start crew placed in the fabricator", 3, fromzero.flotilla.Flotilla.fill(mods.startEmbarked, list(start)));
         expect("start grid valid", true, fromzero.flotilla.Grid.valid(start));
         fromzero.flotilla.Flotilla.Totals t = fromzero.flotilla.Flotilla.totals(list(start));
         expect("starting frame houses the starting crew", true, t.housing >= mods.startEmbarked);
-        // Two haulers, one of them touching the fuel tank: 100 + 110 (Fuel-fed loaders).
-        expect("start cargo with Fuel-fed loaders", 210f, t.cargo);
-        expect("start fuel", 80f, t.fuel);
-        expect("start crew space", 50f, t.crew);
-        expect("start weight", 50f, t.weight);
-        expect("start fuel use", 1.4375f, t.fuelUse);
-        expect("start profile", 57.5f, t.profile);
+        expect("crate 4 plus small quarters 2", 6, t.housing);
+        // The hauler touches the fuel tank: 100 + 10% (Fuel-fed loaders).
+        expect("start cargo with Fuel-fed loaders", 110f, t.cargo);
+        expect("start fuel", 60f, t.fuel);
+        // The berthing touches the quarters: 50 + 15% (Living decks), rounded.
+        expect("start crew space with Living decks", 58f, t.crew);
+        expect("start weight", 56f, t.weight);
+        expect("start fuel use", 56f * 0.025f * 1.15f, t.fuelUse);
+        expect("start profile", 56f * 1.15f, t.profile);
+        expect("start supplies", 56f * 0.08f * 0.87f, t.supplies);
+        expect("start crew needed", 3, t.needed);
         fromzero.flotilla.Module tank = start.modules().get(2);
         expect("the tank's partner is the hauler it touches", 1, fromzero.flotilla.Flotilla.partners(start, tank).size());
 
         // What fits: inside one bay, nothing under it.
         Frame crate = frame("crate", "crate");
         expect("a 2x3 hauler does not stand up in a 2-row bay", false,
-                fromzero.flotilla.Grid.fits(crate, mods.type("large_hauler"), 0, 0, 0, 0, null));
-        expect("turned, it lies down", true, fromzero.flotilla.Grid.fits(crate, mods.type("large_hauler"), 0, 0, 0, 1, null));
-        put(crate, "large_hauler", 0, 0, 0, 1);
+                fromzero.flotilla.Grid.fits(crate, mods.type("medium_hauler"), 0, 0, 0, 0, null));
+        expect("turned, it lies down", true,
+                fromzero.flotilla.Grid.fits(crate, mods.type("medium_hauler"), 0, 0, 0, 1, null));
+        put(crate, "medium_hauler", 0, 0, 0, 1);
         expect("not on top of another", false, fromzero.flotilla.Grid.fits(crate, mods.type("small_tank"), 0, 0, 0, 0, null));
-        expect("not over the edge", false, fromzero.flotilla.Grid.fits(crate, mods.type("small_tank"), 0, 4, 0, 0, null));
-        expect("beside it", true, fromzero.flotilla.Grid.fits(crate, mods.type("small_tank"), 0, 3, 0, 0, null));
-        Frame barge = frame("barge", "barge");
+        expect("not over the edge", false, fromzero.flotilla.Grid.fits(crate, mods.type("small_tank"), 0, 3, 0, 0, null));
+        expect("in the next bay", true, fromzero.flotilla.Grid.fits(crate, mods.type("small_tank"), 1, 0, 0, 0, null));
+        // 0.5.0: a drop over modules is allowed inside the bay; what is under it is listed.
+        expect("the hauler is under a tank dropped on it", 1,
+                fromzero.flotilla.Grid.under(crate, mods.type("small_tank"), 0, 0, 0, 0, null).size());
+        expect("inside the bay", true, fromzero.flotilla.Grid.inBay(crate, mods.type("small_tank"), 0, 0, 0, 0));
+        expect("outside the bay", false, fromzero.flotilla.Grid.inBay(crate, mods.type("small_tank"), 0, 3, 0, 0));
+        Frame hulk = frame("hulk", "hulk");
         for (fromzero.flotilla.Modules.Type type : mods.allTypes()) {
-            expect(type.id + " fits a Barge somewhere", true, fromzero.flotilla.Grid.firstFit(barge, type) != null);
+            expect(type.id + " fits a Hulk somewhere", true, fromzero.flotilla.Grid.firstFit(hulk, type) != null);
         }
 
-        // Strength follows the crew: 350 x 0.5.
-        Frame half = frame("half", "barge");
-        put(half, "large_hauler", 0, 0, 0, 0).assigned = 1;
-        expect("half crew, half strength", 0.5f, fromzero.flotilla.Flotilla.strength(half.modules().get(0)));
-        expect("half-crewed large hauler", 175f, fromzero.flotilla.Flotilla.totals(list(half)).cargo);
+        // Strength follows the crew: a fabricator with 1 of 3; modules without crew work fully.
+        Frame half = frame("half", "hulk");
+        put(half, "small_fabricator", 0, 0, 0, 0).assigned = 1;
+        expect("a third of the crew, a third of the strength", 1f / 3f,
+                fromzero.flotilla.Flotilla.strength(half.modules().get(0)));
+        put(half, "medium_hauler", 0, 3, 0, 0).assigned = 0;
+        expect("a hauler needs no crew", 1f, fromzero.flotilla.Flotilla.strength(half.modules().get(1)));
+        expect("medium hauler", 350f, fromzero.flotilla.Flotilla.totals(list(half)).cargo);
         // Dedicated: two haulers alone on a frame, +20%.
         Frame ded = frame("ded", "barge");
         put(ded, "small_hauler", 0, 0, 0, 0);
@@ -283,22 +329,22 @@ public final class RuntimeCheck {
         put(living, "small_quarters", 0, 1, 0, 0);
         fromzero.flotilla.Flotilla.Totals lt = fromzero.flotilla.Flotilla.totals(list(living));
         expect("living decks +15%", 58f, lt.crew);
-        expect("barge 8 plus quarters 3", 11, lt.housing);
+        expect("barge 6 plus quarters 2", 8, lt.housing);
         Frame apart = frame("apart", "barge");
         put(apart, "small_berthing", 0, 0, 0, 0);
         put(apart, "small_quarters", 1, 0, 0, 0);
         expect("in another bay they do not touch", 50f, fromzero.flotilla.Flotilla.totals(list(apart)).crew);
         // Fill puts spare crew where it is missing, no more than asked.
-        Frame empty = frame("empty", "barge");
-        put(empty, "large_hauler", 0, 0, 0, 0);
-        put(empty, "small_tank", 1, 0, 0, 0);
+        Frame empty = frame("empty", "hulk");
+        put(empty, "small_fabricator", 0, 0, 0, 0);
+        put(empty, "small_fabricator", 0, 3, 0, 0);
         for (fromzero.flotilla.Module m : empty.modules()) m.assigned = 0;
-        expect("fill places 2 of 3 missing", 2, fromzero.flotilla.Flotilla.fill(2, list(empty)));
+        expect("fill places 2 of 6 missing", 2, fromzero.flotilla.Flotilla.fill(2, list(empty)));
         expect("spare after fill", 1, fromzero.flotilla.Flotilla.spare(3, list(empty)));
         fromzero.flotilla.Build b = new fromzero.flotilla.Build();
         b.type = "small_hauler";
         b.done = 5f;
-        expect("15 crew-days left at 3 a day", 5f, fromzero.flotilla.Flotilla.daysLeft(b, 3));
+        expect("45 crew-days left at 3 a day", 15f, fromzero.flotilla.Flotilla.daysLeft(b, 3));
         expectThrows("module in a missing family", () -> fromzero.flotilla.Modules.parse(new JSONObject(
                 "{\"families\":[],\"modules\":[{\"id\":\"x\",\"name\":\"X\",\"family\":\"nope\",\"shape\":[\"#\"],"
                         + "\"weight\":1,\"crew\":0,\"amount\":1,\"work\":1,\"art\":\"x\"}],\"synergies\":[],"
@@ -343,7 +389,8 @@ public final class RuntimeCheck {
         f.steps().put("fuel", 2);
         state.frames().add(f);
         state.feats().put(Feats.SYSTEMS, 12L);
-        state.setCrews(2);
+        state.blueprints().add("small_tank");
+        state.frameBlueprints().add("barge");
         Job j = new Job();
         j.id = "job_3";
         j.kind = Job.ORDER;
@@ -369,7 +416,7 @@ public final class RuntimeCheck {
         f.modules().add(mod);
         fromzero.flotilla.Module spareMod = new fromzero.flotilla.Module();
         spareMod.id = "module_10";
-        spareMod.type = "large_hauler";
+        spareMod.type = "medium_hauler";
         state.stock().add(spareMod);
         state.setEmbarked(6);
         fromzero.flotilla.Build build = new fromzero.flotilla.Build();
@@ -392,10 +439,11 @@ public final class RuntimeCheck {
         expect("frame trait survives", "frugal", loaded.frames().get(0).traits().get(0));
         fromzero.flotilla.Module back0 = loaded.frames().get(0).modules().get(0);
         expect("module place survives", "2,1,3,1", back0.bay + "," + back0.x + "," + back0.y + "," + back0.rot);
-        expect("stock survives", "large_hauler", loaded.stock().get(0).type);
+        expect("stock survives", "medium_hauler", loaded.stock().get(0).type);
         expect("frame step survives", 2, loaded.frames().get(0).steps().get("fuel"));
         expect("feat survives", 12L, loaded.feats().get(Feats.SYSTEMS));
-        expect("crews survive", 2, loaded.getCrews());
+        expect("module blueprints survive", Arrays.asList("small_tank"), loaded.blueprints());
+        expect("frame blueprints survive", Arrays.asList("crate", "barge"), loaded.frameBlueprints());
         expect("job survives", 100f, loaded.jobs().get(0).paidGoods().get("metals"));
         expect("listing survives", "crate", loaded.shops().get("jangala").listings().get(0).model);
         expect("module survives", "small_tank", loaded.frames().get(0).modules().get(0).type);

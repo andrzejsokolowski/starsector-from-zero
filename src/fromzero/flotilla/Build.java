@@ -14,6 +14,8 @@ public class Build {
     public float paidCredits;
     public Map<String, Float> paidGoods;
     public Map<String, Integer> paidItems;
+    /** 0.5.0: the fabricator module working on it, or null while it waits. */
+    public String fab;
 
     public Map<String, Float> paidGoods() {
         if (paidGoods == null) paidGoods = new HashMap<>();

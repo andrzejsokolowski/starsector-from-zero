@@ -7,9 +7,8 @@ import java.util.Random;
 import com.fs.starfarer.api.Global;
 
 import fromzero.State;
-import fromzero.yard.Job;
 
-/** The player's frames: adding, naming, selling and scrapping, and rolling traits for frames on sale. */
+/** The player's frames: adding, naming, selling and destroying, and rolling traits for frames on sale. */
 public final class Frames {
 
     public static final int MAX_NAME = 28;
@@ -27,7 +26,7 @@ public final class Frames {
         return null;
     }
 
-    /** A new frame in the flotilla, named from the player faction's ship names. */
+    /** A new frame in the fleet, named from the player faction's ship names. */
     public static Frame add(Catalog.Model model, List<String> traits, float paid, String origin) {
         Frame f = new Frame();
         f.id = State.get().newId("frame");
@@ -62,28 +61,34 @@ public final class Frames {
         if (!n.isEmpty()) f.name = n;
     }
 
-    /** True while frame-wrights have work queued on it. */
-    public static boolean busy(Frame f) {
-        for (Job j : State.get().jobs()) if (f.id.equals(j.frameId)) return true;
-        return false;
-    }
-
     public static float sellValue(Frame f) {
         Catalog.Model m = f.model();
         return m == null ? 0f : round(m.price * Catalog.get().sellFraction);
     }
 
-    public static float scrapValue(Frame f) {
-        Catalog.Model m = f.model();
-        return m == null ? 0f : round(m.price * Catalog.get().scrapFraction);
-    }
-
-    /** Takes the frame out of the flotilla and pays {@code value} credits. Its modules go to Your modules (0.4.0). */
+    /** Takes the frame out of the fleet and pays {@code value} credits. Its modules go to Your modules (0.4.0). */
     public static void remove(Frame f, float value) {
         if (!owned().contains(f)) return;
         fromzero.flotilla.Workshop.emptyFrame(f);
         owned().remove(f);
         if (value > 0) Global.getSector().getPlayerFleet().getCargo().getCredits().add(value);
+    }
+
+    /** {@code count} good traits that change different properties (0.5.0: frames built with Skunkworks). */
+    public static List<String> rollGoodTraits(Random random, int count) {
+        List<Catalog.Trait> pool = new ArrayList<>();
+        for (Catalog.Trait t : Catalog.get().traits.values()) if (t.good) pool.add(t);
+        List<String> out = new ArrayList<>();
+        java.util.Set<String> used = new java.util.HashSet<>();
+        while (out.size() < count && !pool.isEmpty()) {
+            Catalog.Trait t = pool.remove(random.nextInt(pool.size()));
+            boolean clash = false;
+            for (String p : t.shifts.keySet()) if (used.contains(p)) clash = true;
+            if (clash) continue;
+            used.addAll(t.shifts.keySet());
+            out.add(t.id);
+        }
+        return out;
     }
 
     /** 0, 1 or 2 traits, never two that change the same property. */

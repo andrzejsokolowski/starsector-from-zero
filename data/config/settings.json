@@ -17,26 +17,20 @@
 		},
 		"fz_modules": {
 			"small_hauler": "graphics/from_zero/modules/small_hauler.png",
-			"large_hauler": "graphics/from_zero/modules/large_hauler.png",
+			"medium_hauler": "graphics/from_zero/modules/medium_hauler.png",
 			"small_tank": "graphics/from_zero/modules/small_tank.png",
-			"large_tank": "graphics/from_zero/modules/large_tank.png",
+			"medium_tank": "graphics/from_zero/modules/medium_tank.png",
 			"small_berthing": "graphics/from_zero/modules/small_berthing.png",
-			"large_berthing": "graphics/from_zero/modules/large_berthing.png",
+			"medium_berthing": "graphics/from_zero/modules/medium_berthing.png",
 			"small_quarters": "graphics/from_zero/modules/small_quarters.png",
-			"large_quarters": "graphics/from_zero/modules/large_quarters.png"
+			"medium_quarters": "graphics/from_zero/modules/medium_quarters.png",
+			"small_fabricator": "graphics/from_zero/modules/small_fabricator.png"
 		},
 		"fz_ui": {
-			"crew": "graphics/from_zero/ui/crew.png"
+			"crew": "graphics/from_zero/ui/crew.png",
+			"weight": "graphics/from_zero/ui/weight.png"
 		},
 		"fz_grades": {
-			"weight_splus": "graphics/from_zero/grades/weight_splus.png",
-			"weight_s": "graphics/from_zero/grades/weight_s.png",
-			"weight_a": "graphics/from_zero/grades/weight_a.png",
-			"weight_b": "graphics/from_zero/grades/weight_b.png",
-			"weight_c": "graphics/from_zero/grades/weight_c.png",
-			"weight_d": "graphics/from_zero/grades/weight_d.png",
-			"weight_e": "graphics/from_zero/grades/weight_e.png",
-			"weight_f": "graphics/from_zero/grades/weight_f.png",
 			"fuel_splus": "graphics/from_zero/grades/fuel_splus.png",
 			"fuel_s": "graphics/from_zero/grades/fuel_s.png",
 			"fuel_a": "graphics/from_zero/grades/fuel_a.png",
@@ -52,7 +46,15 @@
 			"stealth_c": "graphics/from_zero/grades/stealth_c.png",
 			"stealth_d": "graphics/from_zero/grades/stealth_d.png",
 			"stealth_e": "graphics/from_zero/grades/stealth_e.png",
-			"stealth_f": "graphics/from_zero/grades/stealth_f.png"
+			"stealth_f": "graphics/from_zero/grades/stealth_f.png",
+			"maintenance_splus": "graphics/from_zero/grades/maintenance_splus.png",
+			"maintenance_s": "graphics/from_zero/grades/maintenance_s.png",
+			"maintenance_a": "graphics/from_zero/grades/maintenance_a.png",
+			"maintenance_b": "graphics/from_zero/grades/maintenance_b.png",
+			"maintenance_c": "graphics/from_zero/grades/maintenance_c.png",
+			"maintenance_d": "graphics/from_zero/grades/maintenance_d.png",
+			"maintenance_e": "graphics/from_zero/grades/maintenance_e.png",
+			"maintenance_f": "graphics/from_zero/grades/maintenance_f.png"
 		}
 	}
 }

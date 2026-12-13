@@ -7,7 +7,7 @@
 		{"id": "thirsty", "name": "Thirsty", "good": false, "desc": "Fuel efficiency one grade worse.", "grades": {"fuel": -1}},
 		{"id": "quiet", "name": "Quiet", "good": true, "desc": "Stealth one grade better.", "grades": {"stealth": 1}},
 		{"id": "loud", "name": "Loud", "good": false, "desc": "Stealth one grade worse.", "grades": {"stealth": -1}},
-		{"id": "well_kept", "name": "Well kept", "good": true, "desc": "Improvements cost 25% less.", "improveMult": 0.75},
-		{"id": "patched", "name": "Patched", "good": false, "desc": "Improvements cost 25% more.", "improveMult": 1.25}
+		{"id": "well_kept", "name": "Well kept", "good": true, "desc": "Maintenance one grade better.", "grades": {"maintenance": 1}},
+		{"id": "patched", "name": "Patched", "good": false, "desc": "Maintenance one grade worse.", "grades": {"maintenance": -1}}
 	]
 }

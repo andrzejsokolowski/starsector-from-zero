@@ -39,7 +39,23 @@ public class FromZeroModPlugin extends BaseModPlugin {
         Manage.addPage(MOD_ID, FromZeroPage.TAB_NAME, new Color(200, 170, 80), new FromZeroPage());
         Clock.onDay(DAILY);
         Clock.onTick(Crew::economyTick);
+        // 0.5.0 (FZ-44): the game's own icons on the From Zero pages; some are only loaded by the screens that use them.
+        for (String icon : GAME_ICONS) {
+            try {
+                Global.getSettings().loadTexture(icon);
+            } catch (Exception e) {
+                Global.getLogger(FromZeroModPlugin.class).warn("From Zero: no icon " + icon, e);
+            }
+        }
     }
+
+    private static final String[] GAME_ICONS = {
+            "graphics/ui/icons/fleettab/cargo_24x16.png",
+            "graphics/ui/icons/fleettab/fuel_24x16.png",
+            "graphics/ui/icons/fleettab/personnel_24x16.png",
+            "graphics/ui/icons/fleettab/supplies_24x16.png",
+            "graphics/icons/campaign/sensor_profile.png",
+            "graphics/icons/abilities/travel_drive.png"};
 
     @Override
     public void onGameLoad(boolean newGame) {

@@ -9,8 +9,9 @@ import fromzero.frames.Catalog;
 import fromzero.frames.Frame;
 
 /**
- * The flotilla's numbers as plain math over frames and their modules: housing, staffing, strength, synergies, weight,
- * fuel use, sensor profile and what the modules add to the fleet. No game calls here, so the runtime check can run it.
+ * The frames' numbers as plain math over frames and their modules: housing, staffing, strength, synergies, weight,
+ * fuel use, sensor profile, supplies, drive bubble push and what the modules add to the fleet. No game calls here, so
+ * the runtime check can run it. (The class keeps its 0.3.0 name; players see "fleet".)
  */
 public final class Flotilla {
 
@@ -31,6 +32,12 @@ public final class Flotilla {
         /** Fuel per light-year. */
         public float fuelUse;
         public float profile;
+        /** 0.5.0: supplies per month. */
+        public float supplies;
+        /** 0.5.0 (FZ-30): the frames' push in the drive bubble. */
+        public float thrust;
+        /** Crew places in modules: what the modules need. */
+        public int needed;
     }
 
     /** Embarked crew units a frame houses by itself, before quarters: one per few cells. */
@@ -57,6 +64,25 @@ public final class Flotilla {
 
     public static float profile(Frame f) {
         return Frame.profile(weight(f), f.grade(Catalog.STEALTH));
+    }
+
+    public static float supplies(Frame f) {
+        return Frame.supplies(weight(f), f.grade(Catalog.MAINTENANCE));
+    }
+
+    /** The frame's own engines: its tier's weight times frameThrust, whatever its grade and modules. */
+    public static float thrust(Frame f) {
+        Catalog.Model m = f.model();
+        Catalog.Tier t = m == null ? null : Catalog.get().tier(m.tier);
+        return t == null ? 0f : t.weight * Catalog.get().frameThrust;
+    }
+
+    /**
+     * Drive bubble burn (0.5.0, FZ-30): the total push over the total mass, never above {@code cap} (the fastest ship).
+     */
+    public static float bubble(float push, float mass, float cap) {
+        if (mass <= 0f) return cap;
+        return Math.min(cap, push / mass);
     }
 
     /** 0 to 1: the share of its crew the module has. Modules that need nobody always work fully. */
@@ -144,10 +170,13 @@ public final class Flotilla {
             t.weight += weight(f);
             t.fuelUse += fuelUse(f);
             t.profile += profile(f);
+            t.supplies += supplies(f);
+            t.thrust += thrust(f);
             for (Module m : f.modules()) {
                 Modules.Type type = m.type();
                 if (type == null) continue;
                 t.working += m.assigned;
+                t.needed += Math.max(0, type.crew);
                 Modules.Family fam = Modules.get().family(type.family);
                 float e = effect(f, m, frames);
                 if (fam == null) continue;
@@ -163,7 +192,7 @@ public final class Flotilla {
         return t;
     }
 
-    /** Embarked crew units not working in a module: they build. */
+    /** Embarked crew units not working in a module. */
     public static int spare(int embarked, List<Frame> frames) {
         return Math.max(0, embarked - totals(frames).working);
     }
@@ -188,11 +217,11 @@ public final class Flotilla {
         return placed;
     }
 
-    /** Days a build still needs with this many spare units working on it. */
-    public static float daysLeft(Build b, int spare) {
+    /** Days a build still needs with this many crew units working on it. */
+    public static float daysLeft(Build b, int crew) {
         Modules.Type t = b.type();
         if (t == null) return 0f;
         float left = Math.max(0f, t.work - b.done);
-        return spare <= 0 ? Float.POSITIVE_INFINITY : left / spare;
+        return crew <= 0 ? Float.POSITIVE_INFINITY : left / crew;
     }
 }

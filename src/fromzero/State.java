@@ -43,16 +43,18 @@ public final class State {
     /** 0.2.0: counts kept by {@link Feats}. */
     private Map<String, Long> feats;
 
-    /** 0.2.0: frame-wright crews hired. */
+    /** 0.2.0 to 0.4.0: frame-wright crews hired. Unused since 0.5.0; kept so older saves load. */
+    @SuppressWarnings("unused")
     private int crews;
 
-    /** 0.2.0: frame orders and improvements, first in line first. */
+    /** 0.2.0: frame orders, first in line first (0.5.0: each colony works its first one). */
     private List<Job> jobs;
 
     /** 0.2.0: frame merchants and what they sell, by market id. */
     private Map<String, Shop> shops;
 
-    /** 0.2.0: frame-wright foremen, by market id. */
+    /** 0.2.0 to 0.4.0: frame-wright foremen, by market id. Unused since 0.5.0; kept so older saves load. */
+    @SuppressWarnings("unused")
     private Map<String, PersonAPI> foremen;
 
     /** 0.3.0: embarked crew units on the flotilla. */
@@ -118,14 +120,6 @@ public final class State {
         return feats;
     }
 
-    public int getCrews() {
-        return crews;
-    }
-
-    public void setCrews(int crews) {
-        this.crews = crews;
-    }
-
     public List<Job> jobs() {
         if (jobs == null) jobs = new ArrayList<>();
         return jobs;
@@ -134,11 +128,6 @@ public final class State {
     public Map<String, Shop> shops() {
         if (shops == null) shops = new HashMap<>();
         return shops;
-    }
-
-    public Map<String, PersonAPI> foremen() {
-        if (foremen == null) foremen = new HashMap<>();
-        return foremen;
     }
 
     public int getEmbarked() {
@@ -168,5 +157,23 @@ public final class State {
     public List<fromzero.flotilla.Module> stock() {
         if (stock == null) stock = new ArrayList<>();
         return stock;
+    }
+
+    /** 0.5.0: module types the player can build. */
+    private List<String> blueprints;
+
+    public List<String> blueprints() {
+        if (blueprints == null) blueprints = new ArrayList<>();
+        return blueprints;
+    }
+
+    /** 0.5.0: frame models the player can order at a colony. Filled from frames.json on first use. */
+    private List<String> frameBlueprints;
+
+    public List<String> frameBlueprints() {
+        if (frameBlueprints == null) {
+            frameBlueprints = new ArrayList<>(fromzero.frames.Catalog.get().startBlueprints);
+        }
+        return frameBlueprints;
     }
 }

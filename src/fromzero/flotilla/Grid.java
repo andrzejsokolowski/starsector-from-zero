@@ -36,6 +36,26 @@ public final class Grid {
         return true;
     }
 
+    /** True when every cell of the shape is a cell of the bay, whatever sits there. */
+    public static boolean inBay(Frame f, Modules.Type t, int bay, int x, int y, int rot) {
+        Layout l = layout(f);
+        Layout.Bay b = l == null ? null : l.bay(bay);
+        if (b == null || t == null) return false;
+        for (int[] c : t.cells(rot)) if (!b.has(c[0] + x, c[1] + y)) return false;
+        return true;
+    }
+
+    /** The modules a shape placed there would cover ({@code ignore} does not count). */
+    public static List<Module> under(Frame f, Modules.Type t, int bay, int x, int y, int rot, Module ignore) {
+        List<Module> out = new ArrayList<>();
+        if (t == null) return out;
+        for (int[] c : t.cells(rot)) {
+            Module there = at(f, bay, c[0] + x, c[1] + y);
+            if (there != null && there != ignore && !out.contains(there)) out.add(there);
+        }
+        return out;
+    }
+
     /** The module covering a cell, or null. */
     public static Module at(Frame f, int bay, int cx, int cy) {
         for (Module m : f.modules()) {

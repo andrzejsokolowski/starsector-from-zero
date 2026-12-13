@@ -14,7 +14,7 @@ public abstract class Requirement {
     /** True when the player meets it now. */
     public abstract boolean met(Player p);
 
-    /** The line as shown, such as "Metals: 200 (you have 150)". */
+    /** The line as shown, such as "Metals: 150/200" (what you have / what it takes). */
     public abstract String text(Player p);
 
     /** True for kinds that take something when paid. */
@@ -47,8 +47,9 @@ public abstract class Requirement {
         return (v < 0 ? "-" : "") + sb;
     }
 
-    static String have(String have) {
-        return " (you have " + have + ")";
+    /** 0.5.0 (the author: "star system visited 2/10, like 2 out of 10"): what you have / what it takes. */
+    static String ratio(float have, float need) {
+        return num(have) + "/" + num(need);
     }
 
     // ---- Kinds ----
@@ -67,7 +68,7 @@ public abstract class Requirement {
 
         @Override
         public String text(Player p) {
-            return "Credits: " + num(amount) + have(num(p.credits()));
+            return "Credits: " + ratio(p.credits(), amount);
         }
 
         @Override
@@ -107,7 +108,7 @@ public abstract class Requirement {
 
         @Override
         public String text(Player p) {
-            return p.commodityName(id) + ": " + num(amount) + have(num(p.commodity(id)));
+            return p.commodityName(id) + ": " + ratio(p.commodity(id), amount);
         }
 
         @Override
@@ -147,7 +148,7 @@ public abstract class Requirement {
 
         @Override
         public String text(Player p) {
-            return p.itemName(id) + ": " + count + " (used up)" + have(String.valueOf(p.items(id)));
+            return p.itemName(id) + ": " + ratio(p.items(id), count) + ", used up";
         }
 
         @Override
@@ -180,7 +181,7 @@ public abstract class Requirement {
 
         @Override
         public String text(Player p) {
-            return "Story points: " + points + have(String.valueOf(p.storyPoints()));
+            return "Story points: " + ratio(p.storyPoints(), points);
         }
 
         @Override
@@ -210,7 +211,7 @@ public abstract class Requirement {
 
         @Override
         public String text(Player p) {
-            return Feats.name(key) + ": " + num(atLeast) + have(num(p.feat(key)));
+            return Feats.name(key) + ": " + ratio(p.feat(key), atLeast);
         }
     }
 
@@ -248,7 +249,7 @@ public abstract class Requirement {
 
         @Override
         public String text(Player p) {
-            return "Level " + level + " (you are level " + p.level() + ")";
+            return "Level: " + ratio(p.level(), level);
         }
     }
 
@@ -275,7 +276,7 @@ public abstract class Requirement {
 
         @Override
         public String text(Player p) {
-            return "Any " + need + " of these (you have " + done(p) + "):";
+            return "Any " + need + " of these: " + done(p) + "/" + need;
         }
 
         public List<Requirement> parts() {

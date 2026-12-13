@@ -35,6 +35,8 @@ dependencies {
     compileOnly commonsJar
     // LunaLib supplies the settings page. Found wherever the mod happens to be installed.
     compileOnly fileTree(dir: "${starsectorPath}/mods", include: '**/LunaLib.jar')
+    // 0.5.0 (FZ-51): test commands for Console Commands, an optional mod: only its console loads them.
+    compileOnly fileTree(dir: "${starsectorPath}/mods", include: '**/lw_Console.jar')
     checkImplementation gameJars
     checkImplementation files(sourceSets.main.output)
     checkImplementation commonsJar

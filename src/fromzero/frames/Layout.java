@@ -8,9 +8,10 @@ import org.json.JSONException;
 import org.json.JSONObject;
 
 /**
- * A frame model's grid (0.4.0, FZ-11): square cells laid on its picture, in bays. Positions and the cell side are in
- * pixels of the picture drawn 384 tall, so the picture file can be any size. A module sits inside one bay, and only
- * modules in the same bay touch.
+ * A frame model's grid (0.4.0, FZ-11): cells laid on its picture, in bays. Positions and cell sizes are in pixels of the
+ * picture drawn 384 tall, so the picture file can be any size. A module sits inside one bay, and only modules in the
+ * same bay touch. 0.5.0: each bay may have its own cell width and height ({@code cw}, {@code ch}, or {@code cell}), so
+ * the cells match the squares painted on the picture.
  */
 public final class Layout {
 
@@ -22,6 +23,9 @@ public final class Layout {
         public float y;
         public int cols;
         public int rows;
+        /** A cell's width and height in this bay. */
+        public float cw;
+        public float ch;
         /** open[row][col]: true where there is a cell. */
         public boolean[][] open;
 
@@ -36,8 +40,16 @@ public final class Layout {
         }
     }
 
+    /** The cell side for bays without their own. */
     public float cell;
     public final List<Bay> bays = new ArrayList<>();
+
+    /** The smallest cell side of any bay, for sizing the picture. */
+    public float smallestCell() {
+        float s = Float.MAX_VALUE;
+        for (Bay b : bays) s = Math.min(s, Math.min(b.cw, b.ch));
+        return s == Float.MAX_VALUE ? cell : s;
+    }
 
     public int cells() {
         int n = 0;
@@ -64,6 +76,10 @@ public final class Layout {
             bay.cols = b.getInt("cols");
             bay.rows = b.getInt("rows");
             if (bay.cols <= 0 || bay.rows <= 0) throw new JSONException(w + ": cols and rows must be above 0");
+            float side = (float) b.optDouble("cell", l.cell);
+            bay.cw = (float) b.optDouble("cw", side);
+            bay.ch = (float) b.optDouble("ch", side);
+            if (bay.cw <= 0f || bay.ch <= 0f) throw new JSONException(w + ": cell sizes must be above 0");
             bay.open = new boolean[bay.rows][bay.cols];
             JSONArray mask = b.optJSONArray("mask");
             if (mask != null && mask.length() != bay.rows) throw new JSONException(w + ".mask: one line per row");

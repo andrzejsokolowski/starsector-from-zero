@@ -25,8 +25,9 @@ final class ModuleViews {
     private static final float ICON = 28f;
     private static final float STEP = 22f;
     private static final Color WORKING = Color.WHITE;
-    private static final Color SPARE = new Color(255, 230, 150);
-    private static final Color ROOM = new Color(120, 120, 120);
+    /** 0.5.0 (FZ-20): spare crew in red, empty room in a deeper red. */
+    private static final Color SPARE = new Color(240, 90, 80);
+    private static final Color ROOM = new Color(120, 30, 30);
 
     private ModuleViews() {
     }
@@ -53,30 +54,13 @@ final class ModuleViews {
         String people = FrameCard.num(embarked * (float) unit);
         p.tip(x - 4f, y - 4f, w + 8f, h + 8f,
                 "Aboard: " + embarked + " (" + people + " people). Room for " + t.housing + ".",
-                "Working in modules: " + t.working + ". Spare, building: " + spare + ".",
+                "Working in modules: " + t.working + ". Spare: " + spare + ".",
                 "Left click: embark one. Right click: disembark one. Hold Shift for 10.",
                 "One embarked crew is " + unit + " crew from your cargo.");
         y += h + 14f;
         int inCargo = Global.getSector().getPlayerFleet().getCargo().getCrew();
-        p.text("Aboard " + embarked + " of " + t.housing + ". Working " + t.working + ", spare " + spare + ".",
-                Misc.getTextColor(), x, y, w);
-        y += 20f;
         p.text("Pay: " + Misc.getDGSCredits(Crew.monthlySalary()) + " a month. Crew in your cargo: "
                 + FrameCard.num(inCargo) + ".", Misc.getTextColor(), x, y, w);
-        y += 28f;
-        p.button("crew_fill", "Fill every module", x, y, 180f, 28f, spare > 0 && ModuleBoard.lacking() > 0);
-        p.tip(x, y, 180f, 28f, "Puts spare crew into modules that lack crew.");
-        y += 46f;
-
-        p.heading("Your fleet", x, y, w);
-        y += 28f;
-        FleetMemberAPI carrier = carrier();
-        p.text("The flotilla adds " + FrameCard.num(t.cargo) + " cargo, " + FrameCard.num(t.fuel) + " fuel and "
-                + FrameCard.num(t.crew) + " crew space" + (carrier == null ? "." : " to " + carrier.getShipName() + "."),
-                Misc.getTextColor(), x, y, w);
-        y += 20f;
-        p.text("It burns " + FrameCard.one(t.fuelUse) + " fuel per light-year and adds " + FrameCard.num(t.profile)
-                + " to the fleet's sensor profile.", Misc.getTextColor(), x, y, w);
     }
 
     /** The icons, every frame: working crew, spare crew, then empty room. */

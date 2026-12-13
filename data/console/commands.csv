@@ -1,0 +1,8 @@
+command,class,tags,syntax,help
+FZFinishBuilds,fromzero.console.FZFinishBuilds,"fromzero,cheat,campaign",fzfinishbuilds,"From Zero: finishes every module in the build queue; they go to Your modules."
+FZFinishOrders,fromzero.console.FZFinishOrders,"fromzero,cheat,campaign",fzfinishorders,"From Zero: finishes every frame ordered at your colonies."
+FZAddFrame,fromzero.console.FZAddFrame,"fromzero,cheat,campaign",fzaddframe <model> [count],"From Zero: adds empty frames of a model (raft, crate, barge, trellis, spindle, hulk, carrack, longhaul, ark, cradle)."
+FZAddModule,fromzero.console.FZAddModule,"fromzero,cheat,campaign",fzaddmodule <module>|all [count],"From Zero: adds built modules to Your modules. 'all' adds one of every module."
+FZBlueprints,fromzero.console.FZBlueprints,"fromzero,cheat,campaign",fzblueprints,"From Zero: learns every module and frame blueprint."
+FZEmbark,fromzero.console.FZEmbark,"fromzero,cheat,campaign",fzembark <units>,"From Zero: embarks crew units for free, beyond the room aboard if needed."
+FZMaterials,fromzero.console.FZMaterials,"fromzero,cheat,campaign",fzmaterials [amount],"From Zero: adds metals, rare metals, heavy machinery, supplies and domestic goods to your cargo (1000 of each by default)."

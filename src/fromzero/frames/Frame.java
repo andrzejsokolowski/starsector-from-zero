@@ -17,7 +17,7 @@ public class Frame {
     public String name;
     /** Trait ids, rolled when it was listed for sale. Built frames have none. */
     public List<String> traits;
-    /** Grade steps added by frame-wright improvements, by property id. */
+    /** Grade steps by property id: 0.5.0, the bonus of the colony that built it (Orbital Works and better). */
     public Map<String, Integer> steps;
     /** What the player paid in credits, for the record. */
     public float paid;
@@ -45,7 +45,7 @@ public class Frame {
         return Catalog.get().model(model);
     }
 
-    /** The grade index (0 F to 7 S+) of a property: the model's, the traits' shifts and the improvements. */
+    /** The grade index (0 F to 7 S+) of a property: the model's, the traits' shifts and the steps. */
     public int grade(String property) {
         return grade(model(), traits(), steps(), property);
     }
@@ -82,17 +82,18 @@ public class Frame {
         return weight * c.profilePerWeight * c.useMult[clamp(stealthGrade)];
     }
 
-    private static int clamp(int g) {
-        return Math.max(0, Math.min(Catalog.MAX_GRADE, g));
+    /** Supplies per month for this much weight at a Maintenance grade (0.5.0, FZ-45). */
+    public static float supplies(float weight, int maintenanceGrade) {
+        Catalog c = Catalog.get();
+        return weight * c.suppliesPerWeight * c.useMult[clamp(maintenanceGrade)];
     }
 
-    /** What improvements cost on this frame: the traits' multipliers together. */
-    public float improveMult() {
-        float mult = 1f;
-        for (String id : traits()) {
-            Catalog.Trait t = Catalog.get().trait(id);
-            if (t != null) mult *= t.improveMult;
-        }
-        return mult;
+    /** Fuel per light-year per point of weight at a grade, for the badges. */
+    public static float fuelPerWeight(int fuelGrade) {
+        return fuelUse(1f, fuelGrade);
+    }
+
+    private static int clamp(int g) {
+        return Math.max(0, Math.min(Catalog.MAX_GRADE, g));
     }
 }

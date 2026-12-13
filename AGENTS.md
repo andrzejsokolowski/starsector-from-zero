@@ -56,7 +56,7 @@ game's own Java: the save state survives an XStream round trip, the clock's day 
 - `hullmods/LeaderCore` - hidden hull mod `fz_leader` built into every leader hull: always recoverable (as
   Reinforced Bulkheads), 0% max CR on all of them when a fleet holds more than one.
 - `ui/FromZeroPage` - the From Zero tab on the OddiszCommons Manage screen (`Manage.addPage` in the mod plugin),
-  with the pages Leader, Frames, Modules, Crew and Yard. `ui/Canvas` is a trimmed copy of Landlordsector's: it draws and
+  with the pages Fleet, Frames, Modules, Crew and Leader (0.5.0). `ui/Canvas` is a trimmed copy of Landlordsector's: it draws and
   hit-tests its own buttons, types a line (`startTyping`), and a page that throws shows an error line instead of
   ending the game. `ui/FrameCard` draws the frame sheet and requirement lists for every screen.
 
@@ -133,3 +133,33 @@ game's own Java: the save state survives an XStream round trip, the clock's day 
   icon (`fz_ui` crew) is the game's crew02.png repainted by the same script.
 - Module art: `art-source/modules/process_shapes.py` cuts a Gemini picture (green background) to the shape's cells,
   96 px a cell; prompts in `art-source/modules/shape_prompts.json`.
+
+0.5.0 (the author's second round of notes on FZ-4, FZ-11 to FZ-20, FZ-23, FZ-30, FZ-44, FZ-45; new FZ-49 to FZ-52):
+
+- Pages: Fleet (`ui/FleetView`), Frames (Your frames, and Order frames: the old Yard), Modules, Crew, Leader. Player text
+  says "fleet" or "frames", never "flotilla" (too close to Nomad Flotilla); class names keep "Flotilla".
+- Frame pictures were repainted by Gemini with square holds (masters `art-source/frames/<id>_master.png`, the 0.4.0 ones
+  `_master_v1.png`). `Layout.Bay` has its own cell width and height (`cw`, `ch` or `cell` in frames.json), measured on the
+  picture, because Gemini paints each hold's squares at a slightly different size. `GridView` draws one frame as large as
+  its box allows (`k` = pixels per unit), each bay at its own cell size; Show hull / Show placement toggles the empty cells.
+- `ModuleBoard`: tabs Your modules / Build / Queue; Build has categories (modules.json `categories`, a commodity icon each),
+  a search line (the Canvas typing line, filtered on every key), pages of tiles and a detail card. Drops use
+  `Workshop.placeOver` (what is under goes to the stock). No frame arrows: the Frames page's Modules button opens it.
+- Module fabricators (FZ-50): family effect `fabricate`, `builds` small or medium; each fabricator on a frame works one
+  build with its own crew (`Build.fab`), `Workshop.takeWaiting` hands out waiting builds. `State.blueprints` (modules) and
+  `State.frameBlueprints` (frames, from frames.json `yard.startBlueprints`). Only fabricators need crew.
+- Yards: no crews; each colony works its first order (`Yards.working`); `yard.bonus` by industry id (orbitalworks every
+  grade +1, AoTD `triheavy` +1 and two good traits) goes into the new frame's `steps` and traits. Foremen, crews,
+  improvements and scrap value are gone (State keeps `crews` and `foremen` so older saves load).
+- Grades: Weight is a number (no badge); badges for fuel, stealth and the new maintenance (frames.json
+  `suppliesPerWeight`), each with its per-weight number. Supplies go on the carrier's `getSuppliesPerMonth`.
+- Drive bubble burn (FZ-30, `fz_bubbleBurn`): in `FleetRules.bubble`, push = ship mass (frames.json `fleet.shipMass` by hull
+  size) x burn (x `tugMult` for `tugMods`) plus each frame's tier weight x `frameThrust`; mass = ships plus frame weights;
+  burn = push / mass, capped at the fastest ship; every ship gets a flat `fz_bubble` mod divided by its burn multipliers.
+- FZ-52 fixes from a read of the game and his mods: flats are divided by multipliers only (percent bonuses never scale a
+  flat), `keepMults` (Bulk Transport and the like) are not divided out, Logistics+ tagged and listed hull mods are
+  stripped, the civilian crew flat is divided by the crew multipliers.
+- Console Commands (optional): `data/console/commands.csv`, classes in `fromzero.console`, compiled against
+  `lw_Console.jar` (compileOnly).
+- UI icons: the game's fleet-tab cargo, fuel, personnel and supplies icons, sensor profile, travel drive; loaded in
+  `onApplicationLoad` (`GAME_ICONS`). `graphics/from_zero/ui/weight.png` is drawn by `tools/make_ui_art.py`.

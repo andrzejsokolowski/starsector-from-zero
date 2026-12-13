@@ -20,7 +20,8 @@ GRADES = ["S+", "S", "A", "B", "C", "D", "E", "F"]
 GRADE_BG = {"S+": (52, 138, 186), "S": (30, 98, 50), "A": (66, 150, 58), "B": (176, 150, 28), "C": (196, 106, 30),
             "D": (112, 76, 44), "E": (196, 78, 70), "F": (118, 22, 24)}
 FG = (225, 230, 220)
-PROPERTIES = [("weight", "WEIGHT"), ("fuel", "FUEL"), ("stealth", "STEALTH")]
+# 0.5.0: weight shows as its number (no letter), so only the two efficiencies have badges.
+PROPERTIES = [("fuel", "EFFICIENCY"), ("stealth", "STEALTH"), ("maintenance", "MAINTENANCE")]
 
 
 def font(size):
@@ -72,16 +73,32 @@ def blue_crew(game, path):
     sq.save(path, optimize=True)
 
 
+def weight_icon(path):
+    """A scale weight: a trapezoid with a ring on top, white so the game can tint it (the author's sketch)."""
+    s = 4
+    n = 64 * s
+    im = Image.new("RGBA", (n, n), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    white = (255, 255, 255, 255)
+    d.polygon([(14 * s, 24 * s), (50 * s, 24 * s), (60 * s, 60 * s), (4 * s, 60 * s)], fill=white)
+    d.ellipse([22 * s, 4 * s, 42 * s, 24 * s], outline=white, width=5 * s)
+    im.resize((64, 64), Image.LANCZOS).save(path, optimize=True)
+
+
 def main():
     game = sys.argv[1]
     out = os.path.join(ROOT, "graphics", "from_zero", "grades")
     os.makedirs(out, exist_ok=True)
+    for old in os.listdir(out):
+        if old.startswith("weight_"):
+            os.remove(os.path.join(out, old))
     for prop, word in PROPERTIES:
         for g in GRADES:
             badge(os.path.join(out, "%s_%s.png" % (prop, g.lower().replace("+", "plus"))), g, word)
     ui = os.path.join(ROOT, "graphics", "from_zero", "ui")
     os.makedirs(ui, exist_ok=True)
     blue_crew(game, os.path.join(ui, "crew.png"))
+    weight_icon(os.path.join(ui, "weight.png"))
     print("badges and crew icon written")
 
 
