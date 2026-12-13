@@ -9,15 +9,15 @@ import fromzero.frames.Catalog;
 import fromzero.frames.Frame;
 
 /**
- * The flotilla's numbers as plain math over frames and their modules: housing, staffing, strength, synergies and what
- * the modules add to the fleet. No game calls here, so the runtime check can run it.
+ * The flotilla's numbers as plain math over frames and their modules: housing, staffing, strength, synergies, weight,
+ * fuel use, sensor profile and what the modules add to the fleet. No game calls here, so the runtime check can run it.
  */
 public final class Flotilla {
 
     private Flotilla() {
     }
 
-    /** What every module together adds right now. */
+    /** What every frame and module together adds right now. */
     public static final class Totals {
         public float cargo;
         public float fuel;
@@ -26,31 +26,37 @@ public final class Flotilla {
         public int housing;
         /** Embarked crew units working in modules. */
         public int working;
+        /** 0.4.0 (FZ-45): frames and the modules on them. */
+        public float weight;
+        /** Fuel per light-year. */
+        public float fuelUse;
+        public float profile;
     }
 
-    public static int capacity(Frame f) {
+    /** Embarked crew units a frame houses by itself, before quarters: one per few cells. */
+    public static int frameHousing(Frame f) {
+        return (int) Math.floor(Grid.cells(f) / Modules.get().cellsPerHousing);
+    }
+
+    /** The frame's own weight, by its Weight grade. */
+    public static float frameWeight(Frame f) {
         Catalog.Model m = f.model();
-        return m == null ? 0 : Math.round(Frame.value(m, Catalog.CAPACITY, f.grade(Catalog.CAPACITY)));
+        return m == null ? 0f : Frame.weight(m, f.grade(Catalog.WEIGHT));
     }
 
-    /** Module weight built in plus queued for the frame. */
-    public static int usedWeight(Frame f, List<Build> builds) {
-        int w = 0;
-        for (Module m : f.modules()) {
-            Modules.Type t = m.type();
-            if (t != null) w += t.weight;
-        }
-        if (builds != null) {
-            for (Build b : builds) {
-                if (f.id.equals(b.frameId) && b.type() != null) w += b.type().weight;
-            }
-        }
+    /** The frame and every module on it. */
+    public static float weight(Frame f) {
+        float w = frameWeight(f);
+        for (Module m : f.modules()) if (m.type() != null) w += m.type().weight;
         return w;
     }
 
-    /** Embarked crew units a frame houses by itself, before quarters. */
-    public static int frameHousing(Frame f) {
-        return (int) Math.floor(capacity(f) / Modules.get().housingPerCapacity);
+    public static float fuelUse(Frame f) {
+        return Frame.fuelUse(weight(f), f.grade(Catalog.FUEL));
+    }
+
+    public static float profile(Frame f) {
+        return Frame.profile(weight(f), f.grade(Catalog.STEALTH));
     }
 
     /** 0 to 1: the share of its crew the module has. Modules that need nobody always work fully. */
@@ -67,6 +73,10 @@ public final class Flotilla {
         return out;
     }
 
+    private static String family(Module m) {
+        return m.type() == null ? null : m.type().family;
+    }
+
     /** The synergies that lift this module, on this frame, in this flotilla. */
     public static List<Modules.Synergy> synergies(Frame f, Module m, List<Frame> all) {
         List<Modules.Synergy> out = new ArrayList<>();
@@ -74,15 +84,41 @@ public final class Flotilla {
         if (t == null) return out;
         Set<String> here = families(f);
         for (Modules.Synergy y : Modules.get().synergies) {
-            if ("set".equals(y.scope)) {
+            if (Modules.SET.equals(y.scope)) {
                 if (f.modules().size() >= y.minModules && here.size() == 1) out.add(y);
-            } else if ("frame".equals(y.scope)) {
-                if (y.boosts.contains(t.family) && here.containsAll(y.needs)) out.add(y);
-            } else if ("fleet".equals(y.scope)) {
-                if (!y.boosts.contains(t.family)) continue;
+            } else if (Modules.TOUCH.equals(y.scope)) {
+                if (!t.family.equals(y.family)) continue;
+                int n = 0;
+                for (Module o : Grid.neighbours(f, m)) if (y.touching.equals(family(o))) n++;
+                if (n >= y.atLeast) out.add(y);
+            } else if (Modules.FLEET.equals(y.scope)) {
+                if (!t.family.equals(y.family)) continue;
                 int frames = 0;
                 for (Frame g : all) if (families(g).contains(y.family)) frames++;
                 if (frames >= y.minFrames) out.add(y);
+            }
+        }
+        return out;
+    }
+
+    /**
+     * The modules next to {@code m} that share a touch synergy with it, either way: the ones it lifts and the ones that
+     * lift it. For the green outline on hover.
+     */
+    public static List<Module> partners(Frame f, Module m) {
+        List<Module> out = new ArrayList<>();
+        String mine = family(m);
+        if (mine == null) return out;
+        for (Module o : Grid.neighbours(f, m)) {
+            String theirs = family(o);
+            for (Modules.Synergy y : Modules.get().synergies) {
+                if (!Modules.TOUCH.equals(y.scope)) continue;
+                boolean lifts = mine.equals(y.family) && y.touching.equals(theirs);
+                boolean lifted = mine.equals(y.touching) && y.family.equals(theirs);
+                if (lifts || lifted) {
+                    out.add(o);
+                    break;
+                }
             }
         }
         return out;
@@ -105,6 +141,9 @@ public final class Flotilla {
         Totals t = new Totals();
         for (Frame f : frames) {
             t.housing += frameHousing(f);
+            t.weight += weight(f);
+            t.fuelUse += fuelUse(f);
+            t.profile += profile(f);
             for (Module m : f.modules()) {
                 Modules.Type type = m.type();
                 if (type == null) continue;

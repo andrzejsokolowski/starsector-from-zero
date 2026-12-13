@@ -48,6 +48,7 @@ public class FromZeroModPlugin extends BaseModPlugin {
         Leader.install();
         Feats.install();
         Merchants.update(new Random());
+        Workshop.tidy();
         Workshop.giveStart();
         Workshop.refreshFleet();
     }

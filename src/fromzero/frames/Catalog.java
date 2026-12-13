@@ -26,8 +26,10 @@ public final class Catalog {
     public static final String[] GRADES = {"F", "E", "D", "C", "B", "A", "S", "S+"};
     public static final int MAX_GRADE = GRADES.length - 1;
 
-    public static final String CAPACITY = "capacity";
     public static final String WEIGHT = "weight";
+    /** 0.4.0: fuel per light-year and sensor profile per point of weight follow these grades. */
+    public static final String FUEL = "fuel";
+    public static final String STEALTH = "stealth";
 
     public static final class Property {
         public String id;
@@ -37,7 +39,6 @@ public final class Catalog {
 
     public static final class Tier {
         public int tier;
-        public float capacity;
         public float weight;
         /** Days an order of this tier takes. */
         public int days;
@@ -56,6 +57,8 @@ public final class Catalog {
         /** Sprite key in the "fz_frames" graphics category (data/config/settings.json). */
         public String art;
         public final Map<String, Integer> grades = new HashMap<>();
+        /** 0.4.0: the cells on its picture. */
+        public Layout grid;
 
         public int grade(String property) {
             Integer g = grades.get(property);
@@ -77,8 +80,11 @@ public final class Catalog {
     public final Map<Integer, Tier> tiers = new HashMap<>();
     public final Map<String, Model> models = new LinkedHashMap<>();
     public final Map<String, Trait> traits = new LinkedHashMap<>();
-    public float[] capacityMult = new float[GRADES.length];
     public float[] weightMult = new float[GRADES.length];
+    /** 0.4.0: fuel use and sensor profile per weight, by the Fuel efficiency and Stealth grades. */
+    public float[] useMult = new float[GRADES.length];
+    public float fuelPerWeight;
+    public float profilePerWeight;
 
     // Shop
     public float shopRefreshDays;
@@ -164,11 +170,13 @@ public final class Catalog {
             p.desc = o.getString("desc");
             c.properties.put(p.id, p);
         }
-        if (!c.properties.containsKey(CAPACITY) || !c.properties.containsKey(WEIGHT)) {
-            throw new JSONException("properties: capacity and weight are needed");
+        for (String need : new String[] {WEIGHT, FUEL, STEALTH}) {
+            if (!c.properties.containsKey(need)) throw new JSONException("properties: " + need + " is needed");
         }
-        c.capacityMult = floats(frames.getJSONArray("capacityMult"), "capacityMult");
         c.weightMult = floats(frames.getJSONArray("weightMult"), "weightMult");
+        c.useMult = floats(frames.getJSONArray("useMult"), "useMult");
+        c.fuelPerWeight = (float) frames.getDouble("fuelPerWeight");
+        c.profilePerWeight = (float) frames.getDouble("profilePerWeight");
 
         JSONArray tiers = frames.getJSONArray("tiers");
         for (int i = 0; i < tiers.length(); i++) {
@@ -176,7 +184,6 @@ public final class Catalog {
             Tier t = new Tier();
             t.tier = o.getInt("tier");
             String where = "tiers[" + i + "]";
-            t.capacity = (float) o.getDouble("capacity");
             t.weight = (float) o.getDouble("weight");
             t.days = o.getInt("days");
             t.buy = Requirements.parse(o.optJSONArray("buy"), where + ".buy");
@@ -201,6 +208,7 @@ public final class Catalog {
                 if (!g.has(p)) throw new JSONException(where + " (" + m.id + "): no grade for " + p);
                 m.grades.put(p, gradeIndex(g.getString(p), where + ".grades." + p));
             }
+            m.grid = Layout.parse(o.getJSONObject("grid"), where + " (" + m.id + ").grid");
             if (c.models.put(m.id, m) != null) throw new JSONException(where + ": model id " + m.id + " twice");
         }
         for (Integer t : c.tiers.keySet()) {

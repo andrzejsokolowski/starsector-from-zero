@@ -161,4 +161,12 @@ public final class State {
     public void setFlotillaGiven(boolean given) {
         flotillaGiven = given;
     }
+
+    /** 0.4.0: built modules on no frame (Your modules). */
+    private List<fromzero.flotilla.Module> stock;
+
+    public List<fromzero.flotilla.Module> stock() {
+        if (stock == null) stock = new ArrayList<>();
+        return stock;
+    }
 }

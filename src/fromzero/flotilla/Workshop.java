@@ -1,6 +1,7 @@
 package fromzero.flotilla;
 
 import java.awt.Color;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
@@ -15,31 +16,29 @@ import fromzero.frames.Frame;
 import fromzero.frames.Frames;
 import fromzero.req.GamePlayer;
 import fromzero.req.Requirement;
-import fromzero.req.Requirements;
 
 /**
- * Building modules into frames and taking them out (FZ-18), and moving crew between modules (FZ-20). Spare embarked
- * crew builds: all of it works on the first build in line, one crew-day of work per unit per day.
+ * Building modules (FZ-18), putting them on frames and taking them off, and moving crew between them (FZ-20). Spare
+ * embarked crew builds: all of it works on the first build in line, one crew-day of work per unit per day. 0.4.0: a
+ * finished module goes to Your modules ({@link State#stock}); placing and moving work anywhere, only starting a build
+ * needs a dock.
  */
 public final class Workshop {
 
     private Workshop() {
     }
 
-    /** Why a module cannot be started on this frame now, or null when it can. */
-    public static String cannotBuild(Frame f, Modules.Type t) {
+    /** Why a module cannot be started now, or null when it can. */
+    public static String cannotBuild(Modules.Type t) {
         if (Leader.dock() == null) return "Dock at a market with a spaceport or station to start building.";
-        int free = Flotilla.capacity(f) - Flotilla.usedWeight(f, State.get().builds());
-        if (t.weight > free) return "Not enough room: " + f.name + " has " + Math.max(0, free) + " capacity left.";
         if (!t.cost.met(GamePlayer.INSTANCE)) return "You are missing something on the list.";
         return null;
     }
 
-    public static Build build(Frame f, Modules.Type t) {
-        if (cannotBuild(f, t) != null || !t.cost.pay(GamePlayer.INSTANCE)) return null;
+    public static Build build(Modules.Type t) {
+        if (cannotBuild(t) != null || !t.cost.pay(GamePlayer.INSTANCE)) return null;
         Build b = new Build();
         b.id = State.get().newId("build");
-        b.frameId = f.id;
         b.type = t.id;
         for (Requirement r : t.cost.list()) {
             if (r instanceof Requirement.Credits) b.paidCredits += ((Requirement.Credits) r).amount;
@@ -68,29 +67,62 @@ public final class Workshop {
         return true;
     }
 
-    public static boolean hasBuilds(Frame f) {
-        for (Build b : State.get().builds()) if (f.id.equals(b.frameId)) return true;
-        return false;
+    /** The frame a module sits on, or null when it is in the stock. */
+    public static Frame frameOf(Module m) {
+        for (Frame f : Frames.owned()) if (f.modules().contains(m)) return f;
+        return null;
     }
 
-    /** What taking a module out gives back: a share of its credits. */
-    public static float refund(Modules.Type t) {
-        return Frames.round(t.cost.credits() * Modules.get().removeRefund);
+    public static Module find(String id) {
+        if (id == null) return null;
+        for (Frame f : Frames.owned()) for (Module m : f.modules()) if (id.equals(m.id)) return m;
+        for (Module m : State.get().stock()) if (id.equals(m.id)) return m;
+        return null;
     }
 
-    /** Takes a module out (only while docked). Its crew becomes spare. */
-    public static boolean remove(Frame f, Module m) {
-        if (Leader.dock() == null || !f.modules().remove(m)) return false;
+    /**
+     * Puts a module from the stock or from any frame at a place on a frame. Its crew stays with it when it moves between
+     * frames. False, and nothing moves, when it does not fit there.
+     */
+    public static boolean place(Module m, Frame to, int bay, int x, int y, int rot) {
         Modules.Type t = m.type();
-        if (t != null) GamePlayer.INSTANCE.addCredits(refund(t));
+        if (t == null || to == null || !Grid.fits(to, t, bay, x, y, rot, m)) return false;
+        Frame from = frameOf(m);
+        if (from != null) from.modules().remove(m);
+        else State.get().stock().remove(m);
+        m.bay = bay;
+        m.x = x;
+        m.y = y;
+        m.rot = ((rot % 4) + 4) % 4;
+        to.modules().add(m);
         refreshFleet();
         return true;
+    }
+
+    /** Takes a module off its frame into the stock. Its crew becomes spare. */
+    public static boolean toStock(Module m) {
+        Frame from = frameOf(m);
+        if (from == null) return false;
+        from.modules().remove(m);
+        m.assigned = 0;
+        State.get().stock().add(m);
+        refreshFleet();
+        return true;
+    }
+
+    /** Every module of a frame that leaves the flotilla goes to the stock (a sold or scrapped frame). */
+    public static void emptyFrame(Frame f) {
+        for (Module m : new ArrayList<>(f.modules())) {
+            m.assigned = 0;
+            State.get().stock().add(m);
+        }
+        f.modules().clear();
     }
 
     /** Moves crew into (+) or out of (-) a module, within its size and the spare crew. */
     public static void assign(Module m, int delta) {
         Modules.Type t = m.type();
-        if (t == null || t.crew <= 0) return;
+        if (t == null || t.crew <= 0 || frameOf(m) == null) return;
         if (delta > 0) delta = Math.min(delta, Crew.spare());
         m.assigned = Math.max(0, Math.min(t.crew, m.assigned + delta));
         refreshFleet();
@@ -107,9 +139,8 @@ public final class Workshop {
         List<Build> builds = State.get().builds();
         if (builds.isEmpty()) return;
         Build b = builds.get(0);
-        Frame f = Frames.find(b.frameId);
         Modules.Type t = b.type();
-        if (f == null || t == null) {
+        if (t == null) {
             builds.remove(b);
             return;
         }
@@ -121,17 +152,16 @@ public final class Workshop {
         Module m = new Module();
         m.id = State.get().newId("module");
         m.type = t.id;
-        f.modules().add(m);
-        // The builders step straight into the new module.
-        m.assigned = Math.min(t.crew, Crew.spare());
-        refreshFleet();
+        State.get().stock().add(m);
         Color hl = Misc.getHighlightColor();
-        Global.getSector().getCampaignUI().addMessage("Your crew finished the " + t.name + " on " + f.name + ".",
-                Misc.getTextColor(), t.name, f.name, hl, hl);
+        Global.getSoundPlayer().playUISound("ui_cargo_special_industrial_drop", 1f, 1f);
+        Global.getSector().getCampaignUI().addMessage("Your crew built a " + t.name + ".", Misc.getTextColor(), t.name,
+                t.name, hl, hl);
     }
 
     /** The fleet's cargo, fuel and crew space follow the modules at once. */
     public static void refreshFleet() {
+        if (Global.getSector() == null) return;
         CampaignFleetAPI fleet = Global.getSector().getPlayerFleet();
         if (fleet == null) return;
         fleet.getFleetData().setSyncNeeded();
@@ -146,12 +176,16 @@ public final class Workshop {
         Catalog.Model model = Catalog.get().model(mods.startFrame);
         if (model == null) return;
         Frame f = Frames.add(model, null, 0f, "Your first frame");
-        for (String id : mods.startModules) {
-            Modules.Type t = mods.type(id);
+        for (Modules.Placed p : mods.startModules) {
             Module m = new Module();
             m.id = s.newId("module");
-            m.type = t.id;
-            f.modules().add(m);
+            m.type = p.type;
+            m.bay = p.bay;
+            m.x = p.x;
+            m.y = p.y;
+            m.rot = p.rot;
+            if (Grid.fits(f, m.type(), m.bay, m.x, m.y, m.rot, null)) f.modules().add(m);
+            else s.stock().add(m);
         }
         s.setEmbarked(mods.startEmbarked);
         Flotilla.fill(mods.startEmbarked, Frames.owned());
@@ -159,8 +193,23 @@ public final class Workshop {
         refreshFleet();
     }
 
-    /** The cost list of a module, for screens. */
-    public static Requirements cost(Modules.Type t) {
-        return t.cost;
+    /**
+     * On every load: a module that no longer fits its frame (a changed grid) goes to the stock, so a frame never holds
+     * overlapping modules.
+     */
+    public static void tidy() {
+        for (Frame f : Frames.owned()) {
+            for (Module m : new ArrayList<>(f.modules())) {
+                if (m.type() == null) {
+                    f.modules().remove(m);
+                } else if (!Grid.fits(f, m.type(), m.bay, m.x, m.y, m.rot, m)) {
+                    f.modules().remove(m);
+                    m.assigned = 0;
+                    State.get().stock().add(m);
+                }
+            }
+        }
+        State.get().stock().removeIf(m -> m.type() == null);
+        for (Module m : State.get().stock()) m.assigned = 0;
     }
 }

@@ -63,13 +63,27 @@ public class Frame {
         return Math.max(0, Math.min(Catalog.MAX_GRADE, g));
     }
 
-    /** Capacity or weight as a number, from the tier and the grade. Other properties have none. */
-    public static float value(Catalog.Model m, String property, int grade) {
+    /** The frame's own weight, from its tier and its Weight grade. */
+    public static float weight(Catalog.Model m, int weightGrade) {
         Catalog c = Catalog.get();
         Catalog.Tier t = c.tier(m.tier);
-        if (Catalog.CAPACITY.equals(property)) return Math.round(t.capacity * c.capacityMult[grade]);
-        if (Catalog.WEIGHT.equals(property)) return Math.round(t.weight * c.weightMult[grade]);
-        return -1f;
+        return t == null ? 0f : Math.round(t.weight * c.weightMult[clamp(weightGrade)]);
+    }
+
+    /** Fuel per light-year for this much weight at a Fuel efficiency grade (0.4.0, FZ-45). */
+    public static float fuelUse(float weight, int fuelGrade) {
+        Catalog c = Catalog.get();
+        return weight * c.fuelPerWeight * c.useMult[clamp(fuelGrade)];
+    }
+
+    /** Sensor profile for this much weight at a Stealth grade (0.4.0, FZ-45). */
+    public static float profile(float weight, int stealthGrade) {
+        Catalog c = Catalog.get();
+        return weight * c.profilePerWeight * c.useMult[clamp(stealthGrade)];
+    }
+
+    private static int clamp(int g) {
+        return Math.max(0, Math.min(Catalog.MAX_GRADE, g));
     }
 
     /** What improvements cost on this frame: the traits' multipliers together. */

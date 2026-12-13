@@ -78,9 +78,11 @@ public final class Frames {
         return m == null ? 0f : round(m.price * Catalog.get().scrapFraction);
     }
 
-    /** Takes the frame out of the flotilla and pays {@code value} credits. */
+    /** Takes the frame out of the flotilla and pays {@code value} credits. Its modules go to Your modules (0.4.0). */
     public static void remove(Frame f, float value) {
-        if (!owned().remove(f)) return;
+        if (!owned().contains(f)) return;
+        fromzero.flotilla.Workshop.emptyFrame(f);
+        owned().remove(f);
         if (value > 0) Global.getSector().getPlayerFleet().getCargo().getCredits().add(value);
     }
 

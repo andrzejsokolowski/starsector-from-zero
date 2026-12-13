@@ -1,0 +1,101 @@
+package fromzero.flotilla;
+
+import java.util.ArrayList;
+import java.util.List;
+
+import fromzero.frames.Catalog;
+import fromzero.frames.Frame;
+import fromzero.frames.Layout;
+
+/**
+ * Where modules sit on a frame's cells (0.4.0, FZ-18) as plain math, checked by the runtime check: what fits, what
+ * covers a cell, and which modules touch.
+ */
+public final class Grid {
+
+    private Grid() {
+    }
+
+    public static Layout layout(Frame f) {
+        Catalog.Model m = f == null ? null : f.model();
+        return m == null ? null : m.grid;
+    }
+
+    /** True when the shape fits in the bay with nothing else under it ({@code ignore} does not count). */
+    public static boolean fits(Frame f, Modules.Type t, int bay, int x, int y, int rot, Module ignore) {
+        Layout l = layout(f);
+        Layout.Bay b = l == null ? null : l.bay(bay);
+        if (b == null || t == null) return false;
+        for (int[] c : t.cells(rot)) {
+            int cx = c[0] + x;
+            int cy = c[1] + y;
+            if (!b.has(cx, cy)) return false;
+            Module there = at(f, bay, cx, cy);
+            if (there != null && there != ignore) return false;
+        }
+        return true;
+    }
+
+    /** The module covering a cell, or null. */
+    public static Module at(Frame f, int bay, int cx, int cy) {
+        for (Module m : f.modules()) {
+            if (m.bay != bay) continue;
+            for (int[] c : m.cells()) if (c[0] == cx && c[1] == cy) return m;
+        }
+        return null;
+    }
+
+    /** True when the two share an edge in the same bay. */
+    public static boolean touching(Module a, Module b) {
+        if (a == b || a.bay != b.bay) return false;
+        int[][] bc = b.cells();
+        for (int[] p : a.cells()) {
+            for (int[] q : bc) {
+                if (Math.abs(p[0] - q[0]) + Math.abs(p[1] - q[1]) == 1) return true;
+            }
+        }
+        return false;
+    }
+
+    public static List<Module> neighbours(Frame f, Module m) {
+        List<Module> out = new ArrayList<>();
+        for (Module o : f.modules()) if (touching(m, o)) out.add(o);
+        return out;
+    }
+
+    public static int cells(Frame f) {
+        Layout l = layout(f);
+        return l == null ? 0 : l.cells();
+    }
+
+    public static int usedCells(Frame f) {
+        int n = 0;
+        for (Module m : f.modules()) if (m.type() != null) n += m.type().size();
+        return n;
+    }
+
+    /** The first place in any bay where the shape fits, as {bay, x, y, rot}, or null. Turns are tried in order. */
+    public static int[] firstFit(Frame f, Modules.Type t) {
+        Layout l = layout(f);
+        if (l == null) return null;
+        for (int rot = 0; rot < 4; rot++) {
+            for (int b = 0; b < l.bays.size(); b++) {
+                Layout.Bay bay = l.bays.get(b);
+                for (int y = 0; y < bay.rows; y++) {
+                    for (int x = 0; x < bay.cols; x++) {
+                        if (fits(f, t, b, x, y, rot, null)) return new int[] {b, x, y, rot};
+                    }
+                }
+            }
+        }
+        return null;
+    }
+
+    /** True when every module sits on its own cells inside the grid. */
+    public static boolean valid(Frame f) {
+        for (Module m : f.modules()) {
+            if (!fits(f, m.type(), m.bay, m.x, m.y, m.rot, m)) return false;
+        }
+        return true;
+    }
+}

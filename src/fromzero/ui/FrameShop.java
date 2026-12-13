@@ -78,10 +78,11 @@ public final class FrameShop extends Canvas implements CustomVisualDialogDelegat
 
     @Override
     protected void build() {
+        preview = null;
         title("Frames for sale on " + market.getName(), M, 12f, width - 2 * M - 140f);
         button("leave", "Leave", width - M - 120f, 12f, 120f, 30f, true);
-        text("Credits: " + Misc.getDGSCredits(GamePlayer.INSTANCE.credits()) + ". Frames have no effect yet:"
-                + " modules, crew and production come in later versions.", Misc.getGrayColor(), M, 46f, width - 2 * M);
+        text("Credits: " + Misc.getDGSCredits(GamePlayer.INSTANCE.credits()), Misc.getGrayColor(), M, 46f,
+                width - 2 * M);
         float y = 76f;
 
         List<Shop.Listing> list = shop.listings();
@@ -109,22 +110,33 @@ public final class FrameShop extends Canvas implements CustomVisualDialogDelegat
         Catalog.Model m = Catalog.get().model(l.model);
         if (m == null) return;
         float dx = M + LIST_W + 24f;
-        float dw = Math.min(680f, width - dx - M);
+        float dw = Math.min(760f, width - dx - M);
         Requirements cost = Merchants.cost(l);
-        float below = FrameCard.sheetHeight(l.traits().size()) + 8f + 26f
-                + cost.lines(GamePlayer.INSTANCE).size() * 19f + 8f + 32f + 50f;
-        float picH = Math.max(80f, Math.min(300f, height - y - 10f - below));
-        FrameCard.picture(this, m, dx, y, dw, picH);
-        float cy = FrameCard.sheet(this, dx, y + picH + 10f, dw, m, l.traits(), null, null);
+        // The picture on the left, the sheet and the price on its right.
+        float picH = Math.max(200f, Math.min(520f, height - y - 60f));
+        float picW = Math.min(dw * 0.45f, picH * 0.75f);
+        preview = GridView.preview(this, m, dx, y, picW, picH);
+        float sx = dx + picW + 20f;
+        float sw = dw - picW - 20f;
+        float cy = FrameCard.sheet(this, sx, y, sw, m, l.traits(), null, null, null);
         cy += 8f;
-        heading("Price", dx, cy, dw);
+        heading("Price", sx, cy, sw);
         cy += 26f;
-        cy = FrameCard.requirements(this, cost, GamePlayer.INSTANCE, dx, cy, dw);
+        cy += FrameCard.costIcons(this, cost, GamePlayer.INSTANCE, sx, cy, sw);
         cy += 8f;
+        dx = sx;
         boolean ok = cost.met(GamePlayer.INSTANCE);
         button("buy", "Buy the " + m.name, dx, cy, 260f, 32f, ok);
         if (!ok) tip(dx, cy, 260f, 32f, "You are missing something on the list.");
         showMessage();
+    }
+
+    /** The chosen frame's cells, drawn over its picture every frame. */
+    private GridView preview;
+
+    @Override
+    protected void drawUnder(float alpha) {
+        if (preview != null) preview.drawCells(this, alpha);
     }
 
     private void showMessage() {
@@ -162,8 +174,7 @@ public final class FrameShop extends Canvas implements CustomVisualDialogDelegat
                     message = "You cannot buy this one.";
                     messageColor = Misc.getNegativeHighlightColor();
                 } else {
-                    message = "Bought the " + f.model().name + " " + f.name
-                            + ". It is on the Frames page of the From Zero tab (Manage).";
+                    message = "Bought the " + f.model().name + " " + f.name + ".";
                     messageColor = Misc.getPositiveHighlightColor();
                     selected = 0;
                 }

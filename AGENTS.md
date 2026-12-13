@@ -56,7 +56,7 @@ game's own Java: the save state survives an XStream round trip, the clock's day 
 - `hullmods/LeaderCore` - hidden hull mod `fz_leader` built into every leader hull: always recoverable (as
   Reinforced Bulkheads), 0% max CR on all of them when a fleet holds more than one.
 - `ui/FromZeroPage` - the From Zero tab on the OddiszCommons Manage screen (`Manage.addPage` in the mod plugin),
-  with the pages Leader, Frames and Yard. `ui/Canvas` is a trimmed copy of Landlordsector's: it draws and
+  with the pages Leader, Frames, Modules, Crew and Yard. `ui/Canvas` is a trimmed copy of Landlordsector's: it draws and
   hit-tests its own buttons, types a line (`startTyping`), and a page that throws shows an error line instead of
   ending the game. `ui/FrameCard` draws the frame sheet and requirement lists for every screen.
 
@@ -108,5 +108,28 @@ game's own Java: the save state survives an XStream round trip, the clock's day 
 - `Settings` reads LunaLib (data/config/LunaSettings.csv): `fz_crewUnit`, `fz_civilianOff`, `fz_combatHalf`,
   `fz_logisticsModsOff`.
 - `FromZeroModPlugin` refuses to start next to Nomad Flotilla (`nomadic_fleet`).
-- `ui/ModuleViews`: the Modules column of the Frames page and the Crew page. Module pictures: graphics
-  category `fz_modules`, graphics/from_zero/modules (160 px), made in Gemini (`process_frames.py --module`).
+- `ui/ModuleViews`: the Crew page. Module pictures: graphics category `fz_modules`, graphics/from_zero/modules.
+
+0.4.0 (the grid, the author's notes after 0.3.0 on FZ-11, FZ-13, FZ-15, FZ-18, FZ-19, FZ-20, FZ-44, FZ-45):
+
+- `frames/Layout` - each model's grid in frames.json `grid`: `cell` and `bays` (x, y, cols, rows, optional
+  `mask`), positions in pixels of the picture drawn 384 tall (`Layout.REF_HEIGHT`), so the picture files can be
+  any size (640 tall from `art-source/frames/process_frames.py`). Grades are Weight, Fuel efficiency, Stealth;
+  Capacity and Comfort are gone. `Frame.weight`, `fuelUse`, `profile` use frames.json `weightMult`, `useMult`,
+  `fuelPerWeight`, `profilePerWeight`.
+- Module shapes in modules.json `shape` (rows of # and .), every one its own mirror image, so there is no mirror
+  button. `Modules.Type.cells(rot)` turns them clockwise. `Module` keeps `bay`, `x`, `y`, `rot`; `State.stock` holds
+  built modules on no frame (Your modules). `flotilla/Grid` is the placement math (fits, at, touching, firstFit,
+  valid). Synergy scopes: `set`, `touch` (family touching N of another family in the same bay), `fleet`.
+  `Workshop.place` / `toStock` / `emptyFrame` (a sold frame's modules go to the stock) / `tidy` (on load, a module
+  that no longer fits goes to the stock). Housing: cells / `cellsPerHousing`.
+- `FleetRules` adds the flotilla's fuel use (fuel use mod) and sensor profile on the carrier ship.
+- `ui/Canvas` hooks: `onPress` / `onRelease` (left and right), `onMouse`, `onKey`, `drawUnder` / `drawOver` (every
+  frame), `hoverKey` / `hoverTip` (tooltips for things under the mouse), `drawSprite` (turned, tinted), held
+  Backspace. `ui/GridView` draws a frame's picture, cells and modules at one cell size per page
+  (`pageCell`: the biggest size every owned frame fits at). `ui/ModuleBoard` is the Modules page (drag and drop,
+  turning, crew clicks, Build cards). `FrameCard` draws the grade badges (graphics category `fz_grades`, made by
+  `tools/make_ui_art.py` with Landlordsector's grade colors) and costs as cargo icons (`costIcons`). The blue crew
+  icon (`fz_ui` crew) is the game's crew02.png repainted by the same script.
+- Module art: `art-source/modules/process_shapes.py` cuts a Gemini picture (green background) to the shape's cells,
+  96 px a cell; prompts in `art-source/modules/shape_prompts.json`.

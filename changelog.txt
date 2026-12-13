@@ -1,3 +1,19 @@
+Version 0.4.0 (2026-12-13)
+- Frames are now grids of square cells laid over their pictures, in bays. Each model has its own layout: some have one big hold where every module sits next to the others, others several holds apart. The grid replaces the Capacity grade.
+- Modules have shapes, like puzzle pieces, from 1 to 6 cells. Drag them onto a frame and they snap into its cells; turn them while dragging with right click, R or the mouse wheel. Drag one back to Your modules to take it off, with nothing lost.
+- Built modules go to Your modules instead of onto a frame. Placing and moving modules works anywhere; starting a build still needs a dock.
+- New Modules page: Your modules and Build on the left, the chosen frame in the middle, its numbers on the right. Build shows each module as a card with its picture and costs.
+- Synergies between modules now need them to touch: a Hauler touching a Fuel Tank +10% cargo, Berthing touching Quarters +15% crew space.
+- Hover a module for what it adds and its synergies; it and the modules it works with light up.
+- Crew is shown as crew icons. Click a module to add a crew, right click to take one out. On the Crew page, left click embarks one, right click disembarks one, with Shift for 10.
+- Weight, Fuel efficiency and Stealth are real numbers: the flotilla's weight burns fuel every light-year and adds to your fleet's sensor profile, by the frames' grades.
+- Grades are shown as colored badges. Costs are shown as the game's cargo icons and the credit sign.
+- The Yard page lists every market with a frame-wright, nearest first. Frame merchants and the Yard show each frame's cells.
+- Comfort, Capacity and the traits that changed them (Roomy, Cramped, Cozy, Uncomfortable, Overbuilt) are gone.
+- New module pictures in their shapes; bigger frame pictures.
+- A sold or scrapped frame's modules go to Your modules.
+- Holding Backspace while naming a frame keeps deleting.
+
 Version 0.3.0 (2026-12-12)
 - Your logistics now come from the flotilla. Your civilian ships carry no cargo or fuel and no spare crew, salvage rigs give no salvage bonus, your combat ships carry half their cargo and fuel, and logistics hull mods do nothing outside combat. Other fleets are not changed. Each rule has a LunaLib switch.
 - Modules: Small and Large Haulers (cargo), Fuel Tanks (fuel), Berthing (crew space) and Quarters (room for embarked crew), built into a frame's capacity from the Frames page. Starting a build or taking a module out needs a dock.

@@ -15,6 +15,9 @@ import fromzero.req.Requirements;
 /**
  * Module types, families and synergies from data/config/from_zero/modules.json. Read once when the game starts; a
  * broken file stops the game with the reason.
+ *
+ * <p>0.4.0 (FZ-18): every module has a shape of square cells. Turned by 90 degrees clockwise {@code rot} times; no
+ * mirroring (every shape is its own mirror image).
  */
 public final class Modules {
 
@@ -25,6 +28,10 @@ public final class Modules {
     public static final String FUEL = "fuel";
     public static final String CREW = "crew";
     public static final String HOUSING = "housing";
+
+    public static final String SET = "set";
+    public static final String TOUCH = "touch";
+    public static final String FLEET = "fleet";
 
     public static final class Family {
         public String id;
@@ -46,6 +53,46 @@ public final class Modules {
         public float work;
         public String art;
         public Requirements cost = Requirements.NONE;
+        /** The cells as drawn, unturned: {x, y} from the top left. */
+        public int[][] shape;
+        /** Columns and rows of the shape as drawn. */
+        public int w, h;
+
+        /** The cells turned {@code rot} times by 90 degrees clockwise, from the top left of the turned shape. */
+        public int[][] cells(int rot) {
+            int r = ((rot % 4) + 4) % 4;
+            int[][] out = new int[shape.length][];
+            for (int i = 0; i < shape.length; i++) {
+                int x = shape[i][0];
+                int y = shape[i][1];
+                int cw = w;
+                int ch = h;
+                for (int k = 0; k < r; k++) {
+                    // Clockwise on screen (y grows downwards): (x, y) in a cw x ch box goes to (ch - 1 - y, x).
+                    int nx = ch - 1 - y;
+                    int ny = x;
+                    x = nx;
+                    y = ny;
+                    int t = cw;
+                    cw = ch;
+                    ch = t;
+                }
+                out[i] = new int[] {x, y};
+            }
+            return out;
+        }
+
+        public int width(int rot) {
+            return (rot & 1) == 0 ? w : h;
+        }
+
+        public int height(int rot) {
+            return (rot & 1) == 0 ? h : w;
+        }
+
+        public int size() {
+            return shape.length;
+        }
     }
 
     public static final class Synergy {
@@ -56,19 +103,26 @@ public final class Modules {
         public float bonus;
         public int minModules;
         public int minFrames;
+        /** The family it lifts (touch, fleet). */
         public String family;
-        public final List<String> needs = new ArrayList<>();
-        public final List<String> boosts = new ArrayList<>();
+        /** Touch: the family it needs next to it, and how many of them. */
+        public String touching;
+        public int atLeast = 1;
+    }
+
+    /** A module of the starting flotilla and where it sits. */
+    public static final class Placed {
+        public String type;
+        public int bay, x, y, rot;
     }
 
     public final Map<String, Family> families = new LinkedHashMap<>();
     public final Map<String, Type> types = new LinkedHashMap<>();
     public final List<Synergy> synergies = new ArrayList<>();
-    public float housingPerCapacity;
+    public float cellsPerHousing;
     public float salaryShare;
-    public float removeRefund;
     public String startFrame;
-    public final List<String> startModules = new ArrayList<>();
+    public final List<Placed> startModules = new ArrayList<>();
     public int startEmbarked;
 
     private static Modules current;
@@ -83,7 +137,7 @@ public final class Modules {
     }
 
     public Type type(String id) {
-        return types.get(id);
+        return id == null ? null : types.get(id);
     }
 
     public Family family(String id) {
@@ -125,6 +179,7 @@ public final class Modules {
             type.work = (float) t.getDouble("work");
             type.art = t.getString("art");
             type.cost = Requirements.parse(t.optJSONArray("cost"), where + ".cost");
+            parseShape(type, t.getJSONArray("shape"), where + ".shape");
             if (type.weight <= 0 || type.crew < 0 || type.work <= 0) throw new JSONException(where + ": bad numbers");
             if (m.types.put(type.id, type) != null) throw new JSONException(where + ": module id " + type.id + " twice");
         }
@@ -141,34 +196,67 @@ public final class Modules {
             y.minModules = s.optInt("minModules", 0);
             y.minFrames = s.optInt("minFrames", 0);
             y.family = s.has("family") && !s.isNull("family") ? s.getString("family") : null;
-            strings(s.optJSONArray("needs"), y.needs);
-            strings(s.optJSONArray("boosts"), y.boosts);
-            for (String f : y.needs) if (!m.families.containsKey(f)) throw new JSONException(where + ": no family " + f);
-            for (String f : y.boosts) if (!m.families.containsKey(f)) throw new JSONException(where + ": no family " + f);
-            if (!"set".equals(y.scope) && !"frame".equals(y.scope) && !"fleet".equals(y.scope)) {
-                throw new JSONException(where + ": scope must be set, frame or fleet");
-            }
-            if ("fleet".equals(y.scope) && (y.family == null || !m.families.containsKey(y.family))) {
-                throw new JSONException(where + ": a fleet synergy needs a family");
+            y.touching = s.has("touching") && !s.isNull("touching") ? s.getString("touching") : null;
+            y.atLeast = Math.max(1, s.optInt("atLeast", 1));
+            if (SET.equals(y.scope)) {
+                if (y.minModules < 1) throw new JSONException(where + ": a set synergy needs minModules");
+            } else if (TOUCH.equals(y.scope)) {
+                if (y.family == null || !m.families.containsKey(y.family)) {
+                    throw new JSONException(where + ": a touch synergy needs a family");
+                }
+                if (y.touching == null || !m.families.containsKey(y.touching)) {
+                    throw new JSONException(where + ": a touch synergy needs a touching family");
+                }
+            } else if (FLEET.equals(y.scope)) {
+                if (y.family == null || !m.families.containsKey(y.family)) {
+                    throw new JSONException(where + ": a fleet synergy needs a family");
+                }
+            } else {
+                throw new JSONException(where + ": scope must be set, touch or fleet");
             }
             m.synergies.add(y);
         }
-        m.housingPerCapacity = (float) o.getDouble("housingPerCapacity");
+        m.cellsPerHousing = (float) o.getDouble("cellsPerHousing");
+        if (m.cellsPerHousing <= 0f) throw new JSONException("cellsPerHousing: must be above 0");
         m.salaryShare = (float) o.getDouble("salaryShare");
-        m.removeRefund = (float) o.getDouble("removeRefund");
         JSONObject start = o.getJSONObject("start");
         m.startFrame = start.getString("frame");
         if (frameModels != null && !frameModels.contains(m.startFrame)) {
             throw new JSONException("start.frame: no frame model " + m.startFrame);
         }
-        strings(start.getJSONArray("modules"), m.startModules);
-        for (String id : m.startModules) if (!m.types.containsKey(id)) throw new JSONException("start: no module " + id);
+        JSONArray placed = start.getJSONArray("modules");
+        for (int i = 0; i < placed.length(); i++) {
+            JSONObject p = placed.getJSONObject(i);
+            Placed pl = new Placed();
+            pl.type = p.getString("module");
+            if (!m.types.containsKey(pl.type)) throw new JSONException("start.modules[" + i + "]: no module " + pl.type);
+            pl.bay = p.getInt("bay");
+            pl.x = p.getInt("x");
+            pl.y = p.getInt("y");
+            pl.rot = p.optInt("rot", 0);
+            m.startModules.add(pl);
+        }
         m.startEmbarked = start.getInt("embarked");
         return m;
     }
 
-    private static void strings(JSONArray a, List<String> out) throws JSONException {
-        if (a == null) return;
-        for (int i = 0; i < a.length(); i++) out.add(a.getString(i));
+    private static void parseShape(Type type, JSONArray rows, String where) throws JSONException {
+        if (rows.length() == 0) throw new JSONException(where + ": no rows");
+        List<int[]> cells = new ArrayList<>();
+        int w = -1;
+        for (int y = 0; y < rows.length(); y++) {
+            String line = rows.getString(y);
+            if (w < 0) w = line.length();
+            if (line.length() != w || w == 0) throw new JSONException(where + ": every row as long as the first");
+            for (int x = 0; x < w; x++) {
+                char ch = line.charAt(x);
+                if (ch == '#') cells.add(new int[] {x, y});
+                else if (ch != '.') throw new JSONException(where + ": use # and . only");
+            }
+        }
+        if (cells.isEmpty()) throw new JSONException(where + ": no cells");
+        type.shape = cells.toArray(new int[0][]);
+        type.w = w;
+        type.h = rows.length();
     }
 }

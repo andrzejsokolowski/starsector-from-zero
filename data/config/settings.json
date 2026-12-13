@@ -24,6 +24,35 @@
 			"large_berthing": "graphics/from_zero/modules/large_berthing.png",
 			"small_quarters": "graphics/from_zero/modules/small_quarters.png",
 			"large_quarters": "graphics/from_zero/modules/large_quarters.png"
+		},
+		"fz_ui": {
+			"crew": "graphics/from_zero/ui/crew.png"
+		},
+		"fz_grades": {
+			"weight_splus": "graphics/from_zero/grades/weight_splus.png",
+			"weight_s": "graphics/from_zero/grades/weight_s.png",
+			"weight_a": "graphics/from_zero/grades/weight_a.png",
+			"weight_b": "graphics/from_zero/grades/weight_b.png",
+			"weight_c": "graphics/from_zero/grades/weight_c.png",
+			"weight_d": "graphics/from_zero/grades/weight_d.png",
+			"weight_e": "graphics/from_zero/grades/weight_e.png",
+			"weight_f": "graphics/from_zero/grades/weight_f.png",
+			"fuel_splus": "graphics/from_zero/grades/fuel_splus.png",
+			"fuel_s": "graphics/from_zero/grades/fuel_s.png",
+			"fuel_a": "graphics/from_zero/grades/fuel_a.png",
+			"fuel_b": "graphics/from_zero/grades/fuel_b.png",
+			"fuel_c": "graphics/from_zero/grades/fuel_c.png",
+			"fuel_d": "graphics/from_zero/grades/fuel_d.png",
+			"fuel_e": "graphics/from_zero/grades/fuel_e.png",
+			"fuel_f": "graphics/from_zero/grades/fuel_f.png",
+			"stealth_splus": "graphics/from_zero/grades/stealth_splus.png",
+			"stealth_s": "graphics/from_zero/grades/stealth_s.png",
+			"stealth_a": "graphics/from_zero/grades/stealth_a.png",
+			"stealth_b": "graphics/from_zero/grades/stealth_b.png",
+			"stealth_c": "graphics/from_zero/grades/stealth_c.png",
+			"stealth_d": "graphics/from_zero/grades/stealth_d.png",
+			"stealth_e": "graphics/from_zero/grades/stealth_e.png",
+			"stealth_f": "graphics/from_zero/grades/stealth_f.png"
 		}
 	}
 }

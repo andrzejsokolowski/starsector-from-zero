@@ -114,9 +114,14 @@ public abstract class Canvas implements CustomUIPanelPlugin {
     private Tip shownTip;
     private CustomPanelAPI tipPanel;
     private boolean wasDown = true;
+    private boolean wasRightDown = true;
     private float mouseX, mouseY;
     private Object typingKey;
     private StringBuilder typed;
+    /** 0.4.0: how long Backspace has been held while typing, and the time towards the next repeat. */
+    private float backHeld, backRepeat;
+    /** 0.4.0: the key of the tooltip {@link #hoverTip} is showing, or null. */
+    private Object dynKey;
 
     protected Canvas(float width, float height) {
         this.width = width;
@@ -170,6 +175,57 @@ public abstract class Canvas implements CustomUIPanelPlugin {
 
     /** Enter was pressed while typing a line. */
     protected void onTyped(Object key, String text) {
+    }
+
+    // ---- 0.4.0: the mouse and keys for dragging, and drawing every frame ----
+
+    /**
+     * A mouse button went down inside the panel (0 left, 1 right), before any button takes it. True when used: then no
+     * button gets the click.
+     */
+    protected boolean onPress(int button, float x, float y) {
+        return false;
+    }
+
+    /** A mouse button came up, anywhere. */
+    protected void onRelease(int button, float x, float y) {
+    }
+
+    /** Every frame: where the mouse is. */
+    protected void onMouse(float x, float y) {
+    }
+
+    /** A key went down while nothing is being typed. True when used. */
+    protected boolean onKey(int key) {
+        return false;
+    }
+
+    /** Drawn every frame over the pictures and boxes, under the text. */
+    protected void drawUnder(float alpha) {
+    }
+
+    /** Drawn every frame over everything, such as a module being dragged. */
+    protected void drawOver(float alpha) {
+    }
+
+    /**
+     * Where no tooltip area is: something under the mouse that has its own tooltip, or null. The tooltip is made again
+     * only when the key changes.
+     */
+    protected Object hoverKey(float x, float y) {
+        return null;
+    }
+
+    protected String[] hoverTip(Object key) {
+        return null;
+    }
+
+    protected float mouseX() {
+        return mouseX;
+    }
+
+    protected float mouseY() {
+        return mouseY;
     }
 
     // ---- Typing a line (a frame's name) ----
@@ -313,6 +369,7 @@ public abstract class Canvas implements CustomUIPanelPlugin {
         if (tipPanel != null && panel != null) panel.removeComponent(tipPanel);
         tipPanel = null;
         shownTip = null;
+        dynKey = null;
     }
 
     private void showTip(Tip t, float mx, float my) {
@@ -414,6 +471,8 @@ public abstract class Canvas implements CustomUIPanelPlugin {
         mouseY = my;
         boolean inside = mx >= 0 && my >= 0 && mx <= p.getWidth() && my <= p.getHeight();
         for (Btn b : buttons) b.hovered = inside && b.enabled && contains(b, mx, my);
+        holdBackspace(amount);
+        onMouse(mx, my);
 
         Tip over = null;
         if (inside) {
@@ -421,15 +480,32 @@ public abstract class Canvas implements CustomUIPanelPlugin {
                 if (mx >= t.x && mx <= t.x + t.w && my >= t.y && my <= t.y + t.h) over = t;
             }
         }
-        if (over != shownTip) {
-            if (over == null) hideTip();
-            else showTip(over, mx, my);
+        Object key = over == null && inside ? hoverKey(mx, my) : null;
+        if (over != null) {
+            if (over != shownTip) showTip(over, mx, my);
+        } else if (key != null) {
+            if (!key.equals(dynKey)) {
+                String[] lines = hoverTip(key);
+                if (lines != null && lines.length > 0) showTip(new Tip(mx, my, 0f, 0f, lines), mx, my);
+                dynKey = key;
+            }
+        } else if (shownTip != null || dynKey != null) {
+            hideTip();
         }
 
         boolean down = Mouse.isButtonDown(0);
         boolean clicked = down && !wasDown;
+        boolean released = !down && wasDown;
         wasDown = down;
+        boolean right = Mouse.isButtonDown(1);
+        boolean rightClicked = right && !wasRightDown;
+        boolean rightReleased = !right && wasRightDown;
+        wasRightDown = right;
+        if (released) onRelease(0, mx, my);
+        if (rightReleased) onRelease(1, mx, my);
+        if (rightClicked && inside) onPress(1, mx, my);
         if (!clicked || !inside) return;
+        if (onPress(0, mx, my)) return;
         for (Btn b : new ArrayList<>(buttons)) {
             if (!contains(b, mx, my)) continue;
             if (!b.enabled) {
@@ -446,6 +522,29 @@ public abstract class Canvas implements CustomUIPanelPlugin {
         return x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h;
     }
 
+    /**
+     * 0.4.0 (the author: "the naming doesn't work with holding backspace"): the game sends one key event per press, so a
+     * held Backspace keeps deleting from here, after a short wait.
+     */
+    private void holdBackspace(float amount) {
+        if (typed == null || !Keyboard.isKeyDown(Keyboard.KEY_BACK)) {
+            backHeld = 0f;
+            backRepeat = 0f;
+            return;
+        }
+        backHeld += amount;
+        if (backHeld < 0.4f) return;
+        backRepeat += amount;
+        boolean changed = false;
+        while (backRepeat >= 0.035f && typed.length() > 0) {
+            backRepeat -= 0.035f;
+            typed.setLength(typed.length() - 1);
+            changed = true;
+        }
+        if (typed.length() == 0) backRepeat = 0f;
+        if (changed) rebuild();
+    }
+
     @Override
     public void processInput(List<InputEventAPI> events) {
         if (events == null) return;
@@ -456,7 +555,8 @@ public abstract class Canvas implements CustomUIPanelPlugin {
                 continue;
             }
             // While typing every key is the line's; otherwise Escape is left to the Manage screen.
-            typeKey(e);
+            if (typeKey(e)) continue;
+            if (e.isKeyDownEvent() && e.getEventValue() != Keyboard.KEY_ESCAPE && onKey(e.getEventValue())) e.consume();
         }
     }
 
@@ -466,6 +566,15 @@ public abstract class Canvas implements CustomUIPanelPlugin {
 
     @Override
     public void render(float alphaMult) {
+        if (p == null) return;
+        GL11.glPushAttrib(GL11.GL_ENABLE_BIT | GL11.GL_COLOR_BUFFER_BIT | GL11.GL_CURRENT_BIT | GL11.GL_TEXTURE_BIT);
+        try {
+            GL11.glEnable(GL11.GL_BLEND);
+            GL11.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
+            drawOver(alphaMult);
+        } finally {
+            GL11.glPopAttrib();
+        }
     }
 
     @Override
@@ -487,6 +596,7 @@ public abstract class Canvas implements CustomUIPanelPlugin {
                 frame(b.x, b.y, b.w, b.h, b.enabled ? GOLD : CARD_EDGE, alphaMult * (b.hovered || b.on ? 1f : 0.5f));
             }
             for (Pic pic : pics) sprite(pic, alphaMult);
+            drawUnder(alphaMult);
         } finally {
             GL11.glPopAttrib();
         }
@@ -540,5 +650,40 @@ public abstract class Canvas implements CustomUIPanelPlugin {
         s.render(glX(pic.x), glY(pic.y, pic.h));
         // Sprites are shared by the game: give it back its own size.
         s.setSize(ow, oh);
+    }
+
+    /**
+     * A sprite drawn w x h around a centre (panel coordinates), turned {@code angle} degrees counter-clockwise, tinted.
+     * For drawing every frame from {@link #drawUnder} and {@link #drawOver}.
+     */
+    protected void drawSprite(SpriteAPI s, float cx, float cy, float w, float h, float angle, Color tint, float alpha) {
+        if (s == null) return;
+        float ow = s.getWidth();
+        float oh = s.getHeight();
+        float oa = s.getAngle();
+        s.setTexX(0f);
+        s.setTexY(0f);
+        s.setTexWidth(s.getTextureWidth());
+        s.setTexHeight(s.getTextureHeight());
+        s.setSize(w, h);
+        s.setAngle(angle);
+        s.setColor(tint == null ? Color.WHITE : tint);
+        s.setAlphaMult(alpha);
+        s.setNormalBlend();
+        s.renderAtCenter(glX(cx), p.getY() + p.getHeight() - cy);
+        s.setSize(ow, oh);
+        s.setAngle(oa);
+        s.setColor(Color.WHITE);
+        s.setAlphaMult(1f);
+    }
+
+    /** A sprite by its path, or null when it is missing. */
+    protected static SpriteAPI sprite(String path) {
+        if (path == null) return null;
+        try {
+            return Global.getSettings().getSprite(path);
+        } catch (RuntimeException e) {
+            return null;
+        }
     }
 }

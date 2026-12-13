@@ -87,6 +87,8 @@ public class FleetRules extends BaseHullMod implements HullModFleetEffect {
             s.getCargoMod().unmodify(FLOTILLA);
             s.getFuelMod().unmodify(FLOTILLA);
             s.getMaxCrewMod().unmodify(FLOTILLA);
+            s.getFuelUseMod().unmodify(FLOTILLA);
+            s.getSensorProfile().unmodify(FLOTILLA);
             s.getDynamic().getMod(Stats.SALVAGE_VALUE_MULT_MOD).unmodify(ID);
 
             if (modsOff) {
@@ -114,6 +116,17 @@ public class FleetRules extends BaseHullMod implements HullModFleetEffect {
                 if (t.cargo > 0) s.getCargoMod().modifyFlat(FLOTILLA, cargoMult > 0 ? t.cargo / cargoMult : 0f, "Flotilla");
                 if (t.fuel > 0) s.getFuelMod().modifyFlat(FLOTILLA, fuelMult > 0 ? t.fuel / fuelMult : 0f, "Flotilla");
                 if (t.crew > 0) s.getMaxCrewMod().modifyFlat(FLOTILLA, t.crew, "Flotilla");
+                // 0.4.0 (FZ-45): the flotilla's weight burns fuel and shows on sensors. The fleet adds up every ship's
+                // fuel use, and its profile from its 5 largest ship profiles, so the carrier's share counts in full.
+                float useMult = mult(s.getFuelUseMod());
+                if (t.fuelUse > 0 && useMult > 0) s.getFuelUseMod().modifyFlat(FLOTILLA, t.fuelUse / useMult, "Flotilla");
+                float profileMult = 1f;
+                for (com.fs.starfarer.api.combat.MutableStat.StatMod mod : s.getSensorProfile().getMultMods().values()) {
+                    profileMult *= mod.getValue();
+                }
+                if (t.profile > 0 && profileMult > 0) {
+                    s.getSensorProfile().modifyFlat(FLOTILLA, t.profile / profileMult, "Flotilla");
+                }
             }
         }
     }
