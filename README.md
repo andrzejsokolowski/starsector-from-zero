@@ -4,7 +4,7 @@ A Starsector mod. You start every game with your own tier 0 leader ship: one sma
 weak engines. Only one exists, and it is never gone for good.
 
 Next to it you build a fleet of civilian frames: bought from frame merchants in comm directories, or
-ordered at your colonies with Heavy Industry (Orbital Works builds better ones). Each frame is a grid of
+ordered at your colonies with Heavy Industry (Orbital Works builds better ones), by the colony's yard or by frame-wright foremen you hire, each with a bonus of their own. Each frame is a grid of
 square cells painted on its picture; modules (haulers, fuel tanks, berthing, quarters, module fabricators)
 are shaped pieces you build at a fabricator, drag onto a frame and turn, with bonuses for modules that touch.
 The frames carry your fleet's cargo, fuel and crew instead of freighters, tankers and liners: your civilian

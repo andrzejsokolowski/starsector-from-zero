@@ -1,3 +1,9 @@
+Version 0.6.0 (2026-12-13)
+- Frame-wright foremen: 13 people with their own portraits, each in the comm directory of their own world until you hire them: Chicomoztoc, Sindria, Culann, Kazeron, Asharu, Gilead, Eventide, Kanta's Den, Fikenhild and Ancyra, plus The Everything Shop's Ship Procurement Station and Home Furnishings and Gladiator Society's arena when those mods are on.
+- A hired foreman builds one frame at a time at any of your colonies with Heavy Industry, alongside the colony's own yard, with their bonus: a grade better in Weight, Efficiency, Stealth or Maintenance, fewer days, fewer metals or credits, no rare metals, a free Small Hauler or Small Quarters, or an extra trait.
+- New Foremen page on the From Zero tab: each foreman's portrait, world, bonus, price and what they are building. Order frames has a Built by choice: the colony yard or a hired foreman.
+- Old Ione: with New Game Plus - Renewed, once you hire her she works for you from the start of every later game.
+- Console Commands: FZHireForeman.
 Version 0.5.0 (2026-12-13)
 - The flotilla is now called your fleet of frames, and the From Zero tab opens on a new Fleet page: burn, weight, space added, fuel per light-year, sensor profile, supplies a month, embarked crew, and every frame with its modules (click one to open it).
 - Pages are now Fleet, Frames, Modules, Crew and Leader. The Yard page is gone: the Frames page has Your frames and Order frames.

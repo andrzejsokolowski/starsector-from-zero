@@ -28,6 +28,7 @@ import fromzero.hullmods.FleetRules;
 import fromzero.req.GamePlayer;
 import fromzero.req.Requirements;
 import fromzero.shop.Merchants;
+import fromzero.yard.Foremen;
 import fromzero.yard.Job;
 import fromzero.yard.Yards;
 import oddiszcommons.manage.ManagePage;
@@ -40,7 +41,7 @@ public final class FromZeroPage implements ManagePage {
 
     public static final String TAB_NAME = "From Zero";
 
-    enum Mode { FLEET, FRAMES, MODULES, CREW, LEADER }
+    enum Mode { FLEET, FRAMES, MODULES, CREW, FOREMEN, LEADER }
 
     /** The page shown last, so the tab opens where the player left it. */
     private static Mode last = Mode.FLEET;
@@ -50,6 +51,9 @@ public final class FromZeroPage implements ManagePage {
     private static boolean ordering;
     /** 0.5.0: Show hull (false) is the Frames page's default. */
     private static boolean framesPlacement;
+    /** 0.6.0: who builds the next order: a hired foreman's id, or null for the colony's own yard. */
+    private static String orderForeman;
+    private static int foremenSkip;
 
     @Override
     public CustomPanelAPI createPanel(float width, float height) {
@@ -90,10 +94,11 @@ public final class FromZeroPage implements ManagePage {
         @Override
         protected void build() {
             String[] names = {"Fleet", "Frames (" + Frames.owned().size() + ")",
-                    "Modules (" + State.get().stock().size() + ")", "Crew (" + Crew.embarked() + ")", "Leader"};
+                    "Modules (" + State.get().stock().size() + ")", "Crew (" + Crew.embarked() + ")",
+                    "Foremen (" + Foremen.hired().size() + ")", "Leader"};
             Mode[] modes = Mode.values();
             for (int i = 0; i < modes.length; i++) {
-                toggle(modes[i], names[i], M + i * 140f, 12f, 132f, 30f, mode == modes[i]);
+                toggle(modes[i], names[i], M + i * 132f, 12f, 126f, 30f, mode == modes[i]);
             }
             framesView = null;
             ModuleViews.strip = null;
@@ -101,9 +106,10 @@ public final class FromZeroPage implements ManagePage {
             else if (mode == Mode.FRAMES) buildFrames();
             else if (mode == Mode.MODULES) board.build(TOP);
             else if (mode == Mode.CREW) ModuleViews.crewPage(this, TOP);
+            else if (mode == Mode.FOREMEN) buildForemen();
             else buildLeader();
             // Next to the page buttons: the bottom of the page sits under the game's own button bar.
-            float mx = M + modes.length * 140f + 10f;
+            float mx = M + modes.length * 132f + 10f;
             if (message != null && !message.isEmpty()) text(message, messageColor, mx, 18f, width - mx - M);
         }
 
@@ -204,7 +210,23 @@ public final class FromZeroPage implements ManagePage {
                 order();
             } else if (a.startsWith("cancel:")) {
                 cancel(a.substring(7));
+            } else if (a.startsWith("foreman_order:")) {
+                orderForeman = a.substring(14);
+                ordering = true;
+                open(Mode.FRAMES);
+            } else if ("builder_prev".equals(a) || "builder_next".equals(a)) {
+                List<String> builders = builders();
+                int i = builders.indexOf(orderForeman) + ("builder_next".equals(a) ? 1 : -1);
+                orderForeman = builders.get((i + builders.size()) % builders.size());
             }
+        }
+
+        /** Who can build an order: the colony's own yard (null), then every hired foreman. */
+        private List<String> builders() {
+            List<String> out = new java.util.ArrayList<>();
+            out.add(null);
+            for (Foremen.Def d : Foremen.hired()) out.add(d.id);
+            return out;
         }
 
         @Override
@@ -289,6 +311,12 @@ public final class FromZeroPage implements ManagePage {
         @Override
         protected boolean onScroll(int dir, float x, float y) {
             if (mode == Mode.MODULES) return board.onScroll(dir, x, y);
+            if (mode == Mode.FOREMEN) {
+                if (y < TOP) return false;
+                foremenSkip = Math.max(0, foremenSkip - dir);
+                rebuild();
+                return true;
+            }
             if (x > M + LIST_W || y < TOP) return false;
             if (mode == Mode.FRAMES && !ordering) framesFirst = Math.max(0, framesFirst - dir);
             else if (mode == Mode.FRAMES) modelsFirst = Math.max(0, modelsFirst - dir);
@@ -533,21 +561,35 @@ public final class FromZeroPage implements ManagePage {
             heading(sel.name, sx, sy + 3f, sheetW);
             sy += 40f;
             Catalog.YardBonus b = Yards.bonus(yard);
-            java.util.Map<String, Integer> steps = null;
-            if (b != null && b.grades != 0) {
-                steps = new java.util.HashMap<>();
-                for (String p : Catalog.get().properties.keySet()) steps.put(p, b.grades);
-            }
-            sy = FrameCard.sheet(this, sx, sy, sheetW, sel, null, steps, null);
+            // 0.6.0 (FZ-54): who builds it, the colony's yard or a hired foreman; the sheet shows both bonuses.
+            if (!builders().contains(orderForeman)) orderForeman = null;
+            Foremen.Def fd = Foremen.def(orderForeman);
+            java.util.Map<String, Integer> steps = Yards.steps(b, fd);
+            sy = FrameCard.sheet(this, sx, sy, sheetW, sel, null, steps.isEmpty() ? null : steps, null);
             if (b != null && b.goodTraits > 0) {
                 marked(Canvas.green("+" + b.goodTraits + " good trait" + (b.goodTraits > 1 ? "s" : "")),
                         Misc.getTextColor(), sx, sy, sheetW);
                 sy += 22f;
             }
-            Requirements cost = Yards.orderCost(sel);
+            label("Built by", Misc.getGrayColor(), sx, sy + 4f, 70f, 20f, Alignment.LMID, Fonts.DEFAULT_SMALL);
+            boolean choice = builders().size() > 1;
+            button("builder_prev", "<", sx + 72f, sy, 30f, 28f, choice);
+            label(fd == null ? "Colony yard" : fd.name(), fd == null ? Misc.getTextColor() : GOLD, sx + 106f, sy + 4f,
+                    sheetW - 146f, 20f, Alignment.MID, Fonts.DEFAULT_SMALL);
+            button("builder_next", ">", sx + sheetW - 30f, sy, 30f, 28f, choice);
+            if (fd != null) tip(sx + 106f, sy, sheetW - 146f, 28f, fd.name(), Canvas.green(fd.perk));
+            else tip(sx + 106f, sy, sheetW - 146f, 28f, "The colony's own yard: one frame at a time.");
+            sy += 34f;
+            if (fd != null) {
+                // A long bonus wraps: measure it so the costs sit under it.
+                com.fs.starfarer.api.ui.LabelAPI perk = marked(Canvas.green(fd.perk), Misc.getTextColor(), sx, sy,
+                        sheetW);
+                sy += Math.max(18f, perk.autoSizeToWidth(sheetW).getHeight()) + 4f;
+            }
+            Requirements cost = Yards.orderCost(sel, fd);
             sy += FrameCard.costIcons(this, cost, GamePlayer.INSTANCE, sx, sy, sheetW) + 4f;
-            String why = Yards.cannotOrder(sel, yard);
-            button("order", "Order: " + Catalog.get().tier(sel.tier).days + " days", sx, sy, sheetW, 30f, why == null);
+            String why = Yards.cannotOrder(sel, yard, orderForeman);
+            button("order", "Order: " + Yards.orderDays(sel, fd) + " days", sx, sy, sheetW, 30f, why == null);
             if (why != null) tip(sx, sy, sheetW, 30f, why);
             sy += 42f;
 
@@ -570,12 +612,91 @@ public final class FromZeroPage implements ManagePage {
             }
         }
 
+        // ---- Foremen (0.6.0, FZ-54: "a separate tab like Landlordsector headhunters") ----
+
+        private static final float FOREMAN_H = 66f;
+
+        /**
+         * Every foreman in this game as a card, the hired ones first: portrait, name and world, their bonus, what they
+         * build now, and the hire price. One not hired is gray; they are hired by talking to them on their world.
+         */
+        private void buildForemen() {
+            List<Foremen.Def> list = Foremen.shown();
+            if (list.isEmpty()) {
+                text("None of their worlds is in this sector.", Misc.getGrayColor(), M, TOP + 4f, width - 2 * M);
+                return;
+            }
+            float w = Math.min(width - 2 * M, 1100f);
+            float bottom = height - 60f;
+            int fit = Math.max(1, (int) ((bottom - TOP + 6f) / (FOREMAN_H + 6f)));
+            foremenSkip = Math.max(0, Math.min(foremenSkip, list.size() - fit));
+            int last = Math.min(list.size(), foremenSkip + fit);
+            for (int i = foremenSkip; i < last; i++) {
+                foremanCard(list.get(i), M, TOP + (i - foremenSkip) * (FOREMAN_H + 6f), w);
+            }
+            if (list.size() > fit) {
+                text((foremenSkip + 1) + " to " + last + " of " + list.size(), Misc.getGrayColor(),
+                        M, TOP + fit * (FOREMAN_H + 6f), w);
+            }
+        }
+
+        private void foremanCard(Foremen.Def d, float x, float y, float w) {
+            boolean hired = Foremen.isHired(d.id);
+            box(x, y, w, FOREMAN_H, hired ? CARD : ROW, hired ? GOLD : CARD_EDGE);
+            String portrait = Foremen.portraitPath(d);
+            Foremen.Foreman s = Foremen.get(d.id);
+            if (portrait == null && s != null && s.person != null) portrait = s.person.getPortraitSprite();
+            if (portrait != null) picture(portrait, x + 6f, y + 6f, 54f, 54f);
+            float tx = x + 68f;
+            float pw = 200f;
+            float bw = 220f;
+            float hw = w - 80f - bw - pw;
+            MarketAPI home = Foremen.homeMarket(d);
+            String world = home != null ? home.getName() : null;
+            com.fs.starfarer.api.ui.LabelAPI nl = text(d.name() + (world != null ? ", " + world : ""),
+                    hired ? Misc.getTextColor() : Misc.getGrayColor(), tx, y + 4f, hw);
+            if (world != null && home.getFaction() != null) {
+                nl.setHighlight(world);
+                nl.setHighlightColors(home.getFaction().getBaseUIColor());
+            }
+            marked(hired ? Canvas.green(d.perk) : d.perk, hired ? Misc.getTextColor() : Misc.getGrayColor(), tx, y + 23f,
+                    hw);
+            String status;
+            if (hired) {
+                Job j = Foremen.workingOn(d.id);
+                int queued = Foremen.queued(d.id);
+                status = j == null ? "Free" : "Building: " + Yards.describe(j).replace(", " + d.name(), "") + ", "
+                        + Yards.daysLeft(j) + " days" + (queued > 1 ? ", " + (queued - 1) + " more waiting" : "");
+            } else {
+                status = "";
+            }
+            text(status, Misc.getGrayColor(), tx, y + 42f, hw);
+            float px = x + w - 16f - bw - pw;
+            String fee = Misc.getDGSCredits(d.hire);
+            com.fs.starfarer.api.ui.LabelAPI hl = text(hired ? "Hired" : "Hire: " + fee,
+                    hired ? Misc.getPositiveHighlightColor() : Misc.getTextColor(), px, y + 23f, pw);
+            if (!hired) {
+                hl.setHighlight(fee);
+                hl.setHighlightColors(Misc.getHighlightColor());
+            }
+            float bx = x + w - 8f - bw;
+            if (!hired) {
+                button("hireforeman:" + d.id, "Hire on " + (world != null ? world : "their world"), bx, y + 19f, bw, 28f,
+                        false);
+                tip(bx, y + 19f, bw, 28f, d.name(), "Talk to " + d.name() + " in the comm directory of "
+                        + (world != null ? world : "their world") + " to hire them.");
+            } else {
+                button("foreman_order:" + d.id, "Order a frame", bx, y + 19f, bw, 28f, true);
+                tip(bx, y + 19f, bw, 28f, "Opens Order frames with " + d.name() + " building.");
+            }
+        }
+
         private void order() {
             List<MarketAPI> yards = Yards.yards();
             MarketAPI yard = yard(yards);
             Catalog.Model m = selectedModel(Yards.orderable());
             if (m == null) return;
-            Job j = Yards.order(m, yard);
+            Job j = Yards.order(m, yard, orderForeman);
             if (j == null) {
                 say("The order could not be placed.", Misc.getNegativeHighlightColor());
                 return;

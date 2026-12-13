@@ -41,6 +41,7 @@ public final class RuntimeCheck {
         checkGrades();
         checkTraitRolls();
         checkModules();
+        checkForemen();
         checkStateRoundTrip();
         checkDayNumber();
         if (failures > 0) {
@@ -355,6 +356,53 @@ public final class RuntimeCheck {
                         + "\"x\",\"name\":\"X\",\"family\":\"h\",\"shape\":[\"##\",\"#\"],\"weight\":1,\"crew\":0,"
                         + "\"amount\":1,\"work\":1,\"art\":\"x\"}],\"synergies\":[],\"cellsPerHousing\":4,"
                         + "\"salaryShare\":0.5,\"start\":{\"frame\":\"raft\",\"modules\":[],\"embarked\":0}}"), null));
+    }
+
+    /** 0.6.0 (FZ-54): the foremen file and what their bonuses do to an order. */
+    private static void checkForemen() throws Exception {
+        fromzero.yard.Foremen.parse(json(fromzero.yard.Foremen.PATH));
+        expect("thirteen foremen", 13, fromzero.yard.Foremen.all().size());
+        JSONObject portraits = json("data/config/settings.json").getJSONObject("graphics")
+                .getJSONObject(fromzero.yard.Foremen.PORTRAITS);
+        for (fromzero.yard.Foremen.Def d : fromzero.yard.Foremen.all()) {
+            expect("portrait of " + d.id + " is in settings.json", true, portraits.has(d.id));
+            if (d.module != null) expect(d.id + " gives a real module", true, fromzero.flotilla.Modules.get().type(d.module) != null);
+            for (String p : d.grades.keySet()) expect(d.id + " raises a real grade", true,
+                    Catalog.get().properties.containsKey(p));
+        }
+        Catalog.Model crate = Catalog.get().model("crate");
+        Catalog.Model hulk = Catalog.get().model("hulk");
+        fromzero.yard.Foremen.Def nyx = fromzero.yard.Foremen.def("fw_kantas_den");
+        fromzero.yard.Foremen.Def dell = fromzero.yard.Foremen.def("fw_asharu");
+        fromzero.yard.Foremen.Def varro = fromzero.yard.Foremen.def("fw_arena");
+        fromzero.yard.Foremen.Def ada = fromzero.yard.Foremen.def("fw_procurement");
+        fromzero.yard.Foremen.Def marta = fromzero.yard.Foremen.def("fw_chicomoztoc");
+        expect("Nyx: 30% fewer credits", 6300f, fromzero.yard.Yards.orderCost(crate, nyx).credits());
+        expect("the yard: full credits", 9000f, fromzero.yard.Yards.orderCost(crate, null).credits());
+        expect("Dell: 75 metals instead of 100", 75f, metals(fromzero.yard.Yards.orderCost(crate, dell)));
+        expect("Varro: no rare metals on a Hulk", 0f, goods(fromzero.yard.Yards.orderCost(hulk, varro), "rare_metals"));
+        expect("the yard: rare metals on a Hulk", 50f, goods(fromzero.yard.Yards.orderCost(hulk, null), "rare_metals"));
+        expect("Ada: a Crate in half the days", 10, fromzero.yard.Yards.orderDays(crate, ada));
+        expect("Ada: a Hulk in the usual days", 45, fromzero.yard.Yards.orderDays(hulk, ada));
+        Catalog.YardBonus works = Catalog.get().yardBonus.get("orbitalworks");
+        expect("Marta: Weight +1", 1, fromzero.yard.Yards.steps(null, marta).get("weight"));
+        expect("Marta at Orbital Works: Weight +2", 2, fromzero.yard.Yards.steps(works, marta).get("weight"));
+        expect("Orbital Works: Stealth +1", 1, fromzero.yard.Yards.steps(works, marta).get("stealth"));
+        expect("Ione carries over with New Game Plus", true, fromzero.yard.Foremen.def("fw_ancyra").ngpCarry);
+    }
+
+    private static float metals(Requirements r) {
+        return goods(r, "metals");
+    }
+
+    private static float goods(Requirements r, String id) {
+        float n = 0f;
+        for (fromzero.req.Requirement q : r.list()) {
+            if (q instanceof fromzero.req.Requirement.Commodity && id.equals(((fromzero.req.Requirement.Commodity) q).id)) {
+                n += ((fromzero.req.Requirement.Commodity) q).amount;
+            }
+        }
+        return n;
     }
 
     private static List<int[]> sorted(int[][] cells) {

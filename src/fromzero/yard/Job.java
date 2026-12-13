@@ -4,8 +4,8 @@ import java.util.HashMap;
 import java.util.Map;
 
 /**
- * Frame-wright work: a frame ordered at one of your colonies, or one improvement to a frame. In the save: keep field
- * names.
+ * A frame ordered at one of your colonies (improvements were removed in 0.5.0; their fields stay for older saves). In
+ * the save: keep field names.
  */
 public class Job {
 
@@ -22,6 +22,8 @@ public class Job {
     public String property;
     /** The colony that builds it (orders). */
     public String marketId;
+    /** 0.6.0 (FZ-54): the hired foreman who builds it, or null for the colony's own yard. */
+    public String foreman;
     public int days;
     /** Days of work done. 0 means it has not started and can be cancelled for everything back. */
     public int done;

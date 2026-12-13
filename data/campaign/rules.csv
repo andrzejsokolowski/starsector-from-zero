@@ -7,3 +7,12 @@ FireAll PopulateOptions","After a short wait, your connection request is accepte
 fz_merchant_option,PopulateOptions,"$isPerson
 $fz_frameMerchant",,,10:fz_open_shop:Show me your frames.,
 fz_open_shop_selected,DialogOptionSelected,$option == fz_open_shop,FZ_OpenFrameShop,,
+# 0.6.0 frame-wright foremen (yard/Foremen.java, foremen.json): one each, in their market's comm directory until hired.
+fz_foreman_greeting,PickGreeting,"$fz_isForeman score:5","ShowPersonVisual
+FireAll PopulateOptions","After a short wait, your connection request is accepted.
+
+""$personName, frame-wright foreman. $fz_foremanPitch""",,
+fz_foreman_options,PopulateOptions,"$isPerson
+$fz_isForeman",FZ_ForemanOptions,,,
+fz_hire_foreman_selected,DialogOptionSelected,$option == fz_hire_foreman,"FZ_HireForeman
+FireAll PopulateOptions",,

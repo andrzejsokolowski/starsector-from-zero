@@ -98,33 +98,75 @@ public final class Yards {
     // ---- Orders ----
 
     public static Requirements orderCost(Catalog.Model model) {
+        return orderCost(model, null);
+    }
+
+    /**
+     * What an order takes: credits and the tier's materials. 0.6.0 (FZ-54): a foreman's bonus scales the credits and the
+     * metals, or drops rare metals.
+     */
+    public static Requirements orderCost(Catalog.Model model, Foremen.Def foreman) {
         Catalog c = Catalog.get();
-        return Requirements.of(new Requirement.Credits(Frames.round(model.price * c.orderPriceMult)))
-                .plus(c.tier(model.tier).order);
+        float creditMult = foreman == null ? 1f : foreman.credits;
+        List<Requirement> lines = new ArrayList<>();
+        lines.add(new Requirement.Credits(Frames.round(model.price * c.orderPriceMult * creditMult)));
+        for (Requirement r : c.tier(model.tier).order.list()) {
+            if (foreman != null && r instanceof Requirement.Commodity) {
+                Requirement.Commodity m = (Requirement.Commodity) r;
+                if (foreman.noRareMetals && "rare_metals".equals(m.id)) continue;
+                if ("metals".equals(m.id) && foreman.metals != 1f) {
+                    lines.add(new Requirement.Commodity(m.id, Math.round(m.amount * foreman.metals)));
+                    continue;
+                }
+            }
+            lines.add(r);
+        }
+        return Requirements.of(lines.toArray(new Requirement[0]));
+    }
+
+    /** Days an order takes, with the foreman's bonus. */
+    public static int orderDays(Catalog.Model model, Foremen.Def foreman) {
+        int days = Catalog.get().tier(model.tier).days;
+        if (foreman == null) return days;
+        return Math.max(1, Math.round(days * foreman.daysMult(model.tier)));
     }
 
     /** Why this model cannot be ordered at this colony now, or null when it can. */
     public static String cannotOrder(Catalog.Model model, MarketAPI yard) {
+        return cannotOrder(model, yard, null);
+    }
+
+    public static String cannotOrder(Catalog.Model model, MarketAPI yard, String foremanId) {
         if (yard == null) return "No colony of yours has Heavy Industry.";
         if (!known(model)) return "You do not have its blueprint.";
+        if (foremanId != null && !Foremen.isHired(foremanId)) return "That foreman does not work for you.";
         if (maxTier(yard) < model.tier) {
             return yard.getName() + " builds up to tier " + maxTier(yard) + ". Orbital Works or a nanoforge builds every"
                     + " tier.";
         }
-        if (!orderCost(model).met(GamePlayer.INSTANCE)) return "You are missing something on the list.";
+        if (!orderCost(model, Foremen.def(foremanId)).met(GamePlayer.INSTANCE)) {
+            return "You are missing something on the list.";
+        }
         return null;
     }
 
     public static Job order(Catalog.Model model, MarketAPI yard) {
-        if (cannotOrder(model, yard) != null) return null;
-        Requirements cost = orderCost(model);
+        return order(model, yard, null);
+    }
+
+    /** An order at the colony, built by its own yard (foremanId null) or by a hired foreman. */
+    public static Job order(Catalog.Model model, MarketAPI yard, String foremanId) {
+        if (cannotOrder(model, yard, foremanId) != null) return null;
+        Foremen.Def fd = Foremen.def(foremanId);
+        Requirements cost = orderCost(model, fd);
         if (!cost.pay(GamePlayer.INSTANCE)) return null;
         Job j = new Job();
         j.id = State.get().newId("job");
         j.kind = Job.ORDER;
         j.model = model.id;
         j.marketId = yard.getId();
-        j.days = Catalog.get().tier(model.tier).days;
+        j.foreman = foremanId;
+        j.days = orderDays(model, fd);
         for (Requirement r : cost.list()) {
             if (r instanceof Requirement.Credits) j.paidCredits += ((Requirement.Credits) r).amount;
             if (r instanceof Requirement.Commodity) {
@@ -142,12 +184,20 @@ public final class Yards {
         return j;
     }
 
-    /** The orders being worked on: each colony's first one. */
+    /**
+     * Who works an order: a colony's own yard builds its orders one at a time; 0.6.0 (FZ-54), a hired foreman builds
+     * theirs one at a time, wherever they are.
+     */
+    static String queueKey(Job j) {
+        return j.foreman != null ? "f:" + j.foreman : "m:" + j.marketId;
+    }
+
+    /** The orders being worked on: the first one of each colony yard and of each foreman. */
     public static List<Job> working() {
         List<Job> out = new ArrayList<>();
         java.util.Set<String> seen = new java.util.HashSet<>();
         for (Job j : State.get().jobs()) {
-            if (j.isOrder() && seen.add(j.marketId)) out.add(j);
+            if (j.isOrder() && seen.add(queueKey(j))) out.add(j);
         }
         return out;
     }
@@ -159,8 +209,9 @@ public final class Yards {
     /** Days until this order is done, waiting included. */
     public static int daysLeft(Job j) {
         int days = 0;
+        String key = queueKey(j);
         for (Job o : State.get().jobs()) {
-            if (!o.isOrder() || !o.marketId.equals(j.marketId)) continue;
+            if (!o.isOrder() || !key.equals(queueKey(o))) continue;
             days += o.days - o.done;
             if (o == j) break;
         }
@@ -200,13 +251,19 @@ public final class Yards {
         MarketAPI m = Global.getSector().getEconomy().getMarket(j.marketId);
         String where = m == null ? "your colony" : m.getName();
         Catalog.YardBonus b = bonus(m);
-        List<String> traits = b == null || b.goodTraits <= 0 ? null
-                : Frames.rollGoodTraits(new Random(), b.goodTraits);
+        Foremen.Def fd = Foremen.def(j.foreman);
+        Random random = new Random();
+        List<String> traits = new ArrayList<>();
+        if (b != null && b.goodTraits > 0) traits.addAll(Frames.rollGoodTraits(random, b.goodTraits));
+        if (fd != null) traits = foremanTraits(fd, traits, random);
         Frame f = Frames.add(model, traits, j.paidCredits, "Built at " + where);
-        if (b != null && b.grades != 0) {
-            Map<String, Integer> steps = new HashMap<>();
-            for (String p : Catalog.get().properties.keySet()) steps.put(p, b.grades);
-            f.steps = steps;
+        Map<String, Integer> steps = steps(b, fd);
+        if (!steps.isEmpty()) f.steps = steps;
+        if (fd != null && fd.module != null && fromzero.flotilla.Modules.get().type(fd.module) != null) {
+            fromzero.flotilla.Module mod = new fromzero.flotilla.Module();
+            mod.id = State.get().newId("module");
+            mod.type = fd.module;
+            State.get().stock().add(mod);
         }
         Color hl = Misc.getHighlightColor();
         Global.getSector().getCampaignUI().addMessage("The " + model.name + " " + f.name + " is ready at " + where + ".",
@@ -214,10 +271,52 @@ public final class Yards {
         return f;
     }
 
-    /** The order's line, such as "Crate at Corvus IIIa". */
+    /** Grade steps from the colony's bonus and the foreman's: every grade from the colony, the listed ones from them. */
+    public static Map<String, Integer> steps(Catalog.YardBonus b, Foremen.Def fd) {
+        Map<String, Integer> steps = new HashMap<>();
+        if (b != null && b.grades != 0) for (String p : Catalog.get().properties.keySet()) steps.put(p, b.grades);
+        if (fd != null) {
+            for (Map.Entry<String, Integer> e : fd.grades.entrySet()) {
+                Integer old = steps.get(e.getKey());
+                steps.put(e.getKey(), (old == null ? 0 : old) + e.getValue());
+            }
+        }
+        return steps;
+    }
+
+    /**
+     * The foreman's traits on top of the colony's: bad traits (Scrapjaw Nyx) and one coin-flip trait (Lucky Fen), never
+     * two on one property.
+     */
+    static List<String> foremanTraits(Foremen.Def fd, List<String> traits, Random random) {
+        List<String> out = new ArrayList<>(traits);
+        for (int i = 0; i < fd.badTraits; i++) addTrait(out, false, random);
+        if (fd.coinTrait) addTrait(out, random.nextBoolean(), random);
+        return out;
+    }
+
+    private static void addTrait(List<String> traits, boolean good, Random random) {
+        java.util.Set<String> used = new java.util.HashSet<>();
+        for (String id : traits) {
+            Catalog.Trait t = Catalog.get().trait(id);
+            if (t != null) used.addAll(t.shifts.keySet());
+        }
+        List<Catalog.Trait> pool = new ArrayList<>();
+        for (Catalog.Trait t : Catalog.get().traits.values()) {
+            if (t.good != good || traits.contains(t.id)) continue;
+            boolean clash = false;
+            for (String p : t.shifts.keySet()) if (used.contains(p)) clash = true;
+            if (!clash) pool.add(t);
+        }
+        if (!pool.isEmpty()) traits.add(pool.get(random.nextInt(pool.size())).id);
+    }
+
+    /** The order's line, such as "Crate at Corvus IIIa" or "Crate at Corvus IIIa, Marta Keel". */
     public static String describe(Job j) {
         Catalog.Model model = Catalog.get().model(j.model);
         MarketAPI m = Global.getSector().getEconomy().getMarket(j.marketId);
-        return (model == null ? j.model : model.name) + " at " + (m == null ? "a lost colony" : m.getName());
+        Foremen.Def fd = Foremen.def(j.foreman);
+        return (model == null ? j.model : model.name) + " at " + (m == null ? "a lost colony" : m.getName())
+                + (fd == null ? "" : ", " + fd.name());
     }
 }

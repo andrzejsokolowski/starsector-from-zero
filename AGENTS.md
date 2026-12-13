@@ -56,7 +56,7 @@ game's own Java: the save state survives an XStream round trip, the clock's day 
 - `hullmods/LeaderCore` - hidden hull mod `fz_leader` built into every leader hull: always recoverable (as
   Reinforced Bulkheads), 0% max CR on all of them when a fleet holds more than one.
 - `ui/FromZeroPage` - the From Zero tab on the OddiszCommons Manage screen (`Manage.addPage` in the mod plugin),
-  with the pages Fleet, Frames, Modules, Crew and Leader (0.5.0). `ui/Canvas` is a trimmed copy of Landlordsector's: it draws and
+  with the pages Fleet, Frames, Modules, Crew, Foremen (0.6.0) and Leader. `ui/Canvas` is a trimmed copy of Landlordsector's: it draws and
   hit-tests its own buttons, types a line (`startTyping`), and a page that throws shows an error line instead of
   ending the game. `ui/FrameCard` draws the frame sheet and requirement lists for every screen.
 
@@ -163,3 +163,22 @@ game's own Java: the save state survives an XStream round trip, the clock's day 
   `lw_Console.jar` (compileOnly).
 - UI icons: the game's fleet-tab cargo, fuel, personnel and supplies icons, sensor profile, travel drive; loaded in
   `onApplicationLoad` (`GAME_ICONS`). `graphics/from_zero/ui/weight.png` is drawn by `tools/make_ui_art.py`.
+
+0.6.0 (FZ-54, the author approved all 13 proposed foremen, then moved Lucky Fen to Fikenhild and Ada Kessler off Sol
+Renewed's Mars, an uncolonized world):
+
+- `yard/Foremen` copies Landlordsector's headhunters (`Finders`): data/config/from_zero/foremen.json (markets by id, then
+  by name; one whose market is not in the game does not appear), people in their market's comm directory
+  (`$fz_isForeman`, `$fz_foremanId`, post `fz_foreman`), rules.csv `fz_foreman_*`, `FZ_ForemanOptions` / `FZ_HireForeman`.
+  `State.foremanStates` (id, person, market, hired). Home Furnishings exists only with Landlordsector and The Everything
+  Shop both on.
+- Orders: `Job.foreman` (null = the colony's yard); `Yards.queueKey` lets each foreman and each colony yard work one order
+  at a time. `orderCost(model, foreman)`, `orderDays`, `steps(yardBonus, foreman)`, `foremanTraits`; a module bonus goes
+  to Your modules. Order frames has Built by (`FromZeroPage.orderForeman`); the Foremen page lists cards
+  (`buildForemen`, `foremanCard`).
+- Portraits: Gemini, `tools/make_portraits.py` (256x256 into graphics/from_zero/portraits, masters in art-source),
+  settings.json graphics `fz_foreman_portraits` keyed by foreman id.
+- Old Ione (`ngpCarry`): hiring her writes saves/common `from_zero/foremen_carry.json`; `Foremen.carryIn` on a new game
+  hires her again when New Game Plus - Renewed (`ngp_renewed`) is on.
+- Tested in the harness with The Everything Shop, Gladiator Society and NGP; screenshots go on the ticket (the author's
+  rule since 2026-12-13).

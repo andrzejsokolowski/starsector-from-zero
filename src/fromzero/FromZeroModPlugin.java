@@ -33,6 +33,7 @@ public class FromZeroModPlugin extends BaseModPlugin {
                     Global.getSettings().getMergedJSON(Catalog.TRAITS_PATH)));
             Modules.set(Modules.parse(Global.getSettings().getMergedJSON(Modules.PATH),
                     Catalog.get().models.keySet()));
+            fromzero.yard.Foremen.parse(Global.getSettings().getMergedJSON(fromzero.yard.Foremen.PATH));
         } catch (Exception e) {
             throw new RuntimeException("From Zero: a file in data/config/from_zero is broken: " + e.getMessage(), e);
         }
@@ -64,6 +65,8 @@ public class FromZeroModPlugin extends BaseModPlugin {
         Leader.install();
         Feats.install();
         Merchants.update(new Random());
+        fromzero.yard.Foremen.place(new Random());
+        if (newGame) fromzero.yard.Foremen.carryIn();
         Workshop.tidy();
         Workshop.giveStart();
         Workshop.refreshFleet();
@@ -73,6 +76,7 @@ public class FromZeroModPlugin extends BaseModPlugin {
         Leader.snapshot();
         Feats.scan();
         Merchants.update(new Random());
+        fromzero.yard.Foremen.place(new Random());
         Yards.daily();
         Workshop.daily();
     };

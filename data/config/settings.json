@@ -26,6 +26,21 @@
 			"medium_quarters": "graphics/from_zero/modules/medium_quarters.png",
 			"small_fabricator": "graphics/from_zero/modules/small_fabricator.png"
 		},
+		"fz_foreman_portraits": {
+			"fw_chicomoztoc": "graphics/from_zero/portraits/fw_chicomoztoc.png",
+			"fw_sindria": "graphics/from_zero/portraits/fw_sindria.png",
+			"fw_culann": "graphics/from_zero/portraits/fw_culann.png",
+			"fw_kazeron": "graphics/from_zero/portraits/fw_kazeron.png",
+			"fw_asharu": "graphics/from_zero/portraits/fw_asharu.png",
+			"fw_gilead": "graphics/from_zero/portraits/fw_gilead.png",
+			"fw_eventide": "graphics/from_zero/portraits/fw_eventide.png",
+			"fw_kantas_den": "graphics/from_zero/portraits/fw_kantas_den.png",
+			"fw_procurement": "graphics/from_zero/portraits/fw_procurement.png",
+			"fw_furnishings": "graphics/from_zero/portraits/fw_furnishings.png",
+			"fw_arena": "graphics/from_zero/portraits/fw_arena.png",
+			"fw_fikenhild": "graphics/from_zero/portraits/fw_fikenhild.png",
+			"fw_ancyra": "graphics/from_zero/portraits/fw_ancyra.png"
+		},
 		"fz_ui": {
 			"crew": "graphics/from_zero/ui/crew.png",
 			"weight": "graphics/from_zero/ui/weight.png"

@@ -167,6 +167,14 @@ public final class State {
         return blueprints;
     }
 
+    /** 0.6.0 (FZ-54): frame-wright foremen, placed and hired, by foreman id. */
+    private Map<String, fromzero.yard.Foremen.Foreman> foremanStates;
+
+    public Map<String, fromzero.yard.Foremen.Foreman> foremanStates() {
+        if (foremanStates == null) foremanStates = new HashMap<>();
+        return foremanStates;
+    }
+
     /** 0.5.0: frame models the player can order at a colony. Filled from frames.json on first use. */
     private List<String> frameBlueprints;
 

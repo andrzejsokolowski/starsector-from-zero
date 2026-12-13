@@ -6,3 +6,4 @@ FZAddModule,fromzero.console.FZAddModule,"fromzero,cheat,campaign",fzaddmodule <
 FZBlueprints,fromzero.console.FZBlueprints,"fromzero,cheat,campaign",fzblueprints,"From Zero: learns every module and frame blueprint."
 FZEmbark,fromzero.console.FZEmbark,"fromzero,cheat,campaign",fzembark <units>,"From Zero: embarks crew units for free, beyond the room aboard if needed."
 FZMaterials,fromzero.console.FZMaterials,"fromzero,cheat,campaign",fzmaterials [amount],"From Zero: adds metals, rare metals, heavy machinery, supplies and domestic goods to your cargo (1000 of each by default)."
+FZHireForeman,fromzero.console.FZHireForeman,"fromzero,cheat,campaign",fzhireforeman <id>|all,"From Zero: hires a frame-wright foreman, or all of them, for free."
