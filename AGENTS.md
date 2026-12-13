@@ -209,3 +209,20 @@ FZ-50, FZ-54; new FZ-55):
   `art-source/modules/shape_prompts.json` `scale` (one section is a 10 m deck block, windows a tenth of it, no domes,
   plants or tiny people); check new art on one sheet with a frame at the same pixels per cell.
 - Foremen are on vanilla markets only (the author: no The Everything Shop or Gladiator Society markets).
+
+0.8.0 (the author's fourth round, on FZ-11, FZ-12, FZ-13, FZ-18, FZ-30, FZ-49, FZ-55; new FZ-57 after Kaysaar's look at the
+screens and his forum guide "Custom UI Guide: Necessary Basics"):
+
+- Look (FZ-57): `Canvas.palette()` reads the player's colors on every rebuild: buttons filled with `Misc.getDarkPlayerColor()`,
+  edged and captioned in `getBasePlayerColor()`, toggles lit towards it, top corners cut like CutStyle.TOP; panels near black
+  edged in the dark player color; tooltips black edged in the base color. `section()` is the game's own
+  `addSectionHeading` (a TooltipMakerAPI element); `panelBox()` puts a dark panel behind a column. Buttons stay self-drawn
+  (game buttons in custom panels can miss clicks).
+- Tooltip lines starting `{i:path}` (`Canvas.iconLine`) show that icon in front.
+- Set bonuses (FZ-55): modules.json `specializations[].levels`, `specializationSlack` (10% of the frame's cells, rounded up,
+  may be other kinds); `Flotilla.Spec` (spec, level = 1 + size rank of the biggest module of the kind); sizes small, medium,
+  large. Fleet synergies may name a `specialization` (Tank farm, Convoy: 3 such frames).
+- Fleet page: `FleetRules` keeps the bubble's parts (`lastShipThrust`, `lastShipWeight`, `lastFrameThrust`,
+  `lastFrameWeight`, `lastFastest`); the burn tooltip lists every fleetwide burn effect (`getFleetwideMaxBurnMod`), and the
+  worst one shows in red under Burn. Vanilla `overcap_speed_penalty` (over capacity) is x0: the likely cause of his Burn 0.
+- Frames page sorting (`frameSort`, `sortBest`); the Raft's picture lost two truss bands (`art-source/frames/raft_cut.png`).

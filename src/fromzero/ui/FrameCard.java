@@ -56,6 +56,8 @@ final class FrameCard {
         return y + 22f;
     }
     static final String BURN_ICON = "graphics/icons/abilities/travel_drive.png";
+    /** 0.8.0: thrust in the drive bubble, the game's Burn Drive system icon. */
+    static final String THRUST_ICON = "graphics/icons/hullsys/burn_drive.png";
     static final String WEIGHT_ICON = "graphics/from_zero/ui/weight.png";
     static final String EMBARKED_ICON = "graphics/from_zero/ui/crew.png";
 
@@ -128,17 +130,42 @@ final class FrameCard {
      */
     static float specializationLine(Canvas c, Frame f, float x, float y, float w) {
         fromzero.flotilla.Modules mods = fromzero.flotilla.Modules.get();
-        fromzero.flotilla.Modules.Specialization s = Flotilla.specialization(f);
-        String text = s == null ? "Specialization: none" : "Specialization: " + Canvas.green(s.name);
+        Flotilla.Spec s = Flotilla.specialization(f);
+        String text = s == null ? "Specialization: none"
+                : "Specialization: " + Canvas.green(specName(s) + ", " + specBonusText(s.spec, s.level));
         c.marked(text, Misc.getTextColor(), x, y, w);
-        List<String> tip = new ArrayList<>();
-        tip.add(s == null ? "No specialization." : s.name + ": " + Canvas.green(s.desc));
-        tip.add("A frame with " + mods.specializationMinModules + " or more modules, all of one kind, is specialized:");
-        for (fromzero.flotilla.Modules.Specialization o : mods.specializations) {
-            tip.add((o == s ? Canvas.green(o.name) : o.name) + ": " + o.desc);
-        }
-        c.tip(x, y, w, 20f, tip.toArray(new String[0]));
+        c.tip(x, y, w, 20f, specTip(s));
         return y + 22f;
+    }
+
+    /** "Tanker 2". */
+    static String specName(Flotilla.Spec s) {
+        return s.spec.name + " " + s.level;
+    }
+
+    /** "+20% fuel". */
+    static String specBonusText(fromzero.flotilla.Modules.Specialization sp, int level) {
+        return "+" + Math.round(sp.bonus(level) * 100f) + "% " + sp.effect;
+    }
+
+    /** How set bonuses work, every one, and this frame's. */
+    static String[] specTip(Flotilla.Spec s) {
+        fromzero.flotilla.Modules mods = fromzero.flotilla.Modules.get();
+        List<String> tip = new ArrayList<>();
+        tip.add(s == null ? "No specialization." : specName(s) + ": " + Canvas.green(specBonusText(s.spec, s.level)) + ".");
+        tip.add("A frame with " + mods.specializationMinModules + " or more modules of one kind is specialized, while other"
+                + " kinds take no more than " + Math.round(mods.specializationSlack * 100f) + "% of its cells.");
+        tip.add("Its level is its biggest module of that kind: small 1, medium 2, large 3.");
+        for (fromzero.flotilla.Modules.Specialization o : mods.specializations) {
+            StringBuilder lv = new StringBuilder();
+            for (int i = 1; i <= Math.min(3, o.levels.length); i++) {
+                if (i > 1) lv.append(", ");
+                lv.append("+").append(Math.round(o.bonus(i) * 100f)).append("%");
+            }
+            String name = s != null && s.spec == o ? Canvas.green(o.name) : o.name;
+            tip.add(name + " (" + o.desc + "): " + lv + " " + o.effect + ".");
+        }
+        return tip.toArray(new String[0]);
     }
 
     /** The numbers behind a grade, for its tooltip. {@code owned} is the frame with its modules, or null for a model. */
@@ -163,8 +190,9 @@ final class FrameCard {
         } else if (Catalog.MAINTENANCE.equals(property)) {
             out.add("The frame uses " + one(Frame.supplies(m, g)) + " supplies a month. Its modules add none.");
         } else if (Catalog.ENGINES.equals(property)) {
-            out.add("Its engines push the fleet's drive bubble with " + num(Frame.thrust(m, g)) + ".");
-            out.add("A ship pushes with its size times its burn.");
+            // 0.8.0 (the author: "its engines push the fleet's drive bubble with 364. With 364 what?").
+            out.add("Thrust " + num(Frame.thrust(m, g)) + " for your fleet's drive bubble.");
+            out.add("Your fleet's burn is its total thrust over its total weight: the Fleet page shows both.");
         }
         return out.toArray(new String[0]);
     }
@@ -190,7 +218,10 @@ final class FrameCard {
         for (Catalog.Property prop : badgeProperties()) {
             int g = Frame.grade(m, traits, steps, prop.id);
             c.picture(badge(prop.id, g), bx, y, BADGE, BADGE);
-            c.label(badgeNumber(m, prop.id, g), Misc.getGrayColor(), bx, y + BADGE + 2f, BADGE, 16f,
+            // 0.8.0 (the author: "can the text under the letter gradings be white instead of gray ... a dark background
+            // with white text").
+            c.box(bx, y + BADGE + 1f, BADGE, 17f, new Color(0, 0, 0, 230), null);
+            c.label(badgeNumber(m, prop.id, g), Color.WHITE, bx, y + BADGE + 1f, BADGE, 17f,
                     com.fs.starfarer.api.ui.Alignment.MID, com.fs.starfarer.api.ui.Fonts.DEFAULT_SMALL);
             c.tip(bx, y, BADGE, BADGE + 18f, gradeLines(m, traits, steps, owned, prop.id));
             bx += BADGE + BADGE_GAP;
@@ -276,6 +307,8 @@ final class FrameCard {
             c.tip(cx, cy, slot - 8f, ICON, q.text(p));
             cx += slot;
             any = true;
+            // 0.8.0 (FZ-57, Kaysaar: "display credits seperatly in its own row and then underneath resources").
+            if (q instanceof Requirement.Credits) cx = x + w;
         }
         if (any) cy += ICON + 6f;
         for (Requirement q : lines) {

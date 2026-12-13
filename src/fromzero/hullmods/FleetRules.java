@@ -46,6 +46,8 @@ public class FleetRules extends BaseHullMod implements HullModFleetEffect {
 
     /** The fleet's bubble burn the last time it was worked out, for the Fleet page. */
     public static volatile float lastBurn = -1f;
+    /** 0.8.0: the last drive bubble's parts: the ships' thrust and weight, the frames', the fastest ship's burn. */
+    public static volatile float lastShipThrust, lastShipWeight, lastFrameThrust, lastFrameWeight, lastFastest;
 
     @Override
     public void advanceInCampaign(CampaignFleetAPI fleet) {
@@ -189,6 +191,13 @@ public class FleetRules extends BaseHullMod implements HullModFleetEffect {
             ships.add(m);
         }
         Flotilla.Totals t = Flotilla.totals(Frames.owned());
+        // 0.8.0 (FZ-30, the author: "What is the total push? What is the total size? I have no idea"): kept for the
+        // Fleet page, which shows the sum.
+        lastShipThrust = push;
+        lastShipWeight = mass;
+        lastFrameThrust = t.thrust;
+        lastFrameWeight = t.weight;
+        lastFastest = fastest;
         push += t.thrust;
         mass += t.weight;
         if (ships.isEmpty()) {

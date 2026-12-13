@@ -183,6 +183,12 @@ public final class FromZeroPage implements ManagePage {
                 ordering = true;
             } else if ("fplace".equals(a)) {
                 framesPlacement = !framesPlacement;
+            } else if ("fsort".equals(a)) {
+                frameSort = (frameSort + 1) % SORT_NAMES.length;
+                framesFirst = 0;
+            } else if ("fsort_dir".equals(a)) {
+                sortBest = !sortBest;
+                framesFirst = 0;
             } else if ("up".equals(a)) {
                 framesFirst = Math.max(0, framesFirst - 1);
             } else if ("down".equals(a)) {
@@ -388,6 +394,8 @@ public final class FromZeroPage implements ManagePage {
         private void buildFrames() {
             float y = TOP;
             float half = LIST_W / 2f - 2f;
+            // 0.8.0 (FZ-57): a dark panel behind the list, so the campaign's messages never show through.
+            panelBox(M - 8f, y - 8f, LIST_W + 16f, height - 60f - y + 8f);
             toggle("ftab_own", "Your frames (" + Frames.owned().size() + ")", M, y, half, 30f, !ordering);
             toggle("ftab_order", "Order frames", M + half + 4f, y, half, 30f, ordering);
             y += 40f;
@@ -396,13 +404,19 @@ public final class FromZeroPage implements ManagePage {
         }
 
         private void buildOwn(float y) {
-            List<Frame> frames = Frames.owned();
+            List<Frame> frames = sortedFrames();
             if (frames.isEmpty()) {
                 text("You have no frames.", Misc.getGrayColor(), M, y, LIST_W);
                 return;
             }
             Frame sel = selected();
             float bottom = height - 60f;
+            // 0.8.0 (FZ-13, the author: "sort by efficiency, sort by stealth, sort by maintenance, sort by engine, sort by
+            // size, sort by tier"): one button steps through the orders, one flips them.
+            button("fsort", "Sort: " + SORT_NAMES[frameSort], M, y, LIST_W - 106f, 26f, true);
+            tip(M, y, LIST_W - 106f, 26f, "Click for the next order: " + String.join(", ", SORT_NAMES) + ".");
+            button("fsort_dir", sortBest ? "Best first" : "Worst first", M + LIST_W - 102f, y, 102f, 26f, true);
+            y += 32f;
 
             float rowH = 50f;
             int fit = Math.max(1, (int) ((bottom - y - 30f) / (rowH + GAP)));
@@ -437,6 +451,8 @@ public final class FromZeroPage implements ManagePage {
 
             float sx = dx + picW + 24f;
             float sy = TOP;
+            // 0.8.0 (FZ-57): a dark panel behind the sheet.
+            panelBox(sx - 8f, TOP - 8f, sheetW + 16f, bottom - TOP + 8f);
             if (isTyping(NAME)) {
                 box(sx, sy, sheetW - 190f, 28f, ROW, GOLD);
                 text(typedText() + "_", sx + 8f, sy + 5f, sheetW - 200f);
@@ -466,6 +482,30 @@ public final class FromZeroPage implements ManagePage {
             String destroyCap = "destroy".equals(armed) ? "Click again to destroy" : "Destroy";
             button("destroy", destroyCap, sx + bw + 10f, sy, bw, 30f, true);
             if (!modulesLine.isEmpty()) tip(sx + bw + 10f, sy, bw, 30f, modulesLine);
+        }
+
+        private static final String[] SORT_NAMES = {"Tier", "Size", "Efficiency", "Stealth", "Maintenance", "Engines"};
+        private static final String[] SORT_PROPS = {null, null, Catalog.FUEL, Catalog.STEALTH, Catalog.MAINTENANCE,
+                Catalog.ENGINES};
+        /** Kept while the game runs: the order of Your frames and whether the best come first. */
+        private static int frameSort;
+        private static boolean sortBest = true;
+
+        /** Your frames in the chosen order, ties by name. */
+        private List<Frame> sortedFrames() {
+            List<Frame> out = new java.util.ArrayList<>(Frames.owned());
+            java.util.Comparator<Frame> by;
+            if (frameSort == 0) {
+                by = java.util.Comparator.comparingInt(f -> f.model() == null ? 0 : f.model().tier);
+            } else if (frameSort == 1) {
+                by = java.util.Comparator.comparingInt(fromzero.flotilla.Grid::cells);
+            } else {
+                String prop = SORT_PROPS[frameSort];
+                by = java.util.Comparator.comparingInt(f -> f.grade(prop));
+            }
+            if (sortBest) by = by.reversed();
+            out.sort(by.thenComparing(f -> f.name == null ? "" : f.name));
+            return out;
         }
 
         private void sellOrDestroy(String what) {
@@ -565,6 +605,7 @@ public final class FromZeroPage implements ManagePage {
 
             float sx = dx + picW + 24f;
             float sy = TOP;
+            panelBox(sx - 8f, TOP - 8f, sheetW + 16f, bottom - TOP + 8f);
             heading(sel.name, sx, sy + 3f, sheetW);
             sy += 40f;
             Catalog.YardBonus b = Yards.bonus(yard);

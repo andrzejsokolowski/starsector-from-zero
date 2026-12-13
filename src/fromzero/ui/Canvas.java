@@ -29,16 +29,44 @@ import com.fs.starfarer.api.util.Misc;
  */
 public abstract class Canvas implements CustomUIPanelPlugin {
 
-    public static final Color BG = new Color(10, 14, 22, 250);
-    public static final Color CARD = new Color(22, 30, 44, 255);
-    public static final Color CARD_EDGE = new Color(70, 84, 110, 255);
-    public static final Color ROW = new Color(26, 34, 50, 255);
+    public static final Color BG = new Color(4, 6, 8, 250);
+    /**
+     * 0.8.0 (FZ-57, Kaysaar: "Vanilla uses player colours which are accessable from Misc"): panels and buttons take the
+     * player's faction colors, read again on every rebuild ({@link #palette}): near-black panels with a border in the dark
+     * player color, buttons filled with it and edged in the base player color, as the Manage screen's own tabs are.
+     */
+    public static Color CARD = new Color(0, 0, 0, 240);
+    public static Color CARD_EDGE = new Color(40, 70, 90, 255);
+    public static Color ROW = new Color(10, 20, 26, 230);
     public static final Color ROW_SELECTED = new Color(64, 54, 26, 255);
-    public static final Color BTN = new Color(30, 44, 66, 255);
-    public static final Color BTN_HOVER = new Color(46, 66, 98, 255);
-    public static final Color BTN_OFF = new Color(26, 28, 34, 255);
-    public static final Color BTN_ON = new Color(80, 66, 28, 255);
+    public static Color BTN = new Color(20, 40, 52, 255);
+    public static Color BTN_HOVER = new Color(40, 70, 90, 255);
+    public static final Color BTN_OFF = new Color(22, 22, 24, 230);
+    public static Color BTN_ON = new Color(60, 100, 120, 255);
+    public static Color BTN_EDGE = new Color(90, 160, 190, 255);
     public static final Color GOLD = new Color(200, 170, 80, 255);
+    /** The cut on a button's top corners, as the game's CutStyle.TOP. */
+    private static final float CUT = 5f;
+
+    /** The player's colors, as the game's own screens use them. */
+    static void palette() {
+        Color dark = Misc.getDarkPlayerColor();
+        Color base = Misc.getBasePlayerColor();
+        CARD = new Color(0, 0, 0, 240);
+        CARD_EDGE = dark;
+        ROW = mix(new Color(0, 0, 0, 230), dark, 0.45f);
+        BTN = dark;
+        BTN_HOVER = mix(dark, base, 0.25f);
+        BTN_ON = mix(dark, base, 0.5f);
+        BTN_EDGE = base;
+    }
+
+    static Color mix(Color a, Color b, float t) {
+        return new Color(Math.round(a.getRed() + (b.getRed() - a.getRed()) * t),
+                Math.round(a.getGreen() + (b.getGreen() - a.getGreen()) * t),
+                Math.round(a.getBlue() + (b.getBlue() - a.getBlue()) * t),
+                Math.round(a.getAlpha() + (b.getAlpha() - a.getAlpha()) * t));
+    }
 
     /** A control this panel draws itself. */
     protected static final class Btn {
@@ -103,6 +131,14 @@ public abstract class Canvas implements CustomUIPanelPlugin {
     }
 
     private static final float TIP_W = 380f;
+    /** 0.8.0: a tooltip line that starts with {i:path} shows that icon before its text. */
+    public static final String ICON_MARK = "{i:";
+    private static final float ICON_INDENT = 26f;
+
+    /** A tooltip line with an icon in front. */
+    public static String iconLine(String iconPath, String text) {
+        return iconPath == null ? text : ICON_MARK + iconPath + "}" + text;
+    }
     public static final int MAX_TYPED = 28;
 
     protected CustomPanelAPI panel;
@@ -157,6 +193,7 @@ public abstract class Canvas implements CustomUIPanelPlugin {
         pics.clear();
         tips.clear();
         hideTip();
+        palette();
         try {
             build();
         } catch (RuntimeException e) {
@@ -321,10 +358,29 @@ public abstract class Canvas implements CustomUIPanelPlugin {
         return label(text, GOLD, x, y, w, 22f, Alignment.LMID, Fonts.INSIGNIA_LARGE);
     }
 
+    /** Height of {@link #section}. */
+    protected static final float SECTION_H = 20f;
+
+    /**
+     * 0.8.0 (FZ-57, the author: "segment dividers ... with the name ... in white text"): the game's own section heading, a
+     * bar in the dark player color with its name in the middle, as tooltips and the industry screen use.
+     */
+    protected void section(String text, float x, float y, float w) {
+        com.fs.starfarer.api.ui.TooltipMakerAPI t = panel.createUIElement(w, SECTION_H, false);
+        t.addSectionHeading(text, Color.WHITE, Misc.getDarkPlayerColor(), Alignment.MID, 0f);
+        panel.addUIElement(t).inTL(x, y);
+        components.add(t);
+    }
+
+    /** 0.8.0 (FZ-57): a dark panel behind a column of text, so the planet behind the Manage screen never shows through. */
+    protected void panelBox(float x, float y, float w, float h) {
+        box(x, y, w, h, new Color(0, 0, 0, 245), CARD_EDGE);
+    }
+
     protected Btn button(Object action, String caption, float x, float y, float w, float h, boolean enabled) {
         Btn b = new Btn(action, x, y, w, h);
         b.enabled = enabled;
-        b.label = label(caption, enabled ? Misc.getButtonTextColor() : Misc.getGrayColor(), x, y, w, h, Alignment.MID,
+        b.label = label(caption, enabled ? Misc.getBasePlayerColor() : Misc.getGrayColor(), x, y, w, h, Alignment.MID,
                 Fonts.DEFAULT_SMALL);
         buttons.add(b);
         return b;
@@ -334,6 +390,7 @@ public abstract class Canvas implements CustomUIPanelPlugin {
     protected Btn toggle(Object action, String caption, float x, float y, float w, float h, boolean on) {
         Btn b = button(action, caption, x, y, w, h, true);
         b.on = on;
+        if (on && b.label != null) b.label.setColor(Misc.getBrightPlayerColor());
         return b;
     }
 
@@ -442,8 +499,20 @@ public abstract class Canvas implements CustomUIPanelPlugin {
         // Long lines wrap: size each label to its text so nothing spills out of the box.
         List<LabelAPI> labels = new ArrayList<>();
         List<Float> heights = new ArrayList<>();
+        List<String> icons = new ArrayList<>();
         float h = 12f;
         for (String line : t.lines) {
+            // 0.8.0 (the author: "use the icon in the tooltips of the weight that you drew"): {i:path} starts a line
+            // with that icon.
+            String icon = null;
+            if (line != null && line.startsWith(ICON_MARK)) {
+                int end = line.indexOf('}');
+                if (end > 0) {
+                    icon = line.substring(ICON_MARK.length(), end);
+                    line = line.substring(end + 1);
+                }
+            }
+            float indent = icon == null ? 0f : ICON_INDENT;
             List<String> parts = new ArrayList<>();
             List<Color> colors = new ArrayList<>();
             LabelAPI l = Global.getSettings().createLabel(unmark(line, parts, colors), Fonts.DEFAULT_SMALL);
@@ -452,15 +521,19 @@ public abstract class Canvas implements CustomUIPanelPlugin {
                 l.setHighlight(parts.toArray(new String[0]));
                 l.setHighlightColors(colors.toArray(new Color[0]));
             }
-            float lh = Math.max(18f, l.autoSizeToWidth(TIP_W - 20f).getHeight() + 2f);
+            float lh = Math.max(18f, l.autoSizeToWidth(TIP_W - 20f - indent).getHeight() + 2f);
             labels.add(l);
             heights.add(lh);
+            icons.add(icon);
             h += lh;
         }
-        tipPanel = panel.createCustomPanel(TIP_W, h, new TipPlugin());
+        TipPlugin plugin = new TipPlugin();
+        tipPanel = panel.createCustomPanel(TIP_W, h, plugin);
         float y = 6f;
         for (int i = 0; i < labels.size(); i++) {
-            tipPanel.addComponent((UIComponentAPI) labels.get(i)).inTL(10f, y);
+            String icon = icons.get(i);
+            tipPanel.addComponent((UIComponentAPI) labels.get(i)).inTL(10f + (icon == null ? 0f : ICON_INDENT), y);
+            if (icon != null) plugin.icons.add(new Object[] {sprite(icon), y, FrameCard.tint(icon)});
             y += heights.get(i);
         }
         float px = Math.min(mx + 18f, width - TIP_W - 4f);
@@ -488,15 +561,20 @@ public abstract class Canvas implements CustomUIPanelPlugin {
                 GL11.glDisable(GL11.GL_TEXTURE_2D);
                 GL11.glEnable(GL11.GL_BLEND);
                 GL11.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
-                rect(pos.getX(), pos.getY(), pos.getWidth(), pos.getHeight(), new Color(8, 12, 20, 245), alphaMult);
-                rect(pos.getX(), pos.getY(), pos.getWidth(), 1f, GOLD, alphaMult);
-                rect(pos.getX(), pos.getY() + pos.getHeight() - 1f, pos.getWidth(), 1f, GOLD, alphaMult);
-                rect(pos.getX(), pos.getY(), 1f, pos.getHeight(), GOLD, alphaMult);
-                rect(pos.getX() + pos.getWidth() - 1f, pos.getY(), 1f, pos.getHeight(), GOLD, alphaMult);
+                // 0.8.0 (FZ-57): the game's tooltip look, near black edged in the player's color.
+                Color edge = Misc.getBasePlayerColor();
+                rect(pos.getX(), pos.getY(), pos.getWidth(), pos.getHeight(), new Color(0, 0, 0, 240), alphaMult);
+                rect(pos.getX(), pos.getY(), pos.getWidth(), 1f, edge, alphaMult);
+                rect(pos.getX(), pos.getY() + pos.getHeight() - 1f, pos.getWidth(), 1f, edge, alphaMult);
+                rect(pos.getX(), pos.getY(), 1f, pos.getHeight(), edge, alphaMult);
+                rect(pos.getX() + pos.getWidth() - 1f, pos.getY(), 1f, pos.getHeight(), edge, alphaMult);
             } finally {
                 GL11.glPopAttrib();
             }
         }
+
+        /** {sprite, y from the top, tint} for each line that starts with an icon. */
+        final List<Object[]> icons = new ArrayList<>();
 
         private static void rect(float x, float y, float w, float h, Color c, float a) {
             GL11.glColor4f(c.getRed() / 255f, c.getGreen() / 255f, c.getBlue() / 255f, c.getAlpha() / 255f * a);
@@ -510,6 +588,26 @@ public abstract class Canvas implements CustomUIPanelPlugin {
 
         @Override
         public void render(float alphaMult) {
+            if (pos == null || icons.isEmpty()) return;
+            for (Object[] ic : icons) {
+                SpriteAPI s = (SpriteAPI) ic[0];
+                if (s == null) continue;
+                float top = (Float) ic[1];
+                Color tint = (Color) ic[2];
+                float ow = s.getWidth();
+                float oh = s.getHeight();
+                float k = Math.min(20f / Math.max(1f, ow), 16f / Math.max(1f, oh));
+                float w = ow * k;
+                float h = oh * k;
+                s.setSize(w, h);
+                s.setColor(tint == null ? Color.WHITE : tint);
+                s.setAlphaMult(alphaMult);
+                s.setNormalBlend();
+                s.render(pos.getX() + 10f, pos.getY() + pos.getHeight() - top - 1f - (16f + h) / 2f);
+                s.setSize(ow, oh);
+                s.setColor(Color.WHITE);
+                s.setAlphaMult(1f);
+            }
         }
 
         @Override
@@ -662,9 +760,10 @@ public abstract class Canvas implements CustomUIPanelPlugin {
                 if (b.edge != null) frame(b.x, b.y, b.w, b.h, b.edge, alphaMult * 0.8f);
             }
             for (Btn b : buttons) {
-                Color fill = !b.enabled ? BTN_OFF : b.hovered ? BTN_HOVER : b.on ? BTN_ON : BTN;
-                quad(b.x, b.y, b.w, b.h, fill, alphaMult);
-                frame(b.x, b.y, b.w, b.h, b.enabled ? GOLD : CARD_EDGE, alphaMult * (b.hovered || b.on ? 1f : 0.5f));
+                Color fill = !b.enabled ? BTN_OFF : b.on ? BTN_ON : b.hovered ? BTN_HOVER : BTN;
+                cutQuad(b.x, b.y, b.w, b.h, fill, alphaMult);
+                cutFrame(b.x, b.y, b.w, b.h, b.enabled ? BTN_EDGE : CARD_EDGE,
+                        alphaMult * (b.hovered || b.on ? 0.9f : 0.45f));
             }
             for (Pic pic : pics) sprite(pic, alphaMult);
             drawUnder(alphaMult);
@@ -697,6 +796,44 @@ public abstract class Canvas implements CustomUIPanelPlugin {
         GL11.glVertex2f(gx + w, gy);
         GL11.glVertex2f(gx + w, gy + h);
         GL11.glVertex2f(gx, gy + h);
+        GL11.glEnd();
+    }
+
+    /** A rectangle with its two top corners cut, as the game's CutStyle.TOP buttons. */
+    private void cutQuad(float x, float y, float w, float h, Color c, float alpha) {
+        float k = Math.min(CUT, Math.min(w, h) / 3f);
+        GL11.glDisable(GL11.GL_TEXTURE_2D);
+        GL11.glColor4f(c.getRed() / 255f, c.getGreen() / 255f, c.getBlue() / 255f, c.getAlpha() / 255f * alpha);
+        float l = glX(x);
+        float r = glX(x + w);
+        float top = glY(y, 0f);
+        float bot = glY(y, h);
+        GL11.glBegin(GL11.GL_POLYGON);
+        GL11.glVertex2f(l, bot);
+        GL11.glVertex2f(r, bot);
+        GL11.glVertex2f(r, top - k);
+        GL11.glVertex2f(r - k, top);
+        GL11.glVertex2f(l + k, top);
+        GL11.glVertex2f(l, top - k);
+        GL11.glEnd();
+    }
+
+    private void cutFrame(float x, float y, float w, float h, Color c, float alpha) {
+        float k = Math.min(CUT, Math.min(w, h) / 3f);
+        GL11.glDisable(GL11.GL_TEXTURE_2D);
+        GL11.glColor4f(c.getRed() / 255f, c.getGreen() / 255f, c.getBlue() / 255f, c.getAlpha() / 255f * alpha);
+        float l = glX(x) + 0.5f;
+        float r = glX(x + w) - 0.5f;
+        float top = glY(y, 0f) - 0.5f;
+        float bot = glY(y, h) + 0.5f;
+        GL11.glLineWidth(1f);
+        GL11.glBegin(GL11.GL_LINE_LOOP);
+        GL11.glVertex2f(l, bot);
+        GL11.glVertex2f(r, bot);
+        GL11.glVertex2f(r, top - k);
+        GL11.glVertex2f(r - k, top);
+        GL11.glVertex2f(l + k, top);
+        GL11.glVertex2f(l, top - k);
         GL11.glEnd();
     }
 

@@ -33,10 +33,10 @@
 	"models": [
 		{"id": "raft", "name": "Raft", "tier": 1, "price": 12000, "art": "raft",
 			"desc": "A light frame: two small pods on a truss.",
-			"grades": {"weight": "D", "fuel": "E", "stealth": "D", "maintenance": "C", "engines": "E"},
-			"grid": {"cell": 29.5, "bays": [
-				{"x": 9.5, "y": 152, "cols": 2, "rows": 3},
-				{"x": 124.5, "y": 152, "cols": 2, "rows": 3}]}},
+			"grades": {"weight": "D", "fuel": "E", "stealth": "C", "maintenance": "C", "engines": "E"},
+			"grid": {"cell": 36.87, "bays": [
+				{"x": 11.9, "y": 142, "cols": 2, "rows": 3},
+				{"x": 155.6, "y": 142, "cols": 2, "rows": 3}]}},
 		{"id": "crate", "name": "Crate", "tier": 1, "price": 15000, "art": "crate",
 			"desc": "A small, heavy frame: one hold of four by three, and one more behind the cockpit.",
 			"grades": {"weight": "F", "fuel": "E", "stealth": "F", "maintenance": "B", "engines": "D"},

@@ -83,27 +83,62 @@ public final class Flotilla {
         return m.type() == null ? null : Modules.get().categoryOf(m.type());
     }
 
-    /**
-     * 0.7.0 (FZ-55): the frame's specialization, when every module on it is of one category and there are enough of
-     * them; null otherwise.
-     */
-    public static Modules.Specialization specialization(Frame f) {
-        Modules mods = Modules.get();
-        if (f.modules().size() < mods.specializationMinModules) return null;
-        String only = null;
-        for (Module m : f.modules()) {
-            String c = category(m);
-            if (c == null) return null;
-            if (only == null) only = c;
-            else if (!only.equals(c)) return null;
+    /** 0.8.0: a frame's set bonus, its specialization at a level. */
+    public static final class Spec {
+        public final Modules.Specialization spec;
+        public final int level;
+
+        Spec(Modules.Specialization spec, int level) {
+            this.spec = spec;
+            this.level = level;
         }
-        return only == null ? null : mods.specialization(only);
+
+        public float bonus() {
+            return spec.bonus(level);
+        }
     }
 
-    /** The specialization's bonus for this module: its share when the frame's specialization is the module's. */
+    /**
+     * 0.7.0 (FZ-55) set bonus, 0.8.0 (the author: "if the tanker has 1 small quarters compartment, it shouldn't destroy the
+     * tanker specialization ... 10% rounded up", and "with small stuff, you can only get level 1 ... with at least 1
+     * medium of that type, you can ascend to level 2. Then if you have 1 large, ... level 3"): the category whose modules
+     * take the most cells, when it has enough modules and the other categories take no more than the slack share of the
+     * frame's cells, rounded up. Its level is 1 plus the size rank of its biggest module there. Null when none.
+     */
+    public static Spec specialization(Frame f) {
+        Modules mods = Modules.get();
+        java.util.Map<String, int[]> by = new java.util.HashMap<>();
+        int total = 0;
+        for (Module m : f.modules()) {
+            Modules.Type t = m.type();
+            String c = category(m);
+            if (t == null || c == null) continue;
+            int[] s = by.computeIfAbsent(c, k -> new int[3]);
+            s[0] += t.size();
+            s[1]++;
+            s[2] = Math.max(s[2], Modules.sizeRank(t.size));
+            total += t.size();
+        }
+        String best = null;
+        int[] top = null;
+        for (java.util.Map.Entry<String, int[]> e : by.entrySet()) {
+            int[] s = e.getValue();
+            if (top == null || s[0] > top[0] || (s[0] == top[0] && s[1] > top[1])) {
+                best = e.getKey();
+                top = s;
+            }
+        }
+        if (best == null || top[1] < mods.specializationMinModules) return null;
+        int slack = (int) Math.ceil(Grid.cells(f) * mods.specializationSlack - 1e-6);
+        if (total - top[0] > slack) return null;
+        Modules.Specialization sp = mods.specialization(best);
+        return sp == null ? null : new Spec(sp, top[2] + 1);
+    }
+
+    /** The set bonus for this module: its share when the frame's specialization is the module's category. */
     public static float specBonus(Frame f, Module m) {
-        Modules.Specialization s = specialization(f);
-        return s != null && s.category.equals(category(m)) ? s.bonus : 0f;
+        Spec s = specialization(f);
+        return s != null && s.spec.category.equals(category(m)) ? s.bonus() : 0f;
     }
 
     /**
@@ -158,7 +193,15 @@ public final class Flotilla {
             } else if (Modules.FLEET.equals(y.scope)) {
                 if (!t.family.equals(y.family)) continue;
                 int frames = 0;
-                for (Frame g : all) if (families(g).contains(y.family)) frames++;
+                for (Frame g : all) {
+                    // 0.8.0 (the author: "Tank Farm ... require 3 specialization tankers"): count specialized frames.
+                    if (y.specialization != null) {
+                        Spec s = specialization(g);
+                        if (s != null && s.spec.id.equals(y.specialization)) frames++;
+                    } else if (families(g).contains(y.family)) {
+                        frames++;
+                    }
+                }
                 if (frames >= y.minFrames) out.add(y);
             }
         }

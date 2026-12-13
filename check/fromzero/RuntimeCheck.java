@@ -336,48 +336,72 @@ public final class RuntimeCheck {
         put(half, "medium_hauler", 0, 3, 0, 0).assigned = 0;
         expect("a hauler needs no crew", 1f, fromzero.flotilla.Flotilla.strength(half.modules().get(1)));
         expect("medium hauler", 350f, fromzero.flotilla.Flotilla.totals(list(half)).cargo);
-        // 0.7.0 (FZ-55): Freighter, two haulers alone on a frame, +20%.
+        // 0.8.0 (FZ-55) set bonuses: two small haulers alone on a frame make a Freighter, level 1, +10%.
         Frame ded = frame("ded", "barge");
         put(ded, "small_hauler", 0, 0, 0, 0);
         put(ded, "small_hauler", 1, 0, 0, 0);
-        expect("a Freighter", "freighter", fromzero.flotilla.Flotilla.specialization(ded).id);
-        expect("freighter +20%", 240f, fromzero.flotilla.Flotilla.totals(list(ded)).cargo);
+        expect("a Freighter", "freighter", fromzero.flotilla.Flotilla.specialization(ded).spec.id);
+        expect("small modules: level 1", 1, fromzero.flotilla.Flotilla.specialization(ded).level);
+        expect("freighter 1: +10%", 220f, fromzero.flotilla.Flotilla.totals(list(ded)).cargo);
         Frame tanker = frame("tanker", "barge");
         put(tanker, "small_tank", 0, 0, 0, 0);
         put(tanker, "small_tank", 1, 0, 0, 0);
-        expect("tanker +20%", 144f, fromzero.flotilla.Flotilla.totals(list(tanker)).fuel);
+        expect("tanker 1: +10%", 132f, fromzero.flotilla.Flotilla.totals(list(tanker)).fuel);
+        // A medium module of the kind lifts the level: a medium tank and a small one, level 2, +20% on both.
+        Frame big = frame("big", "hulk");
+        put(big, "medium_tank", 0, 0, 0, 0);
+        put(big, "small_tank", 0, 2, 0, 0);
+        expect("a medium module: level 2", 2, fromzero.flotilla.Flotilla.specialization(big).level);
+        expect("tanker 2: +20%", 432f, fromzero.flotilla.Flotilla.totals(list(big)).fuel);
+        // The author's 10% rule: other kinds may take 10% of the frame's cells, rounded up (2 of a Raft's 12).
+        Frame mixed = frame("mixed", "raft");
+        put(mixed, "small_hauler", 0, 0, 0, 0);
+        put(mixed, "small_quarters", 0, 1, 1, 0);
+        put(mixed, "small_hauler", 1, 0, 0, 0);
+        expect("2 cells of quarters keep the Freighter", "freighter",
+                fromzero.flotilla.Flotilla.specialization(mixed).spec.id);
+        put(mixed, "small_tank", 1, 1, 1, 0);
+        expect("3 cells of other kinds break it", true, fromzero.flotilla.Flotilla.specialization(mixed) == null);
         Frame factory = frame("factory", "hulk");
         put(factory, "small_fabricator", 0, 0, 0, 0).assigned = 3;
         put(factory, "small_fabricator", 0, 3, 0, 0).assigned = 2;
-        expect("a Factory", "factory", fromzero.flotilla.Flotilla.specialization(factory).id);
-        expect("a Factory's fabricator works 20% faster", 3.6f,
+        expect("a Factory", "factory", fromzero.flotilla.Flotilla.specialization(factory).spec.id);
+        expect("a Factory 1 fabricator works 10% faster", 3.3f,
                 fromzero.flotilla.Flotilla.workRate(factory, factory.modules().get(0)));
         Frame lone = frame("lone", "hulk");
         put(lone, "small_fabricator", 0, 0, 0, 0).assigned = 2;
         expect("one module is no specialization", true, fromzero.flotilla.Flotilla.specialization(lone) == null);
         expect("a crew-day a day for each crew", 2f, fromzero.flotilla.Flotilla.workRate(lone, lone.modules().get(0)));
-        // Convoy: haulers on 3 frames, +10% each (one module is not enough for a specialization).
+        // Convoy and Tank farm count specialized frames (the author: "require 3 specialization tankers").
         Frame c1 = frame("c1", "raft");
         Frame c2 = frame("c2", "raft");
         Frame c3 = frame("c3", "raft");
         put(c1, "small_hauler", 0, 0, 0, 0);
         put(c2, "small_hauler", 0, 0, 0, 0);
         put(c3, "small_hauler", 0, 0, 0, 0);
-        expect("convoy +10% on three frames", 330f, fromzero.flotilla.Flotilla.totals(list(c1, c2, c3)).cargo);
+        expect("one hauler a frame: no Convoy", 300f, fromzero.flotilla.Flotilla.totals(list(c1, c2, c3)).cargo);
+        Frame t1 = frame("t1", "barge");
+        Frame t2 = frame("t2", "barge");
+        Frame t3 = frame("t3", "barge");
+        for (Frame tf : list(t1, t2, t3)) {
+            put(tf, "small_tank", 0, 0, 0, 0);
+            put(tf, "small_tank", 1, 0, 0, 0);
+        }
+        expect("3 Tankers: +10% each and Tank farm +15%", 450f, fromzero.flotilla.Flotilla.totals(list(t1, t2, t3)).fuel);
         // Living decks: berthing touching quarters +15% crew space, quarters touching berthing 1 more embarked crew; only
-        // when they touch. Both alone on a frame make a Transport (+20%).
+        // when they touch. Both alone on a frame make a Transport 1 (+10%).
         Frame living = frame("liv", "barge");
         put(living, "small_berthing", 0, 0, 0, 0);
         put(living, "small_quarters", 0, 1, 0, 0);
         fromzero.flotilla.Flotilla.Totals lt = fromzero.flotilla.Flotilla.totals(list(living));
-        expect("a Transport", "transport", fromzero.flotilla.Flotilla.specialization(living).id);
-        expect("living decks +15% and transport +20%", 68f, lt.crew);
-        expect("barge 6 plus quarters 2 x 1.2 plus 1", 9, lt.housing);
+        expect("a Transport", "transport", fromzero.flotilla.Flotilla.specialization(living).spec.id);
+        expect("living decks +15% and transport +10%", 63f, lt.crew);
+        expect("barge 6 plus quarters 2 x 1.1 plus 1", 9, lt.housing);
         Frame apart = frame("apart", "barge");
         put(apart, "small_berthing", 0, 0, 0, 0);
         put(apart, "small_quarters", 1, 0, 0, 0);
         fromzero.flotilla.Flotilla.Totals at = fromzero.flotilla.Flotilla.totals(list(apart));
-        expect("in another bay they do not touch: transport only", 60f, at.crew);
+        expect("in another bay they do not touch: transport only", 55f, at.crew);
         expect("apart: barge 6 plus quarters 2", 8, at.housing);
         // Fill puts spare crew where it is missing, no more than asked.
         Frame empty = frame("empty", "hulk");

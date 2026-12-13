@@ -1,3 +1,19 @@
+Version 0.8.0 (2026-12-13)
+- Specializations are now set bonuses with levels. A frame's level is its biggest module of that kind: small modules give level 1 (+10%), a medium one level 2 (+20%), a large one level 3 (+35%), with two more levels for later.
+- A specialization now survives a few other modules: other kinds may take up to 10% of the frame's cells, rounded up.
+- Tank farm and Convoy now need 3 or more Tanker or Freighter frames, and give +15%.
+- Medium Fuel Tank holds 300 fuel (was 250); Medium Quarters house 6 (was 5).
+- The Fleet page explains burn: thrust, weight and the drive bubble's sum, every other effect on your burn (such as being over carrying capacity), and the reason in red under Burn when something slows the fleet.
+- Frames and modules say thrust instead of push; the Engines badge's tooltip says what its number is. Tugs are named as tugs, such as the Ox.
+- Fleet and Modules pages group their numbers under headings: Drive bubble, Consumption, Capacity, Sensors and Crew.
+- Dark panels behind the side columns of the Fleet, Frames and Modules pages, so the planet behind the screen no longer shows through.
+- Buttons and tabs use your faction's colors with cut corners, like the game's own screens. Tooltips are dark with a border in your color.
+- Hovering a module outlines it in yellow and the modules it works with in green, or red for a bad synergy.
+- Your frames can be sorted by tier, size, efficiency, stealth, maintenance or engines, best or worst first.
+- Module tooltips show icons instead of words for what a module adds, its weight and crew, and no longer explain dragging.
+- Numbers under the grade badges are white on a dark strip.
+- Costs show credits on their own row.
+- The Raft is shorter (a smaller picture around the same holds) and has Stealth C.
 Version 0.7.0 (2026-12-13)
 - The Crate is now a smaller frame: one 4x3 hold and one cell behind the cockpit (13 cells), with a new picture. A new game's Crate carries a Small Fabricator, Small Hauler, Small Fuel Tank, Small Quarters and Small Berthing.
 - Frame grades rebalanced: early frames are mostly F, E and D, with Maintenance up to B, and no frame is better than B in anything. The Cradle is no longer A in everything.

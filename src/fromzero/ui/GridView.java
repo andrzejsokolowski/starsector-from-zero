@@ -309,11 +309,28 @@ final class GridView {
         outlineCells(c, bay, cells, col, alpha);
     }
 
-    /** Hover outlines: the module and the ones it shares a synergy with, in green. */
+    /**
+     * Hover outlines. 0.8.0 (the author: "make the base border yellow and make the synergy border green. Unless it's a bad
+     * synergy, then make it red"): the module in yellow, each module it shares a synergy with in green, or red when
+     * that synergy hurts. Partners are drawn first, so the module's own yellow edge stays on top where they meet.
+     */
     void highlight(Canvas c, Module m, float alpha) {
-        outline(c, m, GOOD, alpha);
         List<Module> partners = Flotilla.partners(frame, m);
-        for (Module o : partners) outline(c, o, GOOD, alpha * 0.8f);
+        for (Module o : partners) outline(c, o, hurts(m, o) ? BAD : GOOD, alpha);
+        outline(c, m, HOVER, alpha);
+    }
+
+    /** True when a touch synergy between the two modules, either way, is a bad one. */
+    private static boolean hurts(Module a, Module b) {
+        if (a.type() == null || b.type() == null) return false;
+        String fa = a.type().family;
+        String fb = b.type().family;
+        for (Modules.Synergy y : Modules.get().synergies) {
+            if (!Modules.TOUCH.equals(y.scope)) continue;
+            boolean links = (fa.equals(y.family) && fb.equals(y.touching)) || (fb.equals(y.family) && fa.equals(y.touching));
+            if (links && y.bonus + y.flat < 0f) return true;
+        }
+        return false;
     }
 
     private static boolean has(int[][] cells, int x, int y) {

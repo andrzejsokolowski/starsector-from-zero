@@ -56,7 +56,10 @@ public class FromZeroModPlugin extends BaseModPlugin {
             "graphics/ui/icons/fleettab/personnel_24x16.png",
             "graphics/ui/icons/fleettab/supplies_24x16.png",
             "graphics/icons/campaign/sensor_profile.png",
-            "graphics/icons/abilities/travel_drive.png"};
+            "graphics/icons/abilities/travel_drive.png",
+            "graphics/ui/icons/fleettab/supplies16x.png",
+            "graphics/icons/campaign/sensor_strength.png",
+            "graphics/icons/hullsys/burn_drive.png"};
 
     @Override
     public void onGameLoad(boolean newGame) {

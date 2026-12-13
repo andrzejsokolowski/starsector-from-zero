@@ -35,6 +35,8 @@ public final class Modules {
 
     public static final String SMALL = "small";
     public static final String MEDIUM = "medium";
+    /** 0.8.0: the next size, for set bonus level 3 (none built yet). */
+    public static final String LARGE = "large";
 
     /** A Build list category button. */
     public static final class Category {
@@ -44,9 +46,9 @@ public final class Modules {
         public String icon;
     }
 
-    /** 0 for small, 1 for medium: a fabricator builds sizes up to its own. */
+    /** 0 for small, 1 for medium, 2 for large: a fabricator builds sizes up to its own. */
     public static int sizeRank(String size) {
-        return MEDIUM.equals(size) ? 1 : 0;
+        return LARGE.equals(size) ? 2 : MEDIUM.equals(size) ? 1 : 0;
     }
 
     public static final String SET = "set";
@@ -139,6 +141,8 @@ public final class Modules {
         public String family;
         /** Touch: the family it needs next to it, and how many of them. */
         public String touching;
+        /** 0.8.0, fleet: only frames with this specialization count towards minFrames. */
+        public String specialization;
         public int atLeast = 1;
     }
 
@@ -150,8 +154,18 @@ public final class Modules {
         public String id;
         public String name;
         public String category;
-        public float bonus;
+        /** 0.8.0: the bonus at each level, level 1 first. */
+        public float[] levels = new float[0];
+        /** What the bonus lifts, for the text: "cargo", "fabricator speed". */
+        public String effect;
+        /** Which modules count, for the text: "Storage modules". */
         public String desc;
+
+        /** The bonus at a level (1 is the first), the top one past the end. */
+        public float bonus(int level) {
+            if (levels.length == 0 || level < 1) return 0f;
+            return levels[Math.min(levels.length, level) - 1];
+        }
     }
 
     /** A module of the starting flotilla and where it sits. */
@@ -165,6 +179,8 @@ public final class Modules {
     public final List<Synergy> synergies = new ArrayList<>();
     public final List<Specialization> specializations = new ArrayList<>();
     public int specializationMinModules = 2;
+    /** 0.8.0: the share of a frame's cells other categories may take without breaking its specialization. */
+    public float specializationSlack = 0.1f;
     public float cellsPerHousing;
     public float salaryShare;
     public String startFrame;
@@ -246,7 +262,9 @@ public final class Modules {
             type.work = (float) t.getDouble("work");
             type.art = t.getString("art");
             type.size = t.has("size") && !t.isNull("size") ? t.getString("size") : SMALL;
-            if (!SMALL.equals(type.size) && !MEDIUM.equals(type.size)) throw new JSONException(where + ": size is small or medium");
+            if (!SMALL.equals(type.size) && !MEDIUM.equals(type.size) && !LARGE.equals(type.size)) {
+                throw new JSONException(where + ": size is small, medium or large");
+            }
             type.builds = t.has("builds") && !t.isNull("builds") ? t.getString("builds") : null;
             boolean fab = FABRICATE.equals(m.families.get(type.family).effect);
             if (fab != (type.builds != null)) throw new JSONException(where + ": a fabricator, and only a fabricator, has builds");
@@ -271,6 +289,7 @@ public final class Modules {
             y.minFrames = s.optInt("minFrames", 0);
             y.family = s.has("family") && !s.isNull("family") ? s.getString("family") : null;
             y.touching = s.has("touching") && !s.isNull("touching") ? s.getString("touching") : null;
+            y.specialization = s.has("specialization") && !s.isNull("specialization") ? s.getString("specialization") : null;
             y.atLeast = Math.max(1, s.optInt("atLeast", 1));
             if (SET.equals(y.scope)) {
                 if (y.minModules < 1) throw new JSONException(where + ": a set synergy needs minModules");
@@ -291,6 +310,7 @@ public final class Modules {
             m.synergies.add(y);
         }
         m.specializationMinModules = Math.max(1, o.optInt("specializationMinModules", 2));
+        m.specializationSlack = (float) Math.max(0.0, o.optDouble("specializationSlack", 0.1));
         JSONArray specs = o.optJSONArray("specializations");
         if (specs != null) {
             for (int i = 0; i < specs.length(); i++) {
@@ -299,7 +319,11 @@ public final class Modules {
                 sp.id = s.getString("id");
                 sp.name = s.getString("name");
                 sp.category = s.getString("category");
-                sp.bonus = (float) s.getDouble("bonus");
+                JSONArray lv = s.getJSONArray("levels");
+                sp.levels = new float[lv.length()];
+                for (int k = 0; k < lv.length(); k++) sp.levels[k] = (float) lv.getDouble(k);
+                if (sp.levels.length == 0) throw new JSONException("specialization " + sp.id + ": no levels");
+                sp.effect = s.getString("effect");
                 sp.desc = s.getString("desc");
                 m.specializations.add(sp);
             }

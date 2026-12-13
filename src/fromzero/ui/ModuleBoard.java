@@ -436,22 +436,46 @@ final class ModuleBoard {
             else if (Modules.SENSOR.equals(fam.effect)) sensor += e;
         }
         y += 40f;
+        // 0.8.0 (FZ-57, the author: "the text on the right doesn't have a background"): a dark panel, and the game's
+        // section headings between the groups.
+        p.panelBox(x - 8f, y - 8f, w + 16f, bottom - y + 8f);
         y = FrameCard.badges(p, f, x, y, SMALL_BADGE, 8f) + 10f;
-        y = FrameCard.specializationLine(p, f, x, y, w) + 4f;
+        y = FrameCard.specializationLine(p, f, x, y, w) + 2f;
         float ly = y;
-        y = FrameCard.statLine(p, FrameCard.WEIGHT_ICON, Canvas.red(FrameCard.num(Flotilla.weight(f))), x, y, w);
+        y = FrameCard.statLine(p, FrameCard.WEIGHT_ICON, "Weight " + Canvas.red(FrameCard.num(Flotilla.weight(f))), x, y,
+                w);
+        y = FrameCard.statLine(p, FrameCard.THRUST_ICON, "Thrust " + FrameCard.num(Flotilla.thrust(f)), x, y, w);
+        p.tip(x, ly, w, y - ly, "Weight of the frame with its modules, and its engines' thrust.",
+                "Your fleet's burn is its total thrust over its total weight: the Fleet page shows both.");
+        y += 4f;
+        p.section("Consumption", x, y, w);
+        y += Canvas.SECTION_H + 4f;
+        ly = y;
         y = FrameCard.statLine(p, FrameCard.SUPPLIES_ICON, FrameCard.one(Flotilla.supplies(f)) + " / month", x, y, w);
         y = FrameCard.statLine(p, FrameCard.FUEL_ICON, FrameCard.one(Flotilla.fuelUse(f)) + " / ly", x, y, w);
-        if (cargo > 0) y = FrameCard.statLine(p, FrameCard.CARGO_ICON, Canvas.green("+" + FrameCard.num(cargo)), x, y, w);
-        if (crew > 0) y = FrameCard.statLine(p, FrameCard.CREW_ICON, Canvas.green("+" + FrameCard.num(crew)), x, y, w);
-        if (fuel > 0) y = FrameCard.statLine(p, FrameCard.FUEL_ICON, Canvas.green("+" + FrameCard.num(fuel)), x, y, w);
+        p.tip(x, ly, w, y - ly, "Supplies the frame uses a month and fuel it burns per light-year.");
+        if (cargo > 0 || crew > 0 || fuel > 0) {
+            y += 4f;
+            p.section("Capacity", x, y, w);
+            y += Canvas.SECTION_H + 4f;
+            ly = y;
+            if (cargo > 0) y = FrameCard.statLine(p, FrameCard.CARGO_ICON, Canvas.green("+" + FrameCard.num(cargo)), x, y, w);
+            if (crew > 0) y = FrameCard.statLine(p, FrameCard.CREW_ICON, Canvas.green("+" + FrameCard.num(crew)), x, y, w);
+            if (fuel > 0) y = FrameCard.statLine(p, FrameCard.FUEL_ICON, Canvas.green("+" + FrameCard.num(fuel)), x, y, w);
+            p.tip(x, ly, w, y - ly, "What this frame's modules add to your fleet.");
+        }
+        y += 4f;
+        p.section("Sensors", x, y, w);
+        y += Canvas.SECTION_H + 4f;
+        ly = y;
         if (sensor > 0) {
             y = FrameCard.statLine(p, FrameCard.SENSOR_ICON, Canvas.green("+" + FrameCard.num(sensor)), x, y, w);
         }
         y = FrameCard.statLine(p, FrameCard.PROFILE_ICON, FrameCard.num(Flotilla.profile(f)), x, y, w);
-        p.tip(x, ly, w, y - ly, f.name, "Weight with its modules, supplies a month, fuel per light-year, what its"
-                + " modules add to your fleet, and its sensor profile.");
-        y += 12f;
+        p.tip(x, ly, w, y - ly, "Sensor profile this frame adds (by its weight)" + (sensor > 0 ? ", and sensor range." : "."));
+        y += 4f;
+        p.section("Crew", x, y, w);
+        y += Canvas.SECTION_H + 4f;
         Flotilla.Totals t = Crew.totals();
         int embarked = Crew.embarked();
         boolean short_ = embarked < t.needed;
@@ -460,9 +484,9 @@ final class ModuleBoard {
         y = FrameCard.statLine(p, FrameCard.EMBARKED_ICON, crewText, x, y, w);
         p.tip(x, cy, w, y - cy, "Embarked crew / crew the modules need.",
                 "Left click a module to put one in, right click to take one out.");
-        y += 6f;
-        p.button("crew_fill", "Fill every module", x, y, 180f, 26f, Crew.spare() > 0 && lacking() > 0);
-        p.tip(x, y, 180f, 26f, "Puts embarked crew into modules that lack crew.");
+        y += 4f;
+        p.button("crew_fill", "Fill every module", x, y, w, 26f, Crew.spare() > 0 && lacking() > 0);
+        p.tip(x, y, w, 26f, "Puts embarked crew into modules that lack crew.");
     }
 
     static int lacking() {
@@ -498,7 +522,7 @@ final class ModuleBoard {
             if (dragging && s.m == pressed) continue;
             GridView.drawModule(p, s.m.type(), s.rot, s.x, s.y, stockCell, stockCell, alpha, null);
             outlineStock(s, STOCK_EDGE, 1f, alpha);
-            if (!dragging && s.m == hover) outlineStock(s, GridView.GOOD, 2f, alpha);
+            if (!dragging && s.m == hover) outlineStock(s, GridView.HOVER, 2f, alpha);
         }
         if (shapeBox != null && shapeType != null) drawShape(shapeType, shapeBox[0], shapeBox[1], shapeBox[2], alpha);
     }
@@ -706,14 +730,16 @@ final class ModuleBoard {
         List<Frame> all = Frames.owned();
         List<String> out = new ArrayList<>();
         out.add(t.name);
+        // 0.8.0 (the author: "Instead of saying weight 7, you can use the icon in the tooltips"): icons in front.
         if (f == null) {
-            out.add(Canvas.green(effectLine(t, t.amount)));
-            out.add("Weight " + Canvas.red(FrameCard.num(t.weight)) + (t.crew > 0 ? ". " + crewLine(t) + "." : "."));
+            out.add(Canvas.iconLine(effectIcon(t), Canvas.green(effectLine(t, t.amount))));
+            out.add(Canvas.iconLine(FrameCard.WEIGHT_ICON, Canvas.red(FrameCard.num(t.weight))));
+            if (t.crew > 0) out.add(Canvas.iconLine(FrameCard.EMBARKED_ICON, crewLine(t)));
         } else {
-            out.add(Canvas.green(effectLine(t, Flotilla.effect(f, m, all))));
-            if (t.crew > 0) out.add("Crew " + m.assigned + " / " + t.crew);
+            out.add(Canvas.iconLine(effectIcon(t), Canvas.green(effectLine(t, Flotilla.effect(f, m, all)))));
+            out.add(Canvas.iconLine(FrameCard.WEIGHT_ICON, Canvas.red(FrameCard.num(t.weight))));
+            if (t.crew > 0) out.add(Canvas.iconLine(FrameCard.EMBARKED_ICON, "Crew " + m.assigned + " / " + t.crew));
             if (t.isFabricator()) out.addAll(fabricatorLines(f, m));
-            out.add("Weight " + Canvas.red(FrameCard.num(t.weight)));
         }
         if (shift()) {
             List<Modules.Synergy> on = f == null ? new ArrayList<>() : Flotilla.synergies(f, m, all);
@@ -723,17 +749,15 @@ final class ModuleBoard {
                 String line = y.name + ": " + y.desc;
                 out.add(on.contains(y) ? (good(y) ? Canvas.green(line) : Canvas.red(line)) : line);
             }
-            Modules.Specialization s = f == null ? null : Flotilla.specialization(f);
-            if (s != null && Flotilla.specBonus(f, m) != 0f) out.add(Canvas.green(s.name + ": " + s.desc));
+            Flotilla.Spec s = f == null ? null : Flotilla.specialization(f);
+            if (s != null && Flotilla.specBonus(f, m) != 0f) {
+                out.add(Canvas.green(FrameCard.specName(s) + ": " + FrameCard.specBonusText(s.spec, s.level)));
+            }
         } else {
             out.add(Canvas.yellow("Hold Shift") + " to see synergies.");
         }
-        if (f == null) {
-            out.add("Drag it onto the frame. While dragging, right click, R or the mouse wheel turns it.");
-        } else {
-            if (t.crew > 0) out.add("Left click: add a crew. Right click: take one out.");
-            out.add("Drag it to move it, or onto Your modules to take it off the frame.");
-        }
+        // 0.8.0 (the author: "get rid of the tutorializing text ... People know how to do it"): no drag hints.
+        if (f != null && t.crew > 0) out.add("Left click: add a crew. Right click: take one out.");
         return out.toArray(new String[0]);
     }
 
