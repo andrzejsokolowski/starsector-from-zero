@@ -180,7 +180,39 @@ final class GridView {
             if (m == skip || m.type() == null || grid.bay(m.bay) == null) continue;
             drawModule(c, m.type(), m.rot, cellX(m.bay, m.x), cellY(m.bay, m.y), cw(m.bay), ch(m.bay), alpha, null);
             drawCrew(c, m, alpha);
+            if (m.type().isFabricator()) drawWork(c, m, alpha);
         }
+    }
+
+    private static final Color WORK_BG = new Color(0, 0, 0, 190);
+    private static final Color WORK = new Color(255, 200, 60, 255);
+    private static final Color WORK_IDLE = new Color(140, 140, 140, 255);
+
+    /**
+     * 0.7.0 (the author: "I have no idea what adding crews to the small fabricator does"): a working fabricator shows
+     * its build's progress along the top of its top row; it fills faster with more crew. Gray while it has no crew.
+     */
+    void drawWork(Canvas c, Module m, float alpha) {
+        fromzero.flotilla.Build work = null;
+        for (fromzero.flotilla.Build b : fromzero.State.get().builds()) if (m.id.equals(b.fab)) work = b;
+        if (work == null || work.type() == null) return;
+        int[][] cells = m.cells();
+        int topRow = Integer.MAX_VALUE;
+        for (int[] p : cells) topRow = Math.min(topRow, p[1]);
+        int left = Integer.MAX_VALUE;
+        int right = Integer.MIN_VALUE;
+        for (int[] p : cells) {
+            if (p[1] != topRow) continue;
+            left = Math.min(left, p[0]);
+            right = Math.max(right, p[0]);
+        }
+        float bx = cellX(m.bay, left) + 4f;
+        float bw = cellX(m.bay, right) + cw(m.bay) - 4f - bx;
+        float by = cellY(m.bay, topRow) + 4f;
+        float bh = Math.max(4f, Math.min(8f, ch(m.bay) * 0.12f));
+        float done = Math.max(0f, Math.min(1f, work.done / work.type().work));
+        c.quad(bx - 1f, by - 1f, bw + 2f, bh + 2f, WORK_BG, alpha);
+        c.quad(bx, by, bw * done, bh, m.assigned > 0 ? WORK : WORK_IDLE, alpha);
     }
 
     static SpriteAPI art(Modules.Type t) {

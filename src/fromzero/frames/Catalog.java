@@ -30,8 +30,10 @@ public final class Catalog {
     /** 0.4.0: fuel per light-year and sensor profile per point of weight follow these grades. */
     public static final String FUEL = "fuel";
     public static final String STEALTH = "stealth";
-    /** 0.5.0 (FZ-45): supplies per month per point of weight follow this grade. */
+    /** 0.5.0 (FZ-45); 0.7.0: the frame's own supplies per month (its tier's supplies) follow this grade. */
     public static final String MAINTENANCE = "maintenance";
+    /** 0.7.0: the frame's push in the drive bubble (its tier's weight x fleet frameThrust) follows this grade. */
+    public static final String ENGINES = "engines";
 
     public static final class Property {
         public String id;
@@ -42,6 +44,8 @@ public final class Catalog {
     public static final class Tier {
         public int tier;
         public float weight;
+        /** 0.7.0: supplies per month at Maintenance grade C. */
+        public float supplies;
         /** Days an order of this tier takes. */
         public int days;
         /** What a merchant asks on top of the price. */
@@ -94,8 +98,8 @@ public final class Catalog {
     public float[] useMult = new float[GRADES.length];
     public float fuelPerWeight;
     public float profilePerWeight;
-    /** 0.5.0: supplies per month per point of weight at grade C. */
-    public float suppliesPerWeight;
+    /** 0.7.0: the frame's push by Engines grade. */
+    public float[] engineMult = new float[GRADES.length];
 
     // Shop
     public float shopRefreshDays;
@@ -185,14 +189,14 @@ public final class Catalog {
             p.desc = o.getString("desc");
             c.properties.put(p.id, p);
         }
-        for (String need : new String[] {WEIGHT, FUEL, STEALTH, MAINTENANCE}) {
+        for (String need : new String[] {WEIGHT, FUEL, STEALTH, MAINTENANCE, ENGINES}) {
             if (!c.properties.containsKey(need)) throw new JSONException("properties: " + need + " is needed");
         }
         c.weightMult = floats(frames.getJSONArray("weightMult"), "weightMult");
         c.useMult = floats(frames.getJSONArray("useMult"), "useMult");
         c.fuelPerWeight = (float) frames.getDouble("fuelPerWeight");
         c.profilePerWeight = (float) frames.getDouble("profilePerWeight");
-        c.suppliesPerWeight = (float) frames.getDouble("suppliesPerWeight");
+        c.engineMult = floats(frames.getJSONArray("engineMult"), "engineMult");
 
         JSONArray tiers = frames.getJSONArray("tiers");
         for (int i = 0; i < tiers.length(); i++) {
@@ -201,6 +205,7 @@ public final class Catalog {
             t.tier = o.getInt("tier");
             String where = "tiers[" + i + "]";
             t.weight = (float) o.getDouble("weight");
+            t.supplies = (float) o.getDouble("supplies");
             t.days = o.getInt("days");
             t.buy = Requirements.parse(o.optJSONArray("buy"), where + ".buy");
             t.order = Requirements.parse(o.optJSONArray("order"), where + ".order");

@@ -8,6 +8,8 @@
 		{"id": "quiet", "name": "Quiet", "good": true, "desc": "Stealth one grade better.", "grades": {"stealth": 1}},
 		{"id": "loud", "name": "Loud", "good": false, "desc": "Stealth one grade worse.", "grades": {"stealth": -1}},
 		{"id": "well_kept", "name": "Well kept", "good": true, "desc": "Maintenance one grade better.", "grades": {"maintenance": 1}},
-		{"id": "patched", "name": "Patched", "good": false, "desc": "Maintenance one grade worse.", "grades": {"maintenance": -1}}
+		{"id": "patched", "name": "Patched", "good": false, "desc": "Maintenance one grade worse.", "grades": {"maintenance": -1}},
+		{"id": "tuned", "name": "Tuned", "good": true, "desc": "Engines one grade better.", "grades": {"engines": 1}},
+		{"id": "worn", "name": "Worn", "good": false, "desc": "Engines one grade worse.", "grades": {"engines": -1}}
 	]
 }

@@ -76,13 +76,16 @@ public abstract class Canvas implements CustomUIPanelPlugin {
     private static final class Pic {
         final SpriteAPI sprite;
         final float x, y, w, h;
+        /** 0.7.0: null draws it as it is. */
+        final Color tint;
 
-        Pic(SpriteAPI sprite, float x, float y, float w, float h) {
+        Pic(SpriteAPI sprite, float x, float y, float w, float h, Color tint) {
             this.sprite = sprite;
             this.x = x;
             this.y = y;
             this.w = w;
             this.h = h;
+            this.tint = tint;
         }
     }
 
@@ -344,17 +347,27 @@ public abstract class Canvas implements CustomUIPanelPlugin {
 
     /** A sprite drawn as large as fits in the box, keeping its shape, centred. False when there is no sprite. */
     protected boolean picture(SpriteAPI s, float x, float y, float maxW, float maxH) {
+        return picture(s, x, y, maxW, maxH, null);
+    }
+
+    /** 0.7.0: tinted, as the game colors its white icons. */
+    protected boolean picture(SpriteAPI s, float x, float y, float maxW, float maxH, Color tint) {
         if (s == null || s.getWidth() <= 0f || s.getHeight() <= 0f) return false;
         float scale = Math.min(maxW / s.getWidth(), maxH / s.getHeight());
         float w = s.getWidth() * scale;
         float h = s.getHeight() * scale;
-        pics.add(new Pic(s, x + (maxW - w) / 2f, y + (maxH - h) / 2f, w, h));
+        pics.add(new Pic(s, x + (maxW - w) / 2f, y + (maxH - h) / 2f, w, h, tint));
         return true;
     }
 
     protected boolean picture(String path, float x, float y, float maxW, float maxH) {
         if (path == null) return false;
-        return picture(sprite(path), x, y, maxW, maxH);
+        return picture(sprite(path), x, y, maxW, maxH, null);
+    }
+
+    protected boolean picture(String path, float x, float y, float maxW, float maxH, Color tint) {
+        if (path == null) return false;
+        return picture(sprite(path), x, y, maxW, maxH, tint);
     }
 
     /** Tooltip lines shown while the mouse is over the area. */
@@ -704,10 +717,12 @@ public abstract class Canvas implements CustomUIPanelPlugin {
         float oh = s.getHeight();
         s.setSize(pic.w, pic.h);
         s.setAlphaMult(alpha);
+        s.setColor(pic.tint == null ? Color.WHITE : pic.tint);
         s.setNormalBlend();
         s.render(glX(pic.x), glY(pic.y, pic.h));
-        // Sprites are shared by the game: give it back its own size.
+        // Sprites are shared by the game: give it back its own size and color.
         s.setSize(ow, oh);
+        s.setColor(Color.WHITE);
     }
 
     /**

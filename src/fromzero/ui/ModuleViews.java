@@ -25,9 +25,15 @@ final class ModuleViews {
     private static final float ICON = 28f;
     private static final float STEP = 22f;
     private static final Color WORKING = Color.WHITE;
-    /** 0.5.0 (FZ-20): spare crew in red, empty room in a deeper red. */
-    private static final Color SPARE = new Color(240, 90, 80);
-    private static final Color ROOM = new Color(120, 30, 30);
+    /**
+     * 0.7.0 (the author: "the idle ones ... let's go back to yellow, but make them yellow", and empty room "fully grayed
+     * out"): spare crew in a clear yellow, empty room gray.
+     */
+    private static final Color SPARE = new Color(255, 222, 40);
+    private static final Color ROOM = new Color(90, 90, 90);
+    private static final Color METER_BG = new Color(12, 16, 24, 255);
+    private static final Color ROOM_METER = new Color(150, 150, 150, 255);
+    private static final float METER_H = 24f;
 
     private ModuleViews() {
     }
@@ -45,6 +51,16 @@ final class ModuleViews {
         float y = top;
         p.heading("Embarked crew", x, y, w);
         y += 30f;
+        // 0.7.0 (the author: "3 meters, embarked, free crew, and remaining capacity"), all against the room aboard.
+        int room = Math.max(0, t.housing - embarked);
+        float scale = Math.max(1, Math.max(t.housing, embarked));
+        y = meter(p, "Embarked", embarked + " / " + t.housing, embarked / scale, FrameCard.CREW_TINT, x, y, w,
+                "Embarked crew / room aboard (quarters and the frames themselves).");
+        y = meter(p, "Free crew", String.valueOf(spare), spare / scale, SPARE, x, y, w,
+                "Embarked crew not working in a module. Only they can disembark.");
+        y = meter(p, "Room left", String.valueOf(room), room / scale, ROOM_METER, x, y, w,
+                "Places aboard no one has taken yet.");
+        y += 8f;
         int slots = Math.max(embarked, t.housing);
         int perRow = Math.max(1, (int) ((w - ICON) / STEP) + 1);
         int rows = Math.max(1, (slots + perRow - 1) / perRow);
@@ -63,6 +79,24 @@ final class ModuleViews {
                 + FrameCard.num(inCargo) + ".", Misc.getTextColor(), x, y, w);
     }
 
+    /** A labelled bar, filled to {@code share} in {@code col}, its number on top. Returns the y under it. */
+    private static float meter(FromZeroPage.Panel p, String name, String value, float share, Color col, float x, float y,
+            float w, String tip) {
+        float labelW = 110f;
+        float bx = x + labelW;
+        float bw = w - labelW;
+        p.label(name, Misc.getTextColor(), x, y + 2f, labelW - 8f, 20f, com.fs.starfarer.api.ui.Alignment.LMID,
+                com.fs.starfarer.api.ui.Fonts.DEFAULT_SMALL);
+        p.box(bx, y, bw, METER_H, METER_BG, Canvas.CARD_EDGE);
+        float fill = Math.max(0f, Math.min(1f, share)) * (bw - 4f);
+        if (fill > 0f) p.box(bx + 2f, y + 2f, fill, METER_H - 4f, new Color(col.getRed(), col.getGreen(), col.getBlue(),
+                200), null);
+        p.label(value, Color.WHITE, bx, y + 2f, bw, 20f, com.fs.starfarer.api.ui.Alignment.MID,
+                com.fs.starfarer.api.ui.Fonts.DEFAULT_SMALL);
+        p.tip(x, y, w, METER_H, tip);
+        return y + METER_H + 6f;
+    }
+
     /** The icons, every frame: working crew, spare crew, then empty room. */
     static void drawStrip(Canvas c, float alpha) {
         if (strip == null) return;
@@ -72,11 +106,23 @@ final class ModuleViews {
         int slots = Math.max(embarked, t.housing);
         int perRow = Math.max(1, (int) ((strip[2] - ICON) / STEP) + 1);
         SpriteAPI icon = GridView.crewIcon();
+        // 0.7.0: idle crew and empty room are tinted on a light gray icon, so the yellow is a clear yellow.
+        SpriteAPI plain = whiteCrewIcon();
+        if (plain == null) plain = icon;
         for (int i = 0; i < slots; i++) {
             float cx = strip[0] + ICON / 2f + (i % perRow) * STEP;
             float cy = strip[1] + ICON / 2f + (i / perRow) * (ICON + 4f);
-            Color tint = i < working ? WORKING : i < embarked ? SPARE : ROOM;
-            c.drawSprite(icon, cx, cy, ICON, ICON, 0f, tint, alpha * (i < embarked ? 1f : 0.7f));
+            if (i < working) c.drawSprite(icon, cx, cy, ICON, ICON, 0f, WORKING, alpha);
+            else if (i < embarked) c.drawSprite(plain, cx, cy, ICON, ICON, 0f, SPARE, alpha);
+            else c.drawSprite(plain, cx, cy, ICON, ICON, 0f, ROOM, alpha * 0.55f);
+        }
+    }
+
+    private static SpriteAPI whiteCrewIcon() {
+        try {
+            return Global.getSettings().getSprite("fz_ui", "crew_white");
+        } catch (RuntimeException e) {
+            return null;
         }
     }
 

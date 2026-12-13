@@ -82,10 +82,18 @@ public class Frame {
         return weight * c.profilePerWeight * c.useMult[clamp(stealthGrade)];
     }
 
-    /** Supplies per month for this much weight at a Maintenance grade (0.5.0, FZ-45). */
-    public static float supplies(float weight, int maintenanceGrade) {
+    /** 0.7.0: the frame's own supplies per month, from its tier at a Maintenance grade; modules add none. */
+    public static float supplies(Catalog.Model m, int maintenanceGrade) {
         Catalog c = Catalog.get();
-        return weight * c.suppliesPerWeight * c.useMult[clamp(maintenanceGrade)];
+        Catalog.Tier t = m == null ? null : c.tier(m.tier);
+        return t == null ? 0f : t.supplies * c.useMult[clamp(maintenanceGrade)];
+    }
+
+    /** 0.7.0: the frame's push in the drive bubble, from its tier's weight at an Engines grade. */
+    public static float thrust(Catalog.Model m, int enginesGrade) {
+        Catalog c = Catalog.get();
+        Catalog.Tier t = m == null ? null : c.tier(m.tier);
+        return t == null ? 0f : t.weight * c.frameThrust * c.engineMult[clamp(enginesGrade)];
     }
 
     /** Fuel per light-year per point of weight at a grade, for the badges. */

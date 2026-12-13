@@ -38,6 +38,8 @@ public final class Flotilla {
         public float thrust;
         /** Crew places in modules: what the modules need. */
         public int needed;
+        /** 0.7.0: sensor range the modules add (none does yet). */
+        public float sensor;
     }
 
     /** Embarked crew units a frame houses by itself, before quarters: one per few cells. */
@@ -66,15 +68,51 @@ public final class Flotilla {
         return Frame.profile(weight(f), f.grade(Catalog.STEALTH));
     }
 
+    /** 0.7.0: the frame's own supplies a month, by its tier and Maintenance grade; modules add none. */
     public static float supplies(Frame f) {
-        return Frame.supplies(weight(f), f.grade(Catalog.MAINTENANCE));
+        return Frame.supplies(f.model(), f.grade(Catalog.MAINTENANCE));
     }
 
-    /** The frame's own engines: its tier's weight times frameThrust, whatever its grade and modules. */
+    /** The frame's own engines: its tier's weight times frameThrust, by its Engines grade (0.7.0), whatever it carries. */
     public static float thrust(Frame f) {
-        Catalog.Model m = f.model();
-        Catalog.Tier t = m == null ? null : Catalog.get().tier(m.tier);
-        return t == null ? 0f : t.weight * Catalog.get().frameThrust;
+        return Frame.thrust(f.model(), f.grade(Catalog.ENGINES));
+    }
+
+    /** The category a module shows under, or null. */
+    private static String category(Module m) {
+        return m.type() == null ? null : Modules.get().categoryOf(m.type());
+    }
+
+    /**
+     * 0.7.0 (FZ-55): the frame's specialization, when every module on it is of one category and there are enough of
+     * them; null otherwise.
+     */
+    public static Modules.Specialization specialization(Frame f) {
+        Modules mods = Modules.get();
+        if (f.modules().size() < mods.specializationMinModules) return null;
+        String only = null;
+        for (Module m : f.modules()) {
+            String c = category(m);
+            if (c == null) return null;
+            if (only == null) only = c;
+            else if (!only.equals(c)) return null;
+        }
+        return only == null ? null : mods.specialization(only);
+    }
+
+    /** The specialization's bonus for this module: its share when the frame's specialization is the module's. */
+    public static float specBonus(Frame f, Module m) {
+        Modules.Specialization s = specialization(f);
+        return s != null && s.category.equals(category(m)) ? s.bonus : 0f;
+    }
+
+    /**
+     * 0.7.0 (FZ-50, the author: "I have no idea what adding crews to the small fabricator does"): crew-days of work a
+     * fabricator does each day, one per crew, more on a Factory.
+     */
+    public static float workRate(Frame f, Module fab) {
+        if (fab == null || fab.assigned <= 0) return 0f;
+        return fab.assigned * (1f + (f == null ? 0f : specBonus(f, fab)));
     }
 
     /**
@@ -156,11 +194,22 @@ public final class Flotilla {
         return b;
     }
 
-    /** What the module adds now: its amount times its strength times its synergies. */
+    /** 0.7.0: what the synergies add to the amount (such as 1 more embarked crew housed). */
+    public static float flat(Frame f, Module m, List<Frame> all) {
+        float b = 0f;
+        for (Modules.Synergy y : synergies(f, m, all)) b += y.flat;
+        return b;
+    }
+
+    /**
+     * What the module adds now: its amount, lifted by its synergies and its frame's specialization, plus the synergies'
+     * flat amounts, times its strength.
+     */
     public static float effect(Frame f, Module m, List<Frame> all) {
         Modules.Type t = m.type();
         if (t == null) return 0f;
-        return t.amount * strength(m) * (1f + bonus(f, m, all));
+        float lift = 1f + bonus(f, m, all) + specBonus(f, m);
+        return Math.max(0f, (t.amount * lift + flat(f, m, all)) * strength(m));
     }
 
     public static Totals totals(List<Frame> frames) {
@@ -184,8 +233,10 @@ public final class Flotilla {
                 else if (Modules.FUEL.equals(fam.effect)) t.fuel += e;
                 else if (Modules.CREW.equals(fam.effect)) t.crew += e;
                 else if (Modules.HOUSING.equals(fam.effect)) t.housing += (int) Math.floor(e);
+                else if (Modules.SENSOR.equals(fam.effect)) t.sensor += e;
             }
         }
+        t.sensor = Math.round(t.sensor);
         t.cargo = Math.round(t.cargo);
         t.fuel = Math.round(t.fuel);
         t.crew = Math.round(t.crew);
@@ -217,11 +268,11 @@ public final class Flotilla {
         return placed;
     }
 
-    /** Days a build still needs with this many crew units working on it. */
-    public static float daysLeft(Build b, int crew) {
+    /** Days a build still needs at this many crew-days of work a day. */
+    public static float daysLeft(Build b, float rate) {
         Modules.Type t = b.type();
         if (t == null) return 0f;
         float left = Math.max(0f, t.work - b.done);
-        return crew <= 0 ? Float.POSITIVE_INFINITY : left / crew;
+        return rate <= 0f ? Float.POSITIVE_INFINITY : left / rate;
     }
 }

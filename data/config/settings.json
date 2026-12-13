@@ -43,6 +43,7 @@
 		},
 		"fz_ui": {
 			"crew": "graphics/from_zero/ui/crew.png",
+			"crew_white": "graphics/from_zero/ui/crew_white.png",
 			"weight": "graphics/from_zero/ui/weight.png"
 		},
 		"fz_grades": {
@@ -69,7 +70,15 @@
 			"maintenance_c": "graphics/from_zero/grades/maintenance_c.png",
 			"maintenance_d": "graphics/from_zero/grades/maintenance_d.png",
 			"maintenance_e": "graphics/from_zero/grades/maintenance_e.png",
-			"maintenance_f": "graphics/from_zero/grades/maintenance_f.png"
+			"maintenance_f": "graphics/from_zero/grades/maintenance_f.png",
+			"engines_splus": "graphics/from_zero/grades/engines_splus.png",
+			"engines_s": "graphics/from_zero/grades/engines_s.png",
+			"engines_a": "graphics/from_zero/grades/engines_a.png",
+			"engines_b": "graphics/from_zero/grades/engines_b.png",
+			"engines_c": "graphics/from_zero/grades/engines_c.png",
+			"engines_d": "graphics/from_zero/grades/engines_d.png",
+			"engines_e": "graphics/from_zero/grades/engines_e.png",
+			"engines_f": "graphics/from_zero/grades/engines_f.png"
 		}
 	}
 }

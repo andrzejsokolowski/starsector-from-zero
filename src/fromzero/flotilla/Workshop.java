@@ -65,7 +65,7 @@ public final class Workshop {
     /** Days a build still needs at its fabricator's crew; infinite while it waits. */
     public static float daysLeft(Build b) {
         Module fab = fabricatorOf(b);
-        return Flotilla.daysLeft(b, fab == null ? 0 : fab.assigned);
+        return Flotilla.daysLeft(b, fab == null ? 0f : Flotilla.workRate(frameOf(fab), fab));
     }
 
     public static Build build(Modules.Type t) {
@@ -212,7 +212,7 @@ public final class Workshop {
             Build work = null;
             for (Build b : builds) if (fab.id.equals(b.fab)) work = b;
             if (work == null || fab.assigned <= 0) continue;
-            work.done += fab.assigned;
+            work.done += Flotilla.workRate(frameOf(fab), fab);
             if (work.done < work.type().work) continue;
             builds.remove(work);
             Modules.Type t = work.type();

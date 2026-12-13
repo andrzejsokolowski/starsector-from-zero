@@ -52,18 +52,23 @@ final class FleetView {
         y = line(p, FrameCard.WEIGHT_ICON, Canvas.red(FrameCard.num(t.weight)), x, y, w);
         p.tip(x, y - 22f, w, 22f, "Weight of every frame with its modules.");
         y += 6f;
+        // 0.7.0 (FZ-44, the author: "supply usage goes first, then fuel usage, then storage capacity, then crew
+        // capacity, and finally fuel capacity"), then the sensors, in the campaign panel's colors.
         float sy = y;
-        y = line(p, FrameCard.CARGO_ICON, Canvas.green("+" + FrameCard.num(t.cargo)), x, y, w);
-        y = line(p, FrameCard.FUEL_ICON, Canvas.green("+" + FrameCard.num(t.fuel)), x, y, w);
-        y = line(p, FrameCard.CREW_ICON, Canvas.green("+" + FrameCard.num(t.crew)), x, y, w);
-        p.tip(x, sy, w, y - sy, "Cargo, fuel and crew space the frames add to your fleet.");
+        y = line(p, FrameCard.SUPPLIES_ICON, FrameCard.one(t.supplies) + " / month", x, y, w);
+        y = line(p, FrameCard.FUEL_ICON, FrameCard.one(t.fuelUse) + " / ly", x, y, w);
+        p.tip(x, sy, w, y - sy, "Supplies the frames use a month and fuel they burn per light-year.");
         y += 6f;
         sy = y;
-        y = line(p, FrameCard.FUEL_ICON, FrameCard.one(t.fuelUse) + " / ly", x, y, w);
+        y = line(p, FrameCard.CARGO_ICON, Canvas.green("+" + FrameCard.num(t.cargo)), x, y, w);
+        y = line(p, FrameCard.CREW_ICON, Canvas.green("+" + FrameCard.num(t.crew)), x, y, w);
+        y = line(p, FrameCard.FUEL_ICON, Canvas.green("+" + FrameCard.num(t.fuel)), x, y, w);
+        p.tip(x, sy, w, y - sy, "Cargo, crew and fuel space the frames add to your fleet.");
+        y += 6f;
+        sy = y;
+        y = line(p, FrameCard.SENSOR_ICON, Canvas.green("+" + FrameCard.num(t.sensor)), x, y, w);
         y = line(p, FrameCard.PROFILE_ICON, FrameCard.num(t.profile), x, y, w);
-        y = line(p, FrameCard.SUPPLIES_ICON, FrameCard.one(t.supplies) + " / month", x, y, w);
-        p.tip(x, sy, w, y - sy, "What the frames burn per light-year, add to your sensor profile and use in supplies a"
-                + " month.");
+        p.tip(x, sy, w, y - sy, "Sensor range the frames' modules add, and the sensor profile the frames add.");
         y += 6f;
         sy = y;
         int embarked = Crew.embarked();
@@ -101,8 +106,6 @@ final class FleetView {
     }
 
     private static float line(FromZeroPage.Panel p, String icon, String text, float x, float y, float w) {
-        if (icon != null) p.picture(icon, x, y + 1f, 24f, 18f);
-        p.marked(text, Misc.getTextColor(), x + 30f, y, w - 30f);
-        return y + 22f;
+        return FrameCard.statLine(p, icon, text, x, y, w);
     }
 }

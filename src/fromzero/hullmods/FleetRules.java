@@ -109,6 +109,7 @@ public class FleetRules extends BaseHullMod implements HullModFleetEffect {
             s.getFuelUseMod().unmodify(FLOTILLA);
             s.getSensorProfile().unmodify(FLOTILLA);
             s.getSuppliesPerMonth().unmodify(FLOTILLA);
+            s.getSensorStrength().unmodify(FLOTILLA);
             s.getMaxBurnLevel().unmodify(BUBBLE);
             s.getDynamic().getMod(Stats.SALVAGE_VALUE_MULT_MOD).unmodify(ID);
 
@@ -157,6 +158,9 @@ public class FleetRules extends BaseHullMod implements HullModFleetEffect {
         if (t.supplies > 0 && supplyMult > 0) {
             s.getSuppliesPerMonth().modifyFlat(FLOTILLA, t.supplies / supplyMult, "Frames");
         }
+        // 0.7.0: sensor range from modules (none has it yet). The fleet's range follows its best sensor strengths.
+        float sensorMult = mult(s.getSensorStrength());
+        if (t.sensor > 0 && sensorMult > 0) s.getSensorStrength().modifyFlat(FLOTILLA, t.sensor / sensorMult, "Frames");
     }
 
     /**

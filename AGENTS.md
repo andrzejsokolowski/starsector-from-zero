@@ -170,8 +170,7 @@ Renewed's Mars, an uncolonized world):
 - `yard/Foremen` copies Landlordsector's headhunters (`Finders`): data/config/from_zero/foremen.json (markets by id, then
   by name; one whose market is not in the game does not appear), people in their market's comm directory
   (`$fz_isForeman`, `$fz_foremanId`, post `fz_foreman`), rules.csv `fz_foreman_*`, `FZ_ForemanOptions` / `FZ_HireForeman`.
-  `State.foremanStates` (id, person, market, hired). Home Furnishings exists only with Landlordsector and The Everything
-  Shop both on.
+  `State.foremanStates` (id, person, market, hired).
 - Orders: `Job.foreman` (null = the colony's yard); `Yards.queueKey` lets each foreman and each colony yard work one order
   at a time. `orderCost(model, foreman)`, `orderDays`, `steps(yardBonus, foreman)`, `foremanTraits`; a module bonus goes
   to Your modules. Order frames has Built by (`FromZeroPage.orderForeman`); the Foremen page lists cards
@@ -180,5 +179,33 @@ Renewed's Mars, an uncolonized world):
   settings.json graphics `fz_foreman_portraits` keyed by foreman id.
 - Old Ione (`ngpCarry`): hiring her writes saves/common `from_zero/foremen_carry.json`; `Foremen.carryIn` on a new game
   hires her again when New Game Plus - Renewed (`ngp_renewed`) is on.
-- Tested in the harness with The Everything Shop, Gladiator Society and NGP; screenshots go on the ticket (the author's
-  rule since 2026-12-13).
+- Tested in the harness with NGP; screenshots go on the ticket (the author's rule since 2026-12-13).
+
+0.7.0 (the author's third round of notes, on FZ-11, FZ-12, FZ-15, FZ-17, FZ-18, FZ-19, FZ-23, FZ-30, FZ-44, FZ-45,
+FZ-50, FZ-54; new FZ-55):
+
+- Grades: frames.json grades are mostly F to D (B at most), five properties: weight, fuel, stealth, maintenance and the
+  new `engines`. Maintenance is the frame's own supplies a month: the tier's `supplies` x `useMult[grade]`
+  (`Frame.supplies(model, grade)`); modules and weight add none. Engines: tier weight x `fleet.frameThrust` x
+  `engineMult[grade]` (`Frame.thrust`). Traits Tuned / Worn shift Engines.
+- The Crate: bay 0 is the one cell behind the cockpit, bay 1 the 4x3 hold (13 cells). Picture from a layout sketch
+  (`art-source/frames/crate_master.png`, the old one `_v05`). The Longhaul was repainted without its tanks: Gemini painted
+  11 rows, so its grid is 3x11.
+- Specializations (FZ-55): modules.json `specializations` by category, `specializationMinModules`;
+  `Flotilla.specialization(frame)`, `specBonus`, `workRate` (a fabricator's crew-days a day). The `set` scope stays in the
+  code, unused. Synergies have `flat` (Living decks on Quarters: +1 housed); `ModuleBoard.synergiesOf` lists only the
+  synergies that lift a module.
+- Modules page: `FrameCard.badges` and `specializationLine` on the right, no fleet block; hover tooltips list synergies
+  only while Shift is held (`hoverKey` carries the Shift state); R is always this page's key (never Refit). Your modules
+  are packed per category on a grid of fixed cells (`pack`: the lowest bottom over every turn), outlined so neighbours
+  stay apart. `GridView.drawWork`: a working fabricator's progress bar.
+- Icons: `FrameCard.statLine` draws an icon tinted in the campaign panel's color (`tint`), `Canvas.picture(..., tint)`.
+  Supplies is the panel's `supplies16x.png`, sensor range `sensor_strength.png`. Order: supplies, fuel use, cargo, crew,
+  fuel, sensor range, profile. A `sensor` module effect exists (no module has it) and goes on the carrier's sensor
+  strength.
+- Crew page (`ModuleViews`): three meters (Embarked, Free crew, Room left); idle and empty icons use
+  `fz_ui crew_white` (a gray crew from `tools/make_ui_art.py`) so the tint is a clear color.
+- Module art scale (FZ-19): every module prompt gets the Small Berthing as a scale reference and the rules in
+  `art-source/modules/shape_prompts.json` `scale` (one section is a 10 m deck block, windows a tenth of it, no domes,
+  plants or tiny people); check new art on one sheet with a frame at the same pixels per cell.
+- Foremen are on vanilla markets only (the author: no The Everything Shop or Gladiator Society markets).

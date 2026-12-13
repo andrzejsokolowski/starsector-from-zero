@@ -6,10 +6,10 @@ weak engines. Only one exists, and it is never gone for good.
 Next to it you build a fleet of civilian frames: bought from frame merchants in comm directories, or
 ordered at your colonies with Heavy Industry (Orbital Works builds better ones), by the colony's yard or by frame-wright foremen you hire, each with a bonus of their own. Each frame is a grid of
 square cells painted on its picture; modules (haulers, fuel tanks, berthing, quarters, module fabricators)
-are shaped pieces you build at a fabricator, drag onto a frame and turn, with bonuses for modules that touch.
+are shaped pieces you build at a fabricator, drag onto a frame and turn, with bonuses for modules that touch and for frames given to one kind of module.
 The frames carry your fleet's cargo, fuel and crew instead of freighters, tankers and liners: your civilian
-ships carry nothing and your combat ships half (LunaLib switches), and their weight burns fuel, shows on
-sensors and costs supplies. The fleet moves at the burn of its shared drive bubble: tugs push it, weight
+ships carry nothing and your combat ships half (LunaLib switches); their weight burns fuel and shows on
+sensors, and every frame costs supplies by its own maintenance. The fleet moves at the burn of its shared drive bubble: tugs push it, weight
 slows it. All of it lives on the From Zero tab of the Manage (Y) screen; Console Commands gets a few FZ test
 commands.
 

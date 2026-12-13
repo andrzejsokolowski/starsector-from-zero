@@ -35,18 +35,26 @@
 		{"id": "medium_hauler", "name": "Medium Hauler", "family": "hauler", "size": "medium", "shape": ["##", "##", "##"], "weight": 18, "crew": 0, "amount": 350, "work": 180, "art": "medium_hauler",
 			"cost": [{"credits": 32000}, {"commodity": "metals", "amount": 1200}, {"commodity": "heavy_machinery", "amount": 100}]}
 	],
-	"#synergies": "scope touch: a module of 'family' sharing an edge with at least 'atLeast' (default 1) modules of 'touching' in the same bay. set: every module on the frame of one family. fleet: 'family' on 'minFrames' frames or more.",
+	"#synergies": "scope touch: a module of 'family' sharing an edge with at least 'atLeast' (default 1) modules of 'touching' in the same bay. fleet: 'family' on 'minFrames' frames or more. bonus: a share of the module's amount (below 0 is a bad synergy, shown in red); flat: added to its amount.",
 	"synergies": [
-		{"id": "dedicated", "name": "Dedicated frame", "scope": "set", "minModules": 2, "bonus": 0.2,
-			"desc": "2 or more modules on a frame, all of one kind: +20%."},
 		{"id": "fed_loaders", "name": "Fuel-fed loaders", "scope": "touch", "family": "hauler", "touching": "fuel", "bonus": 0.1,
-			"desc": "A Hauler touching a Fuel Tank: +10% cargo."},
+			"desc": "Touch a Fuel Tank: +10% cargo."},
 		{"id": "living", "name": "Living decks", "scope": "touch", "family": "berthing", "touching": "quarters", "bonus": 0.15,
-			"desc": "Berthing touching Quarters: +15% crew space for the fleet."},
+			"desc": "Touch Quarters: +15% crew space."},
+		{"id": "mess", "name": "Living decks", "scope": "touch", "family": "quarters", "touching": "berthing", "bonus": 0, "flat": 1,
+			"desc": "Touch Berthing: room for 1 more embarked crew."},
 		{"id": "tank_farm", "name": "Tank farm", "scope": "fleet", "family": "fuel", "minFrames": 3, "bonus": 0.1,
 			"desc": "Fuel tanks on 3 or more frames: +10% fuel."},
 		{"id": "convoy", "name": "Convoy", "scope": "fleet", "family": "hauler", "minFrames": 3, "bonus": 0.1,
 			"desc": "Haulers on 3 or more frames: +10% cargo."}
+	],
+	"#specializations": "A frame whose modules are all of one category (at least specializationMinModules of them) is specialized: every module there gets the bonus.",
+	"specializationMinModules": 2,
+	"specializations": [
+		{"id": "freighter", "name": "Freighter", "category": "storage", "bonus": 0.2, "desc": "Only Storage modules: +20% cargo."},
+		{"id": "tanker", "name": "Tanker", "category": "fuel", "bonus": 0.2, "desc": "Only Fuel modules: +20% fuel."},
+		{"id": "transport", "name": "Transport", "category": "living", "bonus": 0.2, "desc": "Only Berthing and Quarters: +20% crew space and room for embarked crew."},
+		{"id": "factory", "name": "Factory", "category": "industry", "bonus": 0.2, "desc": "Only Industry modules: fabricators work 20% faster."}
 	],
 	"cellsPerHousing": 4,
 	"salaryShare": 0.5,
@@ -55,11 +63,11 @@
 		"embarked": 4,
 		"blueprints": ["small_tank", "small_quarters", "small_hauler", "small_berthing", "small_fabricator"],
 		"modules": [
-			{"module": "small_fabricator", "bay": 0, "x": 0, "y": 0, "rot": 0},
-			{"module": "small_hauler", "bay": 1, "x": 0, "y": 0, "rot": 0},
-			{"module": "small_tank", "bay": 1, "x": 2, "y": 0, "rot": 0},
-			{"module": "small_berthing", "bay": 2, "x": 0, "y": 0, "rot": 1},
-			{"module": "small_quarters", "bay": 2, "x": 0, "y": 1, "rot": 1}
+			{"module": "small_tank", "bay": 0, "x": 0, "y": 0, "rot": 0},
+			{"module": "small_fabricator", "bay": 1, "x": 0, "y": 0, "rot": 0},
+			{"module": "small_hauler", "bay": 1, "x": 0, "y": 1, "rot": 3},
+			{"module": "small_quarters", "bay": 1, "x": 2, "y": 1, "rot": 0},
+			{"module": "small_berthing", "bay": 1, "x": 3, "y": 0, "rot": 0}
 		]
 	}
 }

@@ -448,6 +448,8 @@ public final class FromZeroPage implements ManagePage {
             }
             sy += 40f;
             sy = FrameCard.sheet(this, sx, sy, sheetW, m, sel.traits(), sel.steps(), sel);
+            // 0.7.0 (FZ-55, the author: "inform the player about how this works, like in the frame menu").
+            sy = FrameCard.specializationLine(this, sel, sx, sy, sheetW);
             sy += 8f;
             button("open_modules", "Modules", sx, sy, sheetW, 32f, true);
             sy += 42f;
@@ -521,7 +523,12 @@ public final class FromZeroPage implements ManagePage {
                 }
                 y += 32f;
             }
-            if (yard == null) text("No colony of yours has Heavy Industry.", Misc.getGrayColor(), M, y, LIST_W);
+            if (yard == null) {
+                // 0.7.0 (the author: "this text is clipping tier 1 crate"): it wraps, so the list goes under it.
+                com.fs.starfarer.api.ui.LabelAPI none = text("No colony of yours has Heavy Industry.",
+                        Misc.getGrayColor(), M, y, LIST_W);
+                y += Math.max(18f, none.autoSizeToWidth(LIST_W).getHeight());
+            }
             y += 10f;
 
             List<Catalog.Model> models = Yards.orderable();

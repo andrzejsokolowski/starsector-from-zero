@@ -1,3 +1,22 @@
+Version 0.7.0 (2026-12-13)
+- The Crate is now a smaller frame: one 4x3 hold and one cell behind the cockpit (13 cells), with a new picture. A new game's Crate carries a Small Fabricator, Small Hauler, Small Fuel Tank, Small Quarters and Small Berthing.
+- Frame grades rebalanced: early frames are mostly F, E and D, with Maintenance up to B, and no frame is better than B in anything. The Cradle is no longer A in everything.
+- New Engines grade: how hard a frame pushes your fleet's drive bubble. New frame traits Tuned and Worn.
+- Maintenance is now the frame's own supplies a month, set by its tier and Maintenance grade. Modules and weight no longer add supplies; weight only changes fuel use and sensor profile.
+- Specializations replace the Dedicated frame synergy: a frame with 2 or more modules all of one kind is a Freighter (+20% cargo), Tanker (+20% fuel), Transport (+20% crew space and room for embarked crew) or Factory (fabricators work 20% faster). The Frames and Modules pages show a frame's specialization and how to get each one.
+- Living decks work both ways: Berthing touching Quarters gets +15% crew space, Quarters touching Berthing gets room for 1 more embarked crew.
+- Module tooltips show synergies only while you hold Shift: the ones the module has in green (bad ones in red), the others in gray.
+- The module card on the Build tab has a Synergies section that says how to get each one, then a line, then what the module does.
+- Each crew in a fabricator does one crew-day of work a day: the fabricator's tooltip shows its speed and its build, the Queue shows crew-days a day, and a working fabricator shows its build's progress as a bar.
+- Modules page: the frame's grade badges and specialization are on the right. The fleet's totals left this page; the Fleet page has them.
+- Your modules are grouped by category and packed tightly, always at the same size (on the Longhaul they were too small to see).
+- R on the Modules page no longer opens the Refit screen.
+- Crew page: Embarked, Free crew and Room left meters. Idle crew are a clear yellow again, empty places gray.
+- Supplies use the campaign panel's single box icon. Stat lines follow the panel's order (supplies, fuel use, cargo, crew, fuel) and colors (cargo white, crew teal, fuel orange, sensors green). New sensor range line on the Fleet page.
+- The Longhaul is repainted without fuel tanks or gun-like pods. Its hold is 3x11 and it costs 200,000.
+- Small and Medium Quarters repainted as cabin blocks with windows the same size as on the other modules, no glass domes.
+- The foremen who were on The Everything Shop and Gladiator Society markets moved to vanilla worlds: Ada Kessler to Eochu Bres, Hollis Brandt to Jangala, Varro to Port Tse.
+- On Order frames, the "No colony of yours has Heavy Industry" line no longer covers the first frame.
 Version 0.6.0 (2026-12-13)
 - Frame-wright foremen: 13 people with their own portraits, each in the comm directory of their own world until you hire them: Chicomoztoc, Sindria, Culann, Kazeron, Asharu, Gilead, Eventide, Kanta's Den, Fikenhild and Ancyra, plus The Everything Shop's Ship Procurement Station and Home Furnishings and Gladiator Society's arena when those mods are on.
 - A hired foreman builds one frame at a time at any of your colonies with Heavy Industry, alongside the colony's own yard, with their bonus: a grade better in Weight, Efficiency, Stealth or Maintenance, fewer days, fewer metals or credits, no rare metals, a free Small Hauler or Small Quarters, or an extra trait.

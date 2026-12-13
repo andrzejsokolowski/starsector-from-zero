@@ -10,6 +10,7 @@ import org.lwjgl.input.Keyboard;
 import com.fs.starfarer.api.Global;
 import com.fs.starfarer.api.ui.Alignment;
 import com.fs.starfarer.api.ui.Fonts;
+import com.fs.starfarer.api.ui.LabelAPI;
 import com.fs.starfarer.api.util.Misc;
 
 import fromzero.State;
@@ -27,17 +28,28 @@ import fromzero.req.GamePlayer;
 
 /**
  * The Modules page (0.4.0, FZ-18 and FZ-20; 0.5.0 rework, FZ-19): one frame, opened from the Frames page. Your modules,
- * Build and Queue on the left, the frame in the middle, its numbers and the fleet's on the right. Modules are dragged
- * from Your modules onto the frame and back, turned while dragging (right click, R or the mouse wheel), dropped over
- * other modules (those go to Your modules), and staffed by clicking them (left adds a crew, right takes one off).
+ * Build and Queue on the left, the frame in the middle, its grades and numbers on the right. Modules are dragged from
+ * Your modules onto the frame and back, turned while dragging (right click, R or the mouse wheel), dropped over other
+ * modules (those go to Your modules), and staffed by clicking them (left adds a crew, right takes one off).
+ *
+ * <p>0.7.0 (the author's third round of notes): the fleet's numbers left this page (the Fleet page has them); the frame's
+ * grades and specialization are here; Your modules are packed by category at one size; synergies show in the module card
+ * and, while Shift is held, in tooltips.
  */
 final class ModuleBoard {
 
     private static final float M = 20f;
     private static final float GAP = 8f;
     private static final float TILE_H = 92f;
-    private static final float DETAIL_H = 232f;
+    private static final float DETAIL_H = 312f;
     private static final float QUEUE_H = 52f;
+    /** 0.7.0: the badges on this page. */
+    private static final float SMALL_BADGE = 46f;
+    /** 0.7.0: Your modules are drawn at one size, whatever the frame (the Longhaul's small cells hid them). */
+    private static final float STOCK_MIN = 30f;
+    private static final float STOCK_MAX = 44f;
+    private static final int STOCK_COLS = 8;
+    private static final Color STOCK_EDGE = new Color(0, 0, 0, 200);
     static final String SEARCH = "module_search";
 
     enum Tab { STOCK, BUILD, QUEUE }
@@ -52,15 +64,29 @@ final class ModuleBoard {
     private static int page;
     /** 0.5.0: Show placement (the empty cells) is on by default on this page. */
     private static boolean placement = true;
-    private int stockScroll;
+    private float stockScroll;
+
+    /** A module of Your modules where the packing put it: the top left of its turned shape, and its turn. */
+    private static final class Shown {
+        final Module m;
+        final float x, y;
+        final int rot;
+
+        Shown(Module m, float x, float y, int rot) {
+            this.m = m;
+            this.x = x;
+            this.y = y;
+            this.rot = rot;
+        }
+    }
 
     // Laid out by build()
     private GridView view;
     private float leftX, leftW, top, bottom;
+    private float stockTop;
     private float stockCell;
-    private final List<Module> stockShown = new ArrayList<>();
-    private final List<float[]> stockRects = new ArrayList<>();
-    private final List<Integer> stockRots = new ArrayList<>();
+    private float stockContent;
+    private final List<Shown> stockShown = new ArrayList<>();
     private float[] shapeBox;
     private Modules.Type shapeType;
 
@@ -107,8 +133,6 @@ final class ModuleBoard {
         p.toggle("mtab_queue", "Queue" + (queued == 0 ? "" : " (" + queued + ")"), leftX + 2 * (tw + 4f), top, tw, 30f,
                 tab == Tab.QUEUE);
         stockShown.clear();
-        stockRects.clear();
-        stockRots.clear();
         shapeBox = null;
         shapeType = null;
         if (tab == Tab.BUILD) buildList(top + 40f);
@@ -127,41 +151,96 @@ final class ModuleBoard {
         rightPanel(f, rightX, top, rightW);
     }
 
-    /** Your modules, packed in rows. */
+    /**
+     * Your modules (0.7.0, the author: "put freighters near freighting, quarters near quarters"): one group per
+     * category, each packed tightly on a grid of cells, every module turned the way that fits lowest.
+     */
     private void stockList(float y) {
         List<Module> stock = new ArrayList<>(State.get().stock());
         List<Modules.Type> order = Modules.get().allTypes();
-        stock.sort((a, b) -> Integer.compare(order.indexOf(a.type()), order.indexOf(b.type())));
-        float typical = view == null ? 40f : view.typicalCell();
-        stockCell = (float) Math.floor(Math.max(24f, Math.min(typical, (leftW - 16f) / 5f)));
+        stockCell = (float) Math.floor(Math.max(STOCK_MIN, Math.min(STOCK_MAX, (leftW - 16f) / STOCK_COLS)));
+        int cols = Math.max(4, (int) ((leftW - 16f) / stockCell));
+        stockTop = y;
         p.box(leftX, y, leftW, bottom - y, Canvas.CARD, Canvas.CARD_EDGE);
         if (stock.isEmpty()) {
             p.text("No modules.", Misc.getGrayColor(), leftX + 10f, y + 10f, leftW - 20f);
+            stockContent = 0f;
             return;
         }
         float x0 = leftX + 8f;
-        float cx = x0;
-        float cy = y + 8f - stockScroll;
-        float rowH = 0f;
-        for (Module m : stock) {
-            Modules.Type t = m.type();
-            if (t == null) continue;
-            int rot = t.h > t.w ? 1 : 0;
-            float w = t.width(rot) * stockCell;
-            float h = t.height(rot) * stockCell;
-            if (cx > x0 && cx + w > leftX + leftW - 8f) {
-                cx = x0;
-                cy += rowH + GAP;
-                rowH = 0f;
+        float cy = y + 6f - stockScroll;
+        for (Modules.Category cat : Modules.get().categories) {
+            List<Module> group = new ArrayList<>();
+            for (Module m : stock) if (m.type() != null && cat.id.equals(Modules.get().categoryOf(m.type()))) group.add(m);
+            if (group.isEmpty()) continue;
+            // Big ones first, the same kind together: they pack tighter.
+            group.sort((a, b) -> {
+                int s = Integer.compare(b.type().size(), a.type().size());
+                return s != 0 ? s : Integer.compare(order.indexOf(a.type()), order.indexOf(b.type()));
+            });
+            if (cy >= y && cy + 18f <= bottom) {
+                p.label(cat.name + " (" + group.size() + ")", Misc.getGrayColor(), x0, cy, leftW - 16f, 18f,
+                        Alignment.LMID, Fonts.DEFAULT_SMALL);
             }
-            if (cy >= y && cy + h <= bottom - 4f) {
-                stockShown.add(m);
-                stockRects.add(new float[] {cx, cy, w, h});
-                stockRots.add(rot);
+            cy += 20f;
+            List<boolean[]> used = new ArrayList<>();
+            int rowsUsed = 0;
+            for (Module m : group) {
+                int[] at = pack(m.type(), used, cols);
+                rowsUsed = Math.max(rowsUsed, at[1] + m.type().height(at[2]));
+                float sx = x0 + at[0] * stockCell;
+                float sy = cy + at[1] * stockCell;
+                float h = m.type().height(at[2]) * stockCell;
+                if (sy >= y && sy + h <= bottom - 4f) stockShown.add(new Shown(m, sx, sy, at[2]));
             }
-            cx += w + GAP;
-            rowH = Math.max(rowH, h);
+            cy += rowsUsed * stockCell + 12f;
         }
+        stockContent = cy + stockScroll - y;
+    }
+
+    /**
+     * Where the shape fits on the packing grid: the turn and place whose bottom is highest, then the highest row, then
+     * the leftmost column. Marks its cells and returns {col, row, rot}.
+     */
+    private static int[] pack(Modules.Type t, List<boolean[]> used, int cols) {
+        int[] best = null;
+        int bestBottom = Integer.MAX_VALUE;
+        for (int rot = 0; rot < 4; rot++) {
+            if (t.width(rot) > cols) continue;
+            int[][] cells = t.cells(rot);
+            for (int row = 0; row + t.height(rot) <= bestBottom; row++) {
+                int found = -1;
+                for (int col = 0; col + t.width(rot) <= cols; col++) {
+                    if (free(used, cells, col, row)) {
+                        found = col;
+                        break;
+                    }
+                }
+                if (found < 0) continue;
+                int bottom = row + t.height(rot);
+                if (best == null || bottom < bestBottom || (bottom == bestBottom && (row < best[1]
+                        || (row == best[1] && found < best[0])))) {
+                    best = new int[] {found, row, rot};
+                    bestBottom = bottom;
+                }
+                break;
+            }
+        }
+        if (best == null) best = new int[] {0, used.size(), 0};
+        for (int[] c : t.cells(best[2])) {
+            int r = best[1] + c[1];
+            while (used.size() <= r) used.add(new boolean[cols]);
+            used.get(r)[best[0] + c[0]] = true;
+        }
+        return best;
+    }
+
+    private static boolean free(List<boolean[]> used, int[][] cells, int col, int row) {
+        for (int[] c : cells) {
+            int r = row + c[1];
+            if (r < used.size() && used.get(r)[col + c[0]]) return false;
+        }
+        return true;
     }
 
     // ---- Build: categories, search, tiles, pages and the chosen module ----
@@ -234,41 +313,72 @@ final class ModuleBoard {
                 Fonts.DEFAULT_SMALL);
     }
 
-    /** The chosen module: its shape, what it does, its synergies, its cost and Build. */
+    /**
+     * The chosen module (0.7.0, the author: "a dedicated like synergies, then a divider, and then the thing that you have
+     * on the tooltips"): its shape and name, its synergies and how to get each (good in green, bad in red), a line, what
+     * it does, its cost and Build.
+     */
     private void detail(Modules.Type t, float x, float y, float w) {
         p.box(x, y, w, DETAIL_H, Canvas.CARD, Canvas.CARD_EDGE);
-        float cell = (float) Math.floor(Math.min(64f / t.h, 96f / t.w));
+        float cell = (float) Math.floor(Math.min(56f / t.h, 84f / t.w));
         shapeBox = new float[] {x + 10f, y + 10f, cell};
         shapeType = t;
-        float tx = x + 10f + Math.max(t.w * cell, 60f) + 12f;
+        float tx = x + 10f + Math.max(t.w * cell, 56f) + 12f;
         float tw = x + w - 10f - tx;
-        p.text(t.name, Canvas.GOLD, tx, y + 8f, tw);
-        float ly = y + 28f;
-        ly = iconLine(effectIcon(t), Canvas.green(effectLine(t, t.amount)), tx, ly, tw);
-        ly = iconLine(FrameCard.WEIGHT_ICON, Canvas.red(FrameCard.num(t.weight)), tx, ly, tw);
-        if (t.crew > 0) ly = iconLine(FrameCard.CREW_ICON, "Crew " + t.crew, tx, ly, tw);
-        float sy = Math.max(ly, y + 10f + 64f) + 4f;
-        for (Modules.Synergy s : synergiesOf(t)) {
-            p.marked(Canvas.green(s.name + " +" + Math.round(s.bonus * 100f) + "%"), Misc.getGrayColor(), x + 10f, sy,
-                    w - 20f);
-            p.tip(x + 10f, sy, w - 20f, 18f, s.name, s.desc);
+        p.text(t.name, Canvas.GOLD, tx, y + 10f, tw);
+        Modules.Category cat = Modules.get().category(Modules.get().categoryOf(t));
+        p.text(cap(t.size) + (cat == null ? "" : ", " + cat.name), Misc.getGrayColor(), tx, y + 30f, tw);
+        float sy = Math.max(y + 10f + t.h * cell, y + 52f) + 8f;
+
+        p.text("Synergies", Canvas.GOLD, x + 10f, sy, w - 20f);
+        sy += 20f;
+        List<Modules.Synergy> syn = synergiesOf(t);
+        if (syn.isEmpty()) {
+            p.text("None.", Misc.getGrayColor(), x + 10f, sy, w - 20f);
             sy += 18f;
         }
+        for (Modules.Synergy s : syn) {
+            String line = s.name + ": " + s.desc;
+            LabelAPI l = p.marked(good(s) ? Canvas.green(line) : Canvas.red(line), Misc.getTextColor(), x + 10f, sy,
+                    w - 20f);
+            sy += Math.max(18f, l.autoSizeToWidth(w - 20f).getHeight() + 2f);
+        }
         sy += 4f;
+        p.box(x + 10f, sy, w - 20f, 1f, Canvas.CARD_EDGE, null);
+        sy += 7f;
+
+        sy = FrameCard.statLine(p, effectIcon(t), Canvas.green(effectLine(t, t.amount)), x + 10f, sy, w - 20f);
+        sy = FrameCard.statLine(p, FrameCard.WEIGHT_ICON, "Weight " + Canvas.red(FrameCard.num(t.weight)), x + 10f, sy,
+                w - 20f);
+        if (t.crew > 0) sy = FrameCard.statLine(p, FrameCard.EMBARKED_ICON, crewLine(t), x + 10f, sy, w - 20f);
+        p.text("Takes " + FrameCard.num(t.work) + " crew-days at a fabricator.", Misc.getGrayColor(), x + 10f, sy,
+                w - 20f);
+        sy += 22f;
         FrameCard.costIcons(p, t.cost, GamePlayer.INSTANCE, x + 10f, sy, w - 20f);
-        p.tip(x, y, w, sy - y, t.name, Canvas.green(effectLine(t, t.amount)), "Weight " + Canvas.red(FrameCard.num(t.weight)),
-                "Takes " + FrameCard.num(t.work) + " crew-days at a module fabricator.");
         String why = Workshop.cannotBuild(t);
         p.button("mod_build:" + t.id, "Build", x + 10f, y + DETAIL_H - 34f, w - 20f, 26f, why == null);
         if (why != null) p.tip(x + 10f, y + DETAIL_H - 34f, w - 20f, 26f, why);
     }
 
-    /** The synergies this module takes part in, as either side. */
+    private static String cap(String s) {
+        return s == null || s.isEmpty() ? "" : Character.toUpperCase(s.charAt(0)) + s.substring(1);
+    }
+
+    /** A synergy that helps: green; one that hurts: red. */
+    static boolean good(Modules.Synergy s) {
+        return s.bonus + s.flat >= 0f;
+    }
+
+    /** "Crew 3" and, for a fabricator, what its crew does. */
+    static String crewLine(Modules.Type t) {
+        if (t.isFabricator()) return "Crew " + t.crew + ": each one does a crew-day of work a day";
+        return "Crew " + t.crew;
+    }
+
+    /** 0.7.0: the synergies that lift this module (a Quarters is lifted by Berthing, not the other way round). */
     static List<Modules.Synergy> synergiesOf(Modules.Type t) {
         List<Modules.Synergy> out = new ArrayList<>();
-        for (Modules.Synergy s : Modules.get().synergies) {
-            if (Modules.SET.equals(s.scope) || t.family.equals(s.family) || t.family.equals(s.touching)) out.add(s);
-        }
+        for (Modules.Synergy s : Modules.get().synergies) if (t.family.equals(s.family)) out.add(s);
         return out;
     }
 
@@ -283,6 +393,7 @@ final class ModuleBoard {
             if (t == null) continue;
             if (y + QUEUE_H > bottom) break;
             Module fab = Workshop.fabricatorOf(b);
+            Frame on = fab == null ? null : Workshop.frameOf(fab);
             p.box(leftX, y, leftW, QUEUE_H - 4f, Canvas.ROW, fab != null ? Canvas.GOLD : Canvas.CARD_EDGE);
             p.picture(GridView.art(t), leftX + 4f, y + 4f, QUEUE_H - 12f, QUEUE_H - 12f);
             float tx = leftX + QUEUE_H;
@@ -292,12 +403,12 @@ final class ModuleBoard {
             String status;
             if (fab == null) status = "Waiting for a fabricator";
             else if (fab.assigned <= 0) status = "The fabricator has no crew";
-            else status = (int) Math.ceil(Workshop.daysLeft(b)) + " days";
+            else status = (int) Math.ceil(Workshop.daysLeft(b)) + " days, " + FrameCard.one(Flotilla.workRate(on, fab))
+                    + " crew-days a day";
             p.text(status, Misc.getGrayColor(), tx, y + 24f, tw);
-            Frame on = fab == null ? null : Workshop.frameOf(fab);
             p.tip(leftX, y, leftW - 86f, QUEUE_H - 4f, FrameCard.num(b.done) + " of " + FrameCard.num(t.work)
                     + " crew-days done.", on == null ? "Waits for a free fabricator that builds its size."
-                    : "At the " + fab.type().name + " on " + on.name + ".");
+                    : "At the " + fab.type().name + " on " + on.name + ". Each of its crew does a crew-day of work a day.");
             if (b.done <= 0f) {
                 p.button("mod_cancel:" + b.id, "Cancel", leftX + leftW - 80f, y + 10f, 74f, QUEUE_H - 24f, true);
                 p.tip(leftX + leftW - 80f, y + 10f, 74f, QUEUE_H - 24f, "Everything paid comes back.");
@@ -306,11 +417,15 @@ final class ModuleBoard {
         }
     }
 
-    // ---- The right panel: this frame and the fleet ----
+    // ---- The right panel: this frame ----
 
+    /**
+     * The frame's grades, its specialization, its weight, supplies, fuel use, what its modules add (in the campaign
+     * panel's order and colors), the crew, and Fill every module.
+     */
     private void rightPanel(Frame f, float x, float y, float w) {
         List<Frame> all = Frames.owned();
-        float cargo = 0f, fuel = 0f, crew = 0f;
+        float cargo = 0f, fuel = 0f, crew = 0f, sensor = 0f;
         for (Module mod : f.modules()) {
             Modules.Family fam = mod.type() == null ? null : Modules.get().family(mod.type().family);
             if (fam == null) continue;
@@ -318,49 +433,36 @@ final class ModuleBoard {
             if (Modules.CARGO.equals(fam.effect)) cargo += e;
             else if (Modules.FUEL.equals(fam.effect)) fuel += e;
             else if (Modules.CREW.equals(fam.effect)) crew += e;
+            else if (Modules.SENSOR.equals(fam.effect)) sensor += e;
         }
         y += 40f;
-        y = iconLine(FrameCard.WEIGHT_ICON, Canvas.red(FrameCard.num(Flotilla.weight(f))), x, y, w);
-        y = iconLine(FrameCard.FUEL_ICON, FrameCard.one(Flotilla.fuelUse(f)) + " / ly", x, y, w);
-        y = iconLine(FrameCard.PROFILE_ICON, FrameCard.num(Flotilla.profile(f)), x, y, w);
-        y = iconLine(FrameCard.SUPPLIES_ICON, FrameCard.one(Flotilla.supplies(f)) + " / month", x, y, w);
-        y += 6f;
-        if (cargo > 0) y = iconLine(FrameCard.CARGO_ICON, Canvas.green("+" + FrameCard.num(cargo)), x, y, w);
-        if (fuel > 0) y = iconLine(FrameCard.FUEL_ICON, Canvas.green("+" + FrameCard.num(fuel)), x, y, w);
-        if (crew > 0) y = iconLine(FrameCard.CREW_ICON, Canvas.green("+" + FrameCard.num(crew)), x, y, w);
-        p.tip(x, top + 40f, w, y - top - 40f, f.name, "Weight, fuel use, sensor profile and supplies of this frame with"
-                + " its modules, then what its modules add to your fleet.");
-        y += 14f;
-        p.heading("Fleet", x, y, w);
-        y += 28f;
-        float fy = y;
+        y = FrameCard.badges(p, f, x, y, SMALL_BADGE, 8f) + 10f;
+        y = FrameCard.specializationLine(p, f, x, y, w) + 4f;
+        float ly = y;
+        y = FrameCard.statLine(p, FrameCard.WEIGHT_ICON, Canvas.red(FrameCard.num(Flotilla.weight(f))), x, y, w);
+        y = FrameCard.statLine(p, FrameCard.SUPPLIES_ICON, FrameCard.one(Flotilla.supplies(f)) + " / month", x, y, w);
+        y = FrameCard.statLine(p, FrameCard.FUEL_ICON, FrameCard.one(Flotilla.fuelUse(f)) + " / ly", x, y, w);
+        if (cargo > 0) y = FrameCard.statLine(p, FrameCard.CARGO_ICON, Canvas.green("+" + FrameCard.num(cargo)), x, y, w);
+        if (crew > 0) y = FrameCard.statLine(p, FrameCard.CREW_ICON, Canvas.green("+" + FrameCard.num(crew)), x, y, w);
+        if (fuel > 0) y = FrameCard.statLine(p, FrameCard.FUEL_ICON, Canvas.green("+" + FrameCard.num(fuel)), x, y, w);
+        if (sensor > 0) {
+            y = FrameCard.statLine(p, FrameCard.SENSOR_ICON, Canvas.green("+" + FrameCard.num(sensor)), x, y, w);
+        }
+        y = FrameCard.statLine(p, FrameCard.PROFILE_ICON, FrameCard.num(Flotilla.profile(f)), x, y, w);
+        p.tip(x, ly, w, y - ly, f.name, "Weight with its modules, supplies a month, fuel per light-year, what its"
+                + " modules add to your fleet, and its sensor profile.");
+        y += 12f;
         Flotilla.Totals t = Crew.totals();
-        y = iconLine(FrameCard.CARGO_ICON, Canvas.green("+" + FrameCard.num(t.cargo)), x, y, w);
-        y = iconLine(FrameCard.FUEL_ICON, Canvas.green("+" + FrameCard.num(t.fuel)), x, y, w);
-        y = iconLine(FrameCard.CREW_ICON, Canvas.green("+" + FrameCard.num(t.crew)), x, y, w);
-        y = iconLine(FrameCard.FUEL_ICON, FrameCard.one(t.fuelUse) + " / ly", x, y, w);
-        y = iconLine(FrameCard.PROFILE_ICON, FrameCard.num(t.profile), x, y, w);
-        y = iconLine(FrameCard.SUPPLIES_ICON, FrameCard.one(t.supplies) + " / month", x, y, w);
-        p.tip(x, fy, w, y - fy, "Every frame together: cargo, fuel and crew space added, fuel used per light-year,"
-                + " sensor profile and supplies a month.");
-        y += 14f;
         int embarked = Crew.embarked();
         boolean short_ = embarked < t.needed;
         String crewText = (short_ ? Canvas.red(String.valueOf(embarked)) : String.valueOf(embarked)) + " / " + t.needed;
         float cy = y;
-        y = iconLine(FrameCard.EMBARKED_ICON, crewText, x, y, w);
+        y = FrameCard.statLine(p, FrameCard.EMBARKED_ICON, crewText, x, y, w);
         p.tip(x, cy, w, y - cy, "Embarked crew / crew the modules need.",
                 "Left click a module to put one in, right click to take one out.");
         y += 6f;
         p.button("crew_fill", "Fill every module", x, y, 180f, 26f, Crew.spare() > 0 && lacking() > 0);
         p.tip(x, y, 180f, 26f, "Puts embarked crew into modules that lack crew.");
-    }
-
-    /** An icon, then text (with {g:..} {r:..} marks). Returns the y under it. */
-    private float iconLine(String icon, String text, float x, float y, float w) {
-        if (icon != null) p.picture(icon, x, y + 1f, 24f, 18f);
-        p.marked(text, Misc.getTextColor(), x + 30f, y, w - 30f);
-        return y + 22f;
     }
 
     static int lacking() {
@@ -392,16 +494,32 @@ final class ModuleBoard {
                 view.highlight(p, hover, alpha);
             }
         }
-        for (int i = 0; i < stockShown.size(); i++) {
-            Module m = stockShown.get(i);
-            if (dragging && m == pressed) continue;
-            float[] r = stockRects.get(i);
-            GridView.drawModule(p, m.type(), stockRots.get(i), r[0], r[1], stockCell, stockCell, alpha, null);
-            if (!dragging && m == hover) {
-                p.frame(r[0] - 2f, r[1] - 2f, r[2] + 4f, r[3] + 4f, GridView.GOOD, alpha);
-            }
+        for (Shown s : stockShown) {
+            if (dragging && s.m == pressed) continue;
+            GridView.drawModule(p, s.m.type(), s.rot, s.x, s.y, stockCell, stockCell, alpha, null);
+            outlineStock(s, STOCK_EDGE, 1f, alpha);
+            if (!dragging && s.m == hover) outlineStock(s, GridView.GOOD, 2f, alpha);
         }
         if (shapeBox != null && shapeType != null) drawShape(shapeType, shapeBox[0], shapeBox[1], shapeBox[2], alpha);
+    }
+
+    /** A line around the outer edges of a stock module's cells, so modules packed side by side stay apart. */
+    private void outlineStock(Shown s, Color col, float t, float alpha) {
+        int[][] cells = s.m.type().cells(s.rot);
+        float c = stockCell;
+        for (int[] q : cells) {
+            float cx = s.x + q[0] * c;
+            float cy = s.y + q[1] * c;
+            if (!has(cells, q[0], q[1] - 1)) p.quad(cx, cy, c, t, col, alpha);
+            if (!has(cells, q[0], q[1] + 1)) p.quad(cx, cy + c - t, c, t, col, alpha);
+            if (!has(cells, q[0] - 1, q[1])) p.quad(cx, cy, t, c, col, alpha);
+            if (!has(cells, q[0] + 1, q[1])) p.quad(cx + c - t, cy, t, c, col, alpha);
+        }
+    }
+
+    private static boolean has(int[][] cells, int x, int y) {
+        for (int[] q : cells) if (q[0] == x && q[1] == y) return true;
+        return false;
     }
 
     /** The module's picture over its cells, with the cell lines: its shape at a glance. */
@@ -419,7 +537,7 @@ final class ModuleBoard {
             GridView.drawModule(p, t, dragRot, view.cellX(snap[0], snap[1]), view.cellY(snap[0], snap[2]),
                     view.cw(snap[0]), view.ch(snap[0]), alpha * (snapOk ? 0.9f : 0.5f), null);
         } else {
-            float cell = view != null ? view.typicalCell() : stockCell;
+            float cell = view != null && !inLeft(p.mouseX(), p.mouseY()) ? view.typicalCell() : stockCell;
             float fw = t.width(dragRot) * cell;
             float fh = t.height(dragRot) * cell;
             GridView.drawModule(p, t, dragRot, p.mouseX() - fw / 2f, p.mouseY() - fh / 2f, cell, cell, alpha * 0.8f,
@@ -433,23 +551,14 @@ final class ModuleBoard {
         return x >= leftX && x <= leftX + leftW && y >= top && y <= bottom;
     }
 
-    private Module stockAt(float x, float y) {
-        for (int i = 0; i < stockShown.size(); i++) {
-            float[] r = stockRects.get(i);
-            if (x >= r[0] && x <= r[0] + r[2] && y >= r[1] && y <= r[1] + r[3]) {
-                // Only the shape's own cells, not the empty corners of its box.
-                Modules.Type t = stockShown.get(i).type();
-                int col = (int) ((x - r[0]) / stockCell);
-                int row = (int) ((y - r[1]) / stockCell);
-                for (int[] c : t.cells(stockRots.get(i))) if (c[0] == col && c[1] == row) return stockShown.get(i);
-            }
+    private Shown stockAt(float x, float y) {
+        for (Shown s : stockShown) {
+            int col = (int) Math.floor((x - s.x) / stockCell);
+            int row = (int) Math.floor((y - s.y) / stockCell);
+            // Only the shape's own cells, not the empty corners of its box.
+            if (x >= s.x && y >= s.y && has(s.m.type().cells(s.rot), col, row)) return s;
         }
         return null;
-    }
-
-    private int stockRot(Module m) {
-        int i = stockShown.indexOf(m);
-        return i < 0 ? 0 : stockRots.get(i);
     }
 
     boolean onPress(int button, float x, float y) {
@@ -470,17 +579,17 @@ final class ModuleBoard {
             return false;
         }
         Module m = view == null ? null : view.moduleAt(x, y);
-        boolean fromStock = false;
+        Shown fromStock = null;
         if (m == null && tab == Tab.STOCK) {
-            m = stockAt(x, y);
-            fromStock = m != null;
+            fromStock = stockAt(x, y);
+            if (fromStock != null) m = fromStock.m;
         }
         if (m == null) return false;
         pressed = m;
         dragging = false;
         pressX = x;
         pressY = y;
-        dragRot = fromStock ? stockRot(m) : m.rot;
+        dragRot = fromStock != null ? fromStock.rot : m.rot;
         return true;
     }
 
@@ -497,7 +606,10 @@ final class ModuleBoard {
             if (snapOk) pushed.addAll(Grid.under(view.frame, pressed.type(), snap[0], snap[1], snap[2], dragRot, pressed));
         } else {
             hover = view == null ? null : view.moduleAt(x, y);
-            if (hover == null && tab == Tab.STOCK) hover = stockAt(x, y);
+            if (hover == null && tab == Tab.STOCK) {
+                Shown s = stockAt(x, y);
+                hover = s == null ? null : s.m;
+            }
         }
     }
 
@@ -543,12 +655,14 @@ final class ModuleBoard {
         onMouse(p.mouseX(), p.mouseY());
     }
 
+    /**
+     * R turns a module being dragged. 0.7.0 (the author: "when you are not holding a module ... and you press R, you go
+     * into refit"): R is this page's key either way, so it never opens the Refit screen from here.
+     */
     boolean onKey(int key) {
-        if (dragging && key == Keyboard.KEY_R) {
-            turn();
-            return true;
-        }
-        return false;
+        if (key != Keyboard.KEY_R) return false;
+        if (dragging) turn();
+        return true;
     }
 
     boolean onScroll(int dir, float x, float y) {
@@ -557,47 +671,89 @@ final class ModuleBoard {
             return true;
         }
         if (!inLeft(x, y)) return false;
-        if (tab == Tab.BUILD) page = Math.max(0, page - dir);
-        else if (tab == Tab.STOCK) stockScroll = Math.max(0, stockScroll - dir * 40);
-        else return false;
+        if (tab == Tab.BUILD) {
+            page = Math.max(0, page - dir);
+        } else if (tab == Tab.STOCK) {
+            float max = Math.max(0f, stockContent - (bottom - stockTop) + 8f);
+            stockScroll = Math.max(0f, Math.min(max, stockScroll - dir * 40f));
+        } else {
+            return false;
+        }
         p.rebuild();
         return true;
     }
 
     // ---- Tooltips ----
 
-    Object hoverKey(float x, float y) {
-        if (dragging || hover == null) return null;
-        return hover.id + ":" + hover.assigned + ":" + hover.rot + ":" + hover.x + ":" + hover.y;
+    private static boolean shift() {
+        return Keyboard.isKeyDown(Keyboard.KEY_LSHIFT) || Keyboard.isKeyDown(Keyboard.KEY_RSHIFT);
     }
 
+    Object hoverKey(float x, float y) {
+        if (dragging || hover == null) return null;
+        return hover.id + ":" + hover.assigned + ":" + hover.rot + ":" + hover.x + ":" + hover.y + ":" + shift();
+    }
+
+    /**
+     * What the module does and how to handle it. 0.7.0 (the author: "press and hold shift to see synergies"): its
+     * synergies only while Shift is held, those it has in green (red when they hurt), the others in gray.
+     */
     String[] hoverTip(Object key) {
         Module m = hover;
         if (m == null || m.type() == null) return null;
         Modules.Type t = m.type();
         Frame f = Workshop.frameOf(m);
+        List<Frame> all = Frames.owned();
         List<String> out = new ArrayList<>();
         out.add(t.name);
         if (f == null) {
             out.add(Canvas.green(effectLine(t, t.amount)));
-            out.add("Weight " + Canvas.red(FrameCard.num(t.weight)) + (t.crew > 0 ? ". Crew " + t.crew + "." : "."));
-            for (Modules.Synergy s : synergiesOf(t)) out.add(Canvas.green(s.name) + ": " + s.desc);
+            out.add("Weight " + Canvas.red(FrameCard.num(t.weight)) + (t.crew > 0 ? ". " + crewLine(t) + "." : "."));
+        } else {
+            out.add(Canvas.green(effectLine(t, Flotilla.effect(f, m, all))));
+            if (t.crew > 0) out.add("Crew " + m.assigned + " / " + t.crew);
+            if (t.isFabricator()) out.addAll(fabricatorLines(f, m));
+            out.add("Weight " + Canvas.red(FrameCard.num(t.weight)));
+        }
+        if (shift()) {
+            List<Modules.Synergy> on = f == null ? new ArrayList<>() : Flotilla.synergies(f, m, all);
+            List<Modules.Synergy> syn = synergiesOf(t);
+            if (syn.isEmpty()) out.add("No synergies.");
+            for (Modules.Synergy y : syn) {
+                String line = y.name + ": " + y.desc;
+                out.add(on.contains(y) ? (good(y) ? Canvas.green(line) : Canvas.red(line)) : line);
+            }
+            Modules.Specialization s = f == null ? null : Flotilla.specialization(f);
+            if (s != null && Flotilla.specBonus(f, m) != 0f) out.add(Canvas.green(s.name + ": " + s.desc));
+        } else {
+            out.add(Canvas.yellow("Hold Shift") + " to see synergies.");
+        }
+        if (f == null) {
             out.add("Drag it onto the frame. While dragging, right click, R or the mouse wheel turns it.");
-            return out.toArray(new String[0]);
+        } else {
+            if (t.crew > 0) out.add("Left click: add a crew. Right click: take one out.");
+            out.add("Drag it to move it, or onto Your modules to take it off the frame.");
         }
-        List<Frame> all = Frames.owned();
-        out.add(Canvas.green(effectLine(t, Flotilla.effect(f, m, all))));
-        if (t.crew > 0) out.add("Crew " + m.assigned + " / " + t.crew);
-        for (Modules.Synergy y : Flotilla.synergies(f, m, all)) {
-            out.add(Canvas.green(y.name + ": +" + Math.round(y.bonus * 100f) + "%") + ". " + y.desc);
-        }
-        for (Modules.Synergy y : synergiesOf(t)) {
-            if (!Flotilla.synergies(f, m, all).contains(y)) out.add(y.name + ": " + y.desc);
-        }
-        out.add("Weight " + Canvas.red(FrameCard.num(t.weight)));
-        if (t.crew > 0) out.add("Left click: add a crew. Right click: take one out.");
-        out.add("Drag it to move it, or onto Your modules to take it off the frame.");
         return out.toArray(new String[0]);
+    }
+
+    /** What a fabricator's crew does now: its speed and its build. */
+    private static List<String> fabricatorLines(Frame f, Module fab) {
+        List<String> out = new ArrayList<>();
+        float rate = Flotilla.workRate(f, fab);
+        Build work = null;
+        for (Build b : State.get().builds()) if (fab.id.equals(b.fab)) work = b;
+        out.add("Works " + Canvas.green(FrameCard.one(rate)) + " crew-days a day: each crew does one"
+                + (Flotilla.specBonus(f, fab) > 0 ? ", plus the Factory's bonus." : "."));
+        if (work != null && work.type() != null) {
+            int pct = Math.round(100f * Math.min(1f, work.done / work.type().work));
+            float days = Flotilla.daysLeft(work, rate);
+            out.add("Building " + work.type().name + ": " + pct + "%"
+                    + (Float.isInfinite(days) ? ", stopped without crew." : ", " + (int) Math.ceil(days) + " days left."));
+        } else {
+            out.add("Nothing to build.");
+        }
+        return out;
     }
 
     // ---- Actions ----
@@ -670,6 +826,7 @@ final class ModuleBoard {
         if (Modules.CARGO.equals(e)) return "+" + num(amount) + " cargo";
         if (Modules.FUEL.equals(e)) return "+" + num(amount) + " fuel";
         if (Modules.CREW.equals(e)) return "+" + num(amount) + " crew space";
+        if (Modules.SENSOR.equals(e)) return "+" + num(amount) + " sensor range";
         if (Modules.FABRICATE.equals(e)) return "Builds " + t.builds + " modules";
         return "Room for " + num((float) Math.floor(amount)) + " embarked crew";
     }
@@ -680,6 +837,7 @@ final class ModuleBoard {
         if (Modules.CARGO.equals(e)) return FrameCard.CARGO_ICON;
         if (Modules.FUEL.equals(e)) return FrameCard.FUEL_ICON;
         if (Modules.CREW.equals(e)) return FrameCard.CREW_ICON;
+        if (Modules.SENSOR.equals(e)) return FrameCard.SENSOR_ICON;
         if (Modules.FABRICATE.equals(e)) return FrameCard.commodityIcon("heavy_machinery");
         return FrameCard.EMBARKED_ICON;
     }

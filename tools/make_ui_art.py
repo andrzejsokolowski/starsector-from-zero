@@ -20,8 +20,8 @@ GRADES = ["S+", "S", "A", "B", "C", "D", "E", "F"]
 GRADE_BG = {"S+": (52, 138, 186), "S": (30, 98, 50), "A": (66, 150, 58), "B": (176, 150, 28), "C": (196, 106, 30),
             "D": (112, 76, 44), "E": (196, 78, 70), "F": (118, 22, 24)}
 FG = (225, 230, 220)
-# 0.5.0: weight shows as its number (no letter), so only the two efficiencies have badges.
-PROPERTIES = [("fuel", "EFFICIENCY"), ("stealth", "STEALTH"), ("maintenance", "MAINTENANCE")]
+# 0.5.0: weight shows as its number (no letter). 0.7.0: Engines (the frame's push in the drive bubble).
+PROPERTIES = [("fuel", "EFFICIENCY"), ("stealth", "STEALTH"), ("maintenance", "MAINTENANCE"), ("engines", "ENGINES")]
 
 
 def font(size):
@@ -73,6 +73,26 @@ def blue_crew(game, path):
     sq.save(path, optimize=True)
 
 
+def white_crew(game, path):
+    """0.7.0: the crew icon in light grays, so a tint shows as that color (a clear yellow for idle crew)."""
+    src = os.path.join(game, "starsector-core", "graphics", "icons", "cargo", "crew02.png")
+    im = Image.open(src).convert("RGBA")
+    px = im.load()
+    for y in range(im.height):
+        for x in range(im.width):
+            r, g, b, a = px[x, y]
+            if a == 0:
+                continue
+            lum = 0.299 * r + 0.587 * g + 0.114 * b
+            v = int(min(255, 70 + lum * 0.85))
+            px[x, y] = (v, v, v, a)
+    im = im.crop(im.getchannel("A").point(lambda v: 255 if v > 8 else 0).getbbox())
+    side = max(im.width, im.height) + 2
+    sq = Image.new("RGBA", (side, side), (0, 0, 0, 0))
+    sq.alpha_composite(im, ((side - im.width) // 2, (side - im.height) // 2))
+    sq.save(path, optimize=True)
+
+
 def weight_icon(path):
     """A scale weight: a trapezoid with a ring on top, white so the game can tint it (the author's sketch)."""
     s = 4
@@ -98,6 +118,7 @@ def main():
     ui = os.path.join(ROOT, "graphics", "from_zero", "ui")
     os.makedirs(ui, exist_ok=True)
     blue_crew(game, os.path.join(ui, "crew.png"))
+    white_crew(game, os.path.join(ui, "crew_white.png"))
     weight_icon(os.path.join(ui, "weight.png"))
     print("badges and crew icon written")
 

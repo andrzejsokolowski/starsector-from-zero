@@ -30,6 +30,8 @@ public final class Modules {
     public static final String HOUSING = "housing";
     /** 0.5.0 (FZ-50): builds modules, worked by its crew. */
     public static final String FABRICATE = "fabricate";
+    /** 0.7.0: sensor range for the fleet (no module has it yet). */
+    public static final String SENSOR = "sensor";
 
     public static final String SMALL = "small";
     public static final String MEDIUM = "medium";
@@ -129,6 +131,8 @@ public final class Modules {
         public String scope;
         public String desc;
         public float bonus;
+        /** 0.7.0: added to the module's amount, such as 1 more embarked crew housed. */
+        public float flat;
         public int minModules;
         public int minFrames;
         /** The family it lifts (touch, fleet). */
@@ -136,6 +140,18 @@ public final class Modules {
         /** Touch: the family it needs next to it, and how many of them. */
         public String touching;
         public int atLeast = 1;
+    }
+
+    /**
+     * 0.7.0 (FZ-55, the author: "let's call it specializations"): a frame whose modules are all of one category is
+     * specialized, and every module on it gets the bonus.
+     */
+    public static final class Specialization {
+        public String id;
+        public String name;
+        public String category;
+        public float bonus;
+        public String desc;
     }
 
     /** A module of the starting flotilla and where it sits. */
@@ -147,6 +163,8 @@ public final class Modules {
     public final Map<String, Family> families = new LinkedHashMap<>();
     public final Map<String, Type> types = new LinkedHashMap<>();
     public final List<Synergy> synergies = new ArrayList<>();
+    public final List<Specialization> specializations = new ArrayList<>();
+    public int specializationMinModules = 2;
     public float cellsPerHousing;
     public float salaryShare;
     public String startFrame;
@@ -154,6 +172,12 @@ public final class Modules {
     /** 0.5.0: the blueprints a new game knows. */
     public final List<String> startBlueprints = new ArrayList<>();
     public final List<Category> categories = new ArrayList<>();
+
+    /** The specialization of a category, or null. */
+    public Specialization specialization(String category) {
+        for (Specialization s : specializations) if (s.category.equals(category)) return s;
+        return null;
+    }
 
     public Category category(String id) {
         for (Category c : categories) if (c.id.equals(id)) return c;
@@ -201,7 +225,7 @@ public final class Modules {
             fam.effect = f.getString("effect");
             fam.desc = f.getString("desc");
             if (!CARGO.equals(fam.effect) && !FUEL.equals(fam.effect) && !CREW.equals(fam.effect)
-                    && !HOUSING.equals(fam.effect) && !FABRICATE.equals(fam.effect)) {
+                    && !HOUSING.equals(fam.effect) && !FABRICATE.equals(fam.effect) && !SENSOR.equals(fam.effect)) {
                 throw new JSONException("families[" + i + "]: unknown effect " + fam.effect);
             }
             fam.category = f.optString("category", "storage");
@@ -241,7 +265,8 @@ public final class Modules {
             y.name = s.getString("name");
             y.scope = s.getString("scope");
             y.desc = s.getString("desc");
-            y.bonus = (float) s.getDouble("bonus");
+            y.bonus = (float) s.optDouble("bonus", 0);
+            y.flat = (float) s.optDouble("flat", 0);
             y.minModules = s.optInt("minModules", 0);
             y.minFrames = s.optInt("minFrames", 0);
             y.family = s.has("family") && !s.isNull("family") ? s.getString("family") : null;
@@ -264,6 +289,20 @@ public final class Modules {
                 throw new JSONException(where + ": scope must be set, touch or fleet");
             }
             m.synergies.add(y);
+        }
+        m.specializationMinModules = Math.max(1, o.optInt("specializationMinModules", 2));
+        JSONArray specs = o.optJSONArray("specializations");
+        if (specs != null) {
+            for (int i = 0; i < specs.length(); i++) {
+                JSONObject s = specs.getJSONObject(i);
+                Specialization sp = new Specialization();
+                sp.id = s.getString("id");
+                sp.name = s.getString("name");
+                sp.category = s.getString("category");
+                sp.bonus = (float) s.getDouble("bonus");
+                sp.desc = s.getString("desc");
+                m.specializations.add(sp);
+            }
         }
         m.cellsPerHousing = (float) o.getDouble("cellsPerHousing");
         if (m.cellsPerHousing <= 0f) throw new JSONException("cellsPerHousing: must be above 0");
@@ -303,6 +342,11 @@ public final class Modules {
         }
         for (Family f : m.families.values()) {
             if (m.category(f.category) == null) throw new JSONException("family " + f.id + ": no category " + f.category);
+        }
+        for (Specialization sp : m.specializations) {
+            if (m.category(sp.category) == null) {
+                throw new JSONException("specialization " + sp.id + ": no category " + sp.category);
+            }
         }
         return m;
     }

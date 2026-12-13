@@ -28,8 +28,33 @@ final class FrameCard {
     static final String CARGO_ICON = "graphics/ui/icons/fleettab/cargo_24x16.png";
     static final String FUEL_ICON = "graphics/ui/icons/fleettab/fuel_24x16.png";
     static final String CREW_ICON = "graphics/ui/icons/fleettab/personnel_24x16.png";
-    static final String SUPPLIES_ICON = "graphics/ui/icons/fleettab/supplies_24x16.png";
+    /** 0.7.0 (FZ-44, the author: "one white box with 2 eyes"): the campaign panel's single supplies box. */
+    static final String SUPPLIES_ICON = "graphics/ui/icons/fleettab/supplies16x.png";
     static final String PROFILE_ICON = "graphics/icons/campaign/sensor_profile.png";
+    /** 0.7.0: sensor range, the campaign panel's waves. */
+    static final String SENSOR_ICON = "graphics/icons/campaign/sensor_strength.png";
+
+    /** 0.7.0: the campaign panel's colors (sampled from its bars and icons): cargo, crew, fuel and sensors. */
+    static final Color CARGO_TINT = new Color(232, 230, 196);
+    static final Color CREW_TINT = new Color(0, 225, 160);
+    static final Color FUEL_TINT = new Color(255, 125, 25);
+    static final Color SENSOR_TINT = new Color(0, 221, 158);
+
+    /** The tint an icon gets in a stat line: the game's own colors, white for the rest. */
+    static Color tint(String icon) {
+        if (CARGO_ICON.equals(icon)) return CARGO_TINT;
+        if (CREW_ICON.equals(icon)) return CREW_TINT;
+        if (FUEL_ICON.equals(icon)) return FUEL_TINT;
+        if (SENSOR_ICON.equals(icon) || PROFILE_ICON.equals(icon)) return SENSOR_TINT;
+        return null;
+    }
+
+    /** An icon in its color, then text (with {g:..} {r:..} marks). Returns the y under it. */
+    static float statLine(Canvas c, String icon, String text, float x, float y, float w) {
+        if (icon != null) c.picture(icon, x, y + 1f, 24f, 18f, tint(icon));
+        c.marked(text, Misc.getTextColor(), x + 30f, y, w - 30f);
+        return y + 22f;
+    }
     static final String BURN_ICON = "graphics/icons/abilities/travel_drive.png";
     static final String WEIGHT_ICON = "graphics/from_zero/ui/weight.png";
     static final String EMBARKED_ICON = "graphics/from_zero/ui/crew.png";
@@ -68,12 +93,52 @@ final class FrameCard {
         return out;
     }
 
-    /** The per-weight number under a badge, such as 0.025 fuel per light-year for each point of weight. */
-    static String perWeight(String property, int g) {
+    /**
+     * The number under a badge: fuel per light-year and sensor profile for each point of weight, the frame's own supplies
+     * a month, its engines' push.
+     */
+    static String badgeNumber(Catalog.Model m, String property, int g) {
         if (Catalog.FUEL.equals(property)) return three(Frame.fuelUse(1f, g));
         if (Catalog.STEALTH.equals(property)) return two(Frame.profile(1f, g));
-        if (Catalog.MAINTENANCE.equals(property)) return three(Frame.supplies(1f, g));
+        if (Catalog.MAINTENANCE.equals(property)) return one(Frame.supplies(m, g));
+        if (Catalog.ENGINES.equals(property)) return num(Frame.thrust(m, g));
         return "";
+    }
+
+    /**
+     * 0.7.0 (the author: "it would be nice to have the letter grading in the modules page"): the badges in a row at
+     * {@code size}, each with its tooltip. Returns the y below them.
+     */
+    static float badges(Canvas c, Frame f, float x, float y, float size, float gap) {
+        Catalog.Model m = f.model();
+        if (m == null) return y;
+        float bx = x;
+        for (Catalog.Property prop : badgeProperties()) {
+            int g = f.grade(prop.id);
+            c.picture(badge(prop.id, g), bx, y, size, size);
+            c.tip(bx, y, size, size, gradeLines(m, f.traits(), f.steps(), f, prop.id));
+            bx += size + gap;
+        }
+        return y + size;
+    }
+
+    /**
+     * 0.7.0 (FZ-55): the frame's specialization line, or how to get one, with every specialization in the tooltip.
+     * Returns the y below it.
+     */
+    static float specializationLine(Canvas c, Frame f, float x, float y, float w) {
+        fromzero.flotilla.Modules mods = fromzero.flotilla.Modules.get();
+        fromzero.flotilla.Modules.Specialization s = Flotilla.specialization(f);
+        String text = s == null ? "Specialization: none" : "Specialization: " + Canvas.green(s.name);
+        c.marked(text, Misc.getTextColor(), x, y, w);
+        List<String> tip = new ArrayList<>();
+        tip.add(s == null ? "No specialization." : s.name + ": " + Canvas.green(s.desc));
+        tip.add("A frame with " + mods.specializationMinModules + " or more modules, all of one kind, is specialized:");
+        for (fromzero.flotilla.Modules.Specialization o : mods.specializations) {
+            tip.add((o == s ? Canvas.green(o.name) : o.name) + ": " + o.desc);
+        }
+        c.tip(x, y, w, 20f, tip.toArray(new String[0]));
+        return y + 22f;
     }
 
     /** The numbers behind a grade, for its tooltip. {@code owned} is the frame with its modules, or null for a model. */
@@ -96,8 +161,10 @@ final class FrameCard {
             out.add(two(Frame.profile(1f, g)) + " sensor profile for each point of weight.");
             out.add("Sensor profile " + num(Frame.profile(weight, g)) + with);
         } else if (Catalog.MAINTENANCE.equals(property)) {
-            out.add(three(Frame.supplies(1f, g)) + " supplies a month for each point of weight.");
-            out.add(one(Frame.supplies(weight, g)) + " supplies a month" + with);
+            out.add("The frame uses " + one(Frame.supplies(m, g)) + " supplies a month. Its modules add none.");
+        } else if (Catalog.ENGINES.equals(property)) {
+            out.add("Its engines push the fleet's drive bubble with " + num(Frame.thrust(m, g)) + ".");
+            out.add("A ship pushes with its size times its burn.");
         }
         return out.toArray(new String[0]);
     }
@@ -123,7 +190,7 @@ final class FrameCard {
         for (Catalog.Property prop : badgeProperties()) {
             int g = Frame.grade(m, traits, steps, prop.id);
             c.picture(badge(prop.id, g), bx, y, BADGE, BADGE);
-            c.label(perWeight(prop.id, g), Misc.getGrayColor(), bx, y + BADGE + 2f, BADGE, 16f,
+            c.label(badgeNumber(m, prop.id, g), Misc.getGrayColor(), bx, y + BADGE + 2f, BADGE, 16f,
                     com.fs.starfarer.api.ui.Alignment.MID, com.fs.starfarer.api.ui.Fonts.DEFAULT_SMALL);
             c.tip(bx, y, BADGE, BADGE + 18f, gradeLines(m, traits, steps, owned, prop.id));
             bx += BADGE + BADGE_GAP;
