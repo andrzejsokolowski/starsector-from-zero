@@ -40,6 +40,7 @@ public class FleetRules extends BaseHullMod implements HullModFleetEffect {
     public static final String ID = "fz_fleet_rules";
     private static final String FLOTILLA = "fz_flotilla";
     private static final String BUBBLE = "fz_bubble";
+    private static final String CAPTAINS = "fz_captains";
     private static final Logger LOG = Global.getLogger(FleetRules.class);
     /** The hull mods under Logistics in refit (and the ids in frames.json), read from the game once. */
     private static List<String> logisticsMods;
@@ -122,6 +123,12 @@ public class FleetRules extends BaseHullMod implements HullModFleetEffect {
             s.getSensorStrength().unmodify(FLOTILLA);
             s.getMaxBurnLevel().unmodify(BUBBLE);
             s.getDynamic().getMod(Stats.SALVAGE_VALUE_MULT_MOD).unmodify(ID);
+            // 0.11.0 (FZ-28): Prepared frame captains.
+            s.getBaseCRRecoveryRatePercentPerDay().unmodify(CAPTAINS);
+            float cr = fromzero.captains.Captains.crRecovery();
+            if (cr != 0f && !isCivilian(m)) {
+                s.getBaseCRRecoveryRatePercentPerDay().modifyPercent(CAPTAINS, cr * 100f, "Frame captains");
+            }
 
             if (modsOff) {
                 for (String id : logisticsMods()) {

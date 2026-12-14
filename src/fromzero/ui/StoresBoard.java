@@ -1,0 +1,223 @@
+package fromzero.ui;
+
+import java.awt.Color;
+import java.util.List;
+import java.util.Map;
+
+import org.lwjgl.input.Keyboard;
+
+import com.fs.starfarer.api.ui.Alignment;
+import com.fs.starfarer.api.ui.Fonts;
+import com.fs.starfarer.api.util.Misc;
+
+import fromzero.State;
+import fromzero.flotilla.Crew;
+import fromzero.flotilla.Flotilla;
+import fromzero.flotilla.Modules;
+import fromzero.flotilla.Stores;
+import fromzero.frames.Frames;
+
+/**
+ * 0.11.0 (FZ-25): the Stores page. Left: stability, what people use, the room in the stores and the Trading Posts. Right:
+ * every good with its stock, what is used and made a month, and its minimum and maximum.
+ */
+final class StoresBoard {
+
+    private static final float M = 20f;
+    private static final float LEFT_W = 300f;
+    private static final float ROW_H = 30f;
+
+    private final FromZeroPage.Panel p;
+    private int skip;
+
+    StoresBoard(FromZeroPage.Panel p) {
+        this.p = p;
+    }
+
+    void build(float top) {
+        float width = p.width();
+        float height = p.height() - 60f;
+        State s = State.get();
+        Map<String, Float> stock = s.stores();
+        Modules mods = Modules.get();
+
+        // ---- Left: stability, people, room ----
+        float x = M;
+        float w = LEFT_W;
+        float y = top + 4f;
+        p.section("Stability", x, y, w);
+        y += Canvas.SECTION_H;
+        p.panelBox(x, y, w, height - y);
+        float ix = x + 8f;
+        float iw = w - 16f;
+        y += 8f;
+        float stability = Stores.stability();
+        Color sc = stability >= mods.stabilityBase ? Misc.getPositiveHighlightColor()
+                : stability >= mods.stabilityBase - 2f ? Misc.getHighlightColor() : Misc.getNegativeHighlightColor();
+        p.label(FrameCard.num(stability), sc, ix, y, 60f, 36f, Alignment.LMID, Fonts.INSIGNIA_LARGE);
+        p.text("of " + FrameCard.num(mods.stabilityMax), Misc.getGrayColor(), ix + 56f, y + 9f, iw - 56f);
+        p.tip(ix, y, iw, 36f, stabilityLines());
+        y += 44f;
+
+        p.section("People use a month", ix, y, iw);
+        y += Canvas.SECTION_H + 6f;
+        Map<String, Float> people = Stores.peopleUse();
+        for (Map.Entry<String, Float> e : people.entrySet()) {
+            float have = get(stock, e.getKey());
+            float months = e.getValue() > 0f ? have / e.getValue() : 0f;
+            boolean shortNow = s.shortages().containsKey(e.getKey());
+            String line = FrameCard.one(e.getValue()) + " " + Stores.name(e.getKey());
+            String left = e.getValue() <= 0f ? "" : shortNow ? Canvas.red(", short!")
+                    : ", " + (months < 1f ? Canvas.red(FrameCard.one(months) + " months left")
+                            : FrameCard.one(months) + " months left");
+            p.picture(FrameCard.commodityIcon(e.getKey()), ix, y, 20f, 20f);
+            p.marked(line + left, Misc.getTextColor(), ix + 26f, y + 1f, iw - 26f);
+            y += 22f;
+        }
+        p.tip(ix, y - 22f * people.size(), iw, 22f * people.size(), "Every embarked crew unit (" + Crew.embarked()
+                + " now) uses these from the stores.", "Running short lowers stability.");
+        y += 8f;
+
+        p.section("Room", ix, y, iw);
+        y += Canvas.SECTION_H + 6f;
+        float cap = Stores.capacity();
+        float used = Stores.used(stock);
+        p.marked((used > cap ? Canvas.red(FrameCard.num(used)) : FrameCard.num(used)) + " / " + FrameCard.num(cap)
+                + " in the stores", Misc.getTextColor(), ix, y, iw);
+        p.tip(ix, y, iw, 20f, "Room from Stores modules. It holds the frames' own goods, not the fleet's cargo.");
+        y += 22f;
+        p.box(ix, y, iw, 6f, new Color(0, 0, 0, 255), Canvas.CARD_EDGE);
+        if (cap > 0f) {
+            p.box(ix + 1f, y + 1f, (iw - 2f) * Math.min(1f, used / cap), 4f,
+                    used >= cap ? Misc.getNegativeHighlightColor() : Misc.getPositiveHighlightColor(), null);
+        }
+        y += 16f;
+        float trade = Flotilla.totals(Frames.owned()).trade;
+        if (trade > 0f) {
+            p.marked("Trading Posts sell " + Canvas.yellow(FrameCard.num(Stores.sellLeft())) + " more this month (of "
+                    + FrameCard.num(trade) + ")", Misc.getTextColor(), ix, y, iw);
+        } else {
+            p.text("No Trading Post: nothing is sold.", Misc.getGrayColor(), ix, y, iw);
+        }
+        p.tip(ix, y, iw, 20f, "While docked, Trading Posts sell what is above a good's maximum, at "
+                + Math.round(mods.sellShare * 100f) + "% of the market's price.");
+
+        // ---- Right: goods ----
+        float rx = M + LEFT_W + 20f;
+        float rw = width - rx - M;
+        float ry = top + 4f;
+        p.section("Goods", rx, ry, rw);
+        ry += Canvas.SECTION_H;
+        p.panelBox(rx, ry, rw, height - ry);
+        ry += 6f;
+        float cName = rx + 36f;
+        float cStock = rx + 190f;
+        float cUsed = cStock + 80f;
+        float cMade = cUsed + 100f;
+        float cMin = cMade + 100f;
+        float cMax = cMin + 160f;
+        Color head = Canvas.GOLD;
+        p.text("In stock", head, cStock, ry, 80f);
+        p.text("Used a month", head, cUsed, ry, 100f);
+        p.text("Made a month", head, cMade, ry, 100f);
+        p.label("Minimum", head, cMin, ry, 150f, 18f, Alignment.MID, Fonts.DEFAULT_SMALL);
+        p.label("Maximum", head, cMax, ry, 150f, 18f, Alignment.MID, Fonts.DEFAULT_SMALL);
+        p.tip(cMin, ry, 150f, 18f, "Below it, the good is bought at any market you dock at.",
+                "+ and - change it by 10, by 100 with Shift held.");
+        p.tip(cMax, ry, 150f, 18f, "Above it, a Trading Post sells the good while docked.",
+                "+ and - change it by 10, by 100 with Shift held.");
+        ry += 24f;
+
+        Map<String, Float>[] rates = Stores.productionRates();
+        List<String> goods = Stores.goods();
+        int fit = Math.max(1, (int) ((height - ry - 34f) / ROW_H));
+        skip = Math.max(0, Math.min(skip, goods.size() - fit));
+        for (int i = skip; i < goods.size() && i < skip + fit; i++) {
+            String id = goods.get(i);
+            float gy = ry + (i - skip) * ROW_H;
+            p.box(rx + 6f, gy, rw - 12f, ROW_H - 3f, Canvas.ROW, null);
+            p.picture(FrameCard.commodityIcon(id), rx + 10f, gy + 2f, 22f, 22f);
+            p.text(cap(Stores.name(id)), Misc.getTextColor(), cName, gy + 4f, 150f);
+            float have = get(stock, id);
+            boolean below = have < Stores.min(id) - 0.5f;
+            p.text(FrameCard.num(have), below ? Misc.getNegativeHighlightColor() : Misc.getTextColor(), cStock, gy + 4f,
+                    80f);
+            float useRate = get(people, id) + get(rates[0], id);
+            float makeRate = get(rates[1], id);
+            p.text(useRate > 0f ? FrameCard.one(useRate) : "-", Misc.getGrayColor(), cUsed, gy + 4f, 90f);
+            p.text(makeRate > 0f ? FrameCard.one(makeRate) : "-", makeRate > 0f ? Misc.getPositiveHighlightColor()
+                    : Misc.getGrayColor(), cMade, gy + 4f, 90f);
+            limit(id, "min", Stores.min(id), cMin, gy);
+            limit(id, "max", Stores.max(id), cMax, gy);
+        }
+        if (goods.size() > fit) {
+            p.button("st_up", "Up", rx + 8f, height - 30f, 80f, 24f, skip > 0);
+            p.button("st_down", "Down", rx + 92f, height - 30f, 80f, 24f, skip + fit < goods.size());
+        }
+    }
+
+    /** [-] value [+] for a good's minimum or maximum (a maximum of -1 reads "none"). */
+    private void limit(String id, String which, float v, float x, float y) {
+        p.button("st_" + which + "_dn:" + id, "-", x, y + 2f, 26f, 22f, v > 0f);
+        String text = v < 0f ? "none" : FrameCard.num(v);
+        p.label(text, v < 0f ? Misc.getGrayColor() : Misc.getTextColor(), x + 30f, y + 2f, 90f, 22f, Alignment.MID,
+                Fonts.DEFAULT_SMALL);
+        p.button("st_" + which + "_up:" + id, "+", x + 124f, y + 2f, 26f, 22f, true);
+    }
+
+    private static String[] stabilityLines() {
+        Modules mods = Modules.get();
+        java.util.List<String> out = new java.util.ArrayList<>();
+        out.add("Stability " + FrameCard.num(Stores.stability()) + " of " + FrameCard.num(mods.stabilityMax) + ":");
+        out.add("    Base: " + FrameCard.num(mods.stabilityBase));
+        float ch = Stores.charisma();
+        if (ch != 0f) {
+            out.add("    Captains' Charisma: " + (ch > 0 ? Canvas.green("+" + FrameCard.one(ch)) : Canvas.red(FrameCard.one(ch))));
+        }
+        for (Map.Entry<String, Float> e : State.get().shortages().entrySet()) {
+            Float wgt = mods.shortStability.get(e.getKey());
+            if (wgt == null) continue;
+            out.add("    Short of " + Stores.name(e.getKey()) + ": " + Canvas.red("-" + FrameCard.one(wgt * Math.min(1f,
+                    e.getValue()))));
+        }
+        return out.toArray(new String[0]);
+    }
+
+    private static float get(Map<String, Float> m, String k) {
+        Float v = m.get(k);
+        return v == null ? 0f : v;
+    }
+
+    private static String cap(String s) {
+        return s == null || s.isEmpty() ? "" : Character.toUpperCase(s.charAt(0)) + s.substring(1);
+    }
+
+    /** This page's actions. False when the action is not one of them. */
+    boolean act(String a) {
+        if (!a.startsWith("st_")) return false;
+        float step = Keyboard.isKeyDown(Keyboard.KEY_LSHIFT) || Keyboard.isKeyDown(Keyboard.KEY_RSHIFT) ? 100f : 10f;
+        if ("st_up".equals(a)) {
+            skip = Math.max(0, skip - 1);
+        } else if ("st_down".equals(a)) {
+            skip++;
+        } else if (a.startsWith("st_min_up:")) {
+            String id = a.substring(10);
+            Stores.setMin(id, Stores.min(id) + step);
+        } else if (a.startsWith("st_min_dn:")) {
+            String id = a.substring(10);
+            Stores.setMin(id, Math.max(0f, Stores.min(id) - step));
+        } else if (a.startsWith("st_max_up:")) {
+            String id = a.substring(10);
+            float mx = Stores.max(id);
+            Stores.setMax(id, mx < 0f ? Math.max(step, Stores.min(id)) : mx + step);
+        } else if (a.startsWith("st_max_dn:")) {
+            String id = a.substring(10);
+            float mx = Stores.max(id);
+            // Below the minimum (or 0) the maximum goes back to none.
+            Stores.setMax(id, mx - step < Math.max(0f, Stores.min(id)) ? -1f : mx - step);
+        } else {
+            return false;
+        }
+        return true;
+    }
+}

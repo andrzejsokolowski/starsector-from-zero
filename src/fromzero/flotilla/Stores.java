@@ -1,0 +1,389 @@
+package fromzero.flotilla;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+import com.fs.starfarer.api.Global;
+import com.fs.starfarer.api.campaign.CargoAPI;
+import com.fs.starfarer.api.campaign.CampaignFleetAPI;
+import com.fs.starfarer.api.campaign.econ.MarketAPI;
+import com.fs.starfarer.api.campaign.econ.SubmarketAPI;
+import com.fs.starfarer.api.impl.campaign.ids.Commodities;
+import com.fs.starfarer.api.impl.campaign.ids.Submarkets;
+import com.fs.starfarer.api.util.Misc;
+
+import fromzero.State;
+import fromzero.frames.Frame;
+import fromzero.frames.Frames;
+import fromzero.req.Requirement;
+
+/**
+ * 0.11.0 (FZ-25): the frames' own stores. One pool of goods for the fleet, room from Stores modules, separate from the
+ * fleet's cargo. People use food, domestic and luxury goods (12 : 4 : 1); production modules use, make and need goods in
+ * stock. Below a good's minimum it is bought at any market you dock at; above its maximum a Trading Post sells it.
+ * Supplies made go to the fleet's cargo, fuel to its fuel. Stability is one number for the fleet (shown, no effects yet).
+ */
+public final class Stores {
+
+    private Stores() {
+    }
+
+    /** What one tick moved, for the Stores page and the runtime check. */
+    public static final class Tick {
+        public final Map<String, Float> used = new LinkedHashMap<>();
+        public final Map<String, Float> made = new LinkedHashMap<>();
+        /** Goods people use, by the share that was missing. */
+        public final Map<String, Float> shortages = new LinkedHashMap<>();
+        public float supplies;
+        public float fuel;
+    }
+
+    /** Last month's movement, a month's worth of ticks added up (transient: rebuilt as ticks run). */
+    private static Map<String, Float> monthUsed = new HashMap<>();
+    private static Map<String, Float> monthMade = new HashMap<>();
+
+    // ---- The math (no game needed) ----
+
+    /**
+     * One share {@code f} of a month: people first, then every production module. {@code stock} changes in place.
+     * {@code room} is the free room in the stores, {@code suppliesRoom} and {@code fuelRoom} the room in the fleet's cargo
+     * and fuel tanks.
+     */
+    public static Tick run(List<Frame> frames, int embarked, Map<String, Float> stock, float room, float suppliesRoom,
+            float fuelRoom, float f) {
+        Tick t = new Tick();
+        Modules mods = Modules.get();
+        // People: food, domestic and luxury goods.
+        for (Map.Entry<String, Float> e : mods.people.entrySet()) {
+            float need = e.getValue() * embarked * f;
+            if (need <= 0f) continue;
+            float have = get(stock, e.getKey());
+            float take = Math.min(have, need);
+            put(stock, e.getKey(), have - take);
+            room += take;
+            add(t.used, e.getKey(), take);
+            if (take < need - 1e-4f) t.shortages.put(e.getKey(), (need - take) / need);
+        }
+        // Production: short inputs or tools give a matching share.
+        for (Frame fr : frames) {
+            for (Module m : fr.modules()) {
+                Modules.Type type = m.type();
+                if (type == null || type.makes.isEmpty() && type.uses.isEmpty()) continue;
+                float scale = scale(fr, m, frames);
+                if (scale <= 0f) continue;
+                float eff = 1f;
+                for (Map.Entry<String, Float> u : type.uses.entrySet()) {
+                    float need = u.getValue() * scale * f;
+                    if (need > 0f) eff = Math.min(eff, get(stock, u.getKey()) / need);
+                }
+                for (Map.Entry<String, Float> u : type.tools.entrySet()) {
+                    float need = u.getValue() * scale;
+                    if (need > 0f) eff = Math.min(eff, get(stock, u.getKey()) / need);
+                }
+                // Room for what it makes: in the stores, the fleet's cargo (supplies) or its tanks (fuel).
+                float intoStores = 0f;
+                for (Map.Entry<String, Float> mk : type.makes.entrySet()) {
+                    float out = mk.getValue() * scale * f;
+                    if (Commodities.SUPPLIES.equals(mk.getKey())) {
+                        if (out > 0f) eff = Math.min(eff, suppliesRoom / out);
+                    } else if (Commodities.FUEL.equals(mk.getKey())) {
+                        if (out > 0f) eff = Math.min(eff, fuelRoom / out);
+                    } else {
+                        intoStores += out;
+                    }
+                }
+                float freed = 0f;
+                for (Map.Entry<String, Float> u : type.uses.entrySet()) freed += u.getValue() * scale * f;
+                if (intoStores > 0f) eff = Math.min(eff, (room + freed * Math.min(1f, eff)) / intoStores);
+                eff = Math.max(0f, Math.min(1f, eff));
+                if (eff <= 0f) continue;
+                for (Map.Entry<String, Float> u : type.uses.entrySet()) {
+                    float take = u.getValue() * scale * f * eff;
+                    put(stock, u.getKey(), Math.max(0f, get(stock, u.getKey()) - take));
+                    room += take;
+                    add(t.used, u.getKey(), take);
+                }
+                for (Map.Entry<String, Float> mk : type.makes.entrySet()) {
+                    float out = mk.getValue() * scale * f * eff;
+                    if (Commodities.SUPPLIES.equals(mk.getKey())) {
+                        t.supplies += out;
+                        suppliesRoom -= out;
+                    } else if (Commodities.FUEL.equals(mk.getKey())) {
+                        t.fuel += out;
+                        fuelRoom -= out;
+                    } else {
+                        put(stock, mk.getKey(), get(stock, mk.getKey()) + out);
+                        room -= out;
+                    }
+                    add(t.made, mk.getKey(), out);
+                }
+            }
+        }
+        return t;
+    }
+
+    /** How hard a production module works: its crew, synergies, set bonus, traits, captain and research. */
+    static float scale(Frame f, Module m, List<Frame> all) {
+        Modules.Type t = m.type();
+        if (t.amount > 0f) return Flotilla.effect(f, m, all) / t.amount;
+        return Flotilla.strength(m);
+    }
+
+    private static float get(Map<String, Float> m, String k) {
+        Float v = m.get(k);
+        return v == null ? 0f : v;
+    }
+
+    private static void put(Map<String, Float> m, String k, float v) {
+        if (v <= 1e-4f) m.remove(k);
+        else m.put(k, v);
+    }
+
+    private static void add(Map<String, Float> m, String k, float v) {
+        if (v <= 0f) return;
+        m.put(k, get(m, k) + v);
+    }
+
+    /** Room in the stores from every Stores module. */
+    public static float capacity(List<Frame> frames) {
+        return Flotilla.totals(frames).stores;
+    }
+
+    public static float used(Map<String, Float> stock) {
+        float u = 0f;
+        for (float v : stock.values()) u += v;
+        return u;
+    }
+
+    /** Stability: base, plus the average Charisma of captains on frames, minus each short good's share of its weight. */
+    public static float stability(float charisma, Map<String, Float> shortages) {
+        Modules mods = Modules.get();
+        float s = mods.stabilityBase + charisma;
+        for (Map.Entry<String, Float> e : shortages.entrySet()) {
+            Float w = mods.shortStability.get(e.getKey());
+            if (w != null) s -= w * Math.min(1f, e.getValue()) + 1e-6f;
+        }
+        return Math.max(0f, Math.min(mods.stabilityMax, s));
+    }
+
+    // ---- In the game ----
+
+    public static Map<String, Float> stock() {
+        return State.get().stores();
+    }
+
+    public static float capacity() {
+        return capacity(Frames.owned());
+    }
+
+    /** The average Charisma stability of captains on frames (0 with none). */
+    public static float charisma() {
+        float sum = 0f;
+        int n = 0;
+        for (fromzero.captains.Captain c : fromzero.captains.Captains.hired()) {
+            if (c.frameId == null || Frames.find(c.frameId) == null) continue;
+            sum += fromzero.captains.Captains.stability(c);
+            n++;
+        }
+        return n == 0 ? 0f : sum / n;
+    }
+
+    public static float stability() {
+        return stability(charisma(), State.get().shortages());
+    }
+
+    /** What people use a month now, by commodity id, the most used first (food, domestic, luxury). */
+    public static Map<String, Float> peopleUse() {
+        Map<String, Float> out = new LinkedHashMap<>();
+        int embarked = Crew.embarked();
+        for (String id : peopleOrder()) out.put(id, Modules.get().people.get(id) * embarked);
+        return out;
+    }
+
+    /** The goods people use, the most used first (the file's order is not kept when it is read). */
+    public static List<String> peopleOrder() {
+        List<String> ids = new ArrayList<>(Modules.get().people.keySet());
+        ids.sort((a, b) -> Float.compare(Modules.get().people.get(b), Modules.get().people.get(a)));
+        return ids;
+    }
+
+    /** What production modules use and make a month at full inputs, by commodity id. */
+    public static Map<String, Float>[] productionRates() {
+        @SuppressWarnings("unchecked")
+        Map<String, Float>[] out = new Map[] {new LinkedHashMap<String, Float>(), new LinkedHashMap<String, Float>()};
+        List<Frame> frames = Frames.owned();
+        for (Frame f : frames) {
+            for (Module m : f.modules()) {
+                Modules.Type t = m.type();
+                if (t == null) continue;
+                float scale = t.makes.isEmpty() && t.uses.isEmpty() ? 0f : scale(f, m, frames);
+                for (Map.Entry<String, Float> u : t.uses.entrySet()) add(out[0], u.getKey(), u.getValue() * scale);
+                for (Map.Entry<String, Float> u : t.makes.entrySet()) add(out[1], u.getKey(), u.getValue() * scale);
+            }
+        }
+        return out;
+    }
+
+    /** Every good the Stores page lists: what people use, what is in stock, has a limit, or is used or made. */
+    public static List<String> goods() {
+        // People's goods first, the most used first; then the rest by name.
+        Set<String> rest = new java.util.TreeSet<>();
+        State s = State.get();
+        rest.addAll(s.stores().keySet());
+        rest.addAll(s.stockMin().keySet());
+        rest.addAll(s.stockMax().keySet());
+        Map<String, Float>[] rates = productionRates();
+        rest.addAll(rates[0].keySet());
+        rest.addAll(rates[1].keySet());
+        for (Frame f : Frames.owned()) for (Module m : f.modules()) if (m.type() != null) rest.addAll(m.type().tools.keySet());
+        Set<String> out = new LinkedHashSet<>(peopleOrder());
+        out.addAll(rest);
+        return new ArrayList<>(out);
+    }
+
+    public static float min(String id) {
+        Float v = State.get().stockMin().get(id);
+        return v == null ? 0f : v;
+    }
+
+    /** The maximum, or -1 for none. */
+    public static float max(String id) {
+        Float v = State.get().stockMax().get(id);
+        return v == null ? -1f : v;
+    }
+
+    public static void setMin(String id, float v) {
+        if (v <= 0f) State.get().stockMin().remove(id);
+        else State.get().stockMin().put(id, v);
+        // A maximum below the minimum would sell what was just bought.
+        float mx = max(id);
+        if (mx >= 0f && mx < v) State.get().stockMax().put(id, v);
+    }
+
+    public static void setMax(String id, float v) {
+        if (v < 0f) State.get().stockMax().remove(id);
+        else State.get().stockMax().put(id, Math.max(v, min(id)));
+    }
+
+    /** Units the Trading Posts may still sell this month. */
+    public static float sellLeft() {
+        return Math.max(0f, Flotilla.totals(Frames.owned()).trade - State.get().soldThisMonth());
+    }
+
+    public static float monthUsed(String id) {
+        return get(monthUsed, id);
+    }
+
+    public static float monthMade(String id) {
+        return get(monthMade, id);
+    }
+
+    /** Each economy tick: its share of a month of people and production. */
+    public static void economyTick() {
+        CampaignFleetAPI fleet = Global.getSector().getPlayerFleet();
+        if (fleet == null) return;
+        float f = 1f / Global.getSettings().getFloat("economyIterPerMonth");
+        State s = State.get();
+        CargoAPI cargo = fleet.getCargo();
+        float suppliesRoom = Math.max(0f, cargo.getMaxCapacity() - cargo.getSpaceUsed());
+        float fuelRoom = Math.max(0f, cargo.getMaxFuel() - cargo.getFuel());
+        float room = Math.max(0f, capacity() - used(s.stores()));
+        Tick t = run(Frames.owned(), Crew.embarked(), s.stores(), room, suppliesRoom, fuelRoom, f);
+        if (t.supplies > 0f) cargo.addSupplies(t.supplies);
+        if (t.fuel > 0f) cargo.addFuel(t.fuel);
+        s.shortages().clear();
+        s.shortages().putAll(t.shortages);
+        // A rolling month: last month's numbers fade as this month's come in.
+        for (Map.Entry<String, Float> e : new ArrayList<>(monthUsed.entrySet())) e.setValue(e.getValue() * (1f - f));
+        for (Map.Entry<String, Float> e : new ArrayList<>(monthMade.entrySet())) e.setValue(e.getValue() * (1f - f));
+        for (Map.Entry<String, Float> e : t.used.entrySet()) add(monthUsed, e.getKey(), e.getValue());
+        for (Map.Entry<String, Float> e : t.made.entrySet()) add(monthMade, e.getKey(), e.getValue());
+    }
+
+    /** Each month: the Trading Posts may sell their full amount again. */
+    public static void monthly() {
+        State.get().setSoldThisMonth(0f);
+    }
+
+    /**
+     * Docked at a market: below a good's minimum it is bought (any market, no module needed); above its maximum the
+     * Trading Posts sell it. One message lists both.
+     */
+    public static void docked(MarketAPI market) {
+        if (market == null || market.isPlanetConditionMarketOnly()) return;
+        if (market.getFaction() != null && market.getFaction().isHostileTo(Global.getSector().getPlayerFaction())) return;
+        SubmarketAPI open = market.getSubmarket(Submarkets.SUBMARKET_OPEN);
+        if (open == null || open.getCargo() == null) return;
+        CargoAPI marketCargo = open.getCargo();
+        CargoAPI cargo = Global.getSector().getPlayerFleet().getCargo();
+        State s = State.get();
+        Map<String, Float> stock = s.stores();
+        float room = Math.max(0f, capacity() - used(stock));
+        float tariff = market.getTariff() == null ? 0f : market.getTariff().getModifiedValue();
+        List<String> bought = new ArrayList<>();
+        float spent = 0f;
+        for (String id : goods()) {
+            float want = min(id) - (float) Math.floor(get(stock, id));
+            if (want < 1f) continue;
+            // The open market's cargo is only filled once its trade screen opens: what the market has decides instead.
+            com.fs.starfarer.api.campaign.econ.CommodityOnMarketAPI com = market.getCommodityData(id);
+            if (com == null || com.getAvailable() <= 0) continue;
+            float units = (float) Math.floor(Math.min(want, room));
+            if (units < 1f) continue;
+            float price = market.getSupplyPrice(id, units, true) * (1f + tariff);
+            float credits = cargo.getCredits().get();
+            if (price > credits) {
+                units = (float) Math.floor(units * credits / Math.max(1f, price));
+                if (units < 1f) continue;
+                price = market.getSupplyPrice(id, units, true) * (1f + tariff);
+            }
+            cargo.getCredits().subtract(price);
+            marketCargo.removeCommodity(id, Math.min(units, marketCargo.getCommodityQuantity(id)));
+            put(stock, id, get(stock, id) + units);
+            room -= units;
+            spent += price;
+            bought.add(Requirement.num(units) + " " + name(id));
+        }
+        List<String> sold = new ArrayList<>();
+        float earned = 0f;
+        float left = sellLeft();
+        for (String id : goods()) {
+            float mx = max(id);
+            if (mx < 0f || left < 1f) continue;
+            float units = (float) Math.floor(Math.min(get(stock, id) - mx, left));
+            if (units < 1f) continue;
+            float price = market.getDemandPrice(id, units, true) * Modules.get().sellShare;
+            put(stock, id, get(stock, id) - units);
+            marketCargo.addCommodity(id, units);
+            cargo.getCredits().add(price);
+            left -= units;
+            s.setSoldThisMonth(s.soldThisMonth() + units);
+            earned += price;
+            sold.add(Requirement.num(units) + " " + name(id));
+        }
+        if (Global.getSector().getCampaignUI() == null) return;
+        if (!bought.isEmpty()) {
+            Global.getSector().getCampaignUI().addMessage("Frames' stores bought " + String.join(", ", bought) + " for "
+                    + Misc.getDGSCredits(spent) + ".", Misc.getTextColor(), Misc.getDGSCredits(spent), null,
+                    Misc.getHighlightColor(), null);
+        }
+        if (!sold.isEmpty()) {
+            Global.getSector().getCampaignUI().addMessage("Trading Post sold " + String.join(", ", sold) + " for "
+                    + Misc.getDGSCredits(earned) + ".", Misc.getTextColor(), Misc.getDGSCredits(earned), null,
+                    Misc.getHighlightColor(), null);
+        }
+    }
+
+    public static String name(String id) {
+        try {
+            return Global.getSettings().getCommoditySpec(id).getName().toLowerCase();
+        } catch (RuntimeException e) {
+            return id;
+        }
+    }
+}

@@ -256,6 +256,28 @@ public final class Workshop {
             if (Grid.fits(f, m.type(), m.bay, m.x, m.y, m.rot, null)) f.modules().add(m);
             else s.stock().add(m);
         }
+        // 0.11.0 (the author: "build a second starting frame as well ... a trading post on it"): more frames.
+        for (Object[] more : mods.startMoreFrames) {
+            Catalog.Model mm = Catalog.get().model((String) more[0]);
+            if (mm == null) continue;
+            Frame g = Frames.add(mm, null, 0f, null);
+            @SuppressWarnings("unchecked")
+            List<Modules.Placed> list = (List<Modules.Placed>) more[1];
+            for (Modules.Placed p : list) {
+                Module m = new Module();
+                m.id = s.newId("module");
+                m.type = p.type;
+                m.bay = p.bay;
+                m.x = p.x;
+                m.y = p.y;
+                m.rot = p.rot;
+                if (Grid.fits(g, m.type(), m.bay, m.x, m.y, m.rot, null)) g.modules().add(m);
+                else s.stock().add(m);
+            }
+        }
+        // 0.11.0 (FZ-25): some food and goods in the stores, and their minimums.
+        s.stores().putAll(mods.startStock);
+        s.stockMin().putAll(mods.startMin);
         s.setEmbarked(mods.startEmbarked);
         Flotilla.fill(mods.startEmbarked, Frames.owned());
         for (String id : mods.startBlueprints) if (!s.blueprints().contains(id)) s.blueprints().add(id);

@@ -5,6 +5,7 @@
 	},
 	"posts":{
 		"fz_frame_merchant":{"name":"Frame Merchant"},
-		"fz_foreman":{"name":"Frame-wright Foreman"}
+		"fz_foreman":{"name":"Frame-wright Foreman"},
+		"fz_frame_captain":{"name":"Frame Captain"}
 	}
 }

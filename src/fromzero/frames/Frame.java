@@ -47,7 +47,12 @@ public class Frame {
 
     /** The grade index (0 F to 7 S+) of a property: the model's, the traits' shifts and the steps. */
     public int grade(String property) {
-        return grade(model(), traits(), steps(), property);
+        // 0.11.0 (FZ-28): their captain's traits shift it too.
+        int captain = fromzero.captains.Captains.gradeShift(this, property);
+        if (captain == 0) return grade(model(), traits(), steps(), property);
+        Map<String, Integer> s = new HashMap<>(steps());
+        s.merge(property, captain, Integer::sum);
+        return grade(model(), traits(), s, property);
     }
 
     public static int grade(Catalog.Model m, List<String> traits, Map<String, Integer> steps, String property) {

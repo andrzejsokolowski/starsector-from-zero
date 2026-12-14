@@ -42,6 +42,9 @@ public final class Flotilla {
         public float sensor;
         /** 0.10.0 (FZ-36): research points a day from labs, before research's own bonus. */
         public float research;
+        /** 0.11.0 (FZ-25): room in the frames' own stores, and units the Trading Posts may sell a month. */
+        public float stores;
+        public float trade;
     }
 
     /** Embarked crew units a frame houses by itself, before quarters: one per few cells. */
@@ -64,7 +67,8 @@ public final class Flotilla {
             Float v = t == null ? null : t.families.get(m.type().family);
             if (v != null) b += v;
         }
-        return b;
+        // 0.11.0 (FZ-28): their captain's traits.
+        return b + fromzero.captains.Captains.moduleBonus(f, m);
     }
 
     /** The frame's own weight, by its Weight grade. */
@@ -310,6 +314,8 @@ public final class Flotilla {
                 else if (Modules.HOUSING.equals(fam.effect)) t.housing += (int) Math.floor(e);
                 else if (Modules.SENSOR.equals(fam.effect)) t.sensor += e;
                 else if (Modules.RESEARCH.equals(fam.effect)) t.research += e;
+                else if (Modules.STORES.equals(fam.effect)) t.stores += e;
+                else if (Modules.TRADE.equals(fam.effect)) t.trade += e;
             }
         }
         t.sensor = Math.round(t.sensor);

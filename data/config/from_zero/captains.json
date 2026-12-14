@@ -1,0 +1,38 @@
+{
+	"#": "0.11.0 (FZ-28, the author: captains 'work like ship officers': a name, a portrait, random traits, and three random grades). Candidates for hire are rolled again every refreshDays; hire while docked at a market with a spaceport; one captain per frame.",
+	"forHire": 4,
+	"refreshDays": 30,
+	"faction": "independent",
+	"#skills": "Three grades per captain, F to S (index 0 to 6), rolled with gradeWeights. piloting: grade steps on their frame's fuel efficiency; operations: grade steps on their frame's maintenance, and a share more or less work from its fabricators, labs and production modules; charisma: the stability of their frame's people. steps and work are by grade index.",
+	"grades": ["F", "E", "D", "C", "B", "A", "S"],
+	"gradeWeights": [6, 14, 24, 26, 18, 9, 3],
+	"skills": [
+		{"id": "piloting", "name": "Piloting", "desc": "Fuel efficiency of their frame.", "property": "fuel", "steps": [-2, -1, 0, 0, 1, 1, 2]},
+		{"id": "operations", "name": "Operations", "desc": "Maintenance of their frame, and how fast its fabricators, labs and production work.", "property": "maintenance", "steps": [-2, -1, 0, 0, 1, 1, 2], "work": [-0.2, -0.1, 0, 0, 0.1, 0.15, 0.25]},
+		{"id": "charisma", "name": "Charisma", "desc": "Stability of the fleet's people (the average over captains on frames).", "stability": [-2, -1, 0, 0, 1, 1, 2]}
+	],
+	"#traits": "Rolled at random, like Landlordsector's tenants: count by traitCounts (0, 1, 2, 3 traits), each good by goodChance, never two on the same thing. A trait: grades (grade steps on their frame), families (a share more or less from those modules on their frame), modules (a share on every module on their frame), crRecovery (more combat readiness recovery for every combat ship), pay (a share more or less pay).",
+	"traitCounts": [15, 40, 33, 12],
+	"goodChance": 0.55,
+	"#price": "Pay a month = payBase x payGrowth ^ score, where score is the three grade indexes added up, plus traitScore for each good trait and minus it for each bad one (at least 0). Fee = pay x feeMonths.",
+	"payBase": 300,
+	"payGrowth": 1.11,
+	"traitScore": 2,
+	"feeMonths": 12,
+	"traits": [
+		{"id": "engineer", "name": "Engineer", "good": true, "desc": "Engines one grade better on their frame.", "grades": {"engines": 1}},
+		{"id": "trim", "name": "Trim", "good": true, "desc": "Weight one grade better on their frame.", "grades": {"weight": 1}},
+		{"id": "quiet_runner", "name": "Quiet runner", "good": true, "desc": "Stealth one grade better on their frame.", "grades": {"stealth": 1}},
+		{"id": "quartermaster", "name": "Quartermaster", "good": true, "desc": "Every module on their frame: +10%.", "modules": 0.1},
+		{"id": "taskmaster", "name": "Taskmaster", "good": true, "desc": "Fabricators on their frame work 20% faster.", "families": {"fabricator": 0.2}},
+		{"id": "scholar", "name": "Scholar", "good": true, "desc": "Labs on their frame: +20% research.", "families": {"lab": 0.2}},
+		{"id": "prepared", "name": "Prepared", "good": true, "desc": "Combat ships recover combat readiness 10% faster.", "crRecovery": 0.1},
+		{"id": "frugal", "name": "Frugal", "good": true, "desc": "Asks 25% less pay.", "pay": -0.25},
+		{"id": "careless", "name": "Careless", "good": false, "desc": "Engines one grade worse on their frame.", "grades": {"engines": -1}},
+		{"id": "clumsy", "name": "Clumsy", "good": false, "desc": "Weight one grade worse on their frame.", "grades": {"weight": -1}},
+		{"id": "loudmouth", "name": "Loudmouth", "good": false, "desc": "Stealth one grade worse on their frame.", "grades": {"stealth": -1}},
+		{"id": "wasteful", "name": "Wasteful", "good": false, "desc": "Every module on their frame: -10%.", "modules": -0.1},
+		{"id": "slack", "name": "Slack", "good": false, "desc": "Fabricators and labs on their frame: -15%.", "families": {"fabricator": -0.15, "lab": -0.15}},
+		{"id": "greedy", "name": "Greedy", "good": false, "desc": "Asks 50% more pay.", "pay": 0.5}
+	]
+}

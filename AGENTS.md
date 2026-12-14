@@ -311,3 +311,28 @@ tier 3."):
   the middle (paged by ring when narrow), node card right. The Fleet page has a Research section.
 - Art: Gemini with the Small Berthing (and for the Medium Fabricator the Small Fabricator) attached, cut by
   `art-source/modules/process_shapes.py`; masters `art-source/modules/*_master.jpg`.
+
+0.11.0 (FZ-25 stores, FZ-28 captains, FZ-65 Landlordsector headhunters; the author's designs of 2026-12-14):
+
+- Captains (`captains/`): captains.json (grades F to S with gradeWeights, skills Piloting / Operations / Charisma with
+  per-grade `steps` on a frame property, `work` on worked modules, `stability`; traits rolled 0 to 3 by traitCounts,
+  good by goodChance, never two on one thing; pay = payBase x payGrowth ^ score, fee = feeMonths of it). `Captain` in
+  the save (person, three grades, traits, frameId), `Captains` (roll every refreshDays, hire while docked, assign,
+  dismiss, pay in the monthly report, `gradeShift` into `Frame.grade`, `moduleBonus` into `Flotilla.traitBonus`,
+  `crRecovery` in `FleetRules`). Captains page `ui/CaptainBoard`.
+- Landlordsector headhunters (FZ-65): compileOnly ../Landlordsector/jars/Landlordsector.jar; only
+  `compat/LandlordsectorHunters` names its classes (`Finders.hired()`, `FinderDefs.Def`), loaded only while
+  landlordsector is on (`captains/Headhunters` checks and catches). A search costs their search fee and days
+  (`State.captainSearches`); the captain is rolled with goodBonus = (1 - goodChance) x (1 - badTraits), the `best` ones
+  with no bad traits and each grade the better of two rolls. Landlordsector itself is not changed.
+- Stores (`flotilla/Stores`): one pool (`State.stores`), room from family effect `stores`; min / max per good
+  (`State.stockMin` / `stockMax`); people use modules.json `stores.people` (12 : 4 : 1) every economy tick; module
+  `uses` / `makes` / `tools` (production engine; short inputs or tools give a matching share; supplies to the fleet's
+  cargo and fuel to its tanks only as far as there is room). Docked (`CabinWatch.reportPlayerOpenedMarket` calls
+  `Stores.docked`): below the minimum bought if the market has the good (the open market's cargo is empty until its
+  trade screen opens), above the maximum sold by Trading Posts (effect `trade`, a month's capacity in
+  `State.soldThisMonth`, reset monthly) at `sellShare` of the market's price. Stability (display only, his call): base 5
+  + captains' average Charisma - shortStability per short good. Stores page `ui/StoresBoard`.
+- Start: modules.json `start.moreFrames` (a Raft with Trading Post and Small Stores), `stores.startStock` /
+  `startMin`. New categories: Trade (Trading Post). Module shapes are unique per category (RuntimeCheck).
+- Ten tabs at 102 px. Fixed: a module card's effect line for new effects fell through to "Room for N embarked crew".

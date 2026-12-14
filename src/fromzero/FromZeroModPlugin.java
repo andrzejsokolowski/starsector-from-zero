@@ -43,6 +43,10 @@ public class FromZeroModPlugin extends BaseModPlugin {
             fromzero.research.ResearchDefs.set(fromzero.research.ResearchDefs.parse(
                     Global.getSettings().getMergedJSON(fromzero.research.ResearchDefs.PATH),
                     Catalog.get().models.keySet(), Modules.get().types.keySet()));
+            // 0.11.0 (FZ-28): frame captains.
+            fromzero.captains.CaptainDefs.set(fromzero.captains.CaptainDefs.parse(
+                    Global.getSettings().getMergedJSON(fromzero.captains.CaptainDefs.PATH),
+                    Catalog.get().properties.keySet(), Modules.get().families.keySet()));
         } catch (Exception e) {
             throw new RuntimeException("From Zero: a file in data/config/from_zero is broken: " + e.getMessage(), e);
         }
@@ -51,6 +55,10 @@ public class FromZeroModPlugin extends BaseModPlugin {
         Furniture.addPlace(MOD_ID + "_cabin", CabinWatch.PLACE);
         Clock.onDay(DAILY);
         Clock.onTick(Crew::economyTick);
+        Clock.onTick(fromzero.captains.Captains::economyTick);
+        // 0.11.0 (FZ-25): the frames' stores: people and production every economy tick, Trading Posts each month.
+        Clock.onTick(fromzero.flotilla.Stores::economyTick);
+        Clock.onMonth(fromzero.flotilla.Stores::monthly);
         Clock.onMonth(CabinWatch.MONTHLY);
         // 0.5.0 (FZ-44): the game's own icons on the From Zero pages; some are only loaded by the screens that use them.
         for (String icon : GAME_ICONS) {
@@ -96,5 +104,7 @@ public class FromZeroModPlugin extends BaseModPlugin {
         Yards.daily();
         Workshop.daily();
         fromzero.research.Research.daily();
+        fromzero.captains.Captains.daily();
+        fromzero.captains.Headhunters.daily();
     };
 }

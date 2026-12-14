@@ -243,6 +243,74 @@ public final class State {
         lastUndock = timestamp;
     }
 
+    /** 0.11.0 (FZ-25): the frames' own goods, by commodity id; each good's minimum and maximum (absent: none). */
+    private Map<String, Float> stores;
+    private Map<String, Float> stockMin;
+    private Map<String, Float> stockMax;
+    /** 0.11.0: goods people use that ran short on the last tick, by commodity id (the share missing). */
+    private Map<String, Float> shortages;
+    /** 0.11.0: units the Trading Posts sold this month (they sell up to their capacity a month). */
+    private float soldThisMonth;
+
+    public Map<String, Float> stores() {
+        if (stores == null) stores = new HashMap<>();
+        return stores;
+    }
+
+    public Map<String, Float> stockMin() {
+        if (stockMin == null) stockMin = new HashMap<>();
+        return stockMin;
+    }
+
+    public Map<String, Float> stockMax() {
+        if (stockMax == null) stockMax = new HashMap<>();
+        return stockMax;
+    }
+
+    public Map<String, Float> shortages() {
+        if (shortages == null) shortages = new HashMap<>();
+        return shortages;
+    }
+
+    public float soldThisMonth() {
+        return soldThisMonth;
+    }
+
+    public void setSoldThisMonth(float units) {
+        soldThisMonth = Math.max(0f, units);
+    }
+
+    /** 0.11.0 (FZ-28): hired frame captains, the list for hire, and when it was rolled (0 for never). */
+    private List<fromzero.captains.Captain> captains;
+    private List<fromzero.captains.Captain> captainsForHire;
+    private long captainsRolledAt;
+
+    public List<fromzero.captains.Captain> captains() {
+        if (captains == null) captains = new ArrayList<>();
+        return captains;
+    }
+
+    public List<fromzero.captains.Captain> captainsForHire() {
+        if (captainsForHire == null) captainsForHire = new ArrayList<>();
+        return captainsForHire;
+    }
+
+    /** 0.11.0 (FZ-65): Landlordsector headhunters searching for a captain: headhunter id to when they started. */
+    private Map<String, Long> captainSearches;
+
+    public Map<String, Long> captainSearches() {
+        if (captainSearches == null) captainSearches = new HashMap<>();
+        return captainSearches;
+    }
+
+    public long captainsRolledAt() {
+        return captainsRolledAt;
+    }
+
+    public void setCaptainsRolledAt(long t) {
+        captainsRolledAt = t;
+    }
+
     /** 0.10.0 (FZ-36): research nodes done, in the order they were done. */
     private List<String> researched;
     /** 0.10.0: the research queue; the first entry gets the day's points. */

@@ -399,6 +399,7 @@ final class ModuleBoard {
         if (Modules.RESEARCH.equals(Modules.get().family(t.family).effect)) {
             return "Crew " + t.crew + ": each one is a scientist";
         }
+        if (Modules.TRADE.equals(Modules.get().family(t.family).effect)) return "Crew " + t.crew + ": traders";
         return "Crew " + t.crew;
     }
 
@@ -882,6 +883,10 @@ final class ModuleBoard {
         if (Modules.FABRICATE.equals(e)) return "Builds " + t.builds + " modules";
         // 0.10.0: a lab's points, with research's own bonus.
         if (Modules.RESEARCH.equals(e)) return "+" + FrameCard.one(fromzero.research.Research.pointsPerDay(amount)) + " research a day";
+        // 0.11.0 (FZ-25).
+        if (Modules.STORES.equals(e)) return "+" + num(amount) + " room in the stores";
+        if (Modules.TRADE.equals(e)) return "Sells up to " + num(amount) + " goods a month";
+        if (Modules.PRODUCE.equals(e)) return "Makes goods";
         return "Room for " + num((float) Math.floor(amount)) + " embarked crew";
     }
 
@@ -894,6 +899,8 @@ final class ModuleBoard {
         if (Modules.SENSOR.equals(e)) return FrameCard.SENSOR_ICON;
         if (Modules.FABRICATE.equals(e)) return FrameCard.commodityIcon("heavy_machinery");
         if (Modules.RESEARCH.equals(e)) return FrameCard.commodityIcon("gamma_core");
+        if (Modules.STORES.equals(e)) return FrameCard.commodityIcon("food");
+        if (Modules.TRADE.equals(e)) return FrameCard.commodityIcon("luxury_goods");
         return FrameCard.EMBARKED_ICON;
     }
 }

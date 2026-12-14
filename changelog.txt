@@ -1,3 +1,15 @@
+Version 0.11.0 (2026-12-14)
+- Frame captains: a new Captains page. Each captain has a name, a portrait, three grades (Piloting, Operations, Charisma) and random good or bad traits; better captains cost more to hire and pay.
+- Piloting improves their frame's fuel efficiency, Operations its maintenance and how fast its fabricators, labs and production work, Charisma the fleet's stability.
+- Hire captains while docked; a new list comes every 30 days. Put each one on a frame with the arrows. Their pay shows in the monthly report.
+- With Landlordsector: your hired headhunters can find a captain for their search fee. Better headhunters find captains with less bad traits.
+- Stores: the frames' own goods, kept apart from the fleet's cargo, on a new Stores page with room from Stores modules.
+- Embarked crew uses food, domestic goods and luxury goods every month (12 : 4 : 1).
+- Set a minimum and maximum for each good: below the minimum it is bought at any market you dock at; above the maximum a Trading Post sells it there.
+- Stability: one number for the fleet, shown on the Stores page. Captains' Charisma and shortages change it.
+- New modules: Small Stores and Trading Post. A new game starts with a second frame, a Raft, carrying both, and food and goods for three months.
+- Modules can now use and make goods: supplies they make go into the fleet's cargo, fuel into its tanks.
+
 Version 0.10.0 (2026-12-14)
 - Research: a new Research page with a tree of 29 nodes in seven rings (Low tech, Midline, High tech, Remnant, Threat, Omega, Shrouded) and four branches (Hulls, Modules, Fleet, Cabin).
 - Labs: a new Research category of modules. Every crew member in a lab earns 1 research a day. You know the Small Lab from the start; the Medium Lab comes from research.

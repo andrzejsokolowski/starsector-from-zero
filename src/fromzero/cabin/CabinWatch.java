@@ -230,6 +230,12 @@ public final class CabinWatch implements EveryFrameScript, ColonyInteractionList
         } catch (RuntimeException e) {
             LOG.error("From Zero: the cabin's docking effects failed", e);
         }
+        // 0.11.0 (FZ-25): the frames' stores buy below their minimums and the Trading Posts sell above their maximums.
+        try {
+            fromzero.flotilla.Stores.docked(market);
+        } catch (RuntimeException e) {
+            LOG.error("From Zero: the stores' trading failed", e);
+        }
     }
 
     @Override

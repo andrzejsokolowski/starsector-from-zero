@@ -34,6 +34,12 @@ public final class Modules {
     public static final String SENSOR = "sensor";
     /** 0.10.0 (FZ-36): research points a day, worked by its crew (scientists). */
     public static final String RESEARCH = "research";
+    /** 0.11.0 (FZ-25): room in the frames' own stores. */
+    public static final String STORES = "stores";
+    /** 0.11.0 (FZ-25): sells stock above its maximum while docked, units a month at full crew. */
+    public static final String TRADE = "trade";
+    /** 0.11.0 (FZ-25, FZ-29): a production module: its uses, makes and tools do the work. */
+    public static final String PRODUCE = "produce";
 
     public static final String SMALL = "small";
     public static final String MEDIUM = "medium";
@@ -87,6 +93,13 @@ public final class Modules {
             return builds != null;
         }
         public Requirements cost = Requirements.NONE;
+        /**
+         * 0.11.0 (FZ-25, the design: every module uses up goods, makes goods and needs goods in stock): by commodity id,
+         * units a month at 100% strength. Tools are needed in the stores and not used up.
+         */
+        public final Map<String, Float> uses = new LinkedHashMap<>();
+        public final Map<String, Float> makes = new LinkedHashMap<>();
+        public final Map<String, Float> tools = new LinkedHashMap<>();
         /** The cells as drawn, unturned: {x, y} from the top left. */
         public int[][] shape;
         /** Columns and rows of the shape as drawn. */
@@ -189,6 +202,18 @@ public final class Modules {
     public final List<Placed> startModules = new ArrayList<>();
     /** 0.5.0: the blueprints a new game knows. */
     public final List<String> startBlueprints = new ArrayList<>();
+    /** 0.11.0: more starting frames: {model id, List of Placed}. */
+    public final List<Object[]> startMoreFrames = new ArrayList<>();
+    /** 0.11.0 (FZ-25): what one embarked crew unit uses up a month, by commodity id (12 : 4 : 1, the author). */
+    public final Map<String, Float> people = new LinkedHashMap<>();
+    public final Map<String, Float> startStock = new LinkedHashMap<>();
+    public final Map<String, Float> startMin = new LinkedHashMap<>();
+    /** What a Trading Post gets for a unit, as a share of what the market would pay you. */
+    public float sellShare = 0.6f;
+    public float stabilityBase = 5f;
+    public float stabilityMax = 10f;
+    /** Stability lost while a good people use runs short, by commodity id. */
+    public final Map<String, Float> shortStability = new LinkedHashMap<>();
     public final List<Category> categories = new ArrayList<>();
 
     /** The specialization of a category, or null. */
@@ -244,7 +269,8 @@ public final class Modules {
             fam.desc = f.getString("desc");
             if (!CARGO.equals(fam.effect) && !FUEL.equals(fam.effect) && !CREW.equals(fam.effect)
                     && !HOUSING.equals(fam.effect) && !FABRICATE.equals(fam.effect) && !SENSOR.equals(fam.effect)
-                    && !RESEARCH.equals(fam.effect)) {
+                    && !RESEARCH.equals(fam.effect) && !STORES.equals(fam.effect) && !TRADE.equals(fam.effect)
+                    && !PRODUCE.equals(fam.effect)) {
                 throw new JSONException("families[" + i + "]: unknown effect " + fam.effect);
             }
             fam.category = f.optString("category", "storage");
@@ -273,6 +299,9 @@ public final class Modules {
             if (fab != (type.builds != null)) throw new JSONException(where + ": a fabricator, and only a fabricator, has builds");
             if (fab && type.crew <= 0) throw new JSONException(where + ": a fabricator needs crew");
             type.cost = Requirements.parse(t.optJSONArray("cost"), where + ".cost");
+            goods(t.optJSONObject("uses"), type.uses, where + ".uses");
+            goods(t.optJSONObject("makes"), type.makes, where + ".makes");
+            goods(t.optJSONObject("tools"), type.tools, where + ".tools");
             parseShape(type, t.getJSONArray("shape"), where + ".shape");
             if (type.weight <= 0 || type.crew < 0 || type.work <= 0) throw new JSONException(where + ": bad numbers");
             if (m.types.put(type.id, type) != null) throw new JSONException(where + ": module id " + type.id + " twice");
@@ -351,6 +380,45 @@ public final class Modules {
             pl.rot = p.optInt("rot", 0);
             m.startModules.add(pl);
         }
+        // 0.11.0 (the author: "build a second starting frame as well, and just have defaulted ... a trading post on it"):
+        // more frames with their modules.
+        JSONArray extra = start.optJSONArray("moreFrames");
+        if (extra != null) {
+            for (int i = 0; i < extra.length(); i++) {
+                JSONObject ef = extra.getJSONObject(i);
+                String model = ef.getString("frame");
+                if (frameModels != null && !frameModels.contains(model)) {
+                    throw new JSONException("start.moreFrames[" + i + "]: no frame model " + model);
+                }
+                List<Placed> list = new ArrayList<>();
+                JSONArray onIt = ef.getJSONArray("modules");
+                for (int k = 0; k < onIt.length(); k++) {
+                    JSONObject p = onIt.getJSONObject(k);
+                    Placed pl = new Placed();
+                    pl.type = p.getString("module");
+                    if (!m.types.containsKey(pl.type)) {
+                        throw new JSONException("start.moreFrames[" + i + "]: no module " + pl.type);
+                    }
+                    pl.bay = p.getInt("bay");
+                    pl.x = p.getInt("x");
+                    pl.y = p.getInt("y");
+                    pl.rot = p.optInt("rot", 0);
+                    list.add(pl);
+                }
+                m.startMoreFrames.add(new Object[] {model, list});
+            }
+        }
+        // 0.11.0 (FZ-25): what people use up, trading, and the stores at the start.
+        JSONObject stores = o.optJSONObject("stores");
+        if (stores != null) {
+            goods(stores.optJSONObject("people"), m.people, "stores.people");
+            goods(stores.optJSONObject("startStock"), m.startStock, "stores.startStock");
+            goods(stores.optJSONObject("startMin"), m.startMin, "stores.startMin");
+            m.sellShare = (float) stores.optDouble("sellShare", 0.6);
+            m.stabilityBase = (float) stores.optDouble("stabilityBase", 5);
+            m.stabilityMax = (float) stores.optDouble("stabilityMax", 10);
+            goods(stores.optJSONObject("shortStability"), m.shortStability, "stores.shortStability");
+        }
         m.startEmbarked = start.getInt("embarked");
         JSONArray bps = start.getJSONArray("blueprints");
         for (int i = 0; i < bps.length(); i++) {
@@ -376,6 +444,16 @@ public final class Modules {
             }
         }
         return m;
+    }
+
+    private static void goods(JSONObject o, Map<String, Float> into, String where) throws JSONException {
+        if (o == null) return;
+        for (java.util.Iterator<?> it = o.keys(); it.hasNext(); ) {
+            String id = (String) it.next();
+            float v = (float) o.getDouble(id);
+            if (v < 0f) throw new JSONException(where + "." + id + ": below 0");
+            into.put(id, v);
+        }
     }
 
     private static void parseShape(Type type, JSONArray rows, String where) throws JSONException {

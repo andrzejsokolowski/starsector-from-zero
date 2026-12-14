@@ -27,7 +27,9 @@
 			"small_fabricator": "graphics/from_zero/modules/small_fabricator.png",
 			"medium_fabricator": "graphics/from_zero/modules/medium_fabricator.png",
 			"small_lab": "graphics/from_zero/modules/small_lab.png",
-			"medium_lab": "graphics/from_zero/modules/medium_lab.png"
+			"medium_lab": "graphics/from_zero/modules/medium_lab.png",
+			"small_stores": "graphics/from_zero/modules/small_stores.png",
+			"trading_post": "graphics/from_zero/modules/trading_post.png"
 		},
 		"fz_foreman_portraits": {
 			"fw_chicomoztoc": "graphics/from_zero/portraits/fw_chicomoztoc.png",

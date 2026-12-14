@@ -5,7 +5,8 @@
 		{"id": "fuel", "name": "Fuel", "icon": "fuel"},
 		{"id": "living", "name": "Berthing and quarters", "icon": "crew"},
 		{"id": "industry", "name": "Industry", "icon": "heavy_machinery"},
-		{"id": "research", "name": "Research", "icon": "gamma_core"}
+		{"id": "research", "name": "Research", "icon": "gamma_core"},
+		{"id": "trade", "name": "Trade", "icon": "luxury_goods"}
 	],
 	"families": [
 		{"id": "hauler", "name": "Hauler", "effect": "cargo", "category": "storage", "desc": "Cargo space for the fleet."},
@@ -13,7 +14,9 @@
 		{"id": "berthing", "name": "Berthing", "effect": "crew", "category": "living", "desc": "Crew space for the fleet."},
 		{"id": "quarters", "name": "Quarters", "effect": "housing", "category": "living", "desc": "Room for embarked crew."},
 		{"id": "fabricator", "name": "Module fabricator", "effect": "fabricate", "category": "industry", "desc": "Builds modules, worked by embarked crew."},
-		{"id": "lab", "name": "Lab", "effect": "research", "category": "research", "desc": "Research points, worked by embarked crew."}
+		{"id": "lab", "name": "Lab", "effect": "research", "category": "research", "desc": "Research points, worked by embarked crew."},
+		{"id": "stores", "name": "Stores", "effect": "stores", "category": "storage", "desc": "Room for the frames' own goods (not the fleet's cargo)."},
+		{"id": "commerce", "name": "Trading Post", "effect": "trade", "category": "trade", "desc": "Sells goods above their maximum while docked."}
 	],
 	"#shape": "Rows of the module's cells as its picture is drawn: # a cell, . none. Every shape is its own mirror image, so turning it covers every way it fits.",
 	"#size": "small or medium: a fabricator builds modules up to its own 'builds' size.",
@@ -41,7 +44,11 @@
 		{"id": "medium_lab", "name": "Medium Lab", "family": "lab", "size": "medium", "shape": ["###", "#.#", "###"], "weight": 160, "crew": 6, "amount": 6, "work": 160, "art": "medium_lab",
 			"cost": [{"credits": 36000}, {"commodity": "metals", "amount": 900}, {"commodity": "heavy_machinery", "amount": 120}]},
 		{"id": "medium_fabricator", "name": "Medium Fabricator", "family": "fabricator", "size": "medium", "builds": "medium", "shape": ["###", "###", ".#."], "weight": 200, "crew": 6, "amount": 1, "work": 200, "art": "medium_fabricator",
-			"cost": [{"credits": 45000}, {"commodity": "metals", "amount": 1200}, {"commodity": "heavy_machinery", "amount": 200}]}
+			"cost": [{"credits": 45000}, {"commodity": "metals", "amount": 1200}, {"commodity": "heavy_machinery", "amount": 200}]},
+		{"id": "small_stores", "name": "Small Stores", "family": "stores", "size": "small", "shape": ["##", "##"], "weight": 50, "crew": 0, "amount": 150, "work": 40, "art": "small_stores",
+			"cost": [{"credits": 6000}, {"commodity": "metals", "amount": 150}]},
+		{"id": "trading_post", "name": "Trading Post", "family": "commerce", "size": "small", "shape": ["#", "#"], "weight": 40, "crew": 1, "amount": 150, "work": 60, "art": "trading_post",
+			"cost": [{"credits": 15000}, {"commodity": "metals", "amount": 200}, {"commodity": "domestic_goods", "amount": 50}]}
 	],
 	"#synergies": "scope touch: a module of 'family' sharing an edge with at least 'atLeast' (default 1) modules of 'touching' in the same bay. fleet: 'family' on 'minFrames' frames or more. bonus: a share of the module's amount (below 0 is a bad synergy, shown in red); flat: added to its amount.",
 	"synergies": [
@@ -72,12 +79,29 @@
 		{"id": "factory", "name": "Factory", "category": "industry", "levels": [0.1, 0.2, 0.35, 0.5, 0.7], "effect": "fabricator speed", "desc": "Industry modules"},
 		{"id": "laboratory", "name": "Laboratory", "category": "research", "levels": [0.1, 0.2, 0.35, 0.5, 0.7], "effect": "research", "desc": "Research modules"}
 	],
+	"#stores": "0.11.0 (FZ-25): people: what one embarked crew unit uses up a month (12 : 4 : 1, the author). Below a good's minimum it is bought at any market you dock at; above its maximum a Trading Post sells it there, at sellShare of what the market would pay you. Stability (one number for the fleet; no effects yet): stabilityBase, plus captains' Charisma, minus shortStability for each good people use that ran short.",
+	"stores": {
+		"people": {"food": 3, "domestic_goods": 1, "luxury_goods": 0.25},
+		"startStock": {"food": 36, "domestic_goods": 12, "luxury_goods": 3},
+		"startMin": {"food": 24, "domestic_goods": 8, "luxury_goods": 2},
+		"sellShare": 0.6,
+		"stabilityBase": 5,
+		"stabilityMax": 10,
+		"shortStability": {"food": 3, "domestic_goods": 1, "luxury_goods": 1}
+	},
 	"cellsPerHousing": 4,
 	"salaryShare": 0.5,
 	"start": {
 		"frame": "crate",
 		"embarked": 4,
-		"blueprints": ["small_tank", "small_quarters", "small_hauler", "small_berthing", "small_fabricator", "small_lab"],
+		"blueprints": ["small_tank", "small_quarters", "small_hauler", "small_berthing", "small_fabricator", "small_lab", "small_stores", "trading_post"],
+		"#moreFrames": "0.11.0 (the author: a second starting frame with a trading post and the frames' own storage).",
+		"moreFrames": [
+			{"frame": "raft", "modules": [
+				{"module": "trading_post", "bay": 0, "x": 0, "y": 0, "rot": 0},
+				{"module": "small_stores", "bay": 1, "x": 0, "y": 0, "rot": 0}
+			]}
+		],
 		"modules": [
 			{"module": "small_tank", "bay": 0, "x": 0, "y": 0, "rot": 0},
 			{"module": "small_fabricator", "bay": 1, "x": 0, "y": 0, "rot": 0},

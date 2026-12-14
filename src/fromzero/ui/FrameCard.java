@@ -241,6 +241,16 @@ final class FrameCard {
                 y += TRAIT_ICON + 8f;
             }
         }
+        // 0.11.0 (FZ-28): an owned frame's captain.
+        if (owned != null) {
+            fromzero.captains.Captain cap = fromzero.captains.Captains.of(owned);
+            if (cap != null) {
+                c.highlighted("Captain: " + cap.name(), Misc.getGrayColor(), Misc.getTextColor(), x, y, w, cap.name());
+            } else {
+                c.text("No captain.", Misc.getGrayColor(), x, y, w);
+            }
+            y += 20f;
+        }
         return y;
     }
 
