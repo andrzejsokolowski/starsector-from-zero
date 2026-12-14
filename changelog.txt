@@ -1,3 +1,14 @@
+Version 0.10.0 (2026-12-14)
+- Research: a new Research page with a tree of 29 nodes in seven rings (Low tech, Midline, High tech, Remnant, Threat, Omega, Shrouded) and four branches (Hulls, Modules, Fleet, Cabin).
+- Labs: a new Research category of modules. Every crew member in a lab earns 1 research a day. You know the Small Lab from the start; the Medium Lab comes from research.
+- Research goes to the first node in the queue. Its cost is paid when it is queued and comes back in full if you cancel it before any progress.
+- Rings open in order. Midline, High tech, Threat, Omega and Shrouded each need an item studied (used up), such as a Fullerene Spool for Midline; the last four also need a deed, such as 3 Remnant capitals destroyed.
+- Hulls nodes let you order more frame models at your colonies. Modules nodes give the Medium Fabricator and the medium modules' blueprints, and make modules and fabricators better. Fleet nodes raise thrust and tug thrust, cut embarked crew pay and frames' sensor profile, and speed up research.
+- Cabin nodes raise furniture power to 75%, 100%, 125% and 150%, and add 3 cabin slots.
+- New module: Medium Fabricator, which builds small and medium modules. Medium modules now need their blueprint from research.
+- Lab synergies: Quiet decks (next to Quarters), Shared archive (labs on 3 frames) and Shaking floor (next to a fabricator, less research). New set bonus: Laboratory.
+- The Fleet page shows research a day and what it goes to.
+
 Version 0.9.2 (2026-12-13)
 - Burn is now thrust minus weight: every 100 thrust over your frames' weight is +1 burn on top of your slowest ship's, every 100 weight over thrust is -1. The Burn, Thrust and Weight lines on the Fleet page list where each number comes from.
 - Thrust comes from each frame's engines and from tugs (ships with a tow cable, such as the Ox) by hull size: frigate 150, destroyer 250, cruiser 400, capital 600. Frame and module weights are 10 times larger to match.

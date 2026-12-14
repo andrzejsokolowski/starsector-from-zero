@@ -243,6 +243,28 @@ public final class State {
         lastUndock = timestamp;
     }
 
+    /** 0.10.0 (FZ-36): research nodes done, in the order they were done. */
+    private List<String> researched;
+    /** 0.10.0: the research queue; the first entry gets the day's points. */
+    private List<fromzero.research.ResearchJob> researchQueue;
+    /** 0.10.0 (FZ-38): rings whose study is done. */
+    private List<String> studied;
+
+    public List<String> researched() {
+        if (researched == null) researched = new ArrayList<>();
+        return researched;
+    }
+
+    public List<fromzero.research.ResearchJob> researchQueue() {
+        if (researchQueue == null) researchQueue = new ArrayList<>();
+        return researchQueue;
+    }
+
+    public List<String> studied() {
+        if (studied == null) studied = new ArrayList<>();
+        return studied;
+    }
+
     /** 0.5.0: frame models the player can order at a colony. Filled from frames.json on first use. */
     private List<String> frameBlueprints;
 

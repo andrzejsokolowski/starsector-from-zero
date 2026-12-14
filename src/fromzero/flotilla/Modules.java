@@ -32,6 +32,8 @@ public final class Modules {
     public static final String FABRICATE = "fabricate";
     /** 0.7.0: sensor range for the fleet (no module has it yet). */
     public static final String SENSOR = "sensor";
+    /** 0.10.0 (FZ-36): research points a day, worked by its crew (scientists). */
+    public static final String RESEARCH = "research";
 
     public static final String SMALL = "small";
     public static final String MEDIUM = "medium";
@@ -241,7 +243,8 @@ public final class Modules {
             fam.effect = f.getString("effect");
             fam.desc = f.getString("desc");
             if (!CARGO.equals(fam.effect) && !FUEL.equals(fam.effect) && !CREW.equals(fam.effect)
-                    && !HOUSING.equals(fam.effect) && !FABRICATE.equals(fam.effect) && !SENSOR.equals(fam.effect)) {
+                    && !HOUSING.equals(fam.effect) && !FABRICATE.equals(fam.effect) && !SENSOR.equals(fam.effect)
+                    && !RESEARCH.equals(fam.effect)) {
                 throw new JSONException("families[" + i + "]: unknown effect " + fam.effect);
             }
             fam.category = f.optString("category", "storage");

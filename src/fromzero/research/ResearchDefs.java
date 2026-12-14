@@ -1,0 +1,231 @@
+package fromzero.research;
+
+import java.awt.Color;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+import org.json.JSONArray;
+import org.json.JSONException;
+import org.json.JSONObject;
+
+import fromzero.req.Requirements;
+
+/**
+ * 0.10.0 (FZ-36 to FZ-39): data/config/from_zero/research.json, the research tree: rings (tech tiers) with their gates,
+ * branches, and nodes with their cost and effects. A broken file stops the game at startup with the reason.
+ */
+public final class ResearchDefs {
+
+    public static final String PATH = "data/config/from_zero/research.json";
+
+    /** Bonus stats a node can raise. */
+    public static final Set<String> STATS = new HashSet<>(Arrays.asList("thrust", "tug", "crewPay", "profile",
+            "supplies", "modules", "research", "fabricate", "orderWeight", "burn"));
+
+    /** One way to open a ring: study an item (used up) or a weapon with a tag. */
+    public static final class Study {
+        public String item;
+        public String weaponTag;
+        /** For a weapon tag: what the player reads, such as "an Omega weapon". */
+        public String name;
+    }
+
+    public static final class Ring {
+        public String id;
+        public String name;
+        public Color color;
+        public int index;
+        /** Points a study takes. */
+        public float points;
+        /** What must be true first (a feat), or none. */
+        public Requirements feat = Requirements.NONE;
+        public final List<Study> studies = new ArrayList<>();
+
+        public boolean needsStudy() {
+            return !studies.isEmpty();
+        }
+    }
+
+    public static final class Branch {
+        public String id;
+        public String name;
+        public int index;
+    }
+
+    public static final class Effect {
+        public final List<String> frames = new ArrayList<>();
+        public final List<String> blueprints = new ArrayList<>();
+        public int cabinTier;
+        public int cabinSlots;
+        public String bonus;
+        public float amount;
+    }
+
+    public static final class Node {
+        public String id;
+        public String name;
+        public String desc;
+        public String branch;
+        public String ring;
+        public float points;
+        public Requirements cost = Requirements.NONE;
+        public final List<String> needs = new ArrayList<>();
+        public final List<Effect> effects = new ArrayList<>();
+    }
+
+    public final List<Ring> rings = new ArrayList<>();
+    public final List<Branch> branches = new ArrayList<>();
+    public final Map<String, Node> nodes = new LinkedHashMap<>();
+
+    public Ring ring(String id) {
+        for (Ring r : rings) if (r.id.equals(id)) return r;
+        return null;
+    }
+
+    public Branch branch(String id) {
+        for (Branch b : branches) if (b.id.equals(id)) return b;
+        return null;
+    }
+
+    public Node node(String id) {
+        return id == null ? null : nodes.get(id);
+    }
+
+    /** The nodes of one ring and branch, in file order. */
+    public List<Node> at(String ring, String branch) {
+        List<Node> out = new ArrayList<>();
+        for (Node n : nodes.values()) if (n.ring.equals(ring) && n.branch.equals(branch)) out.add(n);
+        return out;
+    }
+
+    private static ResearchDefs current = new ResearchDefs();
+
+    public static ResearchDefs get() {
+        return current;
+    }
+
+    public static void set(ResearchDefs defs) {
+        current = defs;
+    }
+
+    /**
+     * Reads the file. {@code models} and {@code modules} are the known frame models and module types, so a node that
+     * unlocks one that does not exist is refused.
+     */
+    public static ResearchDefs parse(JSONObject o, Set<String> models, Set<String> modules) throws JSONException {
+        ResearchDefs d = new ResearchDefs();
+        JSONArray rings = o.getJSONArray("rings");
+        for (int i = 0; i < rings.length(); i++) {
+            JSONObject r = rings.getJSONObject(i);
+            String where = "research.json rings[" + i + "]";
+            Ring ring = new Ring();
+            ring.id = r.getString("id");
+            ring.name = r.getString("name");
+            ring.index = i;
+            JSONArray c = r.getJSONArray("color");
+            ring.color = new Color(c.getInt(0), c.getInt(1), c.getInt(2));
+            ring.points = (float) r.optDouble("points", 0);
+            if (r.has("feat") && !r.isNull("feat")) {
+                JSONArray one = new JSONArray();
+                one.put(r.getJSONObject("feat"));
+                ring.feat = Requirements.parse(one, where + ".feat");
+            }
+            JSONArray studies = r.optJSONArray("studies");
+            if (studies != null) {
+                for (int k = 0; k < studies.length(); k++) {
+                    JSONObject s = studies.getJSONObject(k);
+                    Study st = new Study();
+                    st.item = s.has("item") && !s.isNull("item") ? s.getString("item") : null;
+                    st.weaponTag = s.has("weaponTag") && !s.isNull("weaponTag") ? s.getString("weaponTag") : null;
+                    st.name = s.has("name") && !s.isNull("name") ? s.getString("name") : null;
+                    if ((st.item == null) == (st.weaponTag == null)) {
+                        throw new JSONException(where + ".studies[" + k + "]: an item or a weaponTag");
+                    }
+                    if (st.weaponTag != null && st.name == null) throw new JSONException(where + ": a weaponTag needs a name");
+                    ring.studies.add(st);
+                }
+            }
+            if (ring.needsStudy() && ring.points <= 0) throw new JSONException(where + ": a study needs points");
+            if (i == 0 && (ring.needsStudy() || !ring.feat.isEmpty())) throw new JSONException(where + ": the first ring is open");
+            if (d.ring(ring.id) != null) throw new JSONException(where + ": ring id " + ring.id + " twice");
+            d.rings.add(ring);
+        }
+        JSONArray branches = o.getJSONArray("branches");
+        for (int i = 0; i < branches.length(); i++) {
+            JSONObject b = branches.getJSONObject(i);
+            Branch br = new Branch();
+            br.id = b.getString("id");
+            br.name = b.getString("name");
+            br.index = i;
+            d.branches.add(br);
+        }
+        JSONArray nodes = o.getJSONArray("nodes");
+        for (int i = 0; i < nodes.length(); i++) {
+            JSONObject n = nodes.getJSONObject(i);
+            String where = "research.json nodes[" + i + "]";
+            Node node = new Node();
+            node.id = n.getString("id");
+            node.name = n.getString("name");
+            node.desc = n.getString("desc");
+            node.branch = n.getString("branch");
+            node.ring = n.getString("ring");
+            node.points = (float) n.getDouble("points");
+            if (d.branch(node.branch) == null) throw new JSONException(where + ": no branch " + node.branch);
+            if (d.ring(node.ring) == null) throw new JSONException(where + ": no ring " + node.ring);
+            if (node.points <= 0) throw new JSONException(where + ": points must be above 0");
+            node.cost = Requirements.parse(n.optJSONArray("cost"), where + ".cost");
+            JSONArray needs = n.optJSONArray("needs");
+            if (needs != null) for (int k = 0; k < needs.length(); k++) node.needs.add(needs.getString(k));
+            JSONArray effects = n.getJSONArray("effects");
+            for (int k = 0; k < effects.length(); k++) {
+                JSONObject e = effects.getJSONObject(k);
+                Effect ef = new Effect();
+                JSONArray fr = e.optJSONArray("frames");
+                if (fr != null) {
+                    for (int j = 0; j < fr.length(); j++) {
+                        String m = fr.getString(j);
+                        if (!models.contains(m)) throw new JSONException(where + ": no frame model " + m);
+                        ef.frames.add(m);
+                    }
+                }
+                JSONArray bp = e.optJSONArray("blueprints");
+                if (bp != null) {
+                    for (int j = 0; j < bp.length(); j++) {
+                        String m = bp.getString(j);
+                        if (!modules.contains(m)) throw new JSONException(where + ": no module " + m);
+                        ef.blueprints.add(m);
+                    }
+                }
+                ef.cabinTier = e.optInt("cabinTier", 0);
+                ef.cabinSlots = e.optInt("cabinSlots", 0);
+                if (e.has("bonus") && !e.isNull("bonus")) {
+                    ef.bonus = e.getString("bonus");
+                    if (!STATS.contains(ef.bonus)) throw new JSONException(where + ": no bonus stat " + ef.bonus);
+                    ef.amount = (float) e.getDouble("amount");
+                }
+                if (ef.frames.isEmpty() && ef.blueprints.isEmpty() && ef.cabinTier == 0 && ef.cabinSlots == 0
+                        && ef.bonus == null) {
+                    throw new JSONException(where + ".effects[" + k + "]: does nothing");
+                }
+                node.effects.add(ef);
+            }
+            if (d.nodes.put(node.id, node) != null) throw new JSONException(where + ": node id " + node.id + " twice");
+        }
+        // Every node it needs exists, in the same ring or an earlier one.
+        for (Node node : d.nodes.values()) {
+            for (String need : node.needs) {
+                Node n = d.node(need);
+                if (n == null) throw new JSONException("research.json node " + node.id + ": needs " + need + ", no such node");
+                if (d.ring(n.ring).index > d.ring(node.ring).index) {
+                    throw new JSONException("research.json node " + node.id + ": needs " + need + " from a later ring");
+                }
+            }
+        }
+        return d;
+    }
+}

@@ -1,0 +1,329 @@
+package fromzero.research;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+import com.fs.starfarer.api.Global;
+import com.fs.starfarer.api.campaign.CargoAPI;
+import com.fs.starfarer.api.loading.WeaponSpecAPI;
+import com.fs.starfarer.api.util.Misc;
+
+import fromzero.State;
+import fromzero.flotilla.Flotilla;
+import fromzero.frames.Frames;
+import fromzero.req.GamePlayer;
+import fromzero.req.Player;
+
+/**
+ * 0.10.0 (FZ-36, FZ-38): research. Labs earn points every day; the first entry of the queue gets them. A node's cost is
+ * paid when it is queued, a study's item is taken then; both come back if the entry is cancelled before any progress.
+ * Finished nodes unlock blueprints and frame models, raise the cabin, and lift stats ({@link #bonus}).
+ */
+public final class Research {
+
+    private Research() {
+    }
+
+    /** For the runtime check, which has no sector: the nodes it pretends are done. */
+    public static List<String> testDone;
+
+    private static List<String> done() {
+        if (testDone != null) return testDone;
+        if (Global.getSector() == null) return Collections.emptyList();
+        return State.get().researched();
+    }
+
+    private static List<String> cachedFor;
+    private static int cachedSize = -1;
+    private static Map<String, Float> cached = new HashMap<>();
+
+    /** What every finished node adds to a stat (see {@link ResearchDefs#STATS}). */
+    public static float bonus(String stat) {
+        List<String> d = done();
+        if (d != cachedFor || d.size() != cachedSize) {
+            Map<String, Float> sums = new HashMap<>();
+            for (String id : d) {
+                ResearchDefs.Node n = ResearchDefs.get().node(id);
+                if (n == null) continue;
+                for (ResearchDefs.Effect e : n.effects) {
+                    if (e.bonus != null) sums.merge(e.bonus, e.amount, Float::sum);
+                }
+            }
+            cached = sums;
+            cachedFor = d;
+            cachedSize = d.size();
+        }
+        Float v = cached.get(stat);
+        return v == null ? 0f : v;
+    }
+
+    public static boolean isDone(String nodeId) {
+        return done().contains(nodeId);
+    }
+
+    public static List<ResearchJob> queue() {
+        return State.get().researchQueue();
+    }
+
+    /** The queue entry for a node or a ring's study, or null. */
+    public static ResearchJob queued(String kind, String id) {
+        for (ResearchJob j : queue()) if (j.kind.equals(kind) && j.id.equals(id)) return j;
+        return null;
+    }
+
+    /** Research points a day from every lab, with research's own bonus. */
+    public static float pointsPerDay() {
+        return pointsPerDay(Flotilla.totals(Frames.owned()).research);
+    }
+
+    public static float pointsPerDay(float labs) {
+        return labs * Math.max(0f, 1f + bonus("research"));
+    }
+
+    // ---- Rings ----
+
+    public static boolean featMet(ResearchDefs.Ring r, Player p) {
+        return r.feat.isEmpty() || r.feat.met(p);
+    }
+
+    /** A ring is open when the one before it is, its feat is met and its study (if it has one) is done. */
+    public static boolean ringOpen(ResearchDefs.Ring r) {
+        if (r == null) return false;
+        if (r.index == 0) return true;
+        ResearchDefs.Ring before = ResearchDefs.get().rings.get(r.index - 1);
+        if (!ringOpen(before)) return false;
+        if (!featMet(r, GamePlayer.INSTANCE)) return false;
+        return !r.needsStudy() || State.get().studied().contains(r.id);
+    }
+
+    /** The first ring that is not open, or null when all are. */
+    public static ResearchDefs.Ring nextRing() {
+        for (ResearchDefs.Ring r : ResearchDefs.get().rings) if (!ringOpen(r)) return r;
+        return null;
+    }
+
+    /** How many of this study's item the fleet holds (weapons with the tag, for a weapon study). */
+    public static int have(ResearchDefs.Study s) {
+        if (s.item != null) return GamePlayer.INSTANCE.items(s.item);
+        int n = 0;
+        for (CargoAPI.CargoItemQuantity<String> q : cargo().getWeapons()) {
+            WeaponSpecAPI spec = weaponSpec(q.getItem());
+            if (spec != null && spec.hasTag(s.weaponTag)) n += q.getCount();
+        }
+        return n;
+    }
+
+    public static String studyName(ResearchDefs.Study s) {
+        return s.item != null ? GamePlayer.INSTANCE.itemName(s.item) : s.name;
+    }
+
+    /** Why a study cannot start now, or null when it can. */
+    public static String cannotStudy(ResearchDefs.Ring r, ResearchDefs.Study s) {
+        if (r.index == 0 || !r.needsStudy()) return "Nothing to study.";
+        if (State.get().studied().contains(r.id)) return "Already studied.";
+        if (queued(ResearchJob.STUDY, r.id) != null) return "Already in the queue.";
+        if (!ringOpen(ResearchDefs.get().rings.get(r.index - 1))) return "Open " + ResearchDefs.get().rings.get(r.index - 1).name + " first.";
+        if (!featMet(r, GamePlayer.INSTANCE)) return "Not yet: see what it takes.";
+        if (have(s) < 1) return "You have no " + studyName(s) + ".";
+        return null;
+    }
+
+    public static boolean startStudy(ResearchDefs.Ring r, ResearchDefs.Study s) {
+        if (cannotStudy(r, s) != null) return false;
+        ResearchJob j = new ResearchJob();
+        j.kind = ResearchJob.STUDY;
+        j.id = r.id;
+        if (s.item != null) {
+            GamePlayer.INSTANCE.addItems(s.item, -1);
+            j.took = s.item;
+        } else {
+            String w = null;
+            for (CargoAPI.CargoItemQuantity<String> q : cargo().getWeapons()) {
+                WeaponSpecAPI spec = weaponSpec(q.getItem());
+                if (spec != null && spec.hasTag(s.weaponTag) && q.getCount() > 0) {
+                    w = q.getItem();
+                    break;
+                }
+            }
+            if (w == null) return false;
+            cargo().removeWeapons(w, 1);
+            j.took = w;
+            j.weapon = true;
+        }
+        queue().add(j);
+        return true;
+    }
+
+    // ---- Nodes ----
+
+    /** Why a node cannot be queued now, or null when it can. */
+    public static String cannotStart(ResearchDefs.Node n) {
+        if (isDone(n.id)) return "Done.";
+        if (queued(ResearchJob.NODE, n.id) != null) return "Already in the queue.";
+        ResearchDefs.Ring r = ResearchDefs.get().ring(n.ring);
+        if (!ringOpen(r)) return r.name + " is not open yet.";
+        for (String need : n.needs) {
+            if (!isDone(need) && queued(ResearchJob.NODE, need) == null) {
+                return "Needs " + ResearchDefs.get().node(need).name + " first.";
+            }
+        }
+        if (!n.cost.met(GamePlayer.INSTANCE)) return "You are missing something on the list.";
+        return null;
+    }
+
+    public static boolean start(ResearchDefs.Node n) {
+        if (cannotStart(n) != null) return false;
+        if (!n.cost.pay(GamePlayer.INSTANCE)) return false;
+        ResearchJob j = new ResearchJob();
+        j.kind = ResearchJob.NODE;
+        j.id = n.id;
+        queue().add(j);
+        return true;
+    }
+
+    /** Points an entry takes in all. */
+    public static float points(ResearchJob j) {
+        if (j.isStudy()) {
+            ResearchDefs.Ring r = ResearchDefs.get().ring(j.id);
+            return r == null ? 1f : r.points;
+        }
+        ResearchDefs.Node n = ResearchDefs.get().node(j.id);
+        return n == null ? 1f : n.points;
+    }
+
+    public static String name(ResearchJob j) {
+        if (j.isStudy()) {
+            // Short, to fit one line of the queue; the page says which ring it opens.
+            String what = j.weapon ? weaponName(j.took) : GamePlayer.INSTANCE.itemName(j.took);
+            return "Study: " + what;
+        }
+        ResearchDefs.Node n = ResearchDefs.get().node(j.id);
+        return n == null ? j.id : n.name;
+    }
+
+    /**
+     * Takes an entry off the queue. Before any progress everything paid comes back; after, nothing does. Nodes after it
+     * that need it come off too.
+     */
+    public static void cancel(ResearchJob j) {
+        List<ResearchJob> q = queue();
+        if (!q.remove(j)) return;
+        if (j.progress <= 0f) {
+            if (j.isStudy()) {
+                if (j.weapon) cargo().addWeapons(j.took, 1);
+                else GamePlayer.INSTANCE.addItems(j.took, 1);
+            } else {
+                ResearchDefs.Node n = ResearchDefs.get().node(j.id);
+                if (n != null) n.cost.refund(GamePlayer.INSTANCE);
+            }
+        }
+        // Whatever needed it (a node, or a node in the ring this study opens) cannot run now.
+        for (ResearchJob o : new ArrayList<>(q)) {
+            if (o.isStudy()) continue;
+            ResearchDefs.Node n = ResearchDefs.get().node(o.id);
+            if (n == null) continue;
+            boolean broken = !j.isStudy() && n.needs.contains(j.id) && !isDone(j.id);
+            if (j.isStudy() && n.ring.equals(j.id) && !ringOpen(ResearchDefs.get().ring(n.ring))) broken = true;
+            if (broken) cancel(o);
+        }
+    }
+
+    /** Days until an entry is done at today's points (everything before it first), or -1 with no points. */
+    public static int daysLeft(ResearchJob upTo) {
+        float rate = pointsPerDay();
+        if (rate <= 0f) return -1;
+        float left = 0f;
+        for (ResearchJob j : queue()) {
+            left += points(j) - j.progress;
+            if (j == upTo) break;
+        }
+        return (int) Math.ceil(left / rate - 1e-4);
+    }
+
+    /** Every day: the labs' points go to the queue, in order; what finishes takes effect. */
+    public static void daily() {
+        advance(pointsPerDay());
+    }
+
+    public static void advance(float points) {
+        List<ResearchJob> q = queue();
+        while (points > 0f && !q.isEmpty()) {
+            ResearchJob j = q.get(0);
+            // A node whose ring closed (its study was cancelled) waits; nothing after it moves either.
+            if (!j.isStudy()) {
+                ResearchDefs.Node n = ResearchDefs.get().node(j.id);
+                if (n == null) {
+                    q.remove(0);
+                    continue;
+                }
+                if (!ringOpen(ResearchDefs.get().ring(n.ring))) return;
+                boolean ready = true;
+                for (String need : n.needs) if (!isDone(need)) ready = false;
+                if (!ready) return;
+            }
+            float need = points(j) - j.progress;
+            if (points < need) {
+                j.progress += points;
+                return;
+            }
+            points -= need;
+            q.remove(0);
+            finish(j);
+        }
+    }
+
+    /** What a finished entry does: a node's effects, or a study opens its ring. */
+    public static void finish(ResearchJob j) {
+        State s = State.get();
+        if (j.isStudy()) {
+            if (!s.studied().contains(j.id)) s.studied().add(j.id);
+            ResearchDefs.Ring r = ResearchDefs.get().ring(j.id);
+            message("Study done" + (r != null && ringOpen(r) ? ": " + r.name + " research is open." : "."));
+            return;
+        }
+        ResearchDefs.Node n = ResearchDefs.get().node(j.id);
+        if (n == null || s.researched().contains(n.id)) return;
+        s.researched().add(n.id);
+        apply(n, s);
+        message("Research done: " + n.name + ". " + n.desc);
+    }
+
+    /** A node's one-time effects (bonuses are read from {@link #bonus} instead). */
+    public static void apply(ResearchDefs.Node n, State s) {
+        for (ResearchDefs.Effect e : n.effects) {
+            for (String m : e.frames) if (!s.frameBlueprints().contains(m)) s.frameBlueprints().add(m);
+            for (String m : e.blueprints) if (!s.blueprints().contains(m)) s.blueprints().add(m);
+            if (e.cabinTier > 0) s.setCabinTier(Math.max(s.cabinTier(), e.cabinTier));
+            if (e.cabinSlots > 0) s.setCabinExtraSlots(s.cabinExtraSlots() + e.cabinSlots);
+        }
+        // Bonuses on the fleet (burn, profile, supplies) are set at the next fleet sync.
+        if (Global.getSector() != null && Global.getSector().getPlayerFleet() != null) {
+            Global.getSector().getPlayerFleet().getFleetData().setSyncNeeded();
+        }
+    }
+
+    private static void message(String text) {
+        if (Global.getSector() == null || Global.getSector().getCampaignUI() == null) return;
+        Global.getSector().getCampaignUI().addMessage(text, Misc.getHighlightColor());
+    }
+
+    private static CargoAPI cargo() {
+        return Global.getSector().getPlayerFleet().getCargo();
+    }
+
+    private static WeaponSpecAPI weaponSpec(String id) {
+        try {
+            return Global.getSettings().getWeaponSpec(id);
+        } catch (RuntimeException e) {
+            return null;
+        }
+    }
+
+    private static String weaponName(String id) {
+        WeaponSpecAPI spec = weaponSpec(id);
+        return spec == null ? id : spec.getWeaponName();
+    }
+}

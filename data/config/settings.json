@@ -24,7 +24,10 @@
 			"medium_berthing": "graphics/from_zero/modules/medium_berthing.png",
 			"small_quarters": "graphics/from_zero/modules/small_quarters.png",
 			"medium_quarters": "graphics/from_zero/modules/medium_quarters.png",
-			"small_fabricator": "graphics/from_zero/modules/small_fabricator.png"
+			"small_fabricator": "graphics/from_zero/modules/small_fabricator.png",
+			"medium_fabricator": "graphics/from_zero/modules/medium_fabricator.png",
+			"small_lab": "graphics/from_zero/modules/small_lab.png",
+			"medium_lab": "graphics/from_zero/modules/medium_lab.png"
 		},
 		"fz_foreman_portraits": {
 			"fw_chicomoztoc": "graphics/from_zero/portraits/fw_chicomoztoc.png",

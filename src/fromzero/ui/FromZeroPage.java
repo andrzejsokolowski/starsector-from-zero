@@ -41,7 +41,7 @@ public final class FromZeroPage implements ManagePage {
 
     public static final String TAB_NAME = "From Zero";
 
-    enum Mode { FLEET, FRAMES, MODULES, CREW, FOREMEN, LEADER, QUARTERS }
+    enum Mode { FLEET, FRAMES, MODULES, CREW, RESEARCH, FOREMEN, LEADER, QUARTERS }
 
     /** The page shown last, so the tab opens where the player left it. */
     private static Mode last = Mode.FLEET;
@@ -72,8 +72,8 @@ public final class FromZeroPage implements ManagePage {
         private static final float TOP = 56f;
         private static final float LIST_W = 280f;
         private static final float GAP = 4f;
-        /** 0.9.0: seven page buttons, a little narrower so they leave room for the message. */
-        private static final float TAB_STEP = 124f;
+        /** 0.10.0: eight page buttons, a little narrower so they leave room for the message. */
+        private static final float TAB_STEP = 116f;
         private static final String NAME = "name";
 
         private Mode mode = last;
@@ -87,6 +87,8 @@ public final class FromZeroPage implements ManagePage {
         private final ModuleBoard board = new ModuleBoard(this);
         /** 0.9.0 (FZ-47): the Quarters page. */
         private final CabinBoard cabin = new CabinBoard(this);
+        /** 0.10.0 (FZ-37): the Research page. */
+        private final ResearchBoard research = new ResearchBoard(this);
         /** The frame picture on the Frames page, for hover tooltips and its cells. */
         private GridView framesView;
         private Module framesHover;
@@ -99,7 +101,7 @@ public final class FromZeroPage implements ManagePage {
         protected void build() {
             String[] names = {"Fleet", "Frames (" + Frames.owned().size() + ")",
                     "Modules (" + State.get().stock().size() + ")", "Crew (" + Crew.embarked() + ")",
-                    "Foremen (" + Foremen.hired().size() + ")", "Leader",
+                    "Research", "Foremen (" + Foremen.hired().size() + ")", "Leader",
                     "Quarters (" + fromzero.cabin.Cabin.placed().size() + "/" + fromzero.cabin.Cabin.slots() + ")"};
             Mode[] modes = Mode.values();
             for (int i = 0; i < modes.length; i++) {
@@ -113,6 +115,7 @@ public final class FromZeroPage implements ManagePage {
             else if (mode == Mode.CREW) ModuleViews.crewPage(this, TOP);
             else if (mode == Mode.FOREMEN) buildForemen();
             else if (mode == Mode.QUARTERS) cabin.build(TOP);
+            else if (mode == Mode.RESEARCH) research.build(TOP);
             else buildLeader();
             // Next to the page buttons: the bottom of the page sits under the game's own button bar.
             float mx = M + modes.length * TAB_STEP + 10f;
@@ -172,6 +175,7 @@ public final class FromZeroPage implements ManagePage {
 
         private void act(String a) {
             if (board.act(a)) return;
+            if (research.act(a)) return;
             if ("bring_back".equals(a)) {
                 Leader.bringBack();
             } else if (a.startsWith("frame:")) {

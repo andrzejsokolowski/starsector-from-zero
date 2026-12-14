@@ -71,7 +71,9 @@ public final class Crew {
     }
 
     public static float monthlySalary() {
-        return embarked() * Settings.crewUnit() * crewSalary() * Modules.get().salaryShare;
+        // 0.10.0: research's Crew rotation.
+        return embarked() * Settings.crewUnit() * crewSalary() * Modules.get().salaryShare
+                * Math.max(0f, 1f + fromzero.research.Research.bonus("crewPay"));
     }
 
     /**

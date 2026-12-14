@@ -116,6 +116,23 @@ final class FleetView {
         y += 22f;
         p.tip(x, sy, w, y - sy, "Embarked crew / crew your modules need, and what they are paid a month.");
 
+        // 0.10.0 (FZ-36): research a day and what it goes to.
+        if (y + 70f < bottom) {
+            y += 6f;
+            p.section("Research", x, y, w);
+            y += Canvas.SECTION_H + 6f;
+            sy = y;
+            float rate = fromzero.research.Research.pointsPerDay();
+            y = line(p, FrameCard.commodityIcon("gamma_core"), (rate > 0f ? Canvas.green("+" + FrameCard.one(rate))
+                    : Canvas.red("0")) + " a day", x, y, w);
+            java.util.List<fromzero.research.ResearchJob> q = fromzero.research.Research.queue();
+            String now = q.isEmpty() ? "Nothing in the queue." : fromzero.research.Research.name(q.get(0));
+            com.fs.starfarer.api.ui.LabelAPI l = p.text(now, q.isEmpty() ? Misc.getGrayColor() : Misc.getTextColor(),
+                    x, y + 2f, w);
+            y += Math.max(20f, l.autoSizeToWidth(w).getHeight()) + 2f;
+            p.tip(x, sy, w, y - sy, "Research points your labs earn a day, and what they go to (the Research page).");
+        }
+
         // The frames.
         float fx = x + COL_W + 16f;
         float fw = p.width() - fx - 20f;

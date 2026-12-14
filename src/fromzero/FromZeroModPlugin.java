@@ -39,6 +39,10 @@ public class FromZeroModPlugin extends BaseModPlugin {
             fromzero.yard.Foremen.parse(Global.getSettings().getMergedJSON(fromzero.yard.Foremen.PATH));
             CabinDefs.set(CabinDefs.parse(Global.getSettings().getMergedJSON(CabinDefs.JSON),
                     Global.getSettings().getMergedSpreadsheetDataForMod("id", CabinDefs.CSV, MOD_ID)));
+            // 0.10.0 (FZ-36): the research tree.
+            fromzero.research.ResearchDefs.set(fromzero.research.ResearchDefs.parse(
+                    Global.getSettings().getMergedJSON(fromzero.research.ResearchDefs.PATH),
+                    Catalog.get().models.keySet(), Modules.get().types.keySet()));
         } catch (Exception e) {
             throw new RuntimeException("From Zero: a file in data/config/from_zero is broken: " + e.getMessage(), e);
         }
@@ -91,5 +95,6 @@ public class FromZeroModPlugin extends BaseModPlugin {
         fromzero.yard.Foremen.place(new Random());
         Yards.daily();
         Workshop.daily();
+        fromzero.research.Research.daily();
     };
 }

@@ -340,11 +340,27 @@ final class ModuleBoard {
             p.text("None.", Misc.getGrayColor(), x + 10f, sy, w - 20f);
             sy += 18f;
         }
-        for (Modules.Synergy s : syn) {
-            String line = s.name + ": " + s.desc;
-            LabelAPI l = p.marked(good(s) ? Canvas.green(line) : Canvas.red(line), Misc.getTextColor(), x + 10f, sy,
-                    w - 20f);
+        if (syn.size() > 2) {
+            // 0.10.0: three or more (the labs) only fit by name; each one's line is on hover.
+            StringBuilder names = new StringBuilder();
+            String[] lines = new String[syn.size()];
+            for (int i = 0; i < syn.size(); i++) {
+                Modules.Synergy s = syn.get(i);
+                if (i > 0) names.append(", ");
+                names.append(good(s) ? Canvas.green(s.name) : Canvas.red(s.name));
+                lines[i] = s.name + ": " + s.desc;
+            }
+            float top = sy;
+            LabelAPI l = p.marked(names.toString(), Misc.getTextColor(), x + 10f, sy, w - 20f);
             sy += Math.max(18f, l.autoSizeToWidth(w - 20f).getHeight() + 2f);
+            p.tip(x + 10f, top, w - 20f, sy - top, lines);
+        } else {
+            for (Modules.Synergy s : syn) {
+                String line = s.name + ": " + s.desc;
+                LabelAPI l = p.marked(good(s) ? Canvas.green(line) : Canvas.red(line), Misc.getTextColor(), x + 10f, sy,
+                        w - 20f);
+                sy += Math.max(18f, l.autoSizeToWidth(w - 20f).getHeight() + 2f);
+            }
         }
         sy += 4f;
         p.box(x + 10f, sy, w - 20f, 1f, Canvas.CARD_EDGE, null);
@@ -380,6 +396,9 @@ final class ModuleBoard {
     /** "Crew 3" and, for a fabricator, what its crew does. */
     static String crewLine(Modules.Type t) {
         if (t.isFabricator()) return "Crew " + t.crew + ": each one does a crew-day of work a day";
+        if (Modules.RESEARCH.equals(Modules.get().family(t.family).effect)) {
+            return "Crew " + t.crew + ": each one is a scientist";
+        }
         return "Crew " + t.crew;
     }
 
@@ -861,6 +880,8 @@ final class ModuleBoard {
         if (Modules.CREW.equals(e)) return "+" + num(amount) + " crew space";
         if (Modules.SENSOR.equals(e)) return "+" + num(amount) + " sensor range";
         if (Modules.FABRICATE.equals(e)) return "Builds " + t.builds + " modules";
+        // 0.10.0: a lab's points, with research's own bonus.
+        if (Modules.RESEARCH.equals(e)) return "+" + FrameCard.one(fromzero.research.Research.pointsPerDay(amount)) + " research a day";
         return "Room for " + num((float) Math.floor(amount)) + " embarked crew";
     }
 
@@ -872,6 +893,7 @@ final class ModuleBoard {
         if (Modules.CREW.equals(e)) return FrameCard.CREW_ICON;
         if (Modules.SENSOR.equals(e)) return FrameCard.SENSOR_ICON;
         if (Modules.FABRICATE.equals(e)) return FrameCard.commodityIcon("heavy_machinery");
+        if (Modules.RESEARCH.equals(e)) return FrameCard.commodityIcon("gamma_core");
         return FrameCard.EMBARKED_ICON;
     }
 }

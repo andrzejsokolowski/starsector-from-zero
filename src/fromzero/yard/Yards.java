@@ -281,6 +281,9 @@ public final class Yards {
                 steps.put(e.getKey(), (old == null ? 0 : old) + e.getValue());
             }
         }
+        // 0.10.0: research's Light alloys.
+        int lighter = Math.round(fromzero.research.Research.bonus("orderWeight"));
+        if (lighter != 0) steps.merge(Catalog.WEIGHT, lighter, Integer::sum);
         return steps;
     }
 

@@ -293,3 +293,21 @@ tier 3."):
   Slots start at 3 (`State.cabinExtraSlots` for research). `openingSeconds` 150.
 - Frame art: `tools/clean_islands.py` takes loose specks off frame pictures; `tools/recut_smooth.py` re-cuts a master
   with an opening (the Spindle).
+
+0.10.0 (FZ-36 to FZ-39, research; the author: "let's work on that next", FZ-56's seven calls taken as recommended):
+
+- data/config/from_zero/research.json: rings (gates: `feat` as a requirement, `studies` of an item or a `weaponTag`,
+  `points`), branches, nodes (points, cost, needs in the same or an earlier ring, effects: `frames`, `blueprints`,
+  `cabinTier`, `cabinSlots`, `bonus` + `amount`). `research/ResearchDefs` parses it (broken file stops the game).
+- `research/Research`: `bonus(stat)` (thrust, tug, crewPay, profile, supplies, modules, research, fabricate,
+  orderWeight, burn; read live where each stat is computed), the queue (`State.researchQueue`, `ResearchJob` in the
+  save), `daily` on the clock (labs' points to the first entry), `cancel` (all back before any progress), `finish`
+  (effects and a message), rings (`ringOpen`: the ring before open, feat met, study done in `State.studied`).
+  `Research.testDone` stands in for the save in the runtime check.
+- Modules: family `lab` (effect `research`, category Research), Small Lab (start blueprint), Medium Lab, Medium
+  Fabricator; medium modules come from nodes. Lab synergies Quiet decks, Shaking floor, Shared archive; set bonus
+  Laboratory. A module card with 3+ synergies lists their names with the lines on hover.
+- `ui/ResearchBoard`: the Research tab (eighth, tabs now 116 px): queue and next ring left, grid of rings x branches in
+  the middle (paged by ring when narrow), node card right. The Fleet page has a Research section.
+- Art: Gemini with the Small Berthing (and for the Medium Fabricator the Small Fabricator) attached, cut by
+  `art-source/modules/process_shapes.py`; masters `art-source/modules/*_master.jpg`.

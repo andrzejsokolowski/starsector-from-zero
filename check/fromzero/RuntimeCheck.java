@@ -43,6 +43,7 @@ public final class RuntimeCheck {
         checkModules();
         checkForemen();
         checkCabin();
+        checkResearch();
         checkStateRoundTrip();
         checkDayNumber();
         if (failures > 0) {
@@ -266,6 +267,69 @@ public final class RuntimeCheck {
         return m;
     }
 
+    /** 0.10.0 (FZ-36 to FZ-39): the research tree loads, unlocks what it should, and its bonuses reach the numbers. */
+    private static void checkResearch() throws Exception {
+        fromzero.research.ResearchDefs d = fromzero.research.ResearchDefs.parse(json(fromzero.research.ResearchDefs.PATH),
+                Catalog.get().models.keySet(), fromzero.flotilla.Modules.get().types.keySet());
+        fromzero.research.ResearchDefs.set(d);
+        expect("seven rings", 7, d.rings.size());
+        expect("four branches", 4, d.branches.size());
+        for (fromzero.research.ResearchDefs.Branch b : d.branches) {
+            expect(b.name + " starts in low tech", true, !d.at("low", b.id).isEmpty());
+        }
+        java.util.Set<String> frames = new HashSet<>();
+        java.util.Set<String> blueprints = new HashSet<>();
+        int slots = 0;
+        java.util.Set<Integer> tiers = new HashSet<>();
+        for (fromzero.research.ResearchDefs.Node n : d.nodes.values()) {
+            for (fromzero.research.ResearchDefs.Effect e : n.effects) {
+                frames.addAll(e.frames);
+                blueprints.addAll(e.blueprints);
+                slots += e.cabinSlots;
+                if (e.cabinTier > 0) tiers.add(e.cabinTier);
+            }
+            expect(n.id + " says less, never fewer", false, n.desc.contains("fewer"));
+            if (d.ring(n.ring).index == 0) expect(n.id + " in low tech costs no items", false, n.cost.toString().contains("Item"));
+        }
+        for (String m : Catalog.get().models.keySet()) {
+            if (!Catalog.get().startBlueprints.contains(m)) expect("a node unlocks ordering " + m, true, frames.contains(m));
+        }
+        for (fromzero.flotilla.Modules.Type t : fromzero.flotilla.Modules.get().allTypes()) {
+            if (!fromzero.flotilla.Modules.get().startBlueprints.contains(t.id)) {
+                expect("a node unlocks " + t.id, true, blueprints.contains(t.id));
+            }
+        }
+        expect("the Small Lab is a start blueprint", true, fromzero.flotilla.Modules.get().startBlueprints.contains("small_lab"));
+        expect("three cabin slots from research", 3, slots);
+        expect("furniture tiers 2 to 5 from research", new HashSet<>(Arrays.asList(2, 3, 4, 5)), tiers);
+        expect("Medium fabrication needs nothing", true, d.node("m_medfab").needs.isEmpty());
+
+        // Labs: a scientist a point; research's own bonus on top.
+        Frame crate = frame("rc", "crate");
+        fromzero.flotilla.Module lab = put(crate, "small_lab", 1, 0, 0, 0);
+        lab.assigned = 3;
+        expect("a full Small Lab: 3 points a day", 3f, fromzero.flotilla.Flotilla.totals(list(crate)).research);
+        lab.assigned = 2;
+        expect("2 of 3 scientists: 2 points", 2f, fromzero.flotilla.Flotilla.totals(list(crate)).research);
+        lab.assigned = 3;
+        float thrust = fromzero.flotilla.Flotilla.thrust(crate);
+        fromzero.research.Research.testDone = new ArrayList<>(Arrays.asList("f_drive1", "f_drive2", "f_nexus", "f_rota"));
+        expect("two drive nodes: +20% thrust", thrust * 1.2f, fromzero.flotilla.Flotilla.thrust(crate));
+        expect("Nexus logic: +25% research", 3.75f, fromzero.research.Research.pointsPerDay(3f));
+        expect("Crew rotation: -15% pay", -0.15f, fromzero.research.Research.bonus("crewPay"));
+        fromzero.research.Research.testDone = new ArrayList<>(Arrays.asList("h_trellis", "h_light"));
+        expect("Light alloys: ordered frames' Weight one grade better", 1,
+                fromzero.yard.Yards.steps(null, null).get(Catalog.WEIGHT));
+        fromzero.research.Research.testDone = new ArrayList<>();
+        expect("no research, no steps", true, fromzero.yard.Yards.steps(null, null).isEmpty());
+        // Shaking floor: a lab touching a fabricator does 15% less.
+        Frame g = frame("rh", "hulk");
+        fromzero.flotilla.Module lab2 = put(g, "small_lab", 0, 0, 0, 0);
+        put(g, "small_fabricator", 0, 0, 3, 0);
+        float shaken = fromzero.flotilla.Flotilla.effect(g, lab2, list(g));
+        expect("a lab touching a fabricator: -15%", 2.55f, shaken);
+    }
+
     private static List<Frame> list(Frame... frames) {
         return new ArrayList<>(Arrays.asList(frames));
     }
@@ -274,8 +338,9 @@ public final class RuntimeCheck {
         fromzero.flotilla.Modules mods = fromzero.flotilla.Modules.parse(json(fromzero.flotilla.Modules.PATH),
                 Catalog.get().models.keySet());
         fromzero.flotilla.Modules.set(mods);
-        expect("nine modules", 9, mods.types.size());
-        expect("only the fabricator needs crew", 1, (int) mods.allTypes().stream().filter(x -> x.crew > 0).count());
+        // 0.10.0: two labs and the Medium Fabricator.
+        expect("twelve modules", 12, mods.types.size());
+        expect("only fabricators and labs need crew", 4, (int) mods.allTypes().stream().filter(x -> x.crew > 0).count());
         expect("the small fabricator builds small modules", "small", mods.type("small_fabricator").builds);
         expect("small quarters are 1x2 for 2 crew", "1x2:2",
                 mods.type("small_quarters").w + "x" + mods.type("small_quarters").h + ":"

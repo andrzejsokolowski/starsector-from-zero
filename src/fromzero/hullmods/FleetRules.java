@@ -194,6 +194,8 @@ public class FleetRules extends BaseHullMod implements HullModFleetEffect {
             for (String id : c.tugMods) {
                 if (m.getVariant() == null || !m.getVariant().hasHullMod(id)) continue;
                 Float push = c.tugThrust.get(m.getHullSpec().getHullSize().name());
+                // 0.10.0: research's Tug coupling.
+                if (push != null) push *= Math.max(0f, 1f + fromzero.research.Research.bonus("tug"));
                 if (push != null) {
                     tugs += push;
                     tugLines.add(m.getShipName() + " (" + m.getHullSpec().getHullName() + "): " + Math.round(push));
@@ -219,6 +221,9 @@ public class FleetRules extends BaseHullMod implements HullModFleetEffect {
             return;
         }
         float b = Flotilla.burn(slowest, tugs + t.thrust, t.weight, c.burnStep, c.maxBurn);
+        // 0.10.0: research's Abyssal drive, on top, within the cap.
+        float extra = fromzero.research.Research.bonus("burn");
+        if (extra != 0f) b = Math.max(1f, Math.min(c.maxBurn, b + extra));
         lastBurn = b;
         for (FleetMemberAPI m : ships) {
             MutableStat burn = m.getStats().getMaxBurnLevel();

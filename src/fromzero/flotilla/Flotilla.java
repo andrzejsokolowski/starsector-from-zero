@@ -40,6 +40,8 @@ public final class Flotilla {
         public int needed;
         /** 0.7.0: sensor range the modules add (none does yet). */
         public float sensor;
+        /** 0.10.0 (FZ-36): research points a day from labs, before research's own bonus. */
+        public float research;
     }
 
     /** Embarked crew units a frame houses by itself, before quarters: one per few cells. */
@@ -83,17 +85,20 @@ public final class Flotilla {
     }
 
     public static float profile(Frame f) {
-        return Frame.profile(weight(f), f.grade(Catalog.STEALTH));
+        return Frame.profile(weight(f), f.grade(Catalog.STEALTH))
+                * Math.max(0f, 1f + fromzero.research.Research.bonus("profile"));
     }
 
     /** 0.7.0: the frame's own supplies a month, by its tier and Maintenance grade; modules add none. */
     public static float supplies(Frame f) {
-        return Frame.supplies(f.model(), f.grade(Catalog.MAINTENANCE));
+        return Frame.supplies(f.model(), f.grade(Catalog.MAINTENANCE))
+                * Math.max(0f, 1f + fromzero.research.Research.bonus("supplies"));
     }
 
     /** The frame's own engines: its tier's weight times frameThrust, by its Engines grade (0.7.0), whatever it carries. */
     public static float thrust(Frame f) {
-        return Frame.thrust(f.model(), f.grade(Catalog.ENGINES));
+        return Frame.thrust(f.model(), f.grade(Catalog.ENGINES))
+                * Math.max(0f, 1f + fromzero.research.Research.bonus("thrust"));
     }
 
     /** The category a module shows under, or null. */
@@ -165,7 +170,8 @@ public final class Flotilla {
      */
     public static float workRate(Frame f, Module fab) {
         if (fab == null || fab.assigned <= 0) return 0f;
-        return fab.assigned * Math.max(0f, 1f + (f == null ? 0f : specBonus(f, fab) + traitBonus(f, fab)));
+        return fab.assigned * Math.max(0f, 1f + (f == null ? 0f : specBonus(f, fab) + traitBonus(f, fab))
+                + fromzero.research.Research.bonus("fabricate"));
     }
 
     /**
@@ -275,7 +281,9 @@ public final class Flotilla {
     public static float effect(Frame f, Module m, List<Frame> all) {
         Modules.Type t = m.type();
         if (t == null) return 0f;
-        float lift = 1f + bonus(f, m, all) + specBonus(f, m) + traitBonus(f, m);
+        // 0.10.0: research's "every module" nodes lift the same way (labs and fabricators too: their points and speed).
+        float lift = 1f + bonus(f, m, all) + specBonus(f, m) + traitBonus(f, m)
+                + fromzero.research.Research.bonus("modules");
         return Math.max(0f, (t.amount * lift + flat(f, m, all)) * strength(m));
     }
 
@@ -301,6 +309,7 @@ public final class Flotilla {
                 else if (Modules.CREW.equals(fam.effect)) t.crew += e;
                 else if (Modules.HOUSING.equals(fam.effect)) t.housing += (int) Math.floor(e);
                 else if (Modules.SENSOR.equals(fam.effect)) t.sensor += e;
+                else if (Modules.RESEARCH.equals(fam.effect)) t.research += e;
             }
         }
         t.sensor = Math.round(t.sensor);
