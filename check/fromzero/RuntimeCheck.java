@@ -189,7 +189,9 @@ public final class RuntimeCheck {
         expect("1500 thrust, 900 weight: +6", 6, fromzero.flotilla.Flotilla.burnChange(1500f, 900f, 100f));
         expect("950 weight over 900 thrust: 0", 0, fromzero.flotilla.Flotilla.burnChange(900f, 950f, 100f));
         expect("250 weight over thrust: -2", -2, fromzero.flotilla.Flotilla.burnChange(600f, 850f, 100f));
-        expect("slowest ship 9, +6", 15f, fromzero.flotilla.Flotilla.burn(9f, 1500f, 900f, 100f, 20f));
+        expect("base 9, +6", 15f, fromzero.flotilla.Flotilla.burn(9f, 1500f, 900f, 100f, 20f));
+        // 0.11.1 (FZ-61 Changes, the author: "can you make the base burn 7 by default instead of 8?").
+        expect("base burn 7", 7f, fromzero.frames.Catalog.get().baseBurn);
         expect("never below burn 1", 1f, fromzero.flotilla.Flotilla.burn(9f, 0f, 2000f, 100f, 20f));
         expect("never above the most", 20f, fromzero.flotilla.Flotilla.burn(9f, 5000f, 0f, 100f, 20f));
         expect("a destroyer tug pushes 250", 250f, Catalog.get().tugThrust.get("DESTROYER"));
@@ -276,6 +278,14 @@ public final class RuntimeCheck {
         fromzero.research.ResearchDefs.set(d);
         expect("seven rings", 7, d.rings.size());
         expect("four branches", 4, d.branches.size());
+        // 0.11.1 (FZ-37 Changes): every ring past the three basic ones has a hint to show while it is hidden.
+        for (fromzero.research.ResearchDefs.Ring r : d.rings) {
+            if (r.index >= fromzero.research.Research.BASIC_RINGS) expect(r.name + " has a hint", true, !r.hint.isEmpty());
+        }
+        expect("Remnant's hint", "Study or destroy AI ships.", d.ring("remnant").hint);
+        // 0.11.1 (FZ-66): a made name too long is cut at a word, never mid-word.
+        expect("name cut at a word", "ISS The New Age of", fromzero.frames.Frames.wordCut("ISS The New Age of Innovation"));
+        expect("a short name stays", "ISS Shoth", fromzero.frames.Frames.wordCut("ISS Shoth"));
         for (fromzero.research.ResearchDefs.Branch b : d.branches) {
             expect(b.name + " starts in low tech", true, !d.at("low", b.id).isEmpty());
         }

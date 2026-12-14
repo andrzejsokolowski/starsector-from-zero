@@ -336,3 +336,18 @@ tier 3."):
 - Start: modules.json `start.moreFrames` (a Raft with Trading Post and Small Stores), `stores.startStock` /
   `startMin`. New categories: Trade (Trading Post). Module shapes are unique per category (RuntimeCheck).
 - Ten tabs at 102 px. Fixed: a module card's effect line for new effects fell through to "Room for N embarked crew".
+  A new module effect needs its own line and icon in `ModuleBoard`.
+
+0.11.1 (the author's notes after playing 0.11.0, on FZ-25, FZ-37, FZ-61; new FZ-66):
+
+- Burn: base burn = frames.json `fleet.baseBurn` (7) + research `burn`; `Flotilla.burn(base, ...)`; `FleetRules.lastBase`.
+  The slowest ship no longer counts. Fleet page rows Base burn (plus the fleetwide flat bonuses such as skills, which the
+  game adds on top), Extra burn (thrust over weight), Burn (what the fleet moves at).
+- Research: `Research.ringKnown` (the first `BASIC_RINGS` = 3, open rings, or LunaLib `fz_researchHidden` off). Other
+  rings show "???" and research.json `hint`; a hidden next ring shows its hint and a Study button only for items you
+  have. The grid keeps nodes at least 24 px and scrolls by lines (`firstLine`, wheel, ^ v) when they do not fit.
+- Stores page: min and max are typed (Canvas typing line, key `st_type:min:<good>`, Enter keeps it), + and - by 10, Ctrl
+  1, Shift 100; Trend column.
+- Module colors: `tools/tint_module.py` tints a cut picture's light gray plates (after `process_shapes.py`): Trading
+  Post D9A01C 0.7 value 0.85, labs 6E3FA8 0.75 value 0.56. Quarters are blue and Berthing white from their own art.
+- Frame names: `Frames.madeName` tries 30 ship names for one of at most 28 characters, else cuts at a word.

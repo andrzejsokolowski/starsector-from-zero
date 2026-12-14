@@ -54,12 +54,16 @@ final class StoresBoard {
         float stability = Stores.stability();
         Color sc = stability >= mods.stabilityBase ? Misc.getPositiveHighlightColor()
                 : stability >= mods.stabilityBase - 2f ? Misc.getHighlightColor() : Misc.getNegativeHighlightColor();
-        p.label(FrameCard.num(stability), sc, ix, y, 60f, 36f, Alignment.LMID, Fonts.INSIGNIA_LARGE);
-        p.text("of " + FrameCard.num(mods.stabilityMax), Misc.getGrayColor(), ix + 56f, y + 9f, iw - 56f);
+        // 0.11.1 (FZ-25 Changes): one label, so the number and "of 10" share a line.
+        String now = FrameCard.num(stability);
+        com.fs.starfarer.api.ui.LabelAPI st = p.label(now + " of " + FrameCard.num(mods.stabilityMax),
+                Misc.getGrayColor(), ix, y, iw, 36f, Alignment.LMID, Fonts.INSIGNIA_LARGE);
+        st.setHighlight(now);
+        st.setHighlightColor(sc);
         p.tip(ix, y, iw, 36f, stabilityLines());
         y += 44f;
 
-        p.section("People use a month", ix, y, iw);
+        p.section("Usage/month", ix, y, iw);
         y += Canvas.SECTION_H + 6f;
         Map<String, Float> people = Stores.peopleUse();
         for (Map.Entry<String, Float> e : people.entrySet()) {
@@ -78,7 +82,7 @@ final class StoresBoard {
                 + " now) uses these from the stores.", "Running short lowers stability.");
         y += 8f;
 
-        p.section("Room", ix, y, iw);
+        p.section("Stores", ix, y, iw);
         y += Canvas.SECTION_H + 6f;
         float cap = Stores.capacity();
         float used = Stores.used(stock);
@@ -94,13 +98,14 @@ final class StoresBoard {
         y += 16f;
         float trade = Flotilla.totals(Frames.owned()).trade;
         if (trade > 0f) {
-            p.marked("Trading Posts sell " + Canvas.yellow(FrameCard.num(Stores.sellLeft())) + " more this month (of "
-                    + FrameCard.num(trade) + ")", Misc.getTextColor(), ix, y, iw);
+            p.marked("Trading Posts can sell " + Canvas.yellow(FrameCard.num(Stores.sellLeft()))
+                    + " more goods this month (" + FrameCard.num(trade) + " a month).", Misc.getTextColor(), ix, y, iw);
         } else {
             p.text("No Trading Post: nothing is sold.", Misc.getGrayColor(), ix, y, iw);
         }
-        p.tip(ix, y, iw, 20f, "While docked, Trading Posts sell what is above a good's maximum, at "
-                + Math.round(mods.sellShare * 100f) + "% of the market's price.");
+        p.tip(ix, y, iw, 36f, "While docked, Trading Posts sell what is above a good's maximum, at "
+                + Math.round(mods.sellShare * 100f) + "% of the market's price.",
+                "Together they sell up to " + FrameCard.num(trade) + " goods a month.");
 
         // ---- Right: goods ----
         float rx = M + LEFT_W + 20f;
@@ -114,18 +119,20 @@ final class StoresBoard {
         float cStock = rx + 190f;
         float cUsed = cStock + 80f;
         float cMade = cUsed + 100f;
-        float cMin = cMade + 100f;
+        float cTrend = cMade + 100f;
+        float cMin = cTrend + 80f;
         float cMax = cMin + 160f;
         Color head = Canvas.GOLD;
         p.text("In stock", head, cStock, ry, 80f);
         p.text("Used a month", head, cUsed, ry, 100f);
         p.text("Made a month", head, cMade, ry, 100f);
+        p.text("Trend", head, cTrend, ry, 70f);
+        p.tip(cTrend, ry, 70f, 18f, "Made a month minus used a month.");
         p.label("Minimum", head, cMin, ry, 150f, 18f, Alignment.MID, Fonts.DEFAULT_SMALL);
         p.label("Maximum", head, cMax, ry, 150f, 18f, Alignment.MID, Fonts.DEFAULT_SMALL);
-        p.tip(cMin, ry, 150f, 18f, "Below it, the good is bought at any market you dock at.",
-                "+ and - change it by 10, by 100 with Shift held.");
-        p.tip(cMax, ry, 150f, 18f, "Above it, a Trading Post sells the good while docked.",
-                "+ and - change it by 10, by 100 with Shift held.");
+        String keys = "Click the number to type one. + and - change it by 10, by 1 with Ctrl, by 100 with Shift.";
+        p.tip(cMin, ry, 150f, 18f, "Below it, the good is bought at any market you dock at.", keys);
+        p.tip(cMax, ry, 150f, 18f, "Above it, a Trading Post sells the good while docked.", keys);
         ry += 24f;
 
         Map<String, Float>[] rates = Stores.productionRates();
@@ -147,6 +154,11 @@ final class StoresBoard {
             p.text(useRate > 0f ? FrameCard.one(useRate) : "-", Misc.getGrayColor(), cUsed, gy + 4f, 90f);
             p.text(makeRate > 0f ? FrameCard.one(makeRate) : "-", makeRate > 0f ? Misc.getPositiveHighlightColor()
                     : Misc.getGrayColor(), cMade, gy + 4f, 90f);
+            float trend = makeRate - useRate;
+            boolean flat = Math.abs(trend) < 0.05f;
+            p.text(flat ? "-" : (trend > 0f ? "+" : "") + FrameCard.one(trend), flat ? Misc.getGrayColor()
+                    : trend > 0f ? Misc.getPositiveHighlightColor() : Misc.getNegativeHighlightColor(), cTrend, gy + 4f,
+                    70f);
             limit(id, "min", Stores.min(id), cMin, gy);
             limit(id, "max", Stores.max(id), cMax, gy);
         }
@@ -156,13 +168,38 @@ final class StoresBoard {
         }
     }
 
-    /** [-] value [+] for a good's minimum or maximum (a maximum of -1 reads "none"). */
+    /**
+     * [-] value [+] for a good's minimum or maximum (a maximum of -1 reads "none"). 0.11.1: the value is a box to type
+     * a number into (Enter keeps it, Escape or a click elsewhere drops it).
+     */
     private void limit(String id, String which, float v, float x, float y) {
-        p.button("st_" + which + "_dn:" + id, "-", x, y + 2f, 26f, 22f, v > 0f);
-        String text = v < 0f ? "none" : FrameCard.num(v);
-        p.label(text, v < 0f ? Misc.getGrayColor() : Misc.getTextColor(), x + 30f, y + 2f, 90f, 22f, Alignment.MID,
-                Fonts.DEFAULT_SMALL);
+        p.button("st_" + which + "_dn:" + id, "-", x, y + 2f, 26f, 22f, "max".equals(which) ? v >= 0f : v > 0f);
+        String key = TYPE + which + ":" + id;
+        boolean typing = p.typingLine(key);
+        p.button(key, "", x + 30f, y + 2f, 90f, 22f, true);
+        String text = typing ? p.typedNow() + "_" : v < 0f ? "none" : FrameCard.num(v);
+        p.label(text, !typing && v < 0f ? Misc.getGrayColor() : Misc.getTextColor(), x + 30f, y + 2f, 90f, 22f,
+                Alignment.MID, Fonts.DEFAULT_SMALL);
         p.button("st_" + which + "_up:" + id, "+", x + 124f, y + 2f, 26f, 22f, true);
+    }
+
+    static final String TYPE = "st_type:";
+
+    /** Enter on a typed minimum or maximum: digits only; an empty maximum is "none". */
+    void typed(String key, String text) {
+        String rest = key.substring(TYPE.length());
+        int colon = rest.indexOf(':');
+        if (colon < 0) return;
+        String which = rest.substring(0, colon);
+        String id = rest.substring(colon + 1);
+        String digits = text == null ? "" : text.replaceAll("[^0-9]", "");
+        if (digits.length() > 7) digits = digits.substring(0, 7);
+        if ("max".equals(which)) {
+            if (digits.isEmpty()) Stores.setMax(id, -1f);
+            else Stores.setMax(id, Float.parseFloat(digits));
+        } else if (!digits.isEmpty()) {
+            Stores.setMin(id, Float.parseFloat(digits));
+        }
     }
 
     private static String[] stabilityLines() {
@@ -195,8 +232,14 @@ final class StoresBoard {
     /** This page's actions. False when the action is not one of them. */
     boolean act(String a) {
         if (!a.startsWith("st_")) return false;
-        float step = Keyboard.isKeyDown(Keyboard.KEY_LSHIFT) || Keyboard.isKeyDown(Keyboard.KEY_RSHIFT) ? 100f : 10f;
-        if ("st_up".equals(a)) {
+        boolean shift = Keyboard.isKeyDown(Keyboard.KEY_LSHIFT) || Keyboard.isKeyDown(Keyboard.KEY_RSHIFT);
+        boolean ctrl = Keyboard.isKeyDown(Keyboard.KEY_LCONTROL) || Keyboard.isKeyDown(Keyboard.KEY_RCONTROL);
+        float step = shift ? 100f : ctrl ? 1f : 10f;
+        if (a.startsWith(TYPE)) {
+            float v = a.startsWith(TYPE + "max:") ? Stores.max(a.substring(TYPE.length() + 4))
+                    : Stores.min(a.substring(TYPE.length() + 4));
+            p.startLine(a, v < 0f ? "" : String.valueOf(Math.round(v)));
+        } else if ("st_up".equals(a)) {
             skip = Math.max(0, skip - 1);
         } else if ("st_down".equals(a)) {
             skip++;

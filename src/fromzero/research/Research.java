@@ -100,6 +100,17 @@ public final class Research {
     }
 
     /** The first ring that is not open, or null when all are. */
+    /** 0.11.1 (FZ-37): the basic rings (low tech, midline, high tech) every game sees. */
+    public static final int BASIC_RINGS = 3;
+
+    /**
+     * 0.11.1 (FZ-37): a ring shows its name and nodes when it is one of the basic rings, when it is open, or when the
+     * LunaLib setting shows the whole tree. Other rings show "???" and their hint.
+     */
+    public static boolean ringKnown(ResearchDefs.Ring r) {
+        return r == null || r.index < BASIC_RINGS || ringOpen(r) || !fromzero.Settings.researchHidden();
+    }
+
     public static ResearchDefs.Ring nextRing() {
         for (ResearchDefs.Ring r : ResearchDefs.get().rings) if (!ringOpen(r)) return r;
         return null;

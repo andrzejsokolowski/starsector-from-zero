@@ -34,15 +34,37 @@ public final class Frames {
         f.traits = new ArrayList<>(traits == null ? new ArrayList<String>() : traits);
         f.paid = paid;
         f.origin = origin;
-        String name = null;
+        f.name = clean(madeName(model.name));
+        owned().add(f);
+        return f;
+    }
+
+    /**
+     * A ship name from the player faction's list that fits {@link #MAX_NAME} whole (FZ-66: a long one was cut mid-word):
+     * up to 30 tries, then the shortest one seen, cut at a word.
+     */
+    static String madeName(String fallback) {
+        String shortest = null;
         try {
-            name = Global.getSector().getPlayerFaction().pickRandomShipName();
+            for (int i = 0; i < 30; i++) {
+                String n = Global.getSector().getPlayerFaction().pickRandomShipName();
+                if (n == null || n.trim().isEmpty()) continue;
+                n = n.trim();
+                if (n.length() <= MAX_NAME) return n;
+                if (shortest == null || n.length() < shortest.length()) shortest = n;
+            }
         } catch (RuntimeException ignored) {
             // A faction without ship names: fall back to the model name below.
         }
-        f.name = clean(name == null || name.trim().isEmpty() ? model.name : name);
-        owned().add(f);
-        return f;
+        if (shortest == null) return fallback;
+        return wordCut(shortest);
+    }
+
+    /** At most {@link #MAX_NAME} characters, ending at a whole word. */
+    public static String wordCut(String name) {
+        if (name.length() <= MAX_NAME) return name;
+        int cut = name.lastIndexOf(' ', MAX_NAME);
+        return (cut > 0 ? name.substring(0, cut) : name.substring(0, MAX_NAME)).trim();
     }
 
     /** Printable characters only, at most {@link #MAX_NAME}: other characters can make a save unloadable. */

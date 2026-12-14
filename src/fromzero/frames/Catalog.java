@@ -138,6 +138,8 @@ public final class Catalog {
     public float frameThrust;
     public float burnStep;
     public float maxBurn;
+    /** 0.11.1 (FZ-61 Changes): the base burn every fleet starts from (research and skills add to it). */
+    public float baseBurn;
     public final List<String> tugMods = new ArrayList<>();
     public final List<String> logisticsTags = new ArrayList<>();
     public final List<String> logisticsMods = new ArrayList<>();
@@ -270,6 +272,7 @@ public final class Catalog {
         c.frameThrust = (float) fleet.getDouble("frameThrust");
         c.burnStep = (float) fleet.getDouble("burnStep");
         c.maxBurn = (float) fleet.getDouble("maxBurn");
+        c.baseBurn = (float) fleet.getDouble("baseBurn");
         strings(fleet.getJSONArray("tugMods"), c.tugMods);
         strings(fleet.getJSONArray("logisticsTags"), c.logisticsTags);
         strings(fleet.getJSONArray("logisticsMods"), c.logisticsMods);

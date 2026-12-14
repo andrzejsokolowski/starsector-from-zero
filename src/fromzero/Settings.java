@@ -45,6 +45,11 @@ public final class Settings {
         return bool("fz_logisticsModsOff", true);
     }
 
+    /** 0.11.1 (FZ-37): research rings past the basic three stay "???" until they open. */
+    public static boolean researchHidden() {
+        return bool("fz_researchHidden", true);
+    }
+
     /** 0.5.0 (FZ-30): the fleet moves at its drive bubble burn instead of its slowest ship's. */
     public static boolean bubbleBurn() {
         return bool("fz_bubbleBurn", true);

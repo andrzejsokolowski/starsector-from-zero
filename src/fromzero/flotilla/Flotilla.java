@@ -187,9 +187,12 @@ public final class Flotilla {
         return (int) ((thrust - weight) / step);
     }
 
-    /** The fleet's burn: the slowest ship's plus {@link #burnChange}, between 1 and {@code max}. */
-    public static float burn(float slowest, float thrust, float weight, float step, float max) {
-        return Math.max(1f, Math.min(max, slowest + burnChange(thrust, weight, step)));
+    /**
+     * The fleet's burn: the base burn plus {@link #burnChange} (the extra burn), between 1 and {@code max}. 0.11.1 (FZ-61
+     * Changes): the base is frames.json baseBurn plus research, no longer the slowest ship's burn.
+     */
+    public static float burn(float base, float thrust, float weight, float step, float max) {
+        return Math.max(1f, Math.min(max, base + burnChange(thrust, weight, step)));
     }
 
     /** 0 to 1: the share of its crew the module has. Modules that need nobody always work fully. */

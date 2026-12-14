@@ -1,3 +1,12 @@
+Version 0.11.1 (2026-12-14)
+- Burn: the base burn is now 7, raised by research and skills, plus 1 extra burn for every 100 thrust over weight. The Fleet page shows Base burn, Extra burn and Burn on their own lines.
+- Research: rings after high tech show ??? and a hint until they open. A LunaLib setting shows the whole tree.
+- Research: the tree scrolls up and down (mouse wheel, or ^ and v) when it is taller than the page.
+- Stores page: type a minimum or maximum by clicking its number; + and - change it by 10, by 1 with Ctrl, by 100 with Shift.
+- Stores page: a Trend column (made a month minus used a month); "Usage/month" and "Stores" headings; stability lined up with "of 10"; the Trading Post line says what it means.
+- The Trading Post is now yellow and the labs purple, so they no longer look alike.
+- Frame names are no longer cut off mid-word.
+
 Version 0.11.0 (2026-12-14)
 - Frame captains: a new Captains page. Each captain has a name, a portrait, three grades (Piloting, Operations, Charisma) and random good or bad traits; better captains cost more to hire and pay.
 - Piloting improves their frame's fuel efficiency, Operations its maintenance and how fast its fabricators, labs and production work, Charisma the fleet's stability.

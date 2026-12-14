@@ -45,6 +45,8 @@ public final class ResearchDefs {
         /** What must be true first (a feat), or none. */
         public Requirements feat = Requirements.NONE;
         public final List<Study> studies = new ArrayList<>();
+        /** 0.11.1 (FZ-37): what to do, shown in place of the gate while the ring is hidden. */
+        public String hint = "";
 
         public boolean needsStudy() {
             return !studies.isEmpty();
@@ -130,6 +132,7 @@ public final class ResearchDefs {
             JSONArray c = r.getJSONArray("color");
             ring.color = new Color(c.getInt(0), c.getInt(1), c.getInt(2));
             ring.points = (float) r.optDouble("points", 0);
+            ring.hint = r.isNull("hint") ? "" : r.optString("hint", "");
             if (r.has("feat") && !r.isNull("feat")) {
                 JSONArray one = new JSONArray();
                 one.put(r.getJSONObject("feat"));

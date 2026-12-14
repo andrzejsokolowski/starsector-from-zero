@@ -52,6 +52,8 @@ public class FleetRules extends BaseHullMod implements HullModFleetEffect {
      * weight, the slowest ship's burn and name, one line per tug.
      */
     public static volatile float lastShipThrust, lastFrameThrust, lastFrameWeight, lastSlowest;
+    /** 0.11.1: the base burn (frames.json baseBurn plus research) the last time the bubble was worked out. */
+    public static volatile float lastBase;
     public static volatile String lastSlowestName;
     public static volatile List<String> lastTugLines = new ArrayList<>();
 
@@ -182,7 +184,7 @@ public class FleetRules extends BaseHullMod implements HullModFleetEffect {
 
     /**
      * Drive bubble burn. 0.9.2 (FZ-61, the author: "thrust and weight as a multiple of one another ... 1000 thrust and 900
-     * weight, then you essentially have +1 burn"): the slowest ship's burn, plus 1 for every 100 thrust over weight, minus
+     * weight, then you essentially have +1 burn"): the base burn (0.11.1: 7 plus research), plus 1 for every 100 thrust over weight, minus
      * 1 for every 100 weight over thrust. Thrust comes from the frames' engines and from tugs, weight from the frames and
      * their modules. Every ship is set to that burn, so fleetwide bonuses (Navigation, Sustained Burn, terrain) still apply
      * on top.
@@ -227,10 +229,12 @@ public class FleetRules extends BaseHullMod implements HullModFleetEffect {
             lastBurn = -1f;
             return;
         }
-        float b = Flotilla.burn(slowest, tugs + t.thrust, t.weight, c.burnStep, c.maxBurn);
-        // 0.10.0: research's Abyssal drive, on top, within the cap.
-        float extra = fromzero.research.Research.bonus("burn");
-        if (extra != 0f) b = Math.max(1f, Math.min(c.maxBurn, b + extra));
+        // 0.11.1 (FZ-61 Changes, the author: "have another row that would say base burn, and the second one would say ...
+        // extra burn ... can you make the base burn 7"): base burn (frames.json baseBurn plus research such as Abyssal
+        // drive) plus the extra burn from thrust over weight. Skills and other fleetwide effects come on top in the game.
+        float base = c.baseBurn + fromzero.research.Research.bonus("burn");
+        lastBase = base;
+        float b = Flotilla.burn(base, tugs + t.thrust, t.weight, c.burnStep, c.maxBurn);
         lastBurn = b;
         for (FleetMemberAPI m : ships) {
             MutableStat burn = m.getStats().getMaxBurnLevel();

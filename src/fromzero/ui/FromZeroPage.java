@@ -165,6 +165,16 @@ public final class FromZeroPage implements ManagePage {
             startTyping(ModuleBoard.SEARCH, now);
         }
 
+        // ---- 0.11.1: a typed number (the Stores page's minimum and maximum) ----
+
+        boolean typingLine(Object key) {
+            return isTyping(key);
+        }
+
+        void startLine(Object key, String now) {
+            startTyping(key, now);
+        }
+
         @Override
         protected void onAction(Object action) {
             boolean armable = "sell".equals(action) || "destroy".equals(action);
@@ -260,6 +270,10 @@ public final class FromZeroPage implements ManagePage {
                 ModuleBoard.searched(text);
                 return;
             }
+            if (key instanceof String && ((String) key).startsWith(StoresBoard.TYPE)) {
+                stores.typed((String) key, text);
+                return;
+            }
             Frame f = selected();
             if (NAME.equals(key) && f != null) Frames.rename(f, text);
         }
@@ -345,6 +359,11 @@ public final class FromZeroPage implements ManagePage {
         protected boolean onScroll(int dir, float x, float y) {
             if (mode == Mode.MODULES) return board.onScroll(dir, x, y);
             if (mode == Mode.QUARTERS) return cabin.onScroll(dir, x, y);
+            if (mode == Mode.RESEARCH) {
+                if (!research.onScroll(dir, x, y)) return false;
+                rebuild();
+                return true;
+            }
             if (mode == Mode.FOREMEN) {
                 if (y < TOP) return false;
                 foremenSkip = Math.max(0, foremenSkip - dir);

@@ -95,7 +95,32 @@ final class ResearchBoard {
         // The next ring and how it opens.
         ResearchDefs.Ring next = Research.nextRing();
         y = Math.max(y + 8f, height - 150f);
-        if (next != null) {
+        if (next != null && !Research.ringKnown(next)) {
+            // 0.11.1 (FZ-37): a hidden ring shows its hint, not its gate. A study shows its item only when you have one.
+            p.text("Opens " + UNKNOWN, Misc.getGrayColor(), ix, y, iw);
+            y += 20f;
+            boolean met = next.feat.isEmpty() || next.feat.met(GamePlayer.INSTANCE);
+            com.fs.starfarer.api.ui.LabelAPI h = p.text(next.hint.isEmpty() ? UNKNOWN : next.hint,
+                    met ? Misc.getPositiveHighlightColor() : Misc.getHighlightColor(), ix, y, iw);
+            y += Math.max(20f, h.autoSizeToWidth(iw).getHeight()) + 4f;
+            if (met && next.needsStudy()) {
+                ResearchJob studying = Research.queued(ResearchJob.STUDY, next.id);
+                if (studying != null) {
+                    p.text("Studying, in the queue.", Misc.getGrayColor(), ix, y, iw);
+                } else {
+                    for (int k = 0; k < next.studies.size() && y + 28f < height; k++) {
+                        ResearchDefs.Study s = next.studies.get(k);
+                        if (Research.have(s) < 1) continue;
+                        String why = Research.cannotStudy(next, s);
+                        p.button("rstudy:" + next.id + ":" + k, "Study " + Research.studyName(s), ix, y, iw, 26f,
+                                why == null);
+                        p.tip(ix, y, iw, 26f, "Takes " + FrameCard.num(next.points) + " research and uses up "
+                                + Research.studyName(s) + ".", why == null ? Canvas.green("Ready.") : Canvas.red(why));
+                        y += 30f;
+                    }
+                }
+            }
+        } else if (next != null) {
             p.text("Opens " + next.name, next.color, ix, y, iw);
             y += 20f;
             if (!next.feat.isEmpty()) {
@@ -133,13 +158,19 @@ final class ResearchBoard {
         float cy = top + 4f;
         ResearchDefs.Node node = defs.node(chosen);
         if (node == null && !defs.nodes.isEmpty()) node = defs.nodes.values().iterator().next();
-        p.section(node == null ? "Node" : node.name, cx, cy, CARD_W);
+        ResearchDefs.Ring nodeRing = node == null ? null : defs.ring(node.ring);
+        boolean hidden = node != null && !Research.ringKnown(nodeRing);
+        p.section(node == null ? "Node" : hidden ? UNKNOWN : node.name, cx, cy, CARD_W);
         cy += Canvas.SECTION_H;
         p.panelBox(cx, cy, CARD_W, height - cy);
         cy += 8f;
         float kx = cx + 8f;
         float kw = CARD_W - 16f;
-        if (node != null) {
+        if (hidden) {
+            p.text("Not known yet.", Misc.getGrayColor(), kx, cy, kw);
+            cy += 22f;
+            if (!nodeRing.hint.isEmpty()) p.text(nodeRing.hint, Misc.getHighlightColor(), kx, cy, kw);
+        } else if (node != null) {
             ResearchDefs.Ring r = defs.ring(node.ring);
             ResearchDefs.Branch b = defs.branch(node.branch);
             p.text(r.name + ", " + b.name, r.color, kx, cy, kw);
@@ -195,14 +226,15 @@ final class ResearchBoard {
             ResearchDefs.Ring r = defs.rings.get(firstRing + c);
             float rx = tx + BRANCH_W + c * colW;
             boolean open = Research.ringOpen(r);
+            boolean known = Research.ringKnown(r);
             p.box(rx + 2f, hy, colW - 4f, 22f, new Color(0, 0, 0, 235), open ? r.color : Canvas.CARD_EDGE);
-            p.label(r.name, open ? r.color : Misc.getGrayColor(), rx + 2f, hy, colW - 4f, 22f, Alignment.MID,
-                    Fonts.DEFAULT_SMALL);
+            p.label(known ? r.name : UNKNOWN, open ? r.color : Misc.getGrayColor(), rx + 2f, hy, colW - 4f, 22f,
+                    Alignment.MID, Fonts.DEFAULT_SMALL);
             p.tip(rx + 2f, hy, colW - 4f, 22f, ringTip(r));
         }
         float ry = hy + 30f;
         float rowsH = height - ry;
-        // Each branch row is as tall as its fullest cell.
+        // Each branch row is as tall as its fullest cell: one line per node in it.
         int[] most = new int[defs.branches.size()];
         int total = 0;
         for (ResearchDefs.Branch b : defs.branches) {
@@ -211,22 +243,64 @@ final class ResearchBoard {
             most[b.index] = m;
             total += m;
         }
-        float nodeH = Math.min(NODE_H, (rowsH - defs.branches.size() * 12f) / Math.max(1, total) - NODE_GAP);
+        int branches = defs.branches.size();
+        float nodeH = Math.min(NODE_H, (rowsH - branches * 12f) / Math.max(1, total) - NODE_GAP);
+        // 0.11.1 (FZ-37): when every line would be too thin, lines keep NODE_MIN and the tree scrolls by lines (the
+        // wheel over the tree, or ^ and v under the branch names).
+        scrolls = nodeH < NODE_MIN;
+        int skipLeft = 0;
+        if (scrolls) {
+            nodeH = NODE_MIN;
+            rowsH -= 30f;
+            int lines = (int) ((rowsH - branches * 12f) / (nodeH + NODE_GAP));
+            firstLine = Math.max(0, Math.min(firstLine, total - Math.max(1, lines)));
+            skipLeft = firstLine;
+            p.button("rlines_up", "^", tx, height - 26f, 28f, 24f, firstLine > 0);
+            p.button("rlines_down", "v", tx + 32f, height - 26f, 28f, 24f, firstLine + lines < total);
+        } else {
+            firstLine = 0;
+        }
+        treeTop = ry;
+        treeLeft = tx;
+        float bottom = scrolls ? height - 30f : height;
         for (ResearchDefs.Branch b : defs.branches) {
-            float rowH = most[b.index] * (nodeH + NODE_GAP) + 8f;
+            int from = Math.min(most[b.index], skipLeft);
+            skipLeft -= from;
+            int lines = most[b.index] - from;
+            if (lines <= 0) continue;
+            // Only whole lines that fit.
+            int room = (int) ((bottom - ry - 8f) / (nodeH + NODE_GAP));
+            if (room <= 0) break;
+            lines = Math.min(lines, room);
+            float rowH = lines * (nodeH + NODE_GAP) + 8f;
             p.box(tx, ry, tw, rowH, new Color(0, 0, 0, 200), Canvas.CARD_EDGE);
             p.label(b.name, Canvas.GOLD, tx + 4f, ry, BRANCH_W - 8f, rowH, Alignment.LMID, Fonts.DEFAULT_SMALL);
             for (int c = 0; c < fit; c++) {
                 ResearchDefs.Ring r = defs.rings.get(firstRing + c);
                 List<ResearchDefs.Node> cell = defs.at(r.id, b.id);
                 float nx = tx + BRANCH_W + c * colW + 4f;
-                for (int i = 0; i < cell.size(); i++) {
-                    float ny = ry + 4f + i * (nodeH + NODE_GAP);
+                for (int i = from; i < cell.size() && i < from + lines; i++) {
+                    float ny = ry + 4f + (i - from) * (nodeH + NODE_GAP);
                     nodeBox(cell.get(i), r, nx, ny, colW - 8f, nodeH);
                 }
             }
             ry += rowH + 4f;
         }
+    }
+
+    private static final float NODE_MIN = 24f;
+    static final String UNKNOWN = "???";
+    /** 0.11.1: the first node line shown when the tree is taller than the page. */
+    private static int firstLine;
+    private boolean scrolls;
+    private float treeTop;
+    private float treeLeft;
+
+    /** The mouse wheel over the tree moves it a line. */
+    boolean onScroll(int dir, float x, float y) {
+        if (!scrolls || y < treeTop || x < treeLeft) return false;
+        firstLine = Math.max(0, firstLine - dir);
+        return true;
     }
 
     /** One node: its name, colored by state, with a bar while it is researched. */
@@ -236,6 +310,11 @@ final class ResearchBoard {
         boolean open = Research.ringOpen(r);
         boolean ready = !done && in == null && Research.cannotStart(n) == null;
         p.toggle("rnode:" + n.id, "", x, y, w, h, n.id.equals(chosen));
+        if (!Research.ringKnown(r)) {
+            p.label(UNKNOWN, Misc.getGrayColor(), x + 3f, y, w - 6f, h, Alignment.MID, Fonts.DEFAULT_SMALL);
+            p.tip(x, y, w, h, r.hint.isEmpty() ? new String[] {UNKNOWN} : new String[] {UNKNOWN, r.hint});
+            return;
+        }
         Color c = done ? Canvas.GOLD : in != null ? Misc.getPositiveHighlightColor()
                 : open ? (ready ? Misc.getTextColor() : new Color(180, 180, 180)) : Misc.getGrayColor();
         p.label(n.name, c, x + 3f, y, w - 6f, h, Alignment.MID, Fonts.DEFAULT_SMALL);
@@ -251,6 +330,11 @@ final class ResearchBoard {
 
     private static String[] ringTip(ResearchDefs.Ring r) {
         List<String> out = new ArrayList<>();
+        if (!Research.ringKnown(r)) {
+            out.add(UNKNOWN);
+            if (!r.hint.isEmpty()) out.add(r.hint);
+            return out.toArray(new String[0]);
+        }
         out.add(r.name + (Research.ringOpen(r) ? ": open." : ": not open yet."));
         if (r.index == 0) return out.toArray(new String[0]);
         if (!r.feat.isEmpty()) {
@@ -297,6 +381,10 @@ final class ResearchBoard {
             firstRing = Math.max(0, firstRing - 1);
         } else if ("rring_next".equals(a)) {
             firstRing++;
+        } else if ("rlines_up".equals(a)) {
+            firstLine = Math.max(0, firstLine - 1);
+        } else if ("rlines_down".equals(a)) {
+            firstLine++;
         } else {
             return false;
         }

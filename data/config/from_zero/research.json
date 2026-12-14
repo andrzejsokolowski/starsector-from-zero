@@ -1,6 +1,6 @@
 {
 	"#": "0.10.0 (FZ-36 to FZ-39): the research tree. Labs (module family effect research) earn points a day; one node at a time from the queue gets them. A node's cost is paid when it starts and given back if it is cancelled before any progress.",
-	"#rings": "Tech tiers, left to right. A ring opens when its feat is met (if any) and one of its studies is done (if any). A study takes points like a node and uses its item up when it starts (given back if cancelled before progress). color: red, green, blue.",
+	"#rings": "Tech tiers, left to right. A ring opens when its feat is met (if any) and one of its studies is done (if any). A study takes points like a node and uses its item up when it starts (given back if cancelled before progress). color: red, green, blue. 0.11.1: rings after the first three show ??? and their hint until they open (LunaLib setting fz_researchHidden).",
 	"rings": [
 		{"id": "low", "name": "Low tech", "color": [194, 122, 67]},
 		{"id": "mid", "name": "Midline", "color": [166, 176, 95], "points": 150,
@@ -8,14 +8,18 @@
 		{"id": "high", "name": "High tech", "color": [98, 174, 240], "points": 400,
 			"studies": [{"item": "pristine_nanoforge"}, {"item": "coronal_portal"}]},
 		{"id": "remnant", "name": "Remnant", "color": [63, 208, 201],
+			"hint": "Study or destroy AI ships.",
 			"feat": {"feat": "remnant_capitals", "atLeast": 3}},
 		{"id": "threat", "name": "Threat", "color": [236, 90, 62], "points": 2000,
+			"hint": "Look into self-replication rumors.",
 			"feat": {"feat": "threat", "atLeast": 1},
 			"studies": [{"item": "threat_processing_unit"}, {"item": "fragment_fabricator"}]},
 		{"id": "omega", "name": "Omega", "color": [203, 188, 255], "points": 3000,
+			"hint": "Rumors of a fractal enemy.",
 			"feat": {"feat": "tesseract", "atLeast": 1},
 			"studies": [{"weaponTag": "omega", "name": "an Omega weapon"}]},
 		{"id": "shrouded", "name": "Shrouded", "color": [213, 83, 166], "points": 4500,
+			"hint": "Something hunts in the deep dark.",
 			"feat": {"feat": "dweller", "atLeast": 1},
 			"studies": [{"item": "shrouded_substrate"}]}
 	],

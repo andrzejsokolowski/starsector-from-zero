@@ -193,8 +193,8 @@ final class FrameCard {
         } else if (Catalog.ENGINES.equals(property)) {
             // 0.8.0 (the author: "its engines push the fleet's drive bubble with 364. With 364 what?").
             out.add("Thrust " + num(Frame.thrust(m, g)) + " for your fleet's drive bubble.");
-            out.add("Every " + num(Catalog.get().burnStep) + " thrust over your frames' weight is +1 burn on top of your"
-                    + " slowest ship's: the Fleet page shows both.");
+            out.add("Every " + num(Catalog.get().burnStep) + " thrust over your frames' weight is +1 extra burn on top of"
+                    + " the base burn: the Fleet page shows both.");
         }
         return out.toArray(new String[0]);
     }
