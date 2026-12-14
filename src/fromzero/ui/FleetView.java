@@ -158,13 +158,17 @@ final class FleetView {
             float cy = top + 4f + (i / perRow) * (CARD_H + 10f);
             if (cy + CARD_H > p.height() - 60f) break;
             p.toggle("fleetframe:" + f.id, "", cx, cy, CARD_W, CARD_H, false);
-            GridView v = GridView.at(f, cx + 6f, cy + 6f, CARD_W - 12f, CARD_H - 50f);
+            // 0.12.0 (FZ-66): a name wider than the card takes two lines, and the picture makes room for it.
+            boolean twoLines = nameWidth(f.name) > CARD_W - 12f;
+            float lift = twoLines ? 16f : 0f;
+            GridView v = GridView.at(f, cx + 6f, cy + 6f, CARD_W - 12f, CARD_H - 50f - lift);
             if (v != null) {
                 v.addPicture(p);
                 views.add(v);
             }
             Catalog.Model m = f.model();
-            p.label(f.name, Canvas.GOLD, cx + 4f, cy + CARD_H - 42f, CARD_W - 8f, 18f, Alignment.MID, Fonts.DEFAULT_SMALL);
+            p.label(f.name, Canvas.GOLD, cx + 4f, cy + CARD_H - 42f - lift, CARD_W - 8f, 18f + lift, Alignment.MID,
+                    Fonts.DEFAULT_SMALL);
             p.label(m == null ? f.model : m.name, Misc.getGrayColor(), cx + 4f, cy + CARD_H - 23f, CARD_W - 8f, 18f,
                     Alignment.MID, Fonts.DEFAULT_SMALL);
             i++;
@@ -189,6 +193,14 @@ final class FleetView {
             out.addAll(after);
         }
         return out.toArray(new String[0]);
+    }
+
+    private static float nameWidth(String name) {
+        try {
+            return Global.getSettings().computeStringWidth(name, Fonts.DEFAULT_SMALL);
+        } catch (RuntimeException e) {
+            return name.length() * 7f;
+        }
     }
 
     /** 0.11.1: what makes up the base burn: frames.json baseBurn, research, and fleetwide flat bonuses (skills). */

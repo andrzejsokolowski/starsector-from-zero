@@ -6,7 +6,8 @@
 		{"id": "living", "name": "Berthing and quarters", "icon": "crew"},
 		{"id": "industry", "name": "Industry", "icon": "heavy_machinery"},
 		{"id": "research", "name": "Research", "icon": "gamma_core"},
-		{"id": "trade", "name": "Trade", "icon": "luxury_goods"}
+		{"id": "trade", "name": "Trade", "icon": "luxury_goods"},
+		{"id": "production", "name": "Production", "icon": "organics"}
 	],
 	"families": [
 		{"id": "hauler", "name": "Hauler", "effect": "cargo", "category": "storage", "desc": "Cargo space for the fleet."},
@@ -16,7 +17,12 @@
 		{"id": "fabricator", "name": "Module fabricator", "effect": "fabricate", "category": "industry", "desc": "Builds modules, worked by embarked crew."},
 		{"id": "lab", "name": "Lab", "effect": "research", "category": "research", "desc": "Research points, worked by embarked crew."},
 		{"id": "stores", "name": "Stores", "effect": "stores", "category": "storage", "desc": "Room for the frames' own goods (not the fleet's cargo)."},
-		{"id": "commerce", "name": "Trading Post", "effect": "trade", "category": "trade", "desc": "Sells goods above their maximum while docked."}
+		{"id": "commerce", "name": "Trading Post", "effect": "trade", "category": "trade", "desc": "Sells goods above their maximum while docked."},
+		{"id": "hydroponics", "name": "Hydroponics", "effect": "produce", "category": "production", "desc": "Grows food, worked by embarked crew."},
+		{"id": "refinery", "name": "Refinery", "effect": "produce", "category": "production", "desc": "Turns ore into metals, worked by embarked crew."},
+		{"id": "light_industry", "name": "Light Industry", "effect": "produce", "category": "production", "desc": "Turns organics into domestic goods, worked by embarked crew."},
+		{"id": "fuel_cracker", "name": "Fuel Cracker", "effect": "produce", "category": "production", "desc": "Turns volatiles into fuel for the fleet, worked by embarked crew."},
+		{"id": "supply_forge", "name": "Supply Forge", "effect": "produce", "category": "production", "desc": "Turns metals into supplies for the fleet, worked by embarked crew."}
 	],
 	"#shape": "Rows of the module's cells as its picture is drawn: # a cell, . none. Every shape is its own mirror image, so turning it covers every way it fits.",
 	"#size": "small or medium: a fabricator builds modules up to its own 'builds' size.",
@@ -48,7 +54,29 @@
 		{"id": "small_stores", "name": "Small Stores", "family": "stores", "size": "small", "shape": ["##", "##"], "weight": 50, "crew": 0, "amount": 150, "work": 40, "art": "small_stores",
 			"cost": [{"credits": 6000}, {"commodity": "metals", "amount": 150}]},
 		{"id": "trading_post", "name": "Trading Post", "family": "commerce", "size": "small", "shape": ["#", "#"], "weight": 40, "crew": 1, "amount": 150, "work": 60, "art": "trading_post",
-			"cost": [{"credits": 15000}, {"commodity": "metals", "amount": 200}, {"commodity": "domestic_goods", "amount": 50}]}
+			"cost": [{"credits": 15000}, {"commodity": "metals", "amount": 200}, {"commodity": "domestic_goods", "amount": 50}]},
+		{"id": "hydroponics", "name": "Hydroponics", "family": "hydroponics", "size": "small", "shape": ["#", "#"], "weight": 50, "crew": 1, "amount": 1, "work": 50, "art": "hydroponics",
+			"makes": {"food": 12},
+			"cost": [{"credits": 8000}, {"commodity": "metals", "amount": 150}, {"commodity": "organics", "amount": 50}]},
+		{"id": "refinery", "name": "Refinery", "family": "refinery", "size": "small", "shape": ["##", "##"], "weight": 90, "crew": 2, "amount": 1, "work": 80, "art": "refinery",
+			"uses": {"ore": 24}, "makes": {"metals": 16}, "tools": {"heavy_machinery": 4},
+			"cost": [{"credits": 16000}, {"commodity": "metals", "amount": 300}, {"commodity": "heavy_machinery", "amount": 40}]},
+		{"id": "light_industry", "name": "Light Industry", "family": "light_industry", "size": "small", "shape": ["###"], "weight": 70, "crew": 2, "amount": 1, "work": 70, "art": "light_industry",
+			"uses": {"organics": 12}, "makes": {"domestic_goods": 10},
+			"cost": [{"credits": 14000}, {"commodity": "metals", "amount": 250}, {"commodity": "heavy_machinery", "amount": 20}]},
+		{"id": "fuel_cracker", "name": "Fuel Cracker", "family": "fuel_cracker", "size": "small", "shape": [".#.", "###"], "weight": 90, "crew": 2, "amount": 1, "work": 90, "art": "fuel_cracker",
+			"uses": {"volatiles": 3}, "makes": {"fuel": 40}, "tools": {"heavy_machinery": 4},
+			"cost": [{"credits": 18000}, {"commodity": "metals", "amount": 300}, {"commodity": "heavy_machinery", "amount": 60}]},
+		{"id": "supply_forge", "name": "Supply Forge", "family": "supply_forge", "size": "medium", "shape": ["###", "###"], "weight": 180, "crew": 4, "amount": 1, "work": 160, "art": "supply_forge",
+			"uses": {"metals": 15}, "makes": {"supplies": 8}, "tools": {"heavy_machinery": 10},
+			"cost": [{"credits": 40000}, {"commodity": "metals", "amount": 900}, {"commodity": "heavy_machinery", "amount": 150}]}
+	],
+	"#cores": "0.12.0 (FZ-67, the author: AI cores go into labs and production modules, from cargo and back when taken out). Each core: research the node that names it first (core in a node's effects); uses and makes multiply a production module's goods, research a lab's points. mod: only with that mod on (Omega Core Everywhere for the Omega core).",
+	"cores": [
+		{"id": "gamma_core", "uses": 0.85, "makes": 1, "research": 1.1},
+		{"id": "beta_core", "uses": 0.7, "makes": 1, "research": 1.2},
+		{"id": "alpha_core", "uses": 0.7, "makes": 1.25, "research": 1.35},
+		{"id": "omega_core", "uses": 0.5, "makes": 2, "research": 2, "mod": "omega_core_everywhere"}
 	],
 	"#synergies": "scope touch: a module of 'family' sharing an edge with at least 'atLeast' (default 1) modules of 'touching' in the same bay. fleet: 'family' on 'minFrames' frames or more. bonus: a share of the module's amount (below 0 is a bad synergy, shown in red); flat: added to its amount.",
 	"synergies": [
@@ -67,7 +95,13 @@
 		{"id": "shaking_floor", "name": "Shaking floor", "scope": "touch", "family": "lab", "touching": "fabricator", "bonus": -0.15,
 			"desc": "Touch a Fabricator: -15% research."},
 		{"id": "shared_archive", "name": "Shared archive", "scope": "fleet", "family": "lab", "minFrames": 3, "bonus": 0.1,
-			"desc": "Labs on 3 or more frames: +10% research."}
+			"desc": "Labs on 3 or more frames: +10% research."},
+		{"id": "fresh_air", "name": "Fresh air", "scope": "touch", "family": "hydroponics", "touching": "quarters", "bonus": 0.1,
+			"desc": "Touch Quarters: +10% food."},
+		{"id": "hot_metal", "name": "Hot metal", "scope": "touch", "family": "supply_forge", "touching": "refinery", "bonus": 0.15,
+			"desc": "Touch a Refinery: +15% supplies."},
+		{"id": "fumes", "name": "Fumes", "scope": "touch", "family": "hydroponics", "touching": "fuel_cracker", "bonus": -0.15,
+			"desc": "Touch a Fuel Cracker: -15% food."}
 	],
 	"#specializations": "0.8.0 set bonuses: a frame with at least specializationMinModules modules of one category, where other categories take no more than specializationSlack of its cells (rounded up), is specialized. Its level is 1 plus the size rank of its biggest module of that category (small 1, medium 2, large 3, and two more for later tech), and every module of that category on it gets levels[level - 1]. effect names what the bonus lifts, for the text.",
 	"specializationMinModules": 2,
@@ -77,9 +111,10 @@
 		{"id": "tanker", "name": "Tanker", "category": "fuel", "levels": [0.1, 0.2, 0.35, 0.5, 0.7], "effect": "fuel", "desc": "Fuel modules"},
 		{"id": "transport", "name": "Transport", "category": "living", "levels": [0.1, 0.2, 0.35, 0.5, 0.7], "effect": "crew space and room for embarked crew", "desc": "Berthing and Quarters"},
 		{"id": "factory", "name": "Factory", "category": "industry", "levels": [0.1, 0.2, 0.35, 0.5, 0.7], "effect": "fabricator speed", "desc": "Industry modules"},
-		{"id": "laboratory", "name": "Laboratory", "category": "research", "levels": [0.1, 0.2, 0.35, 0.5, 0.7], "effect": "research", "desc": "Research modules"}
+		{"id": "laboratory", "name": "Laboratory", "category": "research", "levels": [0.1, 0.2, 0.35, 0.5, 0.7], "effect": "research", "desc": "Research modules"},
+		{"id": "works", "name": "Works", "category": "production", "levels": [0.1, 0.2, 0.35, 0.5, 0.7], "effect": "production", "desc": "Production modules"}
 	],
-	"#stores": "0.11.0 (FZ-25): people: what one embarked crew unit uses up a month (12 : 4 : 1, the author). Below a good's minimum it is bought at any market you dock at; above its maximum a Trading Post sells it there, at sellShare of what the market would pay you. Stability (one number for the fleet; no effects yet): stabilityBase, plus captains' Charisma, minus shortStability for each good people use that ran short.",
+	"#stores": "0.11.0 (FZ-25): people: what one embarked crew unit uses up a month (12 : 4 : 1, the author). Below a good's minimum it is bought at any market you dock at; above its maximum a Trading Post sells it there, at sellShare of what the market would pay you. Stability (one number for the fleet): stabilityBase, plus captains' Charisma, minus shortStability for each good people use that ran short. 0.12.0 (FZ-27): each point above or below stabilityBase is stabilityStep more or less production and research. mutiny: at 0 stability a chance a day of chancePerDay times the days at 0 (at most maxChance); a mutiny kills crewLost (a share from the first to the second number, at least one unit) of the embarked crew, and after frameAfterDays at 0 wrecks a frame with frameChance.",
 	"stores": {
 		"people": {"food": 3, "domestic_goods": 1, "luxury_goods": 0.25},
 		"startStock": {"food": 36, "domestic_goods": 12, "luxury_goods": 3},
@@ -87,14 +122,16 @@
 		"sellShare": 0.6,
 		"stabilityBase": 5,
 		"stabilityMax": 10,
-		"shortStability": {"food": 3, "domestic_goods": 1, "luxury_goods": 1}
+		"shortStability": {"food": 3, "domestic_goods": 1, "luxury_goods": 1},
+		"stabilityStep": 0.05,
+		"mutiny": {"chancePerDay": 0.02, "maxChance": 0.6, "crewLost": [0.1, 0.25], "frameAfterDays": 30, "frameChance": 0.25}
 	},
 	"cellsPerHousing": 4,
 	"salaryShare": 0.5,
 	"start": {
 		"frame": "crate",
 		"embarked": 4,
-		"blueprints": ["small_tank", "small_quarters", "small_hauler", "small_berthing", "small_fabricator", "small_lab", "small_stores", "trading_post"],
+		"blueprints": ["small_tank", "small_quarters", "small_hauler", "small_berthing", "small_fabricator", "small_lab", "small_stores", "trading_post", "hydroponics"],
 		"#moreFrames": "0.11.0 (the author: a second starting frame with a trading post and the frames' own storage).",
 		"moreFrames": [
 			{"frame": "raft", "modules": [

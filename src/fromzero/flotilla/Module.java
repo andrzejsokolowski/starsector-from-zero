@@ -16,6 +16,8 @@ public class Module {
     public int x;
     public int y;
     public int rot;
+    /** 0.12.0 (FZ-67): the AI core in it (commodity id), or null. Labs and production modules only. */
+    public String core;
 
     public Modules.Type type() {
         return Modules.get().type(type);

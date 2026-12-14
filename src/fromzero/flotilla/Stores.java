@@ -26,7 +26,8 @@ import fromzero.req.Requirement;
  * 0.11.0 (FZ-25): the frames' own stores. One pool of goods for the fleet, room from Stores modules, separate from the
  * fleet's cargo. People use food, domestic and luxury goods (12 : 4 : 1); production modules use, make and need goods in
  * stock. Below a good's minimum it is bought at any market you dock at; above its maximum a Trading Post sells it.
- * Supplies made go to the fleet's cargo, fuel to its fuel. Stability is one number for the fleet (shown, no effects yet).
+ * Supplies made go to the fleet's cargo, fuel to its fuel. Stability is one number for the fleet; since 0.12.0 it speeds
+ * production and research up or slows them down ({@link #work}), and at 0 brings mutinies ({@link Mutiny}).
  */
 public final class Stores {
 
@@ -56,6 +57,15 @@ public final class Stores {
      */
     public static Tick run(List<Frame> frames, int embarked, Map<String, Float> stock, float room, float suppliesRoom,
             float fuelRoom, float f) {
+        return run(frames, embarked, stock, room, suppliesRoom, fuelRoom, f, 1f);
+    }
+
+    /**
+     * 0.12.0: the same with {@code work}, the share stability gives production (FZ-27); each module's AI core changes what
+     * it uses and makes (FZ-67).
+     */
+    public static Tick run(List<Frame> frames, int embarked, Map<String, Float> stock, float room, float suppliesRoom,
+            float fuelRoom, float f, float work) {
         Tick t = new Tick();
         Modules mods = Modules.get();
         // People: food, domestic and luxury goods.
@@ -74,21 +84,26 @@ public final class Stores {
             for (Module m : fr.modules()) {
                 Modules.Type type = m.type();
                 if (type == null || type.makes.isEmpty() && type.uses.isEmpty()) continue;
-                float scale = scale(fr, m, frames);
+                float base = scale(fr, m, frames);
+                if (base <= 0f) continue;
+                float scale = base * Math.max(0f, work);
                 if (scale <= 0f) continue;
+                float useK = scale * Flotilla.coreUses(m);
+                float makeK = scale * Flotilla.coreMakes(m);
                 float eff = 1f;
                 for (Map.Entry<String, Float> u : type.uses.entrySet()) {
-                    float need = u.getValue() * scale * f;
+                    float need = u.getValue() * useK * f;
                     if (need > 0f) eff = Math.min(eff, get(stock, u.getKey()) / need);
                 }
+                // Tools are needed in stock for the module as built, whatever its core or the fleet's mood.
                 for (Map.Entry<String, Float> u : type.tools.entrySet()) {
-                    float need = u.getValue() * scale;
+                    float need = u.getValue() * base;
                     if (need > 0f) eff = Math.min(eff, get(stock, u.getKey()) / need);
                 }
                 // Room for what it makes: in the stores, the fleet's cargo (supplies) or its tanks (fuel).
                 float intoStores = 0f;
                 for (Map.Entry<String, Float> mk : type.makes.entrySet()) {
-                    float out = mk.getValue() * scale * f;
+                    float out = mk.getValue() * makeK * f;
                     if (Commodities.SUPPLIES.equals(mk.getKey())) {
                         if (out > 0f) eff = Math.min(eff, suppliesRoom / out);
                     } else if (Commodities.FUEL.equals(mk.getKey())) {
@@ -98,18 +113,18 @@ public final class Stores {
                     }
                 }
                 float freed = 0f;
-                for (Map.Entry<String, Float> u : type.uses.entrySet()) freed += u.getValue() * scale * f;
+                for (Map.Entry<String, Float> u : type.uses.entrySet()) freed += u.getValue() * useK * f;
                 if (intoStores > 0f) eff = Math.min(eff, (room + freed * Math.min(1f, eff)) / intoStores);
                 eff = Math.max(0f, Math.min(1f, eff));
                 if (eff <= 0f) continue;
                 for (Map.Entry<String, Float> u : type.uses.entrySet()) {
-                    float take = u.getValue() * scale * f * eff;
+                    float take = u.getValue() * useK * f * eff;
                     put(stock, u.getKey(), Math.max(0f, get(stock, u.getKey()) - take));
                     room += take;
                     add(t.used, u.getKey(), take);
                 }
                 for (Map.Entry<String, Float> mk : type.makes.entrySet()) {
-                    float out = mk.getValue() * scale * f * eff;
+                    float out = mk.getValue() * makeK * f * eff;
                     if (Commodities.SUPPLIES.equals(mk.getKey())) {
                         t.supplies += out;
                         suppliesRoom -= out;
@@ -197,6 +212,19 @@ public final class Stores {
         return stability(charisma(), State.get().shortages());
     }
 
+    /**
+     * 0.12.0 (FZ-27): the share of their normal work production and research do at this stability: each point above or
+     * below the base is stabilityStep more or less (0 is 75%, 10 is 125% with the defaults).
+     */
+    public static float work(float stability) {
+        Modules mods = Modules.get();
+        return Math.max(0f, 1f + mods.stabilityStep * (stability - mods.stabilityBase));
+    }
+
+    public static float work() {
+        return work(stability());
+    }
+
     /** What people use a month now, by commodity id, the most used first (food, domestic, luxury). */
     public static Map<String, Float> peopleUse() {
         Map<String, Float> out = new LinkedHashMap<>();
@@ -221,9 +249,13 @@ public final class Stores {
             for (Module m : f.modules()) {
                 Modules.Type t = m.type();
                 if (t == null) continue;
-                float scale = t.makes.isEmpty() && t.uses.isEmpty() ? 0f : scale(f, m, frames);
-                for (Map.Entry<String, Float> u : t.uses.entrySet()) add(out[0], u.getKey(), u.getValue() * scale);
-                for (Map.Entry<String, Float> u : t.makes.entrySet()) add(out[1], u.getKey(), u.getValue() * scale);
+                float scale = t.makes.isEmpty() && t.uses.isEmpty() ? 0f : scale(f, m, frames) * work();
+                for (Map.Entry<String, Float> u : t.uses.entrySet()) {
+                    add(out[0], u.getKey(), u.getValue() * scale * Flotilla.coreUses(m));
+                }
+                for (Map.Entry<String, Float> u : t.makes.entrySet()) {
+                    add(out[1], u.getKey(), u.getValue() * scale * Flotilla.coreMakes(m));
+                }
             }
         }
         return out;
@@ -293,7 +325,7 @@ public final class Stores {
         float suppliesRoom = Math.max(0f, cargo.getMaxCapacity() - cargo.getSpaceUsed());
         float fuelRoom = Math.max(0f, cargo.getMaxFuel() - cargo.getFuel());
         float room = Math.max(0f, capacity() - used(s.stores()));
-        Tick t = run(Frames.owned(), Crew.embarked(), s.stores(), room, suppliesRoom, fuelRoom, f);
+        Tick t = run(Frames.owned(), Crew.embarked(), s.stores(), room, suppliesRoom, fuelRoom, f, work());
         if (t.supplies > 0f) cargo.addSupplies(t.supplies);
         if (t.fuel > 0f) cargo.addFuel(t.fuel);
         s.shortages().clear();

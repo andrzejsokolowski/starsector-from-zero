@@ -280,6 +280,17 @@ public final class State {
         soldThisMonth = Math.max(0f, units);
     }
 
+    /** 0.12.0 (FZ-27): days in a row the fleet's stability has been at 0 (0 when it is above). */
+    private int stabilityZeroDays;
+
+    public int stabilityZeroDays() {
+        return stabilityZeroDays;
+    }
+
+    public void setStabilityZeroDays(int days) {
+        stabilityZeroDays = Math.max(0, days);
+    }
+
     /** 0.11.0 (FZ-28): hired frame captains, the list for hire, and when it was rolled (0 for never). */
     private List<fromzero.captains.Captain> captains;
     private List<fromzero.captains.Captain> captainsForHire;

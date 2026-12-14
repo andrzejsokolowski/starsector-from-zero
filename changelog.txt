@@ -1,3 +1,13 @@
+Version 0.12.0 (2026-12-14)
+- Production modules, in a new Production category: Hydroponics (food), Refinery (ore to metals), Light Industry (organics to domestic goods), Fuel Cracker (volatiles to fuel) and Supply Forge (metals to supplies). Supplies and fuel go straight into the fleet's cargo and tanks.
+- Hydroponics is known from the start; the others come from new research in low tech and midline. Two or more production modules on a frame make it a Works frame (more production), and three new synergies tie them together.
+- AI cores in labs and production modules: put one in from your cargo on the Modules page, and it goes back to your cargo when taken out. Gamma, Beta and Alpha cores each need their own research (high tech, Remnant, Threat); with Omega Core Everywhere, Omega cores too.
+- Cores in production modules make them use less and, from Alpha up, make more; in labs they add research.
+- Stability now matters: each point above or below 5 is 5% more or less production and research.
+- At 0 stability mutinies break out, more likely every day: they kill embarked crew, and after a month at 0 they may wreck a frame with its modules.
+- Module cards and tooltips say what a production module makes, uses and needs in stock; the Stores page marks supplies and fuel as going to the fleet.
+- Long frame names no longer run over the model name on the Fleet page.
+
 Version 0.11.1 (2026-12-14)
 - Burn: the base burn is now 7, raised by research and skills, plus 1 extra burn for every 100 thrust over weight. The Fleet page shows Base burn, Extra burn and Burn on their own lines.
 - Research: rings after high tech show ??? and a hint until they open. A LunaLib setting shows the whole tree.

@@ -61,7 +61,26 @@ final class StoresBoard {
         st.setHighlight(now);
         st.setHighlightColor(sc);
         p.tip(ix, y, iw, 36f, stabilityLines());
-        y += 44f;
+        y += 40f;
+        // 0.12.0 (FZ-27): what it does now, and the mutiny risk while it is at 0.
+        int work = Math.round(Stores.work(stability) * 100f);
+        float wy = y;
+        p.marked("Production and research " + (work > 100 ? Canvas.green(work + "%") : work < 100 ? Canvas.red(work + "%")
+                : work + "%"), Misc.getTextColor(), ix, y, iw);
+        y += 20f;
+        int zero = s.stabilityZeroDays();
+        if (stability <= 0.0001f && Crew.embarked() > 0) {
+            int risk = Math.round(fromzero.flotilla.Mutiny.chance(zero + 1) * 100f);
+            p.marked(Canvas.red("Mutiny risk " + risk + "% a day") + (zero > 0 ? " (" + zero + (zero == 1 ? " day" : " days")
+                    + " at 0)" : ""),
+                    Misc.getTextColor(), ix, y, iw);
+            y += 20f;
+        }
+        p.tip(ix, wy, iw, y - wy, "Each point of stability above " + FrameCard.num(mods.stabilityBase) + " is +"
+                + Math.round(mods.stabilityStep * 100f) + "% production and research; each point below is -"
+                + Math.round(mods.stabilityStep * 100f) + "%.", "At 0, mutinies may break out, more likely every day: they kill"
+                + " crew, and after " + mods.mutinyFrameAfterDays + " days they may wreck a frame.");
+        y += 4f;
 
         p.section("Usage/month", ix, y, iw);
         y += Canvas.SECTION_H + 6f;
@@ -147,8 +166,16 @@ final class StoresBoard {
             p.text(cap(Stores.name(id)), Misc.getTextColor(), cName, gy + 4f, 150f);
             float have = get(stock, id);
             boolean below = have < Stores.min(id) - 0.5f;
-            p.text(FrameCard.num(have), below ? Misc.getNegativeHighlightColor() : Misc.getTextColor(), cStock, gy + 4f,
-                    80f);
+            // 0.12.0: supplies and fuel made go straight to the fleet's cargo and tanks, never into the stores.
+            boolean toFleet = "supplies".equals(id) || "fuel".equals(id);
+            if (toFleet) {
+                p.text("to fleet", Misc.getGrayColor(), cStock, gy + 4f, 80f);
+                p.tip(cStock, gy, 80f, ROW_H - 3f, "Made " + Stores.name(id) + " goes into the fleet's "
+                        + ("fuel".equals(id) ? "fuel tanks" : "cargo") + ", as far as there is room.");
+            } else {
+                p.text(FrameCard.num(have), below ? Misc.getNegativeHighlightColor() : Misc.getTextColor(), cStock,
+                        gy + 4f, 80f);
+            }
             float useRate = get(people, id) + get(rates[0], id);
             float makeRate = get(rates[1], id);
             p.text(useRate > 0f ? FrameCard.one(useRate) : "-", Misc.getGrayColor(), cUsed, gy + 4f, 90f);
@@ -159,8 +186,10 @@ final class StoresBoard {
             p.text(flat ? "-" : (trend > 0f ? "+" : "") + FrameCard.one(trend), flat ? Misc.getGrayColor()
                     : trend > 0f ? Misc.getPositiveHighlightColor() : Misc.getNegativeHighlightColor(), cTrend, gy + 4f,
                     70f);
-            limit(id, "min", Stores.min(id), cMin, gy);
-            limit(id, "max", Stores.max(id), cMax, gy);
+            if (!toFleet) {
+                limit(id, "min", Stores.min(id), cMin, gy);
+                limit(id, "max", Stores.max(id), cMax, gy);
+            }
         }
         if (goods.size() > fit) {
             p.button("st_up", "Up", rx + 8f, height - 30f, 80f, 24f, skip > 0);

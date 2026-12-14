@@ -294,6 +294,24 @@ public final class Flotilla {
         return Math.max(0f, (t.amount * lift + flat(f, m, all)) * strength(m));
     }
 
+    /** 0.12.0 (FZ-67): a lab's AI core on its research (1 with none). */
+    public static float coreResearch(Module m) {
+        Modules.Core c = Modules.get().core(m.core);
+        return c == null ? 1f : c.research;
+    }
+
+    /** 0.12.0 (FZ-67): a production module's AI core on the goods it uses (1 with none). */
+    public static float coreUses(Module m) {
+        Modules.Core c = Modules.get().core(m.core);
+        return c == null ? 1f : c.uses;
+    }
+
+    /** 0.12.0 (FZ-67): a production module's AI core on the goods it makes (1 with none). */
+    public static float coreMakes(Module m) {
+        Modules.Core c = Modules.get().core(m.core);
+        return c == null ? 1f : c.makes;
+    }
+
     public static Totals totals(List<Frame> frames) {
         Totals t = new Totals();
         for (Frame f : frames) {
@@ -316,7 +334,7 @@ public final class Flotilla {
                 else if (Modules.CREW.equals(fam.effect)) t.crew += e;
                 else if (Modules.HOUSING.equals(fam.effect)) t.housing += (int) Math.floor(e);
                 else if (Modules.SENSOR.equals(fam.effect)) t.sensor += e;
-                else if (Modules.RESEARCH.equals(fam.effect)) t.research += e;
+                else if (Modules.RESEARCH.equals(fam.effect)) t.research += e * coreResearch(m);
                 else if (Modules.STORES.equals(fam.effect)) t.stores += e;
                 else if (Modules.TRADE.equals(fam.effect)) t.trade += e;
             }

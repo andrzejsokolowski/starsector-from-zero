@@ -351,3 +351,22 @@ tier 3."):
 - Module colors: `tools/tint_module.py` tints a cut picture's light gray plates (after `process_shapes.py`): Trading
   Post D9A01C 0.7 value 0.85, labs 6E3FA8 0.75 value 0.56. Quarters are blue and Berthing white from their own art.
 - Frame names: `Frames.madeName` tries 30 ship names for one of at most 28 characters, else cuts at a word.
+
+0.12.0 (FZ-29 production modules, FZ-67 AI cores, FZ-27 stability effects, FZ-68; the author's answers of 2026-12-14):
+
+- Production: modules.json category `production`, one family per kind (effect `produce`), five modules with `uses` / `makes`
+  / `tools`, set bonus Works, synergies Fresh air, Hot metal, Fumes. Hydroponics is a start blueprint; research nodes
+  m_refine, m_light (low tech), m_forge, m_crack (midline). `ModuleBoard.goodsList` / `produceLines` for cards and
+  tooltips; production module cards are tight at 1280x720 (Synergies on one line when none, Weight and Crew on one line,
+  crew-days on the cost row). Art: Gemini (module chat, text prompts "same style as your earlier module pictures"), cut by
+  process_shapes.py, floors tinted by tools/tint_module.py for light_industry, supply_forge, refinery.
+- AI cores: modules.json `cores` (uses, makes, research multipliers, optional `mod`); `Module.core` in the save;
+  `flotilla/Cores` (allowed by a finished node whose effect names the core, cycle through what is in cargo, old core back
+  to cargo); research effect `core`, node `mod` (`ResearchDefs.keepMods` and `Modules.cores.removeIf` at startup drop
+  the Omega core and its node without omega_core_everywhere). `Flotilla.coreUses` / `coreMakes` / `coreResearch`.
+  Modules page right panel "AI cores"; `GridView.drawCore` (not on small pictures).
+- Stability: `Stores.work(stability)` = 1 + stabilityStep x (stability - base), into `Stores.run(..., work)` and
+  `Research.pointsPerDay()`. `flotilla/Mutiny`: `State.stabilityZeroDays`, chance chancePerDay x days (max maxChance), kills
+  crewLost of the embarked crew (spare first), after frameAfterDays a frameChance to wreck a random frame with its modules.
+- Stores page: supplies and fuel rows "to fleet" without limits; "Production and research N%" and the mutiny risk.
+- Fleet page cards: a name wider than the card takes two lines (`FleetView.nameWidth`, `SettingsAPI.computeStringWidth`).

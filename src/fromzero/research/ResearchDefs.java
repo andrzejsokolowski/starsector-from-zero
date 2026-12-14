@@ -66,6 +66,8 @@ public final class ResearchDefs {
         public int cabinSlots;
         public String bonus;
         public float amount;
+        /** 0.12.0 (FZ-67): an AI core (commodity id) labs and production modules may take from now on. */
+        public String core;
     }
 
     public static final class Node {
@@ -78,6 +80,25 @@ public final class ResearchDefs {
         public Requirements cost = Requirements.NONE;
         public final List<String> needs = new ArrayList<>();
         public final List<Effect> effects = new ArrayList<>();
+        /** 0.12.0: the node exists only with this mod on (null: always). */
+        public String mod;
+    }
+
+    /** 0.12.0: takes out the nodes whose mod is not on (and anything that needs them). */
+    public void keepMods(java.util.function.Predicate<String> enabled) {
+        boolean removed = true;
+        while (removed) {
+            removed = false;
+            for (java.util.Iterator<Node> it = nodes.values().iterator(); it.hasNext();) {
+                Node n = it.next();
+                boolean gone = n.mod != null && !enabled.test(n.mod);
+                for (String need : n.needs) if (!nodes.containsKey(need)) gone = true;
+                if (gone) {
+                    it.remove();
+                    removed = true;
+                }
+            }
+        }
     }
 
     public final List<Ring> rings = new ArrayList<>();
@@ -178,6 +199,7 @@ public final class ResearchDefs {
             node.branch = n.getString("branch");
             node.ring = n.getString("ring");
             node.points = (float) n.getDouble("points");
+            node.mod = n.isNull("mod") ? null : n.optString("mod", null);
             if (d.branch(node.branch) == null) throw new JSONException(where + ": no branch " + node.branch);
             if (d.ring(node.ring) == null) throw new JSONException(where + ": no ring " + node.ring);
             if (node.points <= 0) throw new JSONException(where + ": points must be above 0");
@@ -211,8 +233,9 @@ public final class ResearchDefs {
                     if (!STATS.contains(ef.bonus)) throw new JSONException(where + ": no bonus stat " + ef.bonus);
                     ef.amount = (float) e.getDouble("amount");
                 }
+                ef.core = e.isNull("core") ? null : e.optString("core", null);
                 if (ef.frames.isEmpty() && ef.blueprints.isEmpty() && ef.cabinTier == 0 && ef.cabinSlots == 0
-                        && ef.bonus == null) {
+                        && ef.bonus == null && ef.core == null) {
                     throw new JSONException(where + ".effects[" + k + "]: does nothing");
                 }
                 node.effects.add(ef);

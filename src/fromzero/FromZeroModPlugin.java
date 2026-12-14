@@ -43,6 +43,9 @@ public class FromZeroModPlugin extends BaseModPlugin {
             fromzero.research.ResearchDefs.set(fromzero.research.ResearchDefs.parse(
                     Global.getSettings().getMergedJSON(fromzero.research.ResearchDefs.PATH),
                     Catalog.get().models.keySet(), Modules.get().types.keySet()));
+            // 0.12.0 (FZ-67): the Omega core and its research only with Omega Core Everywhere.
+            fromzero.research.ResearchDefs.get().keepMods(id -> Global.getSettings().getModManager().isModEnabled(id));
+            Modules.get().cores.removeIf(c -> c.mod != null && !Global.getSettings().getModManager().isModEnabled(c.mod));
             // 0.11.0 (FZ-28): frame captains.
             fromzero.captains.CaptainDefs.set(fromzero.captains.CaptainDefs.parse(
                     Global.getSettings().getMergedJSON(fromzero.captains.CaptainDefs.PATH),
@@ -106,5 +109,7 @@ public class FromZeroModPlugin extends BaseModPlugin {
         fromzero.research.Research.daily();
         fromzero.captains.Captains.daily();
         fromzero.captains.Headhunters.daily();
+        // 0.12.0 (FZ-27): mutinies while stability is at 0.
+        fromzero.flotilla.Mutiny.daily();
     };
 }

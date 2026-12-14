@@ -29,7 +29,12 @@
 			"small_lab": "graphics/from_zero/modules/small_lab.png",
 			"medium_lab": "graphics/from_zero/modules/medium_lab.png",
 			"small_stores": "graphics/from_zero/modules/small_stores.png",
-			"trading_post": "graphics/from_zero/modules/trading_post.png"
+			"trading_post": "graphics/from_zero/modules/trading_post.png",
+			"hydroponics": "graphics/from_zero/modules/hydroponics.png",
+			"refinery": "graphics/from_zero/modules/refinery.png",
+			"light_industry": "graphics/from_zero/modules/light_industry.png",
+			"fuel_cracker": "graphics/from_zero/modules/fuel_cracker.png",
+			"supply_forge": "graphics/from_zero/modules/supply_forge.png"
 		},
 		"fz_foreman_portraits": {
 			"fw_chicomoztoc": "graphics/from_zero/portraits/fw_chicomoztoc.png",

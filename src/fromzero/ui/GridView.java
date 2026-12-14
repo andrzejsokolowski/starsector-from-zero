@@ -181,7 +181,30 @@ final class GridView {
             drawModule(c, m.type(), m.rot, cellX(m.bay, m.x), cellY(m.bay, m.y), cw(m.bay), ch(m.bay), alpha, null);
             drawCrew(c, m, alpha);
             if (m.type().isFabricator()) drawWork(c, m, alpha);
+            if (m.core != null) drawCore(c, m, alpha);
         }
+    }
+
+    /** 0.12.0 (FZ-67): a module's AI core, its cargo icon in the top right corner of its top row. */
+    void drawCore(Canvas c, Module m, float alpha) {
+        // Small pictures (the Fleet page's cards) have no room for it.
+        if (Math.min(cw(m.bay), ch(m.bay)) < 36f) return;
+        SpriteAPI icon;
+        try {
+            icon = Global.getSettings().getSprite(Global.getSettings().getCommoditySpec(m.core).getIconName());
+        } catch (RuntimeException e) {
+            return;
+        }
+        int[][] cells = m.cells();
+        int topRow = Integer.MAX_VALUE;
+        for (int[] p : cells) topRow = Math.min(topRow, p[1]);
+        int right = Integer.MIN_VALUE;
+        for (int[] p : cells) if (p[1] == topRow) right = Math.max(right, p[0]);
+        float size = Math.max(14f, Math.min(40f, Math.min(cw(m.bay), ch(m.bay)) * 0.55f));
+        float cx = cellX(m.bay, right) + cw(m.bay) - size / 2f - 3f;
+        float cy = cellY(m.bay, topRow) + size / 2f + 3f;
+        c.quad(cx - size / 2f - 1f, cy - size / 2f - 1f, size + 2f, size + 2f, WORK_BG, alpha);
+        c.drawSprite(icon, cx, cy, size, size, 0f, null, alpha);
     }
 
     private static final Color WORK_BG = new Color(0, 0, 0, 190);

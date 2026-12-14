@@ -64,6 +64,25 @@ public final class Research {
         return done().contains(nodeId);
     }
 
+    /** 0.12.0 (FZ-67): labs and production modules may take this AI core once a finished node names it. */
+    public static boolean coreAllowed(String coreId) {
+        if (coreId == null) return false;
+        for (String id : done()) {
+            ResearchDefs.Node n = ResearchDefs.get().node(id);
+            if (n == null) continue;
+            for (ResearchDefs.Effect e : n.effects) if (coreId.equals(e.core)) return true;
+        }
+        return false;
+    }
+
+    /** 0.12.0: the node that allows an AI core, or null. */
+    public static ResearchDefs.Node coreNode(String coreId) {
+        for (ResearchDefs.Node n : ResearchDefs.get().nodes.values()) {
+            for (ResearchDefs.Effect e : n.effects) if (coreId.equals(e.core)) return n;
+        }
+        return null;
+    }
+
     public static List<ResearchJob> queue() {
         return State.get().researchQueue();
     }
@@ -76,7 +95,8 @@ public final class Research {
 
     /** Research points a day from every lab, with research's own bonus. */
     public static float pointsPerDay() {
-        return pointsPerDay(Flotilla.totals(Frames.owned()).research);
+        // 0.12.0 (FZ-27): stability speeds research up or slows it down.
+        return pointsPerDay(Flotilla.totals(Frames.owned()).research) * fromzero.flotilla.Stores.work();
     }
 
     public static float pointsPerDay(float labs) {

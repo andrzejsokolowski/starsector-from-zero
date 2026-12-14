@@ -215,6 +215,40 @@ public final class Modules {
     /** Stability lost while a good people use runs short, by commodity id. */
     public final Map<String, Float> shortStability = new LinkedHashMap<>();
     public final List<Category> categories = new ArrayList<>();
+    /** 0.12.0 (FZ-27): production and research per point of stability above or below the base. */
+    public float stabilityStep = 0.05f;
+    public float mutinyChancePerDay = 0.02f;
+    public float mutinyMaxChance = 0.6f;
+    public float mutinyCrewLostMin = 0.1f;
+    public float mutinyCrewLostMax = 0.25f;
+    public int mutinyFrameAfterDays = 30;
+    public float mutinyFrameChance = 0.25f;
+
+    /** 0.12.0 (FZ-67): an AI core a lab or production module can take. */
+    public static final class Core {
+        public String id;
+        /** Multipliers: goods a production module uses and makes, a lab's research. */
+        public float uses = 1f;
+        public float makes = 1f;
+        public float research = 1f;
+        /** Only with this mod on (null: always). */
+        public String mod;
+    }
+
+    public final List<Core> cores = new ArrayList<>();
+
+    public Core core(String id) {
+        if (id == null) return null;
+        for (Core c : cores) if (c.id.equals(id)) return c;
+        return null;
+    }
+
+    /** 0.12.0 (FZ-67): labs and production modules take an AI core. */
+    public boolean takesCore(Type t) {
+        if (t == null) return false;
+        Family f = family(t.family);
+        return f != null && (RESEARCH.equals(f.effect) || PRODUCE.equals(f.effect));
+    }
 
     /** The specialization of a category, or null. */
     public Specialization specialization(String category) {
@@ -418,6 +452,40 @@ public final class Modules {
             m.stabilityBase = (float) stores.optDouble("stabilityBase", 5);
             m.stabilityMax = (float) stores.optDouble("stabilityMax", 10);
             goods(stores.optJSONObject("shortStability"), m.shortStability, "stores.shortStability");
+            // 0.12.0 (FZ-27): what stability does, and mutinies at 0.
+            m.stabilityStep = (float) stores.optDouble("stabilityStep", 0.05);
+            JSONObject mu = stores.optJSONObject("mutiny");
+            if (mu != null) {
+                m.mutinyChancePerDay = (float) mu.optDouble("chancePerDay", m.mutinyChancePerDay);
+                m.mutinyMaxChance = (float) mu.optDouble("maxChance", m.mutinyMaxChance);
+                JSONArray lost = mu.optJSONArray("crewLost");
+                if (lost != null) {
+                    m.mutinyCrewLostMin = (float) lost.getDouble(0);
+                    m.mutinyCrewLostMax = (float) lost.getDouble(1);
+                    if (m.mutinyCrewLostMin < 0 || m.mutinyCrewLostMax < m.mutinyCrewLostMin || m.mutinyCrewLostMax > 1) {
+                        throw new JSONException("stores.mutiny.crewLost: two shares from 0 to 1, the first the smaller");
+                    }
+                }
+                m.mutinyFrameAfterDays = mu.optInt("frameAfterDays", m.mutinyFrameAfterDays);
+                m.mutinyFrameChance = (float) mu.optDouble("frameChance", m.mutinyFrameChance);
+            }
+        }
+        // 0.12.0 (FZ-67): AI cores in labs and production modules.
+        JSONArray cores = o.optJSONArray("cores");
+        if (cores != null) {
+            for (int i = 0; i < cores.length(); i++) {
+                JSONObject c = cores.getJSONObject(i);
+                Core core = new Core();
+                core.id = c.getString("id");
+                core.uses = (float) c.optDouble("uses", 1);
+                core.makes = (float) c.optDouble("makes", 1);
+                core.research = (float) c.optDouble("research", 1);
+                core.mod = c.isNull("mod") ? null : c.optString("mod", null);
+                if (core.uses < 0 || core.makes < 0 || core.research < 0) {
+                    throw new JSONException("cores[" + i + "]: uses, makes and research must be 0 or more");
+                }
+                m.cores.add(core);
+            }
         }
         m.startEmbarked = start.getInt("embarked");
         JSONArray bps = start.getJSONArray("blueprints");
