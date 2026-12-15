@@ -4,6 +4,7 @@ Version 0.13.0 (2026-12-15)
 - Captains' decisions: a frame's captain can take decisions that trade one thing for another, such as Double shifts (more work, less stability) or Luxury allotment (more stability for luxury goods). Charisma decides how many: none at F, one at E to C, two at B and A, three at S.
 - Ten decisions. A taken decision stays at least 30 days before it can be lifted. Goods a decision uses come out of the frames' stores; when they run short, its stability gain goes away.
 - The Stores page lists decisions in the stability breakdown and counts the goods they use; grade tooltips on the Frames page show what fittings and decisions change.
+
 Version 0.12.0 (2026-12-14)
 - Production modules, in a new Production category: Hydroponics (food), Refinery (ore to metals), Light Industry (organics to domestic goods), Fuel Cracker (volatiles to fuel) and Supply Forge (metals to supplies). Supplies and fuel go straight into the fleet's cargo and tanks.
 - Hydroponics is known from the start; the others come from new research in low tech and midline. Two or more production modules on a frame make it a Works frame (more production), and three new synergies tie them together.
