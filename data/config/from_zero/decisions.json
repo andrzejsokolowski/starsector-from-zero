@@ -1,0 +1,19 @@
+{
+	"#": "0.13.0 (FZ-64, the author: decisions trade one resource for another on a frame, and the captain's Charisma decides how many a frame can hold). A taken decision stays lockDays before it can be lifted.",
+	"#slots": "Decisions a frame holds by its captain's Charisma grade, F first. No captain, no decisions.",
+	"slots": [0, 1, 1, 1, 2, 2, 3],
+	"lockDays": 30,
+	"#decisions": "effect: stats (a share more or less of the frame's weight, fuelUse, profile, supplies or thrust), modules (a share on every module on the frame), worked (a share on its modules worked by crew), families (a share on its modules of those families), stability (on the fleet's stability), goods (used from the stores a month, like people's needs).",
+	"decisions": [
+		{"id": "double_shifts", "name": "Double shifts", "effect": {"worked": 0.2, "stability": -1}},
+		{"id": "drills", "name": "Drills", "effect": {"stability": 1, "worked": -0.25}},
+		{"id": "extra_rations", "name": "Extra rations", "effect": {"stability": 0.5, "goods": {"food": 6}}},
+		{"id": "home_comforts", "name": "Home comforts", "effect": {"stability": 0.5, "goods": {"domestic_goods": 4}}},
+		{"id": "luxury_allotment", "name": "Luxury allotment", "effect": {"stability": 1, "goods": {"luxury_goods": 2}}},
+		{"id": "run_hot", "name": "Run the engines hot", "effect": {"stats": {"thrust": 0.25, "fuelUse": 0.3}}},
+		{"id": "run_silent", "name": "Run silent", "effect": {"stats": {"profile": -0.3, "thrust": -0.2}}},
+		{"id": "skip_maintenance", "name": "Skip maintenance", "effect": {"stats": {"supplies": -0.4}, "modules": -0.1}},
+		{"id": "overload", "name": "Overload the holds", "effect": {"families": {"hauler": 0.15, "fuel": 0.15}, "stats": {"weight": 0.25}}},
+		{"id": "strip_comforts", "name": "Strip the comforts", "effect": {"stats": {"weight": -0.15}, "stability": -0.5}}
+	]
+}

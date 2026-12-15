@@ -50,8 +50,11 @@ public final class Mutiny {
         Result r = new Result();
         float share = m.mutinyCrewLostMin + random.nextFloat() * (m.mutinyCrewLostMax - m.mutinyCrewLostMin);
         r.crewKilled = crewLost(embarked, share);
-        if (days >= m.mutinyFrameAfterDays && !frames.isEmpty() && random.nextFloat() < m.mutinyFrameChance) {
-            r.wrecked = frames.get(random.nextInt(frames.size()));
+        // 0.13.0 (FZ-46): Reinforced Bulkheads keep a frame from being wrecked.
+        List<Frame> open = new ArrayList<>();
+        for (Frame f : frames) if (!Upgrades.get().noWreck(f)) open.add(f);
+        if (days >= m.mutinyFrameAfterDays && !open.isEmpty() && random.nextFloat() < m.mutinyFrameChance) {
+            r.wrecked = open.get(random.nextInt(open.size()));
         }
         return r;
     }

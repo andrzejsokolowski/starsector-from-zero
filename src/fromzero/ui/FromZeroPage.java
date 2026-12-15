@@ -93,6 +93,8 @@ public final class FromZeroPage implements ManagePage {
         private final CaptainBoard captains = new CaptainBoard(this);
         /** 0.11.0 (FZ-25): the Stores page. */
         private final StoresBoard stores = new StoresBoard(this);
+        /** 0.13.0 (FZ-46, FZ-64): fittings and decisions on the Frames page. */
+        private final UpgradeBoard upgrades = new UpgradeBoard(this);
         /** The frame picture on the Frames page, for hover tooltips and its cells. */
         private GridView framesView;
         private Module framesHover;
@@ -191,6 +193,7 @@ public final class FromZeroPage implements ManagePage {
         }
 
         private void act(String a) {
+            if (upgrades.act(a)) return;
             if (board.act(a)) return;
             if (research.act(a)) return;
             if (captains.act(a)) return;
@@ -492,9 +495,15 @@ public final class FromZeroPage implements ManagePage {
             float sheetW = Math.min(380f, Math.max(300f, available * 0.36f));
             float picW = available - sheetW - 24f;
             float picTop = TOP + 40f;
-            framesView = GridView.at(sel, dx, picTop, picW, bottom - picTop);
-            if (framesView != null) framesView.addPicture(this);
-            button("fplace", framesPlacement ? "Show hull" : "Show placement", dx + picW - 140f, TOP, 140f, 30f, true);
+            if (upgrades.picking != null) {
+                // 0.13.0: the fittings or decisions to choose from, where the frame's picture is.
+                upgrades.chooser(sel, dx, TOP, picW, bottom - TOP);
+            } else {
+                framesView = GridView.at(sel, dx, picTop, picW, bottom - picTop);
+                if (framesView != null) framesView.addPicture(this);
+                button("fplace", framesPlacement ? "Show hull" : "Show placement", dx + picW - 140f, TOP, 140f, 30f,
+                        true);
+            }
 
             float sx = dx + picW + 24f;
             float sy = TOP;
@@ -516,6 +525,8 @@ public final class FromZeroPage implements ManagePage {
             sy += 8f;
             button("open_modules", "Modules", sx, sy, sheetW, 32f, true);
             sy += 42f;
+            // 0.13.0 (FZ-46, FZ-64): its fittings and decisions.
+            sy = upgrades.sheet(sel, sx, sy, sheetW);
 
             MarketAPI dock = Leader.dock();
             boolean merchantHere = dock != null && Merchants.shopAt(dock) != null;

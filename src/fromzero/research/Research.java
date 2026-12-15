@@ -83,6 +83,25 @@ public final class Research {
         return null;
     }
 
+    /** 0.13.0 (FZ-46): a fitting no node names is known from the start; else a finished node must name it. */
+    public static boolean fittingAllowed(String fittingId) {
+        if (fittingNode(fittingId) == null) return true;
+        for (String id : done()) {
+            ResearchDefs.Node n = ResearchDefs.get().node(id);
+            if (n == null) continue;
+            for (ResearchDefs.Effect e : n.effects) if (e.fittings.contains(fittingId)) return true;
+        }
+        return false;
+    }
+
+    /** The node that names a fitting, or null. */
+    public static ResearchDefs.Node fittingNode(String fittingId) {
+        for (ResearchDefs.Node n : ResearchDefs.get().nodes.values()) {
+            for (ResearchDefs.Effect e : n.effects) if (e.fittings.contains(fittingId)) return n;
+        }
+        return null;
+    }
+
     public static List<ResearchJob> queue() {
         return State.get().researchQueue();
     }

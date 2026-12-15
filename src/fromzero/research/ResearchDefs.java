@@ -68,6 +68,8 @@ public final class ResearchDefs {
         public float amount;
         /** 0.12.0 (FZ-67): an AI core (commodity id) labs and production modules may take from now on. */
         public String core;
+        /** 0.13.0 (FZ-46): fittings (fittings.json ids) frames may take from now on. */
+        public final List<String> fittings = new ArrayList<>();
     }
 
     public static final class Node {
@@ -234,8 +236,10 @@ public final class ResearchDefs {
                     ef.amount = (float) e.getDouble("amount");
                 }
                 ef.core = e.isNull("core") ? null : e.optString("core", null);
+                JSONArray ft = e.optJSONArray("fittings");
+                if (ft != null) for (int j = 0; j < ft.length(); j++) ef.fittings.add(ft.getString(j));
                 if (ef.frames.isEmpty() && ef.blueprints.isEmpty() && ef.cabinTier == 0 && ef.cabinSlots == 0
-                        && ef.bonus == null && ef.core == null) {
+                        && ef.bonus == null && ef.core == null && ef.fittings.isEmpty()) {
                     throw new JSONException(where + ".effects[" + k + "]: does nothing");
                 }
                 node.effects.add(ef);

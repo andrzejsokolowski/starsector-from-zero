@@ -45,6 +45,22 @@ public final class Flotilla {
         /** 0.11.0 (FZ-25): room in the frames' own stores, and units the Trading Posts may sell a month. */
         public float stores;
         public float trade;
+        /** 0.13.0 (FZ-46): the cargo from haulers on frames with Shielded Cargo Holds (part of {@link #cargo}). */
+        public float shieldedCargo;
+    }
+
+    /** 0.13.0: the share a frame's fittings and decisions give a frame number (0 before they are loaded). */
+    private static float upgrade(Frame f, String stat) {
+        return loaded() ? Upgrades.get().share(f, stat) : 0f;
+    }
+
+    private static boolean loaded() {
+        try {
+            Upgrades.get();
+            return true;
+        } catch (IllegalStateException e) {
+            return false;
+        }
     }
 
     /** Embarked crew units a frame houses by itself, before quarters: one per few cells. */
@@ -67,14 +83,15 @@ public final class Flotilla {
             Float v = t == null ? null : t.families.get(m.type().family);
             if (v != null) b += v;
         }
-        // 0.11.0 (FZ-28): their captain's traits.
-        return b + fromzero.captains.Captains.moduleBonus(f, m);
+        // 0.11.0 (FZ-28): their captain's traits. 0.13.0: the frame's fittings and decisions.
+        return b + fromzero.captains.Captains.moduleBonus(f, m) + (loaded() ? Upgrades.get().moduleBonus(f, m) : 0f);
     }
 
-    /** The frame's own weight, by its Weight grade. */
+    /** The frame's own weight, by its Weight grade (0.13.0: and its fittings and decisions). */
     public static float frameWeight(Frame f) {
         Catalog.Model m = f.model();
-        return m == null ? 0f : Frame.weight(m, f.grade(Catalog.WEIGHT));
+        return m == null ? 0f : Math.round(Frame.weight(m, f.grade(Catalog.WEIGHT))
+                * Math.max(0f, 1f + upgrade(f, Upgrades.WEIGHT)));
     }
 
     /** The frame and every module on it. */
@@ -85,24 +102,27 @@ public final class Flotilla {
     }
 
     public static float fuelUse(Frame f) {
-        return Frame.fuelUse(weight(f), f.grade(Catalog.FUEL));
+        return Frame.fuelUse(weight(f), f.grade(Catalog.FUEL)) * Math.max(0f, 1f + upgrade(f, Upgrades.FUEL_USE));
     }
 
     public static float profile(Frame f) {
         return Frame.profile(weight(f), f.grade(Catalog.STEALTH))
-                * Math.max(0f, 1f + fromzero.research.Research.bonus("profile"));
+                * Math.max(0f, 1f + fromzero.research.Research.bonus("profile"))
+                * Math.max(0f, 1f + upgrade(f, Upgrades.PROFILE));
     }
 
     /** 0.7.0: the frame's own supplies a month, by its tier and Maintenance grade; modules add none. */
     public static float supplies(Frame f) {
         return Frame.supplies(f.model(), f.grade(Catalog.MAINTENANCE))
-                * Math.max(0f, 1f + fromzero.research.Research.bonus("supplies"));
+                * Math.max(0f, 1f + fromzero.research.Research.bonus("supplies"))
+                * Math.max(0f, 1f + upgrade(f, Upgrades.SUPPLIES));
     }
 
     /** The frame's own engines: its tier's weight times frameThrust, by its Engines grade (0.7.0), whatever it carries. */
     public static float thrust(Frame f) {
         return Frame.thrust(f.model(), f.grade(Catalog.ENGINES))
-                * Math.max(0f, 1f + fromzero.research.Research.bonus("thrust"));
+                * Math.max(0f, 1f + fromzero.research.Research.bonus("thrust"))
+                * Math.max(0f, 1f + upgrade(f, Upgrades.THRUST));
     }
 
     /** The category a module shows under, or null. */
@@ -321,6 +341,9 @@ public final class Flotilla {
             t.profile += profile(f);
             t.supplies += supplies(f);
             t.thrust += thrust(f);
+            // 0.13.0 (FZ-46): Auxiliary Fuel Tanks and the like.
+            boolean shielded = loaded() && Upgrades.get().shielded(f);
+            if (loaded()) t.fuel += Upgrades.get().fuelSpace(f);
             for (Module m : f.modules()) {
                 Modules.Type type = m.type();
                 if (type == null) continue;
@@ -329,8 +352,10 @@ public final class Flotilla {
                 Modules.Family fam = Modules.get().family(type.family);
                 float e = effect(f, m, frames);
                 if (fam == null) continue;
-                if (Modules.CARGO.equals(fam.effect)) t.cargo += e;
-                else if (Modules.FUEL.equals(fam.effect)) t.fuel += e;
+                if (Modules.CARGO.equals(fam.effect)) {
+                    t.cargo += e;
+                    if (shielded) t.shieldedCargo += e;
+                } else if (Modules.FUEL.equals(fam.effect)) t.fuel += e;
                 else if (Modules.CREW.equals(fam.effect)) t.crew += e;
                 else if (Modules.HOUSING.equals(fam.effect)) t.housing += (int) Math.floor(e);
                 else if (Modules.SENSOR.equals(fam.effect)) t.sensor += e;
@@ -341,6 +366,7 @@ public final class Flotilla {
         }
         t.sensor = Math.round(t.sensor);
         t.cargo = Math.round(t.cargo);
+        t.shieldedCargo = Math.min(t.cargo, Math.round(t.shieldedCargo));
         t.fuel = Math.round(t.fuel);
         t.crew = Math.round(t.crew);
         return t;

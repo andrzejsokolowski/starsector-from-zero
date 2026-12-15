@@ -50,6 +50,11 @@ public class FromZeroModPlugin extends BaseModPlugin {
             fromzero.captains.CaptainDefs.set(fromzero.captains.CaptainDefs.parse(
                     Global.getSettings().getMergedJSON(fromzero.captains.CaptainDefs.PATH),
                     Catalog.get().properties.keySet(), Modules.get().families.keySet()));
+            // 0.13.0 (FZ-46, FZ-64): frame fittings and captains' decisions.
+            fromzero.flotilla.Upgrades.set(fromzero.flotilla.Upgrades.parse(
+                    Global.getSettings().getMergedJSON(fromzero.flotilla.Upgrades.FITTINGS_PATH),
+                    Global.getSettings().getMergedJSON(fromzero.flotilla.Upgrades.DECISIONS_PATH),
+                    Modules.get().families.keySet()));
         } catch (Exception e) {
             throw new RuntimeException("From Zero: a file in data/config/from_zero is broken: " + e.getMessage(), e);
         }
@@ -63,6 +68,15 @@ public class FromZeroModPlugin extends BaseModPlugin {
         Clock.onTick(fromzero.flotilla.Stores::economyTick);
         Clock.onMonth(fromzero.flotilla.Stores::monthly);
         Clock.onMonth(CabinWatch.MONTHLY);
+        // 0.13.0 (FZ-46): fittings show their hull mod's icon.
+        for (fromzero.flotilla.Upgrades.Fitting ft : fromzero.flotilla.Upgrades.get().fittings.values()) {
+            if (ft.hullmod == null) continue;
+            try {
+                Global.getSettings().loadTexture(Global.getSettings().getHullModSpec(ft.hullmod).getSpriteName());
+            } catch (Exception e) {
+                Global.getLogger(FromZeroModPlugin.class).warn("From Zero: no icon for fitting " + ft.id, e);
+            }
+        }
         // 0.5.0 (FZ-44): the game's own icons on the From Zero pages; some are only loaded by the screens that use them.
         for (String icon : GAME_ICONS) {
             try {

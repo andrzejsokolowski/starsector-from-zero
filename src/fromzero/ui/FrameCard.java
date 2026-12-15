@@ -196,7 +196,31 @@ final class FrameCard {
             out.add("Every " + num(Catalog.get().burnStep) + " thrust over your frames' weight is +1 extra burn on top of"
                     + " the base burn: the Fleet page shows both.");
         }
+        // 0.13.0 (FZ-46, FZ-64): what the frame's fittings and decisions change, and the number with them.
+        if (owned != null) {
+            String stat = upgradeStat(property);
+            float share = stat == null ? 0f : fromzero.flotilla.Upgrades.get().share(owned, stat);
+            if (share != 0f) {
+                boolean good = fromzero.flotilla.Upgrades.THRUST.equals(stat) ? share > 0f : share < 0f;
+                String pct = (share > 0f ? "+" : "-") + Math.round(Math.abs(share) * 100f) + "%";
+                out.add("Fittings and decisions: " + (good ? Canvas.green(pct) : Canvas.red(pct)) + ".");
+                if (Catalog.FUEL.equals(property)) out.add("With them: " + one(Flotilla.fuelUse(owned)) + " fuel per light-year.");
+                else if (Catalog.STEALTH.equals(property)) out.add("With them: sensor profile " + num(Flotilla.profile(owned)) + ".");
+                else if (Catalog.MAINTENANCE.equals(property)) out.add("With them: " + one(Flotilla.supplies(owned)) + " supplies a month.");
+                else if (Catalog.ENGINES.equals(property)) out.add("With them: thrust " + num(Flotilla.thrust(owned)) + ".");
+            }
+        }
         return out.toArray(new String[0]);
+    }
+
+    /** 0.13.0: the frame number a grade's tooltip shows, as fittings and decisions name it (null for none). */
+    static String upgradeStat(String property) {
+        if (Catalog.WEIGHT.equals(property)) return fromzero.flotilla.Upgrades.WEIGHT;
+        if (Catalog.FUEL.equals(property)) return fromzero.flotilla.Upgrades.FUEL_USE;
+        if (Catalog.STEALTH.equals(property)) return fromzero.flotilla.Upgrades.PROFILE;
+        if (Catalog.MAINTENANCE.equals(property)) return fromzero.flotilla.Upgrades.SUPPLIES;
+        if (Catalog.ENGINES.equals(property)) return fromzero.flotilla.Upgrades.THRUST;
+        return null;
     }
 
     /**

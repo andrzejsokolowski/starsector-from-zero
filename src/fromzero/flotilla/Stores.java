@@ -67,10 +67,9 @@ public final class Stores {
     public static Tick run(List<Frame> frames, int embarked, Map<String, Float> stock, float room, float suppliesRoom,
             float fuelRoom, float f, float work) {
         Tick t = new Tick();
-        Modules mods = Modules.get();
-        // People: food, domestic and luxury goods.
-        for (Map.Entry<String, Float> e : mods.people.entrySet()) {
-            float need = e.getValue() * embarked * f;
+        // People: food, domestic and luxury goods; 0.13.0 (FZ-64): plus what the frames' decisions use.
+        for (Map.Entry<String, Float> e : needs(frames, embarked).entrySet()) {
+            float need = e.getValue() * f;
             if (need <= 0f) continue;
             float have = get(stock, e.getKey());
             float take = Math.min(have, need);
@@ -142,6 +141,28 @@ public final class Stores {
         return t;
     }
 
+    /**
+     * What people and the frames' decisions use a month, by commodity id: people's goods first (food, domestic, luxury),
+     * then any other good a decision uses.
+     */
+    public static Map<String, Float> needs(List<Frame> frames, int embarked) {
+        Modules mods = Modules.get();
+        Map<String, Float> out = new LinkedHashMap<>();
+        for (String id : peopleOrder()) out.put(id, mods.people.get(id) * embarked);
+        Map<String, Float> decided = decisionGoods(frames);
+        for (Map.Entry<String, Float> e : decided.entrySet()) out.merge(e.getKey(), e.getValue(), Float::sum);
+        return out;
+    }
+
+    /** Goods the frames' decisions use a month (none before 0.13.0's files are loaded). */
+    public static Map<String, Float> decisionGoods(List<Frame> frames) {
+        try {
+            return Upgrades.get().goods(frames);
+        } catch (IllegalStateException e) {
+            return new LinkedHashMap<>();
+        }
+    }
+
     /** How hard a production module works: its crew, synergies, set bonus, traits, captain and research. */
     static float scale(Frame f, Module m, List<Frame> all) {
         Modules.Type t = m.type();
@@ -208,8 +229,13 @@ public final class Stores {
         return n == 0 ? 0f : sum / n;
     }
 
+    /** 0.13.0 (FZ-64): what the frames' decisions add to stability. */
+    public static float decisions() {
+        return Upgrades.get().stability(Frames.owned());
+    }
+
     public static float stability() {
-        return stability(charisma(), State.get().shortages());
+        return stability(charisma() + decisions(), State.get().shortages());
     }
 
     /**
@@ -225,12 +251,12 @@ public final class Stores {
         return work(stability());
     }
 
-    /** What people use a month now, by commodity id, the most used first (food, domestic, luxury). */
+    /**
+     * What people use a month now, by commodity id, the most used first (food, domestic, luxury). 0.13.0: with what the
+     * frames' decisions use.
+     */
     public static Map<String, Float> peopleUse() {
-        Map<String, Float> out = new LinkedHashMap<>();
-        int embarked = Crew.embarked();
-        for (String id : peopleOrder()) out.put(id, Modules.get().people.get(id) * embarked);
-        return out;
+        return needs(Frames.owned(), Crew.embarked());
     }
 
     /** The goods people use, the most used first (the file's order is not kept when it is read). */

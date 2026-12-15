@@ -26,9 +26,30 @@ public class Frame {
     /** 0.3.0: the modules built into it. */
     public List<fromzero.flotilla.Module> modules;
 
+    /** 0.13.0 (FZ-46): fitting ids (fittings.json), outside the grid. */
+    public List<String> fittings;
+    /** 0.13.0 (FZ-64): decision ids (decisions.json) in the order taken, and when each was taken (clock timestamp). */
+    public List<String> decisions;
+    public Map<String, Long> decisionTaken;
+
     public List<fromzero.flotilla.Module> modules() {
         if (modules == null) modules = new ArrayList<>();
         return modules;
+    }
+
+    public List<String> fittings() {
+        if (fittings == null) fittings = new ArrayList<>();
+        return fittings;
+    }
+
+    public List<String> decisions() {
+        if (decisions == null) decisions = new ArrayList<>();
+        return decisions;
+    }
+
+    public Map<String, Long> decisionTaken() {
+        if (decisionTaken == null) decisionTaken = new HashMap<>();
+        return decisionTaken;
     }
 
     public List<String> traits() {

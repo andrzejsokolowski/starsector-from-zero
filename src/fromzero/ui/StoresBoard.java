@@ -97,8 +97,14 @@ final class StoresBoard {
             p.marked(line + left, Misc.getTextColor(), ix + 26f, y + 1f, iw - 26f);
             y += 22f;
         }
-        p.tip(ix, y - 22f * people.size(), iw, 22f * people.size(), "Every embarked crew unit (" + Crew.embarked()
-                + " now) uses these from the stores.", "Running short lowers stability.");
+        java.util.List<String> useTip = new java.util.ArrayList<>();
+        useTip.add("Every embarked crew unit (" + Crew.embarked() + " now) uses these from the stores.");
+        // 0.13.0 (FZ-64): decisions such as Extra rations use goods too.
+        for (Map.Entry<String, Float> e : Stores.decisionGoods(fromzero.frames.Frames.owned()).entrySet()) {
+            useTip.add("Decisions use " + FrameCard.one(e.getValue()) + " " + Stores.name(e.getKey()) + " of that.");
+        }
+        useTip.add("Running short lowers stability.");
+        p.tip(ix, y - 22f * people.size(), iw, 22f * people.size(), useTip.toArray(new String[0]));
         y += 8f;
 
         p.section("Stores", ix, y, iw);
@@ -239,6 +245,11 @@ final class StoresBoard {
         float ch = Stores.charisma();
         if (ch != 0f) {
             out.add("    Captains' Charisma: " + (ch > 0 ? Canvas.green("+" + FrameCard.one(ch)) : Canvas.red(FrameCard.one(ch))));
+        }
+        // 0.13.0 (FZ-64): the frames' decisions.
+        float dec = Stores.decisions();
+        if (dec != 0f) {
+            out.add("    Decisions: " + (dec > 0 ? Canvas.green("+" + FrameCard.one(dec)) : Canvas.red(FrameCard.one(dec))));
         }
         for (Map.Entry<String, Float> e : State.get().shortages().entrySet()) {
             Float wgt = mods.shortStability.get(e.getKey());

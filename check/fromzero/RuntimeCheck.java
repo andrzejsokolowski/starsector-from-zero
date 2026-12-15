@@ -45,6 +45,7 @@ public final class RuntimeCheck {
         checkCabin();
         checkResearch();
         checkCaptains();
+        checkUpgrades();
         checkStores();
         checkStateRoundTrip();
         checkDayNumber();
@@ -441,6 +442,143 @@ public final class RuntimeCheck {
         float greedyPay = fromzero.captains.Captains.pay(greedy);
         if (Math.abs(plainPay * 1.5f - greedyPay) > 15f) fail("Greedy: 50% more pay: " + plainPay + " and " + greedyPay);
         fromzero.captains.Captains.testHired = new ArrayList<>();
+    }
+
+    /** 0.13.0: frame fittings (FZ-46) and captains' decisions (FZ-64). */
+    private static void checkUpgrades() throws Exception {
+        fromzero.flotilla.Modules mods = fromzero.flotilla.Modules.get();
+        fromzero.flotilla.Upgrades u = fromzero.flotilla.Upgrades.parse(json(fromzero.flotilla.Upgrades.FITTINGS_PATH),
+                json(fromzero.flotilla.Upgrades.DECISIONS_PATH), mods.families.keySet());
+        fromzero.flotilla.Upgrades.set(u);
+        expect("six fittings", 6, u.fittings.size());
+        expect("ten decisions", 10, u.decisions.size());
+        int named = 0;
+        for (fromzero.research.ResearchDefs.Node n : fromzero.research.ResearchDefs.get().nodes.values()) {
+            for (fromzero.research.ResearchDefs.Effect e : n.effects) {
+                for (String id : e.fittings) {
+                    expect("research names a real fitting: " + id, true, u.fittings.containsKey(id));
+                    named++;
+                }
+            }
+        }
+        expect("three fittings come from research", 3, named);
+        fromzero.research.Research.testDone = new ArrayList<>();
+        expect("Auxiliary Fuel Tanks known from the start", true, fromzero.research.Research.fittingAllowed("auxiliary_fuel_tanks"));
+        expect("Shielded Cargo Holds need research", false, fromzero.research.Research.fittingAllowed("shielded_cargo_holds"));
+        fromzero.research.Research.testDone = new ArrayList<>(Arrays.asList("f_shield"));
+        expect("after Shielded holds: known", true, fromzero.research.Research.fittingAllowed("shielded_cargo_holds"));
+        fromzero.research.Research.testDone = new ArrayList<>();
+        // Slots and costs by tier.
+        Frame crate = frame("uc", "crate");
+        expect("tier 1: one fitting slot", 1, u.fittingSlots(crate));
+        expect("tier 3 (Hulk): two", 2, u.fittingSlots(frame("uh", "hulk")));
+        expect("tier 5 (Ark): three", 3, u.fittingSlots(frame("ua", "ark")));
+        fromzero.flotilla.Upgrades.Fitting aux = u.fittings.get("auxiliary_fuel_tanks");
+        expect("tier 1 cost: 10,000 credits", 10000f, u.cost(aux, crate).credits());
+        expect("tier 2 cost: 1.6 times", 16000f, u.cost(aux, frame("ub", "barge")).credits());
+        // Auxiliary Fuel Tanks: fuel space 40% of the tier's weight (80 at tier 1), frame weight +15%.
+        float w0 = fromzero.flotilla.Flotilla.frameWeight(crate);
+        float fuel0 = fromzero.flotilla.Flotilla.totals(list(crate)).fuel;
+        crate.fittings().add("auxiliary_fuel_tanks");
+        expect("Auxiliary Fuel Tanks: +80 fuel", fuel0 + 80f, fromzero.flotilla.Flotilla.totals(list(crate)).fuel);
+        expect("and the frame weighs 15% more", (float) Math.round(w0 * 1.15f), fromzero.flotilla.Flotilla.frameWeight(crate));
+        crate.fittings().clear();
+        float use0 = fromzero.flotilla.Flotilla.fuelUse(crate);
+        float sup0 = fromzero.flotilla.Flotilla.supplies(crate);
+        float thrust0 = fromzero.flotilla.Flotilla.thrust(crate);
+        float profile0 = fromzero.flotilla.Flotilla.profile(crate);
+        crate.fittings().add("efficiency_overhaul");
+        expect("Efficiency Overhaul: fuel use -20%", use0 * 0.8f, fromzero.flotilla.Flotilla.fuelUse(crate));
+        expect("and supplies -25%", sup0 * 0.75f, fromzero.flotilla.Flotilla.supplies(crate));
+        crate.fittings().clear();
+        crate.fittings().add("augmented_drive_field");
+        expect("Augmented Drive Field: engines +25%", thrust0 * 1.25f, fromzero.flotilla.Flotilla.thrust(crate));
+        crate.fittings().clear();
+        crate.fittings().add("insulated_engine_assembly");
+        expect("Insulated Engine Assembly: profile -40%", profile0 * 0.6f, fromzero.flotilla.Flotilla.profile(crate));
+        crate.fittings().clear();
+        expect("fitting lines", "Fuel use -20%, Supplies -25%", lineText(u.fittings.get("efficiency_overhaul").effect, crate));
+        expect("tank lines at tier 1", "+80 fuel space, Weight +15%", lineText(aux.effect, crate));
+        // Reinforced Bulkheads: a mutiny never wrecks the frame.
+        crate.fittings().add("reinforced_bulkheads");
+        java.util.Random r = new java.util.Random(11);
+        int wrecks = 0;
+        for (int i = 0; i < 300; i++) if (fromzero.flotilla.Mutiny.roll(r, 10, list(crate), 40).wrecked != null) wrecks++;
+        expect("Reinforced Bulkheads: never wrecked", 0, wrecks);
+        crate.fittings().clear();
+        // Shielded Cargo Holds: the frame's haulers count as shielded cargo.
+        put(crate, "small_hauler", 1, 0, 0, 0);
+        Frame other = frame("uo", "crate");
+        put(other, "small_hauler", 1, 0, 0, 0);
+        crate.fittings().add("shielded_cargo_holds");
+        fromzero.flotilla.Flotilla.Totals tt = fromzero.flotilla.Flotilla.totals(list(crate, other));
+        expect("one of two haulers shielded", tt.cargo / 2f, tt.shieldedCargo);
+        crate.fittings().clear();
+        expect("no fitting, nothing shielded", 0f, fromzero.flotilla.Flotilla.totals(list(crate, other)).shieldedCargo);
+
+        // Decisions: as many as the captain's Charisma holds.
+        expect("Charisma F holds none", 0, u.decisionSlots(0));
+        expect("Charisma C holds one", 1, u.decisionSlots(3));
+        expect("Charisma B holds two", 2, u.decisionSlots(4));
+        expect("Charisma S holds three", 3, u.decisionSlots(6));
+        Frame df = frame("ud", "raft");
+        fromzero.flotilla.Module hydro = put(df, "hydroponics", 0, 0, 0, 0);
+        df.decisions().add("double_shifts");
+        df.decisions().add("luxury_allotment");
+        expect("no captain: no decisions work", 0, u.activeDecisions(df).size());
+        Map<String, Float> stock = new HashMap<>();
+        float food0 = fromzero.flotilla.Stores.run(list(df), 0, stock, 500f, 0f, 0f, 1f).made.get("food");
+        fromzero.captains.Captain cap = new fromzero.captains.Captain();
+        // C in every skill: Piloting and Operations change nothing.
+        cap.piloting = 3;
+        cap.operations = 3;
+        cap.charisma = 3;
+        cap.frameId = "ud";
+        fromzero.captains.Captains.testHired = new ArrayList<>(Arrays.asList(cap));
+        expect("Charisma C: only the first decision works", 1, u.activeDecisions(df).size());
+        expect("Double shifts: stability -1", -1f, u.stability(list(df)));
+        stock.clear();
+        expect("Double shifts: hydroponics +20%", food0 * 1.2f,
+                fromzero.flotilla.Stores.run(list(df), 0, stock, 500f, 0f, 0f, 1f).made.get("food"));
+        cap.charisma = 4;
+        expect("Charisma B: both work", 2, u.activeDecisions(df).size());
+        expect("Double shifts and Luxury allotment: stability 0", 0f, u.stability(list(df)));
+        expect("Luxury allotment: 2 luxury goods a month", 2f, u.goods(list(df)).get("luxury_goods"));
+        stock.clear();
+        stock.put("luxury_goods", 1f);
+        fromzero.flotilla.Stores.Tick t = fromzero.flotilla.Stores.run(list(df), 0, stock, 500f, 0f, 0f, 1f);
+        expect("the allotment takes the stores' luxury goods", 1f, t.used.get("luxury_goods"));
+        expect("and runs half short", 0.5f, t.shortages.get("luxury_goods"));
+        expect("people's needs include it", 2f + 4 * mods.people.get("luxury_goods"),
+                fromzero.flotilla.Stores.needs(list(df), 4).get("luxury_goods"));
+        df.decisions().clear();
+        float dThrust = fromzero.flotilla.Flotilla.thrust(df);
+        float dUse = fromzero.flotilla.Flotilla.fuelUse(df);
+        df.decisions().add("run_hot");
+        expect("Run the engines hot: engines +25%", dThrust * 1.25f, fromzero.flotilla.Flotilla.thrust(df));
+        expect("and fuel use +30%", dUse * 1.3f, fromzero.flotilla.Flotilla.fuelUse(df));
+        expect("decision lines", "Engines +25%, Fuel use +30%", lineText(u.decisions.get("run_hot").effect, df));
+        expect("goods line", "Stability +1, Uses 2 luxury_goods a month from the stores",
+                lineText(u.decisions.get("luxury_allotment").effect, df));
+        cap.charisma = 0;
+        expect("Charisma F: nothing works", dThrust, fromzero.flotilla.Flotilla.thrust(df));
+        df.decisions().clear();
+        fromzero.captains.Captains.testHired = new ArrayList<>();
+        for (fromzero.flotilla.Upgrades.Decision d : u.decisions.values()) {
+            boolean up = false;
+            boolean down = false;
+            for (fromzero.flotilla.Upgrades.Line l : fromzero.flotilla.Upgrades.lines(d.effect, df)) {
+                if (l.good) up = true;
+                else down = true;
+            }
+            expect(d.name + " trades one thing for another", true, up && down);
+        }
+    }
+
+    private static String lineText(fromzero.flotilla.Upgrades.Effect e, Frame f) {
+        List<String> out = new ArrayList<>();
+        for (fromzero.flotilla.Upgrades.Line l : fromzero.flotilla.Upgrades.lines(e, f)) out.add(l.text);
+        return String.join(", ", out);
     }
 
     /** 0.11.0 (FZ-25): people use 12 : 4 : 1, shortages, production with short inputs, supplies into the fleet's cargo. */
@@ -860,6 +998,10 @@ public final class RuntimeCheck {
         f.name = "Hope";
         f.traits().add("frugal");
         f.steps().put("fuel", 2);
+        // 0.13.0: fittings and decisions with when each was taken (clock timestamps are negative).
+        f.fittings().add("efficiency_overhaul");
+        f.decisions().add("drills");
+        f.decisionTaken().put("drills", -4242L);
         state.frames().add(f);
         state.feats().put(Feats.SYSTEMS, 12L);
         state.blueprints().add("small_tank");
@@ -922,6 +1064,9 @@ public final class RuntimeCheck {
         expect("module place survives", "2,1,3,1", back0.bay + "," + back0.x + "," + back0.y + "," + back0.rot);
         expect("stock survives", "medium_hauler", loaded.stock().get(0).type);
         expect("frame step survives", 2, loaded.frames().get(0).steps().get("fuel"));
+        expect("fittings survive", Arrays.asList("efficiency_overhaul"), loaded.frames().get(0).fittings());
+        expect("decisions survive", Arrays.asList("drills"), loaded.frames().get(0).decisions());
+        expect("decision time survives", -4242L, loaded.frames().get(0).decisionTaken().get("drills"));
         expect("feat survives", 12L, loaded.feats().get(Feats.SYSTEMS));
         expect("module blueprints survive", Arrays.asList("small_tank"), loaded.blueprints());
         expect("frame blueprints survive", Arrays.asList("crate", "barge"), loaded.frameBlueprints());

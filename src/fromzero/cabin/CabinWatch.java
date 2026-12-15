@@ -146,6 +146,8 @@ public final class CabinWatch implements EveryFrameScript, ColonyInteractionList
             String ships = CabinEffects.shipSignature(s);
             if (lastShips != null && !ships.equals(lastShips)) fromzero.flotilla.Workshop.refreshFleet();
             lastShips = ships;
+            // 0.13.0 (FZ-46): the leader ship's hidden Shielded Cargo Holds follow the frames' fittings.
+            fromzero.flotilla.Upgrades.watchShield();
         } catch (RuntimeException e) {
             LOG.error("From Zero: the cabin's fleet effects failed", e);
         }

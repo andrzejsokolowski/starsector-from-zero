@@ -56,6 +56,11 @@ public class FleetRules extends BaseHullMod implements HullModFleetEffect {
     public static volatile float lastBase;
     public static volatile String lastSlowestName;
     public static volatile List<String> lastTugLines = new ArrayList<>();
+    /**
+     * 0.13.0 (FZ-46): true while the leader ship carries only shielded frames' cargo (and its own), so it should carry
+     * the hidden Shielded Cargo Holds hull mod ({@code Upgrades.watchShield}).
+     */
+    public static volatile boolean shieldOnLeader;
 
     @Override
     public void advanceInCampaign(CampaignFleetAPI fleet) {
@@ -107,6 +112,17 @@ public class FleetRules extends BaseHullMod implements HullModFleetEffect {
         boolean modsOff = Settings.logisticsModsOff();
         FleetMemberAPI carrier = carrier(fleet);
         List<FleetMemberAPI> members = fleet.getFleetData().getMembersListCopy();
+        // 0.13.0 (FZ-46): cargo scans count a ship's whole cargo as shielded when it has the Shielded Cargo Holds hull
+        // mod. So the leader ship carries the shielded frames' cargo, and another combat ship the rest.
+        Flotilla.Totals totals = Flotilla.totals(Frames.owned());
+        FleetMemberAPI rest = null;
+        boolean shield = false;
+        if (carrier != null && Leader.isLeader(carrier) && totals.shieldedCargo > 0f) {
+            rest = second(fleet, carrier);
+            shield = rest != null || totals.shieldedCargo >= totals.cargo;
+        }
+        shieldOnLeader = shield;
+        float carrierCargo = rest != null ? totals.shieldedCargo : totals.cargo;
         // 0.9.0 (FZ-47): the captain's cabin's every-ship effects, for what the fleet is doing now.
         fromzero.cabin.CabinEffects.Situation now = fromzero.cabin.CabinEffects.now(fleet);
         for (FleetMemberAPI m : members) {
@@ -152,19 +168,21 @@ public class FleetRules extends BaseHullMod implements HullModFleetEffect {
                 s.getCargoMod().modifyMult(ID, 0.5f, "Combat hull (From Zero)");
                 s.getFuelMod().modifyMult(ID, 0.5f, "Combat hull (From Zero)");
             }
-            if (m == carrier) addFrames(s);
+            if (m == carrier) addFrames(s, totals, carrierCargo);
+            if (m == rest) addCargo(s, totals.cargo - totals.shieldedCargo);
         }
         if (Settings.bubbleBurn()) bubble(members);
         else lastBurn = -1f;
     }
 
-    /** The frames' space, fuel use, sensor profile and supplies on the carrier, counted in full. */
-    private static void addFrames(MutableShipStatsAPI s) {
-        Flotilla.Totals t = Flotilla.totals(Frames.owned());
-        float cargoMult = mult(s.getCargoMod(), true);
+    /**
+     * The frames' space, fuel use, sensor profile and supplies on the carrier, counted in full. {@code cargo} is the
+     * frames' cargo it carries (0.13.0: all of it, or only the shielded frames' when another ship takes the rest).
+     */
+    private static void addFrames(MutableShipStatsAPI s, Flotilla.Totals t, float cargo) {
         float fuelMult = mult(s.getFuelMod(), true);
         float crewMult = mult(s.getMaxCrewMod(), true);
-        if (t.cargo > 0 && cargoMult > 0) s.getCargoMod().modifyFlat(FLOTILLA, t.cargo / cargoMult, "Frames");
+        addCargo(s, cargo);
         if (t.fuel > 0 && fuelMult > 0) s.getFuelMod().modifyFlat(FLOTILLA, t.fuel / fuelMult, "Frames");
         if (t.crew > 0 && crewMult > 0) s.getMaxCrewMod().modifyFlat(FLOTILLA, t.crew / crewMult, "Frames");
         // The fleet adds up every ship's fuel use and supplies, and its profile from its 5 largest ship profiles, so
@@ -180,6 +198,25 @@ public class FleetRules extends BaseHullMod implements HullModFleetEffect {
         // 0.7.0: sensor range from modules (none has it yet). The fleet's range follows its best sensor strengths.
         float sensorMult = mult(s.getSensorStrength());
         if (t.sensor > 0 && sensorMult > 0) s.getSensorStrength().modifyFlat(FLOTILLA, t.sensor / sensorMult, "Frames");
+    }
+
+    /** Frames' cargo as a flat bonus on a ship, counted in full. */
+    private static void addCargo(MutableShipStatsAPI s, float cargo) {
+        float cargoMult = mult(s.getCargoMod(), true);
+        if (cargo > 0 && cargoMult > 0) s.getCargoMod().modifyFlat(FLOTILLA, cargo / cargoMult, "Frames");
+    }
+
+    /**
+     * 0.13.0 (FZ-46): the ship that carries the frames' unshielded cargo while the leader ship carries the shielded:
+     * the flagship, else any combat ship but the leader, or null.
+     */
+    private static FleetMemberAPI second(CampaignFleetAPI fleet, FleetMemberAPI leader) {
+        FleetMemberAPI flag = fleet.getFlagship();
+        if (flag != null && flag != leader && !flag.isFighterWing() && !isCivilian(flag)) return flag;
+        for (FleetMemberAPI m : fleet.getFleetData().getMembersListCopy()) {
+            if (m != leader && !m.isFighterWing() && !isCivilian(m) && !m.isMothballed()) return m;
+        }
+        return null;
     }
 
     /**

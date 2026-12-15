@@ -370,3 +370,27 @@ tier 3."):
   crewLost of the embarked crew (spare first), after frameAfterDays a frameChance to wreck a random frame with its modules.
 - Stores page: supplies and fuel rows "to fleet" without limits; "Production and research N%" and the mutiny risk.
 - Fleet page cards: a name wider than the card takes two lines (`FleetView.nameWidth`, `SettingsAPI.computeStringWidth`).
+
+0.13.0 (FZ-46 frame fittings, FZ-64 captains' decisions; the author: "Yes, both", 2026-12-15):
+
+- `flotilla/Upgrades`: data/config/from_zero/fittings.json and decisions.json, one `Effect` kind for both (stats shares on
+  weight, fuelUse, profile, supplies, thrust; modules, worked, families; stability; goods a month; fuel as a share of the
+  tier's weight; noWreck; shielded). Plain math first (`share`, `moduleBonus`, `fuelSpace`, `stability`, `goods`), then the
+  game side (fit / remove while docked, take / lift with a `lockDays` lock from `Frame.decisionTaken`). `Frame.fittings`,
+  `decisions`, `decisionTaken` are in the save.
+- Where it goes in: `Flotilla.frameWeight` / `fuelUse` / `profile` / `supplies` / `thrust` multiply by (1 + share),
+  `traitBonus` adds `moduleBonus`, totals add fitting fuel and `shieldedCargo`; `Stores.needs` adds decisions' goods to
+  people's needs (a shortage then costs stability as usual), `Stores.stability()` adds `Stores.decisions()`; `Mutiny.roll`
+  never wrecks a noWreck frame.
+- Fitting slots by tier (fittings.json `slots`), costs x `costGrowth` per tier above 1, `removeRefund` of the credits back.
+  Decisions by the captain's Charisma grade (decisions.json `slots`): only the first that many work. A fitting a research
+  node names (effect `fittings`) needs that node (`Research.fittingAllowed`); three are in the Fleet branch.
+- Shielded Cargo Holds: cargo scans count a ship's whole cargo as shielded when it has the hidden base game hull mod
+  `shielded_holds` (`Misc.getShieldedCargoFraction`). `FleetRules` puts the shielded frames' cargo on the leader ship and
+  the rest on the flagship or another combat ship, and sets `shieldOnLeader`; `Upgrades.watchShield` (CabinWatch, twice a
+  second) adds or removes the hull mod on the leader's variant. Only while the leader ship is in the fleet.
+- UI: `ui/UpgradeBoard` on the Frames page: Fittings and Decisions sections on the sheet, Add a fitting / Take a decision
+  show the choices where the frame picture is (two or three columns). Fitting icons are the base game hull mods' sprites
+  (loaded in `onApplicationLoad`).
+- Test windows: the game scales its UI so a 1920x1080 window lays out at 1371x771 (scale 1.4); a 2688x1512 window does the
+  same at scale 1.95. The decisions list is sized to fit that height.
