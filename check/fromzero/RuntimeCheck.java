@@ -46,6 +46,7 @@ public final class RuntimeCheck {
         checkResearch();
         checkCaptains();
         checkUpgrades();
+        checkCommerce();
         checkStores();
         checkStateRoundTrip();
         checkDayNumber();
@@ -278,7 +279,8 @@ public final class RuntimeCheck {
                 Catalog.get().models.keySet(), fromzero.flotilla.Modules.get().types.keySet());
         fromzero.research.ResearchDefs.set(d);
         expect("seven rings", 7, d.rings.size());
-        expect("four branches", 4, d.branches.size());
+        // 0.14.0 (FZ-26): Trade is the fifth.
+        expect("five branches", 5, d.branches.size());
         // 0.11.1 (FZ-37 Changes): every ring past the three basic ones has a hint to show while it is hidden.
         for (fromzero.research.ResearchDefs.Ring r : d.rings) {
             if (r.index >= fromzero.research.Research.BASIC_RINGS) expect(r.name + " has a hint", true, !r.hint.isEmpty());
@@ -573,6 +575,56 @@ public final class RuntimeCheck {
             }
             expect(d.name + " trades one thing for another", true, up && down);
         }
+    }
+
+    /** 0.14.0: the drive bubble's classes (FZ-31), Trade research and the trade log (FZ-26). */
+    private static void checkCommerce() throws Exception {
+        fromzero.frames.Bubble b = fromzero.frames.Bubble.parse(json(Catalog.FRAMES_PATH));
+        fromzero.frames.Bubble.set(b);
+        expect("class 1 holds tier 2", 2, b.maxTier(1));
+        expect("class 2 holds tier 3", 3, b.maxTier(2));
+        expect("class 4 holds tier 5", 5, b.maxTier(4));
+        expect("four classes", 4, b.topClass());
+        expect("class 2 costs 50,000 credits", 50000f, b.cost(2).credits());
+        expect("nothing past the top", null, b.cost(5));
+        expect("the top class covers the biggest frames", true, b.maxTier(b.topClass()) >= Catalog.get().tiers.size());
+        for (int c = 2; c <= b.topClass(); c++) {
+            fromzero.req.Requirement.Group g = null;
+            for (fromzero.req.Requirement r : b.cost(c).list()) {
+                if (r instanceof fromzero.req.Requirement.Group) g = (fromzero.req.Requirement.Group) r;
+            }
+            expect("class " + c + ": any 3 of 5", "3 of 5", g == null ? "none" : g.need + " of " + g.parts().size());
+            if (c > 2) expect("class " + c + " costs more", true, b.cost(c).credits() > b.cost(c - 1).credits());
+        }
+        // Trade research: Trading Posts' amount, the tariff the stores pay, the sale share.
+        Frame raft = frame("tr", "raft");
+        put(raft, "trading_post", 0, 0, 0, 0);
+        fromzero.research.Research.testDone = new ArrayList<>();
+        float base = fromzero.flotilla.Flotilla.totals(list(raft)).trade;
+        expect("tariff in full with no research", 1f, fromzero.flotilla.Stores.buyTariffMult());
+        expect("sales at 60%", 0.6f, fromzero.flotilla.Stores.sellShare());
+        fromzero.research.Research.testDone = new ArrayList<>(Arrays.asList("t_contacts", "t_bulk"));
+        expect("Trade contacts: 50% more a month", (float) Math.round(base * 1.5f),
+                fromzero.flotilla.Flotilla.totals(list(raft)).trade);
+        expect("Bulk buying: half the tariff", 0.5f, fromzero.flotilla.Stores.buyTariffMult());
+        fromzero.research.Research.testDone = new ArrayList<>(Arrays.asList("t_contacts", "t_bulk", "t_brokers",
+                "t_customs", "t_network"));
+        expect("and Trade network: 150% more", (float) Math.round(base * 2.5f),
+                fromzero.flotilla.Flotilla.totals(list(raft)).trade);
+        expect("Customs clearance: no tariff", 0f, fromzero.flotilla.Stores.buyTariffMult());
+        expect("Brokers: sales at 65%", 0.65f, fromzero.flotilla.Stores.sellShare());
+        expect("sales stay below hauling it yourself at a 30% tariff", true, fromzero.flotilla.Stores.sellShare() < 0.7f);
+        fromzero.research.Research.testDone = new ArrayList<>();
+        // The trade log: newest first, 12 kept.
+        List<fromzero.flotilla.TradeEntry> log = new ArrayList<>();
+        for (int i = 0; i < 15; i++) {
+            fromzero.flotilla.TradeEntry e = new fromzero.flotilla.TradeEntry();
+            e.market = "m" + i;
+            fromzero.flotilla.Stores.log(log, e);
+        }
+        expect("the log keeps 12", 12, log.size());
+        expect("newest first", "m14", log.get(0).market);
+        expect("the oldest kept", "m3", log.get(11).market);
     }
 
     private static String lineText(fromzero.flotilla.Upgrades.Effect e, Frame f) {
@@ -1003,6 +1055,15 @@ public final class RuntimeCheck {
         f.decisions().add("drills");
         f.decisionTaken().put("drills", -4242L);
         state.frames().add(f);
+        // 0.14.0: the trade log and the drive bubble's class.
+        expect("an older save reads as bubble class 1", 1, state.bubbleClass());
+        state.setBubbleClass(3);
+        fromzero.flotilla.TradeEntry te = new fromzero.flotilla.TradeEntry();
+        te.at = -9999L;
+        te.market = "Jangala";
+        te.bought = "12 food";
+        te.spent = 480f;
+        state.tradeLog().add(te);
         state.feats().put(Feats.SYSTEMS, 12L);
         state.blueprints().add("small_tank");
         state.frameBlueprints().add("barge");
@@ -1067,6 +1128,9 @@ public final class RuntimeCheck {
         expect("fittings survive", Arrays.asList("efficiency_overhaul"), loaded.frames().get(0).fittings());
         expect("decisions survive", Arrays.asList("drills"), loaded.frames().get(0).decisions());
         expect("decision time survives", -4242L, loaded.frames().get(0).decisionTaken().get("drills"));
+        expect("bubble class survives", 3, loaded.bubbleClass());
+        expect("trade log survives", "12 food", loaded.tradeLog().get(0).bought);
+        expect("trade time survives", -9999L, loaded.tradeLog().get(0).at);
         expect("feat survives", 12L, loaded.feats().get(Feats.SYSTEMS));
         expect("module blueprints survive", Arrays.asList("small_tank"), loaded.blueprints());
         expect("frame blueprints survive", Arrays.asList("crate", "barge"), loaded.frameBlueprints());

@@ -93,6 +93,17 @@ final class FleetView {
             p.tip(x, by, w, y - by, "Burn " + FrameCard.num(burn) + ": your slowest ship's.",
                     "Drive bubble burn is off in the From Zero settings.");
         }
+        // 0.14.0 (FZ-31): the bubble's class, the top frame tier it holds, and Upgrade.
+        fromzero.frames.Bubble bub = fromzero.frames.Bubble.get();
+        int cls = fromzero.frames.Bubble.now();
+        boolean more = cls < bub.topClass();
+        float cy0 = y;
+        y = line(p, FrameCard.BURN_ICON, "Class " + cls + ": tier " + bub.maxTier(cls) + " frames", x, y,
+                w - (more ? 84f : 0f));
+        if (more) p.toggle("fv_bubble", "Upgrade", x + w - 80f, cy0 - 1f, 80f, 22f, bubbleOpen);
+        p.tip(x, cy0, w - (more ? 84f : 0f), y - cy0, "Drive bubble class " + cls + ": you can buy and order frames up to"
+                + " tier " + bub.maxTier(cls) + ".", more ? "Upgrade it while docked at a market with a spaceport or"
+                + " station." : "This is the top class.");
         y += 6f;
 
         // 0.7.0 (FZ-44): supply usage, fuel usage, then storage, crew and fuel capacity, then the sensors.
@@ -151,6 +162,12 @@ final class FleetView {
         // The frames.
         float fx = x + COL_W + 16f;
         float fw = p.width() - fx - 20f;
+        // 0.14.0 (FZ-31): the bubble upgrade, where the frames are.
+        if (bubbleOpen && more) {
+            bubbleCard(p, fx, top + 4f, Math.min(560f, fw));
+            return;
+        }
+        bubbleOpen = false;
         int perRow = Math.max(1, (int) ((fw + 10f) / (CARD_W + 10f)));
         int i = 0;
         for (Frame f : Frames.owned()) {
@@ -173,6 +190,47 @@ final class FleetView {
                     Alignment.MID, Fonts.DEFAULT_SMALL);
             i++;
         }
+    }
+
+    /** 0.14.0 (FZ-31): the drive bubble upgrade card is open in place of the frames. */
+    static boolean bubbleOpen;
+
+    /** The next drive bubble class: what it holds, its cost and Upgrade. */
+    private static void bubbleCard(FromZeroPage.Panel p, float x, float y, float w) {
+        fromzero.frames.Bubble b = fromzero.frames.Bubble.get();
+        int next = fromzero.frames.Bubble.now() + 1;
+        fromzero.req.Requirements cost = b.cost(next);
+        fromzero.req.Player pl = fromzero.req.GamePlayer.INSTANCE;
+        p.panelBox(x - 8f, y - 6f, w + 16f, 150f + FrameCard.costHeight(cost, pl));
+        p.heading("Drive bubble class " + next, x, y + 3f, w - 100f);
+        p.button("fv_bubble", "Back", x + w - 90f, y, 90f, 28f, true);
+        y += 38f;
+        p.text("You can buy and order frames up to tier " + b.maxTier(next) + ".", Misc.getTextColor(), x, y, w);
+        y += 28f;
+        y += FrameCard.costIcons(p, cost, pl, x, y, w) + 8f;
+        String why = fromzero.frames.Bubble.cannotUpgrade();
+        p.button("fv_bubble_up", "Upgrade to class " + next, x, y, 240f, 30f, why == null);
+        if (why != null) p.tip(x, y, 240f, 30f, why);
+    }
+
+    /** The Fleet page's own buttons; false for any other action. */
+    static boolean act(FromZeroPage.Panel p, String a) {
+        if ("fv_bubble".equals(a)) {
+            bubbleOpen = !bubbleOpen;
+            return true;
+        }
+        if ("fv_bubble_up".equals(a)) {
+            String why = fromzero.frames.Bubble.cannotUpgrade();
+            if (why != null) {
+                p.say(why, Misc.getNegativeHighlightColor());
+            } else if (fromzero.frames.Bubble.upgrade()) {
+                p.say("Drive bubble class " + fromzero.frames.Bubble.now() + ": frames up to tier "
+                        + fromzero.frames.Bubble.maxTierNow() + ".", Misc.getPositiveHighlightColor());
+                bubbleOpen = false;
+            }
+            return true;
+        }
+        return false;
     }
 
     /**

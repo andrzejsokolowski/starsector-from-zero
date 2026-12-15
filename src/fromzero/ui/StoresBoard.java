@@ -128,9 +128,40 @@ final class StoresBoard {
         } else {
             p.text("No Trading Post: nothing is sold.", Misc.getGrayColor(), ix, y, iw);
         }
-        p.tip(ix, y, iw, 36f, "While docked, Trading Posts sell what is above a good's maximum, at "
-                + Math.round(mods.sellShare * 100f) + "% of the market's price.",
-                "Together they sell up to " + FrameCard.num(trade) + " goods a month.");
+        float tradeH = 36f;
+        p.tip(ix, y, iw, tradeH, "While docked, Trading Posts sell what is above a good's maximum, at "
+                + Math.round(Stores.sellShare() * 100f) + "% of the market's price.",
+                "Together they sell up to " + FrameCard.num(trade) + " goods a month.",
+                "Below a good's minimum the stores buy at the market's price plus "
+                        + Math.round(Stores.buyTariffMult() * 100f) + "% of its tariff.");
+        y += tradeH + 8f;
+
+        // 0.14.0 (FZ-26): the last trades, newest first, as many as fit.
+        p.section("Trade log", ix, y, iw);
+        y += Canvas.SECTION_H + 6f;
+        java.util.List<fromzero.flotilla.TradeEntry> log = s.tradeLog();
+        if (log.isEmpty()) {
+            p.text("Nothing traded yet.", Misc.getGrayColor(), ix, y, iw);
+        }
+        float logBottom = height - 8f;
+        for (fromzero.flotilla.TradeEntry e : log) {
+            if (y + 40f > logBottom) break;
+            com.fs.starfarer.api.campaign.CampaignClockAPI when = com.fs.starfarer.api.Global.getSector().getClock()
+                    .createClock(e.at);
+            String date = when.getShortMonthString() + " " + when.getDay();
+            StringBuilder line = new StringBuilder(date + ", " + e.market + ":");
+            if (e.bought != null && !e.bought.isEmpty()) {
+                line.append(" bought ").append(e.bought).append(" for ")
+                        .append(Canvas.red(Misc.getDGSCredits(e.spent)));
+            }
+            if (e.sold != null && !e.sold.isEmpty()) {
+                if (e.bought != null && !e.bought.isEmpty()) line.append(";");
+                line.append(" sold ").append(e.sold).append(" for ").append(Canvas.green(Misc.getDGSCredits(e.earned)));
+            }
+            line.append(".");
+            y += Math.max(18f, p.marked(line.toString(), Misc.getTextColor(), ix, y, iw).autoSizeToWidth(iw)
+                    .getHeight()) + 6f;
+        }
 
         // ---- Right: goods ----
         float rx = M + LEFT_W + 20f;

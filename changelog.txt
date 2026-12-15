@@ -1,3 +1,10 @@
+Version 0.14.0 (2026-12-15)
+- Drive bubble classes: your drive bubble now limits the biggest frames you can buy or order. Class 1 holds frames up to tier 2; each class adds a tier, up to tier 5 at class 4.
+- Upgrade the bubble on the Fleet page while docked at a market with a spaceport or station. Each class costs credits and goods, and any 3 of 5 feats such as star systems visited, battles won or your level.
+- Frame merchants and colony orders say when a frame is too big for your drive bubble. Frames you already have are never taken away.
+- Trade research: a new Trade branch with Trade contacts and Trade network (Trading Posts sell more a month), Bulk buying and Customs clearance (the stores pay half, then none, of the tariff when they buy) and Brokers (Trading Posts sell at 65% of the market price).
+- The Stores page has a trade log: the last trades with the date, the market, what was bought and sold and for how much.
+
 Version 0.13.0 (2026-12-15)
 - Frame fittings: upgrades outside a frame's holds, named after hull mods. Tier 1 and 2 frames take one, tier 3 and 4 two, bigger frames three. Fit or remove them on the Frames page while docked at a market with a spaceport or station; removing one gives back a quarter of its credits.
 - Six fittings: Auxiliary Fuel Tanks (fuel space for some weight), Efficiency Overhaul (less fuel and supplies), Reinforced Bulkheads (a mutiny can't wreck the frame), Shielded Cargo Holds (contraband in its haulers is harder to find in cargo scans), Augmented Drive Field (stronger engines) and Insulated Engine Assembly (lower sensor profile). The last three come from new Fleet research.

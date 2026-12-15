@@ -394,3 +394,16 @@ tier 3."):
   (loaded in `onApplicationLoad`).
 - Test windows: the game scales its UI so a 1920x1080 window lays out at 1371x771 (scale 1.4); a 2688x1512 window does the
   same at scale 1.95. The decisions list is sized to fit that height.
+
+0.14.0 (FZ-26 commerce upgrades, FZ-31 drive bubble classes; the author: "No-art option instead", 2026-12-15):
+
+- `frames/Bubble`: frames.json `bubble` (startTier, classes with maxTier and a cost list, each with an anyOf 3 of 5 group of
+  feats and level). `State.bubbleClass` (0 reads as 1). `Bubble.cannotHold(model)` is checked in `Merchants.buy`, the
+  merchant's Buy button (`FrameShop`) and `Yards.cannotOrder`; owned frames are never taken away. `cannotUpgrade` / `upgrade`
+  (docked). Fleet page: the class line with Upgrade in the Drive bubble section, the upgrade card in place of the frames
+  (`FleetView.bubbleOpen`, `FleetView.act`).
+- Trade research: research.json branch `trade`, nodes t_contacts, t_bulk (low), t_brokers, t_customs (mid), t_network
+  (high); research bonus stats `tradeCap` (Flotilla.totals trade), `buyTariff` (`Stores.buyTariffMult`), `sellShare`
+  (`Stores.sellShare`, added to modules.json sellShare). Selling stays below hauling the goods yourself.
+- Trade log: `flotilla/TradeEntry` in `State.tradeLog`, newest first, `Stores.LOG_SIZE` 12, written by `Stores.docked`;
+  the Stores page lists as many as fit (date as "Mar 3").

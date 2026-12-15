@@ -382,7 +382,8 @@ public final class Stores {
         State s = State.get();
         Map<String, Float> stock = s.stores();
         float room = Math.max(0f, capacity() - used(stock));
-        float tariff = market.getTariff() == null ? 0f : market.getTariff().getModifiedValue();
+        // 0.14.0 (FZ-26): Bulk buying and Customs clearance cut the tariff the stores pay.
+        float tariff = (market.getTariff() == null ? 0f : market.getTariff().getModifiedValue()) * buyTariffMult();
         List<String> bought = new ArrayList<>();
         float spent = 0f;
         for (String id : goods()) {
@@ -415,7 +416,7 @@ public final class Stores {
             if (mx < 0f || left < 1f) continue;
             float units = (float) Math.floor(Math.min(get(stock, id) - mx, left));
             if (units < 1f) continue;
-            float price = market.getDemandPrice(id, units, true) * Modules.get().sellShare;
+            float price = market.getDemandPrice(id, units, true) * sellShare();
             put(stock, id, get(stock, id) - units);
             marketCargo.addCommodity(id, units);
             cargo.getCredits().add(price);
@@ -423,6 +424,17 @@ public final class Stores {
             s.setSoldThisMonth(s.soldThisMonth() + units);
             earned += price;
             sold.add(Requirement.num(units) + " " + name(id));
+        }
+        // 0.14.0 (FZ-26): the trade log, newest first.
+        if (!bought.isEmpty() || !sold.isEmpty()) {
+            TradeEntry e = new TradeEntry();
+            e.at = Global.getSector().getClock().getTimestamp();
+            e.market = market.getName();
+            e.bought = String.join(", ", bought);
+            e.spent = spent;
+            e.sold = String.join(", ", sold);
+            e.earned = earned;
+            log(s.tradeLog(), e);
         }
         if (Global.getSector().getCampaignUI() == null) return;
         if (!bought.isEmpty()) {
@@ -435,6 +447,25 @@ public final class Stores {
                     + Misc.getDGSCredits(earned) + ".", Misc.getTextColor(), Misc.getDGSCredits(earned), null,
                     Misc.getHighlightColor(), null);
         }
+    }
+
+    /** 0.14.0 (FZ-26): how many trades the log keeps. */
+    public static final int LOG_SIZE = 12;
+
+    /** Puts a trade first in the log and drops the oldest past {@link #LOG_SIZE}. */
+    public static void log(List<TradeEntry> log, TradeEntry e) {
+        log.add(0, e);
+        while (log.size() > LOG_SIZE) log.remove(log.size() - 1);
+    }
+
+    /** 0.14.0 (FZ-26): the share of a market's tariff the stores pay when they buy (Bulk buying, Customs clearance). */
+    public static float buyTariffMult() {
+        return Math.max(0f, 1f + fromzero.research.Research.bonus("buyTariff"));
+    }
+
+    /** 0.14.0 (FZ-26): the share of the market price Trading Posts sell at (Brokers). */
+    public static float sellShare() {
+        return Modules.get().sellShare + fromzero.research.Research.bonus("sellShare");
     }
 
     public static String name(String id) {

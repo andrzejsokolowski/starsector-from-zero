@@ -25,7 +25,9 @@ public final class ResearchDefs {
 
     /** Bonus stats a node can raise. */
     public static final Set<String> STATS = new HashSet<>(Arrays.asList("thrust", "tug", "crewPay", "profile",
-            "supplies", "modules", "research", "fabricate", "orderWeight", "burn"));
+            "supplies", "modules", "research", "fabricate", "orderWeight", "burn",
+            // 0.14.0 (FZ-26): Trading Posts' monthly amount, the tariff the stores pay when they buy, their sale price.
+            "tradeCap", "buyTariff", "sellShare"));
 
     /** One way to open a ring: study an item (used up) or a weapon with a tag. */
     public static final class Study {

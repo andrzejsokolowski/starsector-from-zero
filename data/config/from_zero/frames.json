@@ -29,6 +29,24 @@
 			"order": [{"commodity": "metals", "amount": 1500}, {"commodity": "rare_metals", "amount": 300},
 				{"commodity": "heavy_machinery", "amount": 200}, {"item": "corrupted_nanoforge", "count": 1}]}
 	],
+	"#bubble": "0.14.0 (FZ-31): the drive bubble caps the highest frame tier you can buy or order. Class 1 holds startTier; each class after it its maxTier, for its cost: goods, credits and any 3 of a list (upgraded on the Fleet page while docked).",
+	"bubble": {
+		"startTier": 2,
+		"classes": [
+			{"maxTier": 3, "cost": [{"credits": 50000}, {"commodity": "metals", "amount": 400},
+				{"commodity": "heavy_machinery", "amount": 60},
+				{"anyOf": 3, "of": [{"feat": "systems", "atLeast": 10}, {"feat": "surveys", "atLeast": 8},
+					{"feat": "battles", "atLeast": 5}, {"feat": "kills", "atLeast": 20}, {"level": 8}]}]},
+			{"maxTier": 4, "cost": [{"credits": 200000}, {"commodity": "metals", "amount": 1000},
+				{"commodity": "rare_metals", "amount": 150}, {"commodity": "heavy_machinery", "amount": 150},
+				{"anyOf": 3, "of": [{"feat": "systems", "atLeast": 25}, {"feat": "surveys", "atLeast": 20},
+					{"feat": "battles", "atLeast": 15}, {"feat": "kills", "atLeast": 60}, {"level": 15}]}]},
+			{"maxTier": 5, "cost": [{"credits": 600000}, {"commodity": "metals", "amount": 2000},
+				{"commodity": "rare_metals", "amount": 400}, {"commodity": "heavy_machinery", "amount": 300},
+				{"anyOf": 3, "of": [{"feat": "systems", "atLeast": 50}, {"feat": "surveys", "atLeast": 40},
+					{"feat": "battles", "atLeast": 30}, {"feat": "kills", "atLeast": 150}, {"level": 22}]}]}
+		]
+	},
 	"#grid": "Cells on the picture, in pixels of the picture drawn 384 tall: cell is a cell's side, each bay its top left corner, columns and rows, and an optional mask (# a cell, . none).",
 	"models": [
 		{"id": "raft", "name": "Raft", "tier": 1, "price": 25000, "art": "raft",

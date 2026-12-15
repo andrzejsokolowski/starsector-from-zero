@@ -367,6 +367,8 @@ public final class Flotilla {
         t.sensor = Math.round(t.sensor);
         t.cargo = Math.round(t.cargo);
         t.shieldedCargo = Math.min(t.cargo, Math.round(t.shieldedCargo));
+        // 0.14.0 (FZ-26): Trade contacts and Trade network.
+        t.trade = Math.round(t.trade * Math.max(0f, 1f + fromzero.research.Research.bonus("tradeCap")));
         t.fuel = Math.round(t.fuel);
         t.crew = Math.round(t.crew);
         return t;

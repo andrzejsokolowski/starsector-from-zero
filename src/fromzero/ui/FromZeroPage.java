@@ -194,6 +194,7 @@ public final class FromZeroPage implements ManagePage {
 
         private void act(String a) {
             if (upgrades.act(a)) return;
+            if (FleetView.act(this, a)) return;
             if (board.act(a)) return;
             if (research.act(a)) return;
             if (captains.act(a)) return;

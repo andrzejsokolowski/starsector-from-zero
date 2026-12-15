@@ -34,6 +34,8 @@ public class FromZeroModPlugin extends BaseModPlugin {
         try {
             Catalog.set(Catalog.parse(Global.getSettings().getMergedJSON(Catalog.FRAMES_PATH),
                     Global.getSettings().getMergedJSON(Catalog.TRAITS_PATH)));
+            // 0.14.0 (FZ-31): the drive bubble's classes, in frames.json.
+            fromzero.frames.Bubble.set(fromzero.frames.Bubble.parse(Global.getSettings().getMergedJSON(Catalog.FRAMES_PATH)));
             Modules.set(Modules.parse(Global.getSettings().getMergedJSON(Modules.PATH),
                     Catalog.get().models.keySet()));
             fromzero.yard.Foremen.parse(Global.getSettings().getMergedJSON(fromzero.yard.Foremen.PATH));

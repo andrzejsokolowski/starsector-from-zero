@@ -139,6 +139,9 @@ public final class Yards {
     public static String cannotOrder(Catalog.Model model, MarketAPI yard, String foremanId) {
         if (yard == null) return "No colony of yours has Heavy Industry.";
         if (!known(model)) return "You do not have its blueprint.";
+        // 0.14.0 (FZ-31): the drive bubble's top tier.
+        String bubble = fromzero.frames.Bubble.cannotHold(model);
+        if (bubble != null) return bubble;
         if (foremanId != null && !Foremen.isHired(foremanId)) return "That foreman does not work for you.";
         if (maxTier(yard) < model.tier) {
             return yard.getName() + " builds up to tier " + maxTier(yard) + ". Orbital Works or a nanoforge builds every"
