@@ -47,6 +47,11 @@ public final class FromZeroPage implements ManagePage {
     private static Mode last = Mode.FLEET;
     /** The frame chosen last, shared by the Frames and Modules pages. */
     private static String lastFrame;
+
+    /** 0.15.0 (FZ-69): the frame last shown on the Frames or Modules page, for the console's FZChangeGrade; or null. */
+    public static String selectedFrameId() {
+        return lastFrame;
+    }
     /** 0.5.0: Order frames instead of Your frames on the Frames page. */
     private static boolean ordering;
     /** 0.5.0: Show hull (false) is the Frames page's default. */
@@ -478,7 +483,7 @@ public final class FromZeroPage implements ManagePage {
                 toggle("frame:" + f.id, "", M, ry, LIST_W, rowH, f == sel);
                 Catalog.Model m = f.model();
                 text(f.name, GOLD, M + 10f, ry + 6f, LIST_W - 20f);
-                text(m == null ? f.model : "Tier " + m.tier + " " + m.name, Misc.getGrayColor(), M + 10f, ry + 26f,
+                text(m == null ? f.model : "Tier " + Catalog.roman(m.tier) + " " + m.name, Misc.getGrayColor(), M + 10f, ry + 26f,
                         LIST_W - 20f);
             }
             if (frames.size() > fit) {
@@ -613,7 +618,7 @@ public final class FromZeroPage implements ManagePage {
                 MarketAPI m = yards.get(i);
                 toggle("yard:" + i, m.getName(), M, y, LIST_W, 28f, i == yardIndex);
                 Catalog.YardBonus b = Yards.bonus(m);
-                String head = m.getName() + ": up to tier " + Yards.maxTier(m) + ".";
+                String head = m.getName() + ": up to tier " + Catalog.roman(Yards.maxTier(m)) + ".";
                 if (b == null) {
                     tip(M, y, LIST_W, 28f, head);
                 } else {
@@ -640,7 +645,7 @@ public final class FromZeroPage implements ManagePage {
                 float ry = y + (i - modelsFirst) * (rowH + GAP);
                 toggle("model:" + m.id, "", M, ry, LIST_W, rowH, m == sel);
                 boolean ok = yard != null && Yards.maxTier(yard) >= m.tier;
-                text("Tier " + m.tier + "   " + m.name, ok ? Misc.getTextColor() : Misc.getGrayColor(), M + 10f, ry + 8f,
+                text("Tier " + Catalog.roman(m.tier) + "   " + m.name, ok ? Misc.getTextColor() : Misc.getGrayColor(), M + 10f, ry + 8f,
                         LIST_W - 20f);
             }
             if (models.size() > fit) {

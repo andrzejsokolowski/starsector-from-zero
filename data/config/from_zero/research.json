@@ -117,10 +117,10 @@
 
 		{"id": "h_t4", "branch": "hulls", "ring": "high", "name": "Carrack and Longhaul", "points": 500, "needs": ["h_hulk"],
 			"cost": [{"commodity": "rare_metals", "amount": 300}],
-			"effects": [{"frames": ["carrack", "longhaul"]}], "desc": "You can order Carracks and Longhauls (at a colony that builds tier 4)."},
+			"effects": [{"frames": ["carrack", "longhaul"]}], "desc": "You can order Carracks and Longhauls (at a colony that builds tier IV)."},
 		{"id": "h_t5", "branch": "hulls", "ring": "high", "name": "Ark and Cradle", "points": 800, "needs": ["h_t4"],
 			"cost": [{"commodity": "rare_metals", "amount": 600}],
-			"effects": [{"frames": ["ark", "cradle"]}], "desc": "You can order Arks and Cradles (at a colony that builds tier 5)."},
+			"effects": [{"frames": ["ark", "cradle"]}], "desc": "You can order Arks and Cradles (at a colony that builds tier V)."},
 		{"id": "m_auto", "branch": "modules", "ring": "high", "name": "Assembly drones", "points": 600, "needs": ["m_medfab"],
 			"cost": [{"commodity": "heavy_machinery", "amount": 200}, {"commodity": "rare_metals", "amount": 100}],
 			"effects": [{"bonus": "fabricate", "amount": 0.25}], "desc": "Fabricators work 25% faster."},

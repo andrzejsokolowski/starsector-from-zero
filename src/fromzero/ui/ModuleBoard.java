@@ -356,7 +356,7 @@ final class ModuleBoard {
                 Modules.Synergy s = syn.get(i);
                 if (i > 0) names.append(", ");
                 names.append(good(s) ? Canvas.green(s.name) : Canvas.red(s.name));
-                lines[i] = s.name + ": " + s.desc;
+                lines[i] = synergyLine(s, true);
             }
             float top = sy;
             LabelAPI l = p.marked(names.toString(), Misc.getTextColor(), x + 10f, sy, w - 20f);
@@ -364,8 +364,8 @@ final class ModuleBoard {
             p.tip(x + 10f, top, w - 20f, sy - top, lines);
         } else {
             for (Modules.Synergy s : syn) {
-                String line = s.name + ": " + s.desc;
-                LabelAPI l = p.marked(good(s) ? Canvas.green(line) : Canvas.red(line), Misc.getTextColor(), x + 10f, sy,
+                // 0.15.0 (FZ-70): the name in green (red for a bad one), then a plain sentence.
+                LabelAPI l = p.marked(synergyLine(s, true), Misc.getTextColor(), x + 10f, sy,
                         w - 20f);
                 sy += Math.max(18f, l.autoSizeToWidth(w - 20f).getHeight() + 2f);
             }
@@ -406,6 +406,15 @@ final class ModuleBoard {
     /** A synergy that helps: green; one that hurts: red. */
     static boolean good(Modules.Synergy s) {
         return s.bonus + s.flat >= 0f;
+    }
+
+    /**
+     * 0.15.0 (FZ-70, the author: "Living decks: If adjacent to any berthing module, +1 embarked crew room"): the name,
+     * green for a good synergy and red for a bad one when {@code lit}, then its sentence.
+     */
+    static String synergyLine(Modules.Synergy s, boolean lit) {
+        String name = !lit ? s.name : good(s) ? Canvas.green(s.name) : Canvas.red(s.name);
+        return name + ": " + s.desc;
     }
 
     /** "Crew 3" and, for a fabricator, what its crew does. */
@@ -531,14 +540,23 @@ final class ModuleBoard {
         p.button("crew_fill", "Fill every module", x, y, w, 26f, Crew.spare() > 0 && lacking() > 0);
         p.tip(x, y, w, 26f, "Puts embarked crew into modules that lack crew.");
         y += 34f;
+        // 0.15.0 (FZ-71, the author: "bring back the arrows to switch ships in the modules screen ... on the bottom right,
+        // on the stats panel with 2 buttons"): previous and next frame at the panel's foot.
+        float end = bottom;
+        if (all.size() > 1) {
+            end = bottom - 34f;
+            float bw = (w - 6f) / 2f;
+            p.button("mframe_prev", "<  Previous frame", x, end + 4f, bw, 26f, true);
+            p.button("mframe_next", "Next frame  >", x + bw + 6f, end + 4f, bw, 26f, true);
+        }
         // 0.12.0 (FZ-67): the frame's labs and production modules, each with its AI core; a click puts in the next one.
         List<Module> takers = new ArrayList<>();
         for (Module mod : f.modules()) if (Modules.get().takesCore(mod.type())) takers.add(mod);
-        if (takers.isEmpty() || y + Canvas.SECTION_H + 30f > bottom) return;
+        if (takers.isEmpty() || y + Canvas.SECTION_H + 30f > end) return;
         p.section("AI cores", x, y, w);
         y += Canvas.SECTION_H + 4f;
         for (Module mod : takers) {
-            if (y + 28f > bottom) break;
+            if (y + 28f > end) break;
             String why = fromzero.flotilla.Cores.cannotChange(mod);
             p.button("mcore:" + mod.id, "", x, y, w, 26f, why == null);
             if (mod.core != null) p.picture(FrameCard.commodityIcon(mod.core), x + 4f, y + 3f, 20f, 20f);
@@ -830,8 +848,7 @@ final class ModuleBoard {
             List<Modules.Synergy> syn = synergiesOf(t);
             if (syn.isEmpty()) out.add("No synergies.");
             for (Modules.Synergy y : syn) {
-                String line = y.name + ": " + y.desc;
-                out.add(on.contains(y) ? (good(y) ? Canvas.green(line) : Canvas.red(line)) : line);
+                out.add(synergyLine(y, on.contains(y)));
             }
             Flotilla.Spec s = f == null ? null : Flotilla.specialization(f);
             if (s != null && Flotilla.specBonus(f, m) != 0f) {
@@ -868,6 +885,15 @@ final class ModuleBoard {
 
     /** Handles this page's actions. False when the action is not one of them. */
     boolean act(String a) {
+        if ("mframe_prev".equals(a) || "mframe_next".equals(a)) {
+            // 0.15.0 (FZ-71): the frame before or after this one, going round.
+            List<Frame> all = Frames.owned();
+            Frame f = p.selectedFrameOrNull();
+            if (f == null || all.size() < 2) return true;
+            int i = all.indexOf(f) + ("mframe_next".equals(a) ? 1 : -1);
+            p.selectFrame(all.get((i + all.size()) % all.size()).id);
+            return true;
+        }
         if ("mtab_stock".equals(a)) {
             tab = Tab.STOCK;
         } else if ("mtab_build".equals(a)) {
@@ -948,7 +974,8 @@ final class ModuleBoard {
         if (Modules.RESEARCH.equals(e)) return "+" + FrameCard.one(fromzero.research.Research.pointsPerDay(amount)) + " research a day";
         // 0.11.0 (FZ-25).
         if (Modules.STORES.equals(e)) return "+" + num(amount) + " room in the stores";
-        if (Modules.TRADE.equals(e)) return "Sells up to " + num(amount) + " goods a month";
+        // 0.15.0 (FZ-71, the author: "*automatically* should be added").
+        if (Modules.TRADE.equals(e)) return "Sells up to " + num(amount) + " goods a month automatically";
         if (Modules.PRODUCE.equals(e)) return "Makes " + goodsList(t.makes, t.amount > 0f ? amount / t.amount : 1f) + " a month";
         return "Room for " + num((float) Math.floor(amount)) + " embarked crew";
     }

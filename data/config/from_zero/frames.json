@@ -29,10 +29,14 @@
 			"order": [{"commodity": "metals", "amount": 1500}, {"commodity": "rare_metals", "amount": 300},
 				{"commodity": "heavy_machinery", "amount": 200}, {"item": "corrupted_nanoforge", "count": 1}]}
 	],
-	"#bubble": "0.14.0 (FZ-31): the drive bubble caps the highest frame tier you can buy or order. Class 1 holds startTier; each class after it its maxTier, for its cost: goods, credits and any 3 of a list (upgraded on the Fleet page while docked).",
+	"#bubble": "0.14.0 (FZ-31): the drive bubble caps the highest frame tier you can buy or order. 0.15.0 (the author: 'class 1 only by default, upgradable from upgrade to tier II to upgrade to tier X'): it starts at tier I; each step up holds its maxTier, for its cost: credits, goods and any 3 of a list (on the Fleet page, docked). Tiers VI to X come with the frames of those tiers (FZ-73).",
 	"bubble": {
-		"startTier": 2,
+		"startTier": 1,
 		"classes": [
+			{"maxTier": 2, "cost": [{"credits": 20000}, {"commodity": "metals", "amount": 200},
+				{"commodity": "heavy_machinery", "amount": 30},
+				{"anyOf": 3, "of": [{"feat": "systems", "atLeast": 5}, {"feat": "surveys", "atLeast": 3},
+					{"feat": "battles", "atLeast": 2}, {"feat": "kills", "atLeast": 8}, {"level": 4}]}]},
 			{"maxTier": 3, "cost": [{"credits": 50000}, {"commodity": "metals", "amount": 400},
 				{"commodity": "heavy_machinery", "amount": 60},
 				{"anyOf": 3, "of": [{"feat": "systems", "atLeast": 10}, {"feat": "surveys", "atLeast": 8},

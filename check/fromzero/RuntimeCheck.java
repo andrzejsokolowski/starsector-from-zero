@@ -581,12 +581,18 @@ public final class RuntimeCheck {
     private static void checkCommerce() throws Exception {
         fromzero.frames.Bubble b = fromzero.frames.Bubble.parse(json(Catalog.FRAMES_PATH));
         fromzero.frames.Bubble.set(b);
-        expect("class 1 holds tier 2", 2, b.maxTier(1));
-        expect("class 2 holds tier 3", 3, b.maxTier(2));
-        expect("class 4 holds tier 5", 5, b.maxTier(4));
-        expect("four classes", 4, b.topClass());
-        expect("class 2 costs 50,000 credits", 50000f, b.cost(2).credits());
-        expect("nothing past the top", null, b.cost(5));
+        // 0.15.0 (FZ-31 Changes, the author: "class 1 only by default, upgradable from upgrade to tier II").
+        expect("the start holds tier I only", 1, b.maxTier(1));
+        expect("the first upgrade holds tier II", 2, b.maxTier(2));
+        expect("the top holds tier V", 5, b.maxTier(5));
+        expect("five steps, I to V", 5, b.topClass());
+        expect("tier II costs 20,000 credits", 20000f, b.cost(2).credits());
+        expect("nothing past the top", null, b.cost(6));
+        expect("roman numerals", "I II IV V X", fromzero.frames.Catalog.roman(1) + " " + fromzero.frames.Catalog.roman(2)
+                + " " + fromzero.frames.Catalog.roman(4) + " " + fromzero.frames.Catalog.roman(5) + " "
+                + fromzero.frames.Catalog.roman(10));
+        expect("ISS comes off a ship name", "Meteor", fromzero.frames.Frames.withoutPrefix("ISS Meteor"));
+        expect("a plain name stays", "Third Moon Of Mars", fromzero.frames.Frames.withoutPrefix("Third Moon Of Mars"));
         expect("the top class covers the biggest frames", true, b.maxTier(b.topClass()) >= Catalog.get().tiers.size());
         for (int c = 2; c <= b.topClass(); c++) {
             fromzero.req.Requirement.Group g = null;
@@ -933,7 +939,11 @@ public final class RuntimeCheck {
             put(tf, "small_tank", 0, 0, 0, 0);
             put(tf, "small_tank", 1, 0, 0, 0);
         }
-        expect("3 Tankers: +10% each and Tank farm +15%", 450f, fromzero.flotilla.Flotilla.totals(list(t1, t2, t3)).fuel);
+        // 0.15.0 (FZ-70, the author: "Synergies should be same frame only"): no Tank farm any more.
+        expect("3 Tankers: +10% each, nothing fleet-wide", 396f, fromzero.flotilla.Flotilla.totals(list(t1, t2, t3)).fuel);
+        for (fromzero.flotilla.Modules.Synergy y : mods.synergies) {
+            expect(y.id + " works inside its frame", true, !fromzero.flotilla.Modules.FLEET.equals(y.scope));
+        }
         // Living decks: berthing touching quarters +15% crew space, quarters touching berthing 1 more embarked crew; only
         // when they touch. Both alone on a frame make a Transport 1 (+10%).
         Frame living = frame("liv", "barge");

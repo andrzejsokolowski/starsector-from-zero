@@ -49,7 +49,8 @@ public final class Frames {
             for (int i = 0; i < 30; i++) {
                 String n = Global.getSector().getPlayerFaction().pickRandomShipName();
                 if (n == null || n.trim().isEmpty()) continue;
-                n = n.trim();
+                n = withoutPrefix(n.trim());
+                if (n.isEmpty()) continue;
                 if (n.length() <= MAX_NAME) return n;
                 if (shortest == null || n.length() < shortest.length()) shortest = n;
             }
@@ -58,6 +59,26 @@ public final class Frames {
         }
         if (shortest == null) return fallback;
         return wordCut(shortest);
+    }
+
+    /**
+     * 0.15.0 (FZ-71, the author: "remove "ISS" tag before every frame name, just keep the autogen name"): the name
+     * without the faction's ship prefix (ISS and the like), or any short all-capitals first word.
+     */
+    public static String withoutPrefix(String n) {
+        String prefix = null;
+        try {
+            prefix = Global.getSector().getPlayerFaction().getShipNamePrefix();
+        } catch (RuntimeException ignored) {
+            // No sector (the runtime check): only the capitals rule below.
+        }
+        if (prefix != null && !prefix.isEmpty() && n.startsWith(prefix + " ")) return n.substring(prefix.length() + 1).trim();
+        int sp = n.indexOf(' ');
+        if (sp >= 2 && sp <= 4 && n.substring(0, sp).equals(n.substring(0, sp).toUpperCase(java.util.Locale.ROOT))
+                && n.substring(0, sp).chars().allMatch(Character::isLetter)) {
+            return n.substring(sp + 1).trim();
+        }
+        return n;
     }
 
     /** At most {@link #MAX_NAME} characters, ending at a whole word. */

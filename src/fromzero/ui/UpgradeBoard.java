@@ -45,8 +45,9 @@ final class UpgradeBoard {
         int slots = u.fittingSlots(f);
         List<Upgrades.Fitting> on = u.fittingsOn(f);
         p.section("Fittings " + on.size() + " of " + slots, x, y, w);
-        p.tip(x, y, w, Canvas.SECTION_H, "Upgrades outside the frame's holds. Tier 1 and 2 frames take one, tier 3 and 4"
-                + " two, bigger frames three.", "Fit or remove them while docked at a market with a spaceport or station.");
+        // 0.15.0 (FZ-71, the author: "remove "fit or remove them while docked" text to be "Requires dock"").
+        p.tip(x, y, w, Canvas.SECTION_H, "Upgrades outside the frame's holds. Tier I and II frames take one, tier III and"
+                + " IV two, bigger frames three.", "Requires dock.");
         y += Canvas.SECTION_H + 4f;
         for (Upgrades.Fitting ft : on) {
             icon(ft, x, y, 26f);

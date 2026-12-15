@@ -1,3 +1,13 @@
+Version 0.15.0 (2026-12-15)
+- The drive bubble starts at tier I (tier I frames only) and upgrades step by step: Upgrade to tier II, then III, IV and V. Frame tiers are written in roman numerals everywhere.
+- The drive bubble and its next upgrade sit on the right of the Fleet page, next to your frames.
+- Synergies work only inside a frame: Tank farm, Convoy and Shared archive are gone. Each synergy reads as its name, then one sentence, such as "Living decks: If adjacent to any berthing module, +1 embarked crew room".
+- Modules page: Previous frame and Next frame buttons at the bottom of the stats panel.
+- New frames are named without "ISS".
+- The Fleet page's cargo, crew and fuel lines say which module gives what and how much its bonuses add; the set bonus tooltip says how many cells may hold other kinds on that frame.
+- Trading Post cards say they sell automatically; the fittings tooltip says "Requires dock".
+- Console Commands: new FZAddCaptain, FZChangeGrade and FZResearchAll; FZEmbark is gone.
+
 Version 0.14.0 (2026-12-15)
 - Drive bubble classes: your drive bubble now limits the biggest frames you can buy or order. Class 1 holds frames up to tier 2; each class adds a tier, up to tier 5 at class 4.
 - Upgrade the bubble on the Fleet page while docked at a market with a spaceport or station. Each class costs credits and goods, and any 3 of 5 feats such as star systems visited, battles won or your level.

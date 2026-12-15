@@ -93,18 +93,8 @@ final class FleetView {
             p.tip(x, by, w, y - by, "Burn " + FrameCard.num(burn) + ": your slowest ship's.",
                     "Drive bubble burn is off in the From Zero settings.");
         }
-        // 0.14.0 (FZ-31): the bubble's class, the top frame tier it holds, and Upgrade.
-        fromzero.frames.Bubble bub = fromzero.frames.Bubble.get();
-        int cls = fromzero.frames.Bubble.now();
-        boolean more = cls < bub.topClass();
-        float cy0 = y;
-        y = line(p, FrameCard.BURN_ICON, "Class " + cls + ": tier " + bub.maxTier(cls) + " frames", x, y,
-                w - (more ? 84f : 0f));
-        if (more) p.toggle("fv_bubble", "Upgrade", x + w - 80f, cy0 - 1f, 80f, 22f, bubbleOpen);
-        p.tip(x, cy0, w - (more ? 84f : 0f), y - cy0, "Drive bubble class " + cls + ": you can buy and order frames up to"
-                + " tier " + bub.maxTier(cls) + ".", more ? "Upgrade it while docked at a market with a spaceport or"
-                + " station." : "This is the top class.");
         y += 6f;
+
 
         // 0.7.0 (FZ-44): supply usage, fuel usage, then storage, crew and fuel capacity, then the sensors.
         p.section("Consumption", x, y, w);
@@ -117,11 +107,16 @@ final class FleetView {
         y += 6f;
         p.section("Capacity", x, y, w);
         y += Canvas.SECTION_H + 6f;
+        // 0.15.0 (FZ-71): each line says where its number comes from.
         sy = y;
         y = line(p, FrameCard.CARGO_ICON, Canvas.green("+" + FrameCard.num(t.cargo)), x, y, w);
+        p.tip(x, sy, w, y - sy, capacityLines(fromzero.flotilla.Modules.CARGO, "Cargo space"));
+        sy = y;
         y = line(p, FrameCard.CREW_ICON, Canvas.green("+" + FrameCard.num(t.crew)), x, y, w);
+        p.tip(x, sy, w, y - sy, capacityLines(fromzero.flotilla.Modules.CREW, "Crew space"));
+        sy = y;
         y = line(p, FrameCard.FUEL_ICON, Canvas.green("+" + FrameCard.num(t.fuel)), x, y, w);
-        p.tip(x, sy, w, y - sy, "Cargo, crew and fuel space your frames add to your fleet.");
+        p.tip(x, sy, w, y - sy, capacityLines(fromzero.flotilla.Modules.FUEL, "Fuel space"));
         y += 6f;
         p.section("Sensors", x, y, w);
         y += Canvas.SECTION_H + 6f;
@@ -159,15 +154,13 @@ final class FleetView {
             p.tip(x, sy, w, y - sy, "Research points your labs earn a day, and what they go to (the Research page).");
         }
 
+        // 0.15.0 (FZ-31 Changes, the author: "place that drive bubble upgrade on the right permanently"): the drive
+        // bubble's tier and its next upgrade on the right, the frames between.
+        float rx = p.width() - 20f - BUBBLE_W;
+        bubblePanel(p, rx, top + 4f, BUBBLE_W, bottom);
         // The frames.
         float fx = x + COL_W + 16f;
-        float fw = p.width() - fx - 20f;
-        // 0.14.0 (FZ-31): the bubble upgrade, where the frames are.
-        if (bubbleOpen && more) {
-            bubbleCard(p, fx, top + 4f, Math.min(560f, fw));
-            return;
-        }
-        bubbleOpen = false;
+        float fw = rx - 24f - fx;
         int perRow = Math.max(1, (int) ((fw + 10f) / (CARD_W + 10f)));
         int i = 0;
         for (Frame f : Frames.owned()) {
@@ -192,47 +185,88 @@ final class FleetView {
         }
     }
 
-    /** 0.14.0 (FZ-31): the drive bubble upgrade card is open in place of the frames. */
-    static boolean bubbleOpen;
+    /** 0.15.0: the drive bubble panel's width on the right of the Fleet page. */
+    private static final float BUBBLE_W = 330f;
 
-    /** The next drive bubble class: what it holds, its cost and Upgrade. */
-    private static void bubbleCard(FromZeroPage.Panel p, float x, float y, float w) {
+    /** The drive bubble's tier, what it holds, and the next upgrade with its cost and button. */
+    private static void bubblePanel(FromZeroPage.Panel p, float x, float y, float w, float bottom) {
         fromzero.frames.Bubble b = fromzero.frames.Bubble.get();
-        int next = fromzero.frames.Bubble.now() + 1;
-        fromzero.req.Requirements cost = b.cost(next);
+        int now = fromzero.frames.Bubble.now();
         fromzero.req.Player pl = fromzero.req.GamePlayer.INSTANCE;
-        p.panelBox(x - 8f, y - 6f, w + 16f, 150f + FrameCard.costHeight(cost, pl));
-        p.heading("Drive bubble class " + next, x, y + 3f, w - 100f);
-        p.button("fv_bubble", "Back", x + w - 90f, y, 90f, 28f, true);
-        y += 38f;
-        p.text("You can buy and order frames up to tier " + b.maxTier(next) + ".", Misc.getTextColor(), x, y, w);
-        y += 28f;
+        p.panelBox(x - 8f, y - 6f, w + 16f, bottom - y + 6f);
+        p.section("Drive bubble", x, y, w);
+        y += Canvas.SECTION_H + 8f;
+        String tier = Catalog.roman(b.maxTier(now));
+        com.fs.starfarer.api.ui.LabelAPI l = p.marked("Tier " + Canvas.yellow(tier) + ": you can buy and order tier " + tier
+                + " frames.", Misc.getTextColor(), x, y, w);
+        y += Math.max(18f, l.autoSizeToWidth(w).getHeight()) + 10f;
+        if (now >= b.topClass()) {
+            p.text("Your drive bubble is at its top tier.", Misc.getGrayColor(), x, y, w);
+            return;
+        }
+        int next = now + 1;
+        String nextTier = Catalog.roman(b.maxTier(next));
+        fromzero.req.Requirements cost = b.cost(next);
+        p.section("Upgrade to tier " + nextTier, x, y, w);
+        y += Canvas.SECTION_H + 8f;
         y += FrameCard.costIcons(p, cost, pl, x, y, w) + 8f;
         String why = fromzero.frames.Bubble.cannotUpgrade();
-        p.button("fv_bubble_up", "Upgrade to class " + next, x, y, 240f, 30f, why == null);
-        if (why != null) p.tip(x, y, 240f, 30f, why);
+        p.button("fv_bubble_up", "Upgrade to tier " + nextTier, x, y, w, 30f, why == null);
+        p.tip(x, y, w, 30f, why != null ? why : "Requires dock.");
     }
 
     /** The Fleet page's own buttons; false for any other action. */
     static boolean act(FromZeroPage.Panel p, String a) {
-        if ("fv_bubble".equals(a)) {
-            bubbleOpen = !bubbleOpen;
-            return true;
-        }
         if ("fv_bubble_up".equals(a)) {
             String why = fromzero.frames.Bubble.cannotUpgrade();
             if (why != null) {
                 p.say(why, Misc.getNegativeHighlightColor());
             } else if (fromzero.frames.Bubble.upgrade()) {
-                p.say("Drive bubble class " + fromzero.frames.Bubble.now() + ": frames up to tier "
-                        + fromzero.frames.Bubble.maxTierNow() + ".", Misc.getPositiveHighlightColor());
-                bubbleOpen = false;
+                p.say("Drive bubble upgraded to tier " + Catalog.roman(fromzero.frames.Bubble.maxTierNow()) + ".",
+                        Misc.getPositiveHighlightColor());
             }
             return true;
         }
         return false;
     }
 
+    /**
+     * 0.15.0 (FZ-71, the author: "Weird number: 216 crew space... Probably comes from +20% crew"): where the frames'
+     * cargo, crew or fuel space comes from, each module with its base and its bonus.
+     */
+    private static String[] capacityLines(String effect, String what) {
+        List<String> out = new ArrayList<>();
+        out.add(what + " your frames add to your fleet:");
+        List<Frame> all = Frames.owned();
+        int shown = 0;
+        int more = 0;
+        for (Frame f : all) {
+            for (fromzero.flotilla.Module m : f.modules()) {
+                fromzero.flotilla.Modules.Type t = m.type();
+                fromzero.flotilla.Modules.Family fam = t == null ? null : fromzero.flotilla.Modules.get().family(t.family);
+                if (fam == null || !effect.equals(fam.effect)) continue;
+                float e = Flotilla.effect(f, m, all);
+                float base = t.amount * Flotilla.strength(m);
+                String bonus = "";
+                if (base > 0f && Math.abs(e - base) >= 0.5f) {
+                    int pct = Math.round((e / base - 1f) * 100f);
+                    bonus = " (" + FrameCard.num(base) + (pct >= 0 ? " +" : " ") + pct + "%)";
+                }
+                if (shown++ < 14) out.add("    " + f.name + ", " + t.name + ": +" + FrameCard.num(e) + bonus);
+                else more++;
+            }
+            if (fromzero.flotilla.Modules.FUEL.equals(effect)) {
+                float fs = fromzero.flotilla.Upgrades.get().fuelSpace(f);
+                if (fs > 0f) {
+                    if (shown++ < 14) out.add("    " + f.name + ", fittings: +" + FrameCard.num(fs));
+                    else more++;
+                }
+            }
+        }
+        if (more > 0) out.add("    and " + more + " more");
+        out.add("Bonuses come from synergies, set bonuses, traits, captains, decisions and research.");
+        return out.toArray(new String[0]);
+    }
     /**
      * The burn tooltip (0.8.0, the author: "What is the total push? What is the total size? ... am I actually heavy right
      * now?"): the sum with its parts, then every other effect on the fleet's burn, such as being over capacity.

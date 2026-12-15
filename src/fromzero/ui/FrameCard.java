@@ -135,7 +135,7 @@ final class FrameCard {
         String text = s == null ? "Specialization: none"
                 : "Specialization: " + Canvas.green(specName(s) + ", " + specBonusText(s.spec, s.level));
         c.marked(text, Misc.getTextColor(), x, y, w);
-        c.tip(x, y, w, 20f, specTip(s));
+        c.tip(x, y, w, 20f, specTip(f, s));
         return y + 22f;
     }
 
@@ -150,12 +150,19 @@ final class FrameCard {
     }
 
     /** How set bonuses work, every one, and this frame's. */
-    static String[] specTip(Flotilla.Spec s) {
+    static String[] specTip(Frame f, Flotilla.Spec s) {
         fromzero.flotilla.Modules mods = fromzero.flotilla.Modules.get();
         List<String> tip = new ArrayList<>();
         tip.add(s == null ? "No specialization." : specName(s) + ": " + Canvas.green(specBonusText(s.spec, s.level)) + ".");
         tip.add("A frame with " + mods.specializationMinModules + " or more modules of one kind is specialized, while other"
                 + " kinds take no more than " + Math.round(mods.specializationSlack * 100f) + "% of its cells.");
+        // 0.15.0 (FZ-71, the author asked why two 1x1 tanks on a 13-cell Crate kept Transport): this frame's numbers.
+        if (f != null) {
+            int cells = fromzero.flotilla.Grid.cells(f);
+            int slack = (int) Math.ceil(cells * mods.specializationSlack - 1e-6);
+            tip.add("This frame has " + cells + " cells: up to " + slack + (slack == 1 ? " cell" : " cells")
+                    + " may hold other kinds (" + Math.round(mods.specializationSlack * 100f) + "%, rounded up).");
+        }
         tip.add("Its level is its biggest module of that kind: small 1, medium 2, large 3.");
         for (fromzero.flotilla.Modules.Specialization o : mods.specializations) {
             StringBuilder lv = new StringBuilder();
@@ -230,8 +237,8 @@ final class FrameCard {
     static float sheet(Canvas c, float x, float y, float w, Catalog.Model m, List<String> traits,
             Map<String, Integer> steps, Frame owned) {
         Catalog cat = Catalog.get();
-        com.fs.starfarer.api.ui.LabelAPI head = c.highlighted("Tier " + m.tier + " " + m.name + ". " + m.desc,
-                Misc.getTextColor(), Misc.getHighlightColor(), x, y, w, "Tier " + m.tier + " " + m.name);
+        com.fs.starfarer.api.ui.LabelAPI head = c.highlighted("Tier " + Catalog.roman(m.tier) + " " + m.name + ". " + m.desc,
+                Misc.getTextColor(), Misc.getHighlightColor(), x, y, w, "Tier " + Catalog.roman(m.tier) + " " + m.name);
         // A long description wraps: measure it so the next line sits under it.
         y += Math.max(18f, head.autoSizeToWidth(w).getHeight()) + 8f;
         float frameWeight = Frame.weight(m, Frame.grade(m, traits, steps, Catalog.WEIGHT));

@@ -407,3 +407,16 @@ tier 3."):
   (`Stores.sellShare`, added to modules.json sellShare). Selling stays below hauling the goods yourself.
 - Trade log: `flotilla/TradeEntry` in `State.tradeLog`, newest first, `Stores.LOG_SIZE` 12, written by `Stores.docked`;
   the Stores page lists as many as fit (date as "Mar 3").
+
+0.15.0 (the author's 14 notes after 0.14.0: FZ-31 Changes, new FZ-69 to FZ-73; OddiszCommons 1.4.0 has the Manage music):
+
+- Drive bubble: frames.json `bubble.startTier` 1, steps to tiers II to V (`Bubble`); `Catalog.roman` writes tiers I to X
+  everywhere. The Fleet page's right column is the bubble panel (`FleetView.bubblePanel`, `BUBBLE_W`), always shown;
+  the frames sit between. Tiers VI to X come with the very large frames (FZ-73).
+- Synergies: only `touch` synergies in modules.json (the author: "Synergies should be same frame only"); `desc` is one
+  plain sentence and `ModuleBoard.synergyLine` writes the name in green (red when bad), a colon, the sentence.
+- Modules page: `mframe_prev` / `mframe_next` at the foot of the stats panel (the 0.5.0 rule "no frame arrows" is gone).
+- `Frames.withoutPrefix` takes the faction's ship prefix (ISS) off new names. `FleetView.capacityLines`: each module's
+  share with its base and bonus. `FrameCard.specTip(frame, spec)` names the frame's cells and the cells other kinds may take.
+- Console: FZAddCaptain [grade], FZChangeGrade <property|all> <grade> (the frame from `FromZeroPage.selectedFrameId()`),
+  FZResearchAll (every node, every ring's study and feats); FZEmbark removed.

@@ -164,6 +164,13 @@ public final class Catalog {
         return GRADES[Math.max(0, Math.min(MAX_GRADE, g))];
     }
 
+    private static final String[] ROMAN = {"0", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"};
+
+    /** 0.15.0 (FZ-31, the author: "change to roman numerals"): a frame tier as I to X. */
+    public static String roman(int tier) {
+        return tier >= 0 && tier < ROMAN.length ? ROMAN[tier] : String.valueOf(tier);
+    }
+
     public Model model(String id) {
         return models.get(id);
     }

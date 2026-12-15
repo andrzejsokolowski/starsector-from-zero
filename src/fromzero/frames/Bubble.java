@@ -93,14 +93,14 @@ public final class Bubble {
     /** Why the fleet can't take a frame of this model, or null when it can. */
     public static String cannotHold(Catalog.Model m) {
         if (m == null || m.tier <= maxTierNow()) return null;
-        return "Your drive bubble holds frames up to tier " + maxTierNow() + ". Upgrade it on the Fleet page.";
+        return "Your drive bubble holds frames up to tier " + Catalog.roman(maxTierNow()) + ". Upgrade it on the Fleet page.";
     }
 
     /** Why the bubble can't be upgraded now, or null when it can. */
     public static String cannotUpgrade() {
         Requirements r = get().cost(now() + 1);
-        if (r == null) return "Your drive bubble is at its top class.";
-        if (Leader.dock() == null) return "Dock at a market with a spaceport or station.";
+        if (r == null) return "Your drive bubble is at its top tier.";
+        if (Leader.dock() == null) return "Requires dock.";
         if (!r.met(GamePlayer.INSTANCE)) return "You are missing something on the list.";
         return null;
     }
@@ -110,8 +110,8 @@ public final class Bubble {
         if (!get().cost(now() + 1).pay(GamePlayer.INSTANCE)) return false;
         State.get().setBubbleClass(now() + 1);
         if (Global.getSector().getCampaignUI() != null) {
-            Global.getSector().getCampaignUI().addMessage("Drive bubble class " + now() + ": your fleet holds frames up to"
-                    + " tier " + maxTierNow() + ".", Misc.getPositiveHighlightColor());
+            Global.getSector().getCampaignUI().addMessage("Drive bubble upgraded to tier " + Catalog.roman(maxTierNow())
+                    + ": you can buy and order tier " + Catalog.roman(maxTierNow()) + " frames.", Misc.getPositiveHighlightColor());
         }
         return true;
     }

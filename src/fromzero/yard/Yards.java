@@ -144,7 +144,7 @@ public final class Yards {
         if (bubble != null) return bubble;
         if (foremanId != null && !Foremen.isHired(foremanId)) return "That foreman does not work for you.";
         if (maxTier(yard) < model.tier) {
-            return yard.getName() + " builds up to tier " + maxTier(yard) + ". Orbital Works or a nanoforge builds every"
+            return yard.getName() + " builds up to tier " + Catalog.roman(maxTier(yard)) + ". Orbital Works or a nanoforge builds every"
                     + " tier.";
         }
         if (!orderCost(model, Foremen.def(foremanId)).met(GamePlayer.INSTANCE)) {
