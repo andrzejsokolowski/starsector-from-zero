@@ -40,6 +40,36 @@ public final class Modules {
     public static final String TRADE = "trade";
     /** 0.11.0 (FZ-25, FZ-29): a production module: its uses, makes and tools do the work. */
     public static final String PRODUCE = "produce";
+    /** 0.17.0 (FZ-32): mines ore and rare ore from planets and asteroids near the fleet, each once a while. */
+    public static final String MINE = "mine";
+    /** 0.17.0 (FZ-75): draws volatiles from gas giants and nebulae (the Omega one also hyperspace clouds). */
+    public static final String SIPHON = "siphon";
+
+    /**
+     * 0.17.0 (FZ-32, FZ-75): what mining and suction modules get from one visit at full strength, and how long each place
+     * then rests (modules.json "extraction").
+     */
+    public static final class Extract {
+        /** How far past a planet's surface the fleet may be. */
+        public float range = 300f;
+        public float planetDays = 30f;
+        public float beltDays = 30f;
+        public float nebulaDays = 30f;
+        public float cloudDays = 5f;
+        /** By planet condition id: ore_sparse to ore_ultrarich, rare_ore_*, volatiles_*. */
+        public final Map<String, Float> ore = new LinkedHashMap<>();
+        public final Map<String, Float> rareOre = new LinkedHashMap<>();
+        public final Map<String, Float> volatiles = new LinkedHashMap<>();
+        /** Asteroid belts and fields: ore and rare ore. */
+        public final Map<String, Float> belt = new LinkedHashMap<>();
+        public final Map<String, Float> field = new LinkedHashMap<>();
+        /** Volatiles from a gas giant with none of the volatiles conditions, a nebula, and hyperspace clouds. */
+        public float gasGiant;
+        public float nebula;
+        public float clouds;
+    }
+
+    public Extract extract = new Extract();
 
     public static final String SMALL = "small";
     public static final String MEDIUM = "medium";
@@ -48,7 +78,8 @@ public final class Modules {
     /** 0.16.0 (FZ-72): set bonus level 4. */
     public static final String XL = "xl";
     private static final String[] SIZES = {SMALL, MEDIUM, LARGE, XL};
-    private static final String[] SIZE_NAMES = {"Small", "Medium", "Large", "XL"};
+    /** 0.17.0 (FZ-79, the author: "standardize the sizes of modules into letters ... S -> M -> L -> XL"). */
+    private static final String[] SIZE_NAMES = {"S", "M", "L", "XL"};
 
     /** A Build list category button. */
     public static final class Category {
@@ -80,11 +111,11 @@ public final class Modules {
         return r >= sizeRank(t.size) || (t.isFabricator() && sizeRank(t.size) == r + 1);
     }
 
-    /** What a fabricator builds, for its card: "Builds modules up to medium and the Large Fabricator". */
+    /** What a fabricator builds, for its card: "Builds S and M modules and the Fabricator (L)". */
     public String buildsLine(Type fab) {
         int r = sizeRank(fab.builds);
-        String sizes = r <= 0 ? "Builds small modules" : r >= SIZES.length - 1 ? "Builds modules of every size"
-                : "Builds modules up to " + SIZES[r];
+        String sizes = r <= 0 ? "Builds S modules" : r == 1 ? "Builds S and M modules"
+                : r >= SIZES.length - 1 ? "Builds modules of every size" : "Builds S, M and L modules";
         for (Type t : allTypes()) {
             if (t.isFabricator() && sizeRank(t.size) == r + 1) return sizes + " and the " + t.name;
         }
@@ -125,6 +156,10 @@ public final class Modules {
             return builds != null;
         }
         public Requirements cost = Requirements.NONE;
+        /** 0.17.0: for mining and suction modules, their take as a multiple of modules.json "extraction". */
+        public float yield = 1f;
+        /** 0.17.0 (FZ-75): a suction module that also draws from hyperspace clouds. */
+        public boolean clouds;
         /**
          * 0.11.0 (FZ-25, the design: every module uses up goods, makes goods and needs goods in stock): by commodity id,
          * units a month at 100% strength. Tools are needed in the stores and not used up.
@@ -263,8 +298,20 @@ public final class Modules {
         public float uses = 1f;
         public float makes = 1f;
         public float research = 1f;
+        /**
+         * 0.17.0 (FZ-80): in a storage module (cargo, fuel, stores) after Spatial quantum compression: its room plus
+         * {@code storageFlat}, times {@code storage}. 0 means it cannot go into storage modules.
+         */
+        public float storage;
+        public float storageFlat;
         /** Only with this mod on (null: always). */
         public String mod;
+    }
+
+    /** 0.17.0 (FZ-80): modules that hold goods: cargo, fuel and the frames' stores. */
+    public boolean isStorage(Type t) {
+        Family f = t == null ? null : family(t.family);
+        return f != null && (CARGO.equals(f.effect) || FUEL.equals(f.effect) || STORES.equals(f.effect));
     }
 
     public final List<Core> cores = new ArrayList<>();
@@ -279,7 +326,18 @@ public final class Modules {
     public boolean takesCore(Type t) {
         if (t == null) return false;
         Family f = family(t.family);
-        return f != null && (RESEARCH.equals(f.effect) || PRODUCE.equals(f.effect));
+        if (f != null && (RESEARCH.equals(f.effect) || PRODUCE.equals(f.effect))) return true;
+        // 0.17.0 (FZ-80): storage modules once Spatial quantum compression is researched.
+        return isStorage(t) && storageCoresOn();
+    }
+
+    /** 0.17.0 (FZ-80): Spatial quantum compression is done (false where no game is running). */
+    public static boolean storageCoresOn() {
+        try {
+            return fromzero.research.Research.bonus("storageCores") > 0f;
+        } catch (RuntimeException e) {
+            return false;
+        }
     }
 
     /** The specialization of a category, or null. */
@@ -336,7 +394,7 @@ public final class Modules {
             if (!CARGO.equals(fam.effect) && !FUEL.equals(fam.effect) && !CREW.equals(fam.effect)
                     && !HOUSING.equals(fam.effect) && !FABRICATE.equals(fam.effect) && !SENSOR.equals(fam.effect)
                     && !RESEARCH.equals(fam.effect) && !STORES.equals(fam.effect) && !TRADE.equals(fam.effect)
-                    && !PRODUCE.equals(fam.effect)) {
+                    && !PRODUCE.equals(fam.effect) && !MINE.equals(fam.effect) && !SIPHON.equals(fam.effect)) {
                 throw new JSONException("families[" + i + "]: unknown effect " + fam.effect);
             }
             fam.category = f.optString("category", "storage");
@@ -366,6 +424,9 @@ public final class Modules {
             if (fab != (type.builds != null)) throw new JSONException(where + ": a fabricator, and only a fabricator, has builds");
             if (fab && type.crew <= 0) throw new JSONException(where + ": a fabricator needs crew");
             type.cost = Requirements.parse(t.optJSONArray("cost"), where + ".cost");
+            // 0.17.0 (FZ-32, FZ-75): a mining or suction module's take, and whether it also works hyperspace clouds.
+            type.yield = (float) t.optDouble("yield", 1);
+            type.clouds = t.optBoolean("clouds", false);
             goods(t.optJSONObject("uses"), type.uses, where + ".uses");
             goods(t.optJSONObject("makes"), type.makes, where + ".makes");
             goods(t.optJSONObject("tools"), type.tools, where + ".tools");
@@ -503,6 +564,27 @@ public final class Modules {
                 m.mutinyFrameChance = (float) mu.optDouble("frameChance", m.mutinyFrameChance);
             }
         }
+        // 0.17.0 (FZ-32, FZ-75): mining and suction.
+        JSONObject ex = o.optJSONObject("extraction");
+        if (ex != null) {
+            Extract e = m.extract;
+            e.range = (float) ex.optDouble("range", e.range);
+            e.planetDays = (float) ex.optDouble("planetDays", e.planetDays);
+            e.beltDays = (float) ex.optDouble("beltDays", e.beltDays);
+            e.nebulaDays = (float) ex.optDouble("nebulaDays", e.nebulaDays);
+            e.cloudDays = (float) ex.optDouble("cloudDays", e.cloudDays);
+            goods(ex.optJSONObject("ore"), e.ore, "extraction.ore");
+            goods(ex.optJSONObject("rareOre"), e.rareOre, "extraction.rareOre");
+            goods(ex.optJSONObject("volatiles"), e.volatiles, "extraction.volatiles");
+            goods(ex.optJSONObject("belt"), e.belt, "extraction.belt");
+            goods(ex.optJSONObject("field"), e.field, "extraction.field");
+            e.gasGiant = (float) ex.optDouble("gasGiant", 0);
+            e.nebula = (float) ex.optDouble("nebula", 0);
+            e.clouds = (float) ex.optDouble("clouds", 0);
+            if (e.range < 0 || e.planetDays <= 0 || e.beltDays <= 0 || e.nebulaDays <= 0 || e.cloudDays <= 0) {
+                throw new JSONException("extraction: range 0 or more, rest days above 0");
+            }
+        }
         // 0.12.0 (FZ-67): AI cores in labs and production modules.
         JSONArray cores = o.optJSONArray("cores");
         if (cores != null) {
@@ -513,6 +595,8 @@ public final class Modules {
                 core.uses = (float) c.optDouble("uses", 1);
                 core.makes = (float) c.optDouble("makes", 1);
                 core.research = (float) c.optDouble("research", 1);
+                core.storage = (float) c.optDouble("storage", 0);
+                core.storageFlat = (float) c.optDouble("storageFlat", 0);
                 core.mod = c.isNull("mod") ? null : c.optString("mod", null);
                 if (core.uses < 0 || core.makes < 0 || core.research < 0) {
                     throw new JSONException("cores[" + i + "]: uses, makes and research must be 0 or more");

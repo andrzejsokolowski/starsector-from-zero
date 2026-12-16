@@ -441,3 +441,22 @@ later on in the research tree"; split on 2026-12-16, "Split it": XL in 0.16.1, F
   after its saved line). Six XL modules, four nodes (m_xlfab high; m_xlhold, m_xldeck, m_xllab remnant). RuntimeCheck: 35
   modules, 17 with crew, the full fabricator chain, XL gives more per cell than large.
 - XL pictures from the same Gemini chat; XL Quarters and XL Berthing tinted like their large versions.
+
+0.17.0 (FZ-32 mining, FZ-75 suction, FZ-76 organics; FZ-78 to FZ-81 from the author's 18 notes of 2026-12-16; the nanoforge,
+FZ-82, is 0.18.0):
+
+- `flotilla/Extraction`: once a day, planets within `extraction.range` (500) past their surface and asteroid belts or fields
+  the fleet is in give ore and rare ore to Mining Rigs (family effect `mine`), gas giants and nebulae give volatiles to
+  suction devices (`siphon`; `clouds` also in hyperspace clouds, `HyperspaceTerrainPlugin.isInClouds`). Amounts by planet
+  condition in modules.json `extraction`, times each module's `Stores.scale` and `yield`, times `Stores.work()`; into the
+  stores (`Stores.receive`, room-limited); each place rests in `State.extracted`. Other factions' colonies are never mined.
+- AI cores in storage modules (FZ-80): cores `storage` / `storageFlat`, `Modules.isStorage`, `Flotilla.effect`
+  ((room + flat) x multiplier), research bonus `storageCores`.
+- Research (FZ-79): nodes have `line` (row, the same in every ring), `lore`, no `needs`; `Research.effectLines` writes
+  "Unlock: ..." from effects; rings may be `either` (feat or study); studies may take a `commodity` and an `amount`.
+  Cabin power = the first tier's 50% + research `cabinPower`.
+- Names: every module ends with its size letter; `Modules.sizeName` S, M, L, XL. Tab Quarters is Cabin; crew-housing
+  modules stay Quarters.
+- Burn (FZ-81): baseBurn 6, engineMult x0.8, Drive Field Tuning +5% each.
+- Module pictures: from 0.17.0 each type gets its own look (FZ-77, the author: "Each "type" of module should have a
+  distinct visual style"); prompts in `art-source/modules/fz77_samples.json`, one new Gemini chat per type.

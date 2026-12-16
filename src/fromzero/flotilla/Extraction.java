@@ -1,0 +1,223 @@
+package fromzero.flotilla;
+
+import com.fs.starfarer.api.Global;
+import com.fs.starfarer.api.campaign.CampaignFleetAPI;
+import com.fs.starfarer.api.campaign.CampaignTerrainAPI;
+import com.fs.starfarer.api.campaign.LocationAPI;
+import com.fs.starfarer.api.campaign.PlanetAPI;
+import com.fs.starfarer.api.campaign.econ.MarketAPI;
+import com.fs.starfarer.api.campaign.econ.MarketConditionAPI;
+import com.fs.starfarer.api.impl.campaign.ids.Commodities;
+import com.fs.starfarer.api.impl.campaign.ids.Terrain;
+import com.fs.starfarer.api.impl.campaign.terrain.HyperspaceTerrainPlugin;
+import com.fs.starfarer.api.util.Misc;
+import fromzero.State;
+import fromzero.frames.Frame;
+import fromzero.frames.Frames;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import org.apache.log4j.Logger;
+
+/**
+ * 0.17.0 (FZ-32, FZ-75): mining and suction modules work on their own. Once a day the fleet's surroundings are checked:
+ * planets within reach and asteroid belts or fields it is in (mining: ore and rare ore, more on richer planets), gas
+ * giants within reach and nebulae it is in (suction: volatiles), and for the Omega suction device hyperspace clouds. Each
+ * place then rests for its days (modules.json "extraction"), kept by place in {@code State.extracted}. What is taken goes
+ * into the frames' stores as far as there is room.
+ */
+public final class Extraction {
+    private static final Logger LOG = Logger.getLogger(Extraction.class);
+    public static final String CLOUDS_KEY = "hyperspace_clouds";
+
+    private Extraction() {
+    }
+
+    // ---- The math (no game needed) ----
+
+    /** Ore and rare ore a planet with these conditions gives one module at full strength. */
+    public static Map<String, Float> planetMining(Modules.Extract e, Collection<String> conditions) {
+        Map<String, Float> out = new LinkedHashMap<>();
+        for (String c : conditions) {
+            Float ore = e.ore.get(c);
+            if (ore != null) out.merge(Commodities.ORE, ore, Float::sum);
+            Float rare = e.rareOre.get(c);
+            if (rare != null) out.merge(Commodities.RARE_ORE, rare, Float::sum);
+        }
+        return out;
+    }
+
+    /** Volatiles a gas giant with these conditions gives one module at full strength (gasGiant when it has none). */
+    public static Map<String, Float> gasGiantSuction(Modules.Extract e, Collection<String> conditions) {
+        float v = 0f;
+        for (String c : conditions) {
+            Float x = e.volatiles.get(c);
+            if (x != null) v += x;
+        }
+        if (v <= 0f) v = e.gasGiant;
+        Map<String, Float> out = new LinkedHashMap<>();
+        if (v > 0f) out.put(Commodities.VOLATILES, v);
+        return out;
+    }
+
+    public static Map<String, Float> times(Map<String, Float> goods, float k) {
+        Map<String, Float> out = new LinkedHashMap<>();
+        for (Map.Entry<String, Float> g : goods.entrySet()) {
+            float v = g.getValue() * k;
+            if (v > 0f) out.put(g.getKey(), v);
+        }
+        return out;
+    }
+
+    /**
+     * How hard the fleet mines and draws: {mining, suction, clouds}, each the sum over its modules of how hard the module
+     * works (crew, synergies, set bonus, traits, captain, research) times its yield.
+     */
+    public static float[] strength(List<Frame> frames) {
+        float[] k = new float[3];
+        Modules mods = Modules.get();
+        for (Frame f : frames) {
+            for (Module m : f.modules()) {
+                Modules.Type t = m.type();
+                Modules.Family fam = t == null ? null : mods.family(t.family);
+                if (fam == null) continue;
+                boolean mine = Modules.MINE.equals(fam.effect);
+                boolean siphon = Modules.SIPHON.equals(fam.effect);
+                if (!mine && !siphon) continue;
+                float s = Stores.scale(f, m, frames) * t.yield;
+                if (s <= 0f) continue;
+                if (mine) k[0] += s;
+                if (siphon) k[1] += s;
+                if (siphon && t.clouds) k[2] += s;
+            }
+        }
+        return k;
+    }
+
+    // ---- The game ----
+
+    /** One place to take from today. */
+    static final class Source {
+        final String key;
+        final String name;
+        final float days;
+        final Map<String, Float> goods;
+        final boolean mine;
+
+        Source(String key, String name, float days, Map<String, Float> goods, boolean mine) {
+            this.key = key;
+            this.name = name;
+            this.days = days;
+            this.goods = goods;
+            this.mine = mine;
+        }
+    }
+
+    public static void daily() {
+        try {
+            run();
+        } catch (RuntimeException e) {
+            LOG.error("From Zero: mining and suction failed today", e);
+        }
+    }
+
+    private static void run() {
+        CampaignFleetAPI fleet = Global.getSector().getPlayerFleet();
+        if (fleet == null || fleet.getContainingLocation() == null) return;
+        List<Frame> frames = Frames.owned();
+        float[] k = strength(frames);
+        float work = Stores.work();
+        float mine = k[0] * work;
+        float siphon = k[1] * work;
+        float clouds = k[2] * work;
+        if (mine <= 0f && siphon <= 0f) return;
+        Modules.Extract e = Modules.get().extract;
+        LocationAPI loc = fleet.getContainingLocation();
+        List<Source> found = new ArrayList<>();
+        if (loc.isHyperspace()) {
+            HyperspaceTerrainPlugin h = Misc.getHyperspaceTerrainPlugin();
+            if (clouds > 0f && e.clouds > 0f && h != null && h.isInClouds(fleet)) {
+                Map<String, Float> g = new LinkedHashMap<>();
+                g.put(Commodities.VOLATILES, e.clouds * clouds);
+                found.add(new Source(CLOUDS_KEY, "hyperspace clouds", e.cloudDays, g, false));
+            }
+        } else {
+            for (PlanetAPI p : loc.getPlanets()) {
+                if (p.isStar()) continue;
+                if (Misc.getDistance(fleet, p) - p.getRadius() - fleet.getRadius() > e.range) continue;
+                MarketAPI market = p.getMarket();
+                // Someone else's colony is not ours to strip.
+                if (market != null && !market.isPlanetConditionMarketOnly() && !market.isPlayerOwned()) continue;
+                Set<String> conditions = conditions(market);
+                if (p.isGasGiant()) {
+                    if (siphon > 0f) {
+                        found.add(new Source(p.getId(), p.getName(), e.planetDays,
+                                times(gasGiantSuction(e, conditions), siphon), false));
+                    }
+                } else if (mine > 0f) {
+                    Map<String, Float> g = times(planetMining(e, conditions), mine);
+                    if (!g.isEmpty()) found.add(new Source(p.getId(), p.getName(), e.planetDays, g, true));
+                }
+            }
+            for (CampaignTerrainAPI t : loc.getTerrainCopy()) {
+                String type = t.getType();
+                boolean belt = Terrain.ASTEROID_BELT.equals(type);
+                boolean field = Terrain.ASTEROID_FIELD.equals(type);
+                boolean nebula = Terrain.NEBULA.equals(type);
+                if (!belt && !field && !nebula) continue;
+                if (t.getPlugin() == null || !t.getPlugin().containsEntity(fleet)) continue;
+                if ((belt || field) && mine > 0f) {
+                    found.add(new Source(t.getId(), belt ? "an asteroid belt" : "an asteroid field", e.beltDays,
+                            times(belt ? e.belt : e.field, mine), true));
+                }
+                if (nebula && siphon > 0f && e.nebula > 0f) {
+                    Map<String, Float> g = new LinkedHashMap<>();
+                    g.put(Commodities.VOLATILES, e.nebula * siphon);
+                    found.add(new Source(t.getId(), "the nebula", e.nebulaDays, g, false));
+                }
+            }
+        }
+        if (found.isEmpty()) return;
+        Map<String, Long> rested = State.get().extracted();
+        for (Source s : found) {
+            Long last = rested.get(s.key);
+            if (last != null && Global.getSector().getClock().getElapsedDaysSince(last) < s.days) continue;
+            Map<String, Float> took = Stores.receive(s.goods);
+            if (took.isEmpty()) {
+                Global.getSector().getCampaignUI().addMessage((s.mine ? "Your mining rigs" : "Your suction devices")
+                        + " found " + list(s.goods) + " at " + s.name + ", but the stores are full.");
+                continue;
+            }
+            rested.put(s.key, Global.getSector().getClock().getTimestamp());
+            boolean full = took.size() < s.goods.size() || sum(took) < sum(s.goods) - 0.5f;
+            Global.getSector().getCampaignUI().addMessage((s.mine ? "Your mining rigs" : "Your suction devices")
+                    + " took " + list(took) + " from " + s.name + "." + (full ? " The stores are full." : ""));
+        }
+    }
+
+    private static Set<String> conditions(MarketAPI market) {
+        Set<String> out = new HashSet<>();
+        if (market == null) return out;
+        for (MarketConditionAPI c : market.getConditions()) out.add(c.getId());
+        return out;
+    }
+
+    private static float sum(Map<String, Float> goods) {
+        float s = 0f;
+        for (float v : goods.values()) s += v;
+        return s;
+    }
+
+    /** "140 ore and 60 rare ore". */
+    static String list(Map<String, Float> goods) {
+        List<String> parts = new ArrayList<>();
+        for (Map.Entry<String, Float> g : goods.entrySet()) {
+            parts.add(Math.round(g.getValue()) + " " + Stores.name(g.getKey()));
+        }
+        return String.join(" and ", parts);
+    }
+}

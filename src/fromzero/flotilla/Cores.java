@@ -30,6 +30,18 @@ public final class Cores {
         return out;
     }
 
+    /**
+     * 0.17.0 (FZ-80): the cores this module may take: for a storage module, every core with a storage effect once
+     * Spatial quantum compression is done (Beta or better); otherwise {@link #allowed()}.
+     */
+    public static List<Modules.Core> allowed(Module m) {
+        if (m == null || !Modules.get().isStorage(m.type())) return allowed();
+        List<Modules.Core> out = new ArrayList<>();
+        if (!Modules.storageCoresOn()) return out;
+        for (Modules.Core c : Modules.get().cores) if (c.storage > 0f) out.add(c);
+        return out;
+    }
+
     public static int inCargo(String id) {
         return (int) Math.floor(cargo().getCommodityQuantity(id));
     }
@@ -44,9 +56,12 @@ public final class Cores {
 
     /** Why the core button does nothing for this module, or null when it can change its core. */
     public static String cannotChange(Module m) {
-        if (!Modules.get().takesCore(m.type())) return "Only labs and production modules take an AI core.";
+        if (!Modules.get().takesCore(m.type())) {
+            return Modules.get().isStorage(m.type()) ? "Storage modules take an AI core after Spatial quantum compression."
+                    : "Only labs, production and storage modules take an AI core.";
+        }
         if (m.core != null) return null;
-        List<Modules.Core> ok = allowed();
+        List<Modules.Core> ok = allowed(m);
         if (ok.isEmpty()) {
             Modules.Core first = Modules.get().cores.isEmpty() ? null : Modules.get().cores.get(0);
             ResearchDefs.Node n = first == null ? null : Research.coreNode(first.id);
@@ -64,7 +79,7 @@ public final class Cores {
         if (cannotChange(m) != null) return m.core;
         List<String> choices = new ArrayList<>();
         choices.add(null);
-        for (Modules.Core c : allowed()) {
+        for (Modules.Core c : allowed(m)) {
             if (c.id.equals(m.core) || inCargo(c.id) > 0) choices.add(c.id);
         }
         int at = choices.indexOf(m.core);
@@ -86,6 +101,12 @@ public final class Cores {
         if (c == null || t == null) return "";
         Modules.Family f = Modules.get().family(t.family);
         if (f != null && Modules.RESEARCH.equals(f.effect)) return "+" + pct(c.research - 1f) + " research";
+        // 0.17.0 (FZ-80): storage modules.
+        if (Modules.get().isStorage(t)) {
+            if (c.storage <= 0f) return "does nothing here";
+            String flat = c.storageFlat > 0f ? "+" + Math.round(c.storageFlat) + " room, then " : "";
+            return flat + (c.storage >= 2f && c.storageFlat > 0f ? "twice the room" : "+" + pct(c.storage - 1f) + " room");
+        }
         List<String> parts = new ArrayList<>();
         if (c.uses < 1f) parts.add(c.uses <= 0.5f ? "uses half" : "uses " + pct(1f - c.uses) + " less");
         if (c.makes > 1f) parts.add(c.makes >= 2f ? "makes twice as much" : "makes " + pct(c.makes - 1f) + " more");

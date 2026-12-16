@@ -103,7 +103,7 @@ final class ResearchBoard {
             com.fs.starfarer.api.ui.LabelAPI h = p.text(next.hint.isEmpty() ? UNKNOWN : next.hint,
                     met ? Misc.getPositiveHighlightColor() : Misc.getHighlightColor(), ix, y, iw);
             y += Math.max(20f, h.autoSizeToWidth(iw).getHeight()) + 4f;
-            if (met && next.needsStudy()) {
+            if ((met || next.either) && next.needsStudy()) {
                 ResearchJob studying = Research.queued(ResearchJob.STUDY, next.id);
                 if (studying != null) {
                     p.text("Studying, in the queue.", Misc.getGrayColor(), ix, y, iw);
@@ -112,7 +112,7 @@ final class ResearchBoard {
                         ResearchDefs.Study s = next.studies.get(k);
                         if (Research.have(s) < 1) continue;
                         String why = Research.cannotStudy(next, s);
-                        p.button("rstudy:" + next.id + ":" + k, "Study " + Research.studyName(s), ix, y, iw, 26f,
+                        p.button("rstudy:" + next.id + ":" + k, "Study " + Research.studyLabel(s), ix, y, iw, 26f,
                                 why == null);
                         p.tip(ix, y, iw, 26f, "Takes " + FrameCard.num(next.points) + " research and uses up "
                                 + Research.studyName(s) + ".", why == null ? Canvas.green("Ready.") : Canvas.red(why));
@@ -131,6 +131,11 @@ final class ResearchBoard {
                     y += 20f;
                 }
             }
+            // 0.17.0 (FZ-79): an "either" ring opens with the feat above or a study below.
+            if (next.either && next.needsStudy() && !next.feat.isEmpty()) {
+                p.text("or", Misc.getGrayColor(), ix, y, iw);
+                y += 20f;
+            }
             if (next.needsStudy()) {
                 ResearchJob studying = Research.queued(ResearchJob.STUDY, next.id);
                 if (studying != null) {
@@ -140,7 +145,7 @@ final class ResearchBoard {
                     for (int k = 0; k < next.studies.size() && y + 28f < height; k++) {
                         ResearchDefs.Study s = next.studies.get(k);
                         String why = Research.cannotStudy(next, s);
-                        p.button("rstudy:" + next.id + ":" + k, "Study " + Research.studyName(s), ix, y, iw, 26f,
+                        p.button("rstudy:" + next.id + ":" + k, "Study " + Research.studyLabel(s), ix, y, iw, 26f,
                                 why == null);
                         p.tip(ix, y, iw, 26f, "Takes " + FrameCard.num(next.points) + " research and uses up "
                                 + Research.studyName(s) + " (" + Research.have(s) + " in your cargo).",
@@ -175,27 +180,24 @@ final class ResearchBoard {
             ResearchDefs.Branch b = defs.branch(node.branch);
             p.text(r.name + ", " + b.name, r.color, kx, cy, kw);
             cy += 22f;
-            com.fs.starfarer.api.ui.LabelAPI d = p.text(node.desc, Misc.getTextColor(), kx, cy, kw);
-            cy += Math.max(20f, d.autoSizeToWidth(kw).getHeight()) + 8f;
+            // 0.17.0 (FZ-79): the lore first, in gray, then what it does ("Unlock: ...").
+            if (!node.lore.isEmpty()) {
+                com.fs.starfarer.api.ui.LabelAPI lo = p.text(node.lore, Misc.getGrayColor(), kx, cy, kw);
+                cy += Math.max(20f, lo.autoSizeToWidth(kw).getHeight()) + 6f;
+            }
+            for (String line : Research.effectLines(node)) {
+                com.fs.starfarer.api.ui.LabelAPI d = p.text(line, Misc.getTextColor(), kx, cy, kw);
+                cy += Math.max(20f, d.autoSizeToWidth(kw).getHeight()) + 2f;
+            }
+            cy += 6f;
             p.marked(Canvas.yellow(FrameCard.num(node.points)) + " research points", Misc.getTextColor(), kx, cy, kw);
             cy += 22f;
-            if (!node.needs.isEmpty()) {
-                StringBuilder sb = new StringBuilder("Needs ");
-                for (int i = 0; i < node.needs.size(); i++) {
-                    ResearchDefs.Node n = defs.node(node.needs.get(i));
-                    if (i > 0) sb.append(", ");
-                    String nm = n == null ? node.needs.get(i) : n.name;
-                    sb.append(Research.isDone(node.needs.get(i)) ? Canvas.green(nm) : Canvas.red(nm));
-                }
-                com.fs.starfarer.api.ui.LabelAPI l = p.marked(sb + ".", Misc.getTextColor(), kx, cy, kw);
-                cy += Math.max(20f, l.autoSizeToWidth(kw).getHeight()) + 4f;
-            }
             if (!Research.ringOpen(r)) {
                 p.text(r.name + " is not open yet.", Misc.getNegativeHighlightColor(), kx, cy, kw);
                 cy += 22f;
             }
             if (Research.isDone(node.id)) {
-                p.text("Done.", Canvas.GOLD, kx, cy, kw);
+                p.text("Researched.", Canvas.GOLD, kx, cy, kw);
             } else {
                 cy += FrameCard.costIcons(p, node.cost, GamePlayer.INSTANCE, kx, cy, kw) + 6f;
                 ResearchJob in = Research.queued(ResearchJob.NODE, node.id);
@@ -234,12 +236,11 @@ final class ResearchBoard {
         }
         float ry = hy + 30f;
         float rowsH = height - ry;
-        // Each branch row is as tall as its fullest cell: one line per node in it.
+        // Each branch row has one line per research line (0.17.0, FZ-79: a node sits on its own line in every ring).
         int[] most = new int[defs.branches.size()];
         int total = 0;
         for (ResearchDefs.Branch b : defs.branches) {
-            int m = 1;
-            for (ResearchDefs.Ring r : defs.rings) m = Math.max(m, defs.at(r.id, b.id).size());
+            int m = defs.lines(b.id);
             most[b.index] = m;
             total += m;
         }
@@ -279,9 +280,10 @@ final class ResearchBoard {
                 ResearchDefs.Ring r = defs.rings.get(firstRing + c);
                 List<ResearchDefs.Node> cell = defs.at(r.id, b.id);
                 float nx = tx + BRANCH_W + c * colW + 4f;
-                for (int i = from; i < cell.size() && i < from + lines; i++) {
-                    float ny = ry + 4f + (i - from) * (nodeH + NODE_GAP);
-                    nodeBox(cell.get(i), r, nx, ny, colW - 8f, nodeH);
+                for (ResearchDefs.Node n : cell) {
+                    if (n.line < from || n.line >= from + lines) continue;
+                    float ny = ry + 4f + (n.line - from) * (nodeH + NODE_GAP);
+                    nodeBox(n, r, nx, ny, colW - 8f, nodeH);
                 }
             }
             ry += rowH + 4f;
@@ -323,8 +325,9 @@ final class ResearchBoard {
             p.box(x + 2f, y + h - 4f, (w - 4f) * Math.max(0.03f, frac), 2f, Misc.getPositiveHighlightColor(), null);
         }
         List<String> tip = new ArrayList<>();
-        tip.add(n.name + ": " + n.desc);
-        tip.add(done ? Canvas.yellow("Done.") : in != null ? "In the queue." : FrameCard.num(n.points) + " research points.");
+        tip.add(Canvas.yellow(n.name));
+        tip.addAll(Research.effectLines(n));
+        tip.add(done ? Canvas.yellow("Researched.") : in != null ? "In the queue." : FrameCard.num(n.points) + " research points.");
         p.tip(x, y, w, h, tip.toArray(new String[0]));
     }
 

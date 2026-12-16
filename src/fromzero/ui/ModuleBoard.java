@@ -339,7 +339,7 @@ final class ModuleBoard {
         float tw = x + w - 10f - tx;
         p.text(t.name, Canvas.GOLD, tx, y + 10f, tw);
         Modules.Category cat = Modules.get().category(Modules.get().categoryOf(t));
-        p.text(Modules.sizeName(t.size) + (cat == null ? "" : ", " + cat.name), Misc.getGrayColor(), tx, y + 30f, tw);
+        p.text("Size " + Modules.sizeName(t.size) + (cat == null ? "" : ", " + cat.name), Misc.getGrayColor(), tx, y + 30f, tw);
         float sy = Math.max(y + 10f + t.h * cell, y + 52f) + 8f;
 
         List<Modules.Synergy> syn = synergiesOf(t);
@@ -429,8 +429,21 @@ final class ModuleBoard {
     /** 0.7.0: the synergies that lift this module (a Quarters is lifted by Berthing, not the other way round). */
     static List<Modules.Synergy> synergiesOf(Modules.Type t) {
         List<Modules.Synergy> out = new ArrayList<>();
-        for (Modules.Synergy s : Modules.get().synergies) if (t.family.equals(s.family)) out.add(s);
+        for (Modules.Synergy s : Modules.get().synergies) {
+            // 0.17.0 (FZ-78, the author: "do not display the synergies until you know the thing that gives you that
+            // technology"): a synergy with a kind of module you have no blueprint for stays hidden.
+            if (t.family.equals(s.family) && known(s.touching)) out.add(s);
+        }
         return out;
+    }
+
+    /** 0.17.0: you have a blueprint for some module of this family (or the synergy needs no other family). */
+    static boolean known(String family) {
+        if (family == null) return true;
+        for (Modules.Type o : Modules.get().allTypes()) {
+            if (family.equals(o.family) && State.get().blueprints().contains(o.id)) return true;
+        }
+        return false;
     }
 
     private void queueList(float y) {
@@ -960,6 +973,18 @@ final class ModuleBoard {
         return FrameCard.num(v);
     }
 
+    /** 0.17.0: "20 to 140": the smallest and the biggest amount, times {@code k}. */
+    static String range(java.util.Map<String, Float> amounts, float k) {
+        float lo = Float.MAX_VALUE;
+        float hi = 0f;
+        for (float v : amounts.values()) {
+            lo = Math.min(lo, v * k);
+            hi = Math.max(hi, v * k);
+        }
+        if (hi <= 0f) return "0";
+        return lo >= hi ? num(hi) : num(lo) + " to " + num(hi);
+    }
+
     /** "+110 cargo", "+60 fuel", "+50 crew space", "Room for 2 embarked crew" or "Builds small modules". */
     static String effectLine(Modules.Type t, float amount) {
         Modules.Family fam = Modules.get().family(t.family);
@@ -976,6 +1001,12 @@ final class ModuleBoard {
         // 0.15.0 (FZ-71, the author: "*automatically* should be added").
         if (Modules.TRADE.equals(e)) return "Sells up to " + num(amount) + " goods a month automatically";
         if (Modules.PRODUCE.equals(e)) return "Makes " + goodsList(t.makes, t.amount > 0f ? amount / t.amount : 1f) + " a month";
+        // 0.17.0 (FZ-32, FZ-75): mining and suction work on their own near the fleet.
+        if (Modules.MINE.equals(e)) return "Mines nearby planets and asteroids automatically";
+        if (Modules.SIPHON.equals(e)) {
+            return t.clouds ? "Draws volatiles from gas giants, nebulae and hyperspace clouds"
+                    : "Draws volatiles from nearby gas giants and nebulae automatically";
+        }
         return "Room for " + num((float) Math.floor(amount)) + " embarked crew";
     }
 
@@ -991,6 +1022,20 @@ final class ModuleBoard {
     /** 0.12.0: a production module's lines after what it makes: what it uses up and what it needs in stock. */
     static List<String[]> produceLines(Modules.Type t, float useK) {
         List<String[]> out = new ArrayList<>();
+        // 0.17.0 (FZ-32, FZ-75): what one visit gives at full strength, and how long a place then rests.
+        Modules.Family fam = Modules.get().family(t.family);
+        String effect = fam == null ? "" : fam.effect;
+        Modules.Extract ex = Modules.get().extract;
+        if (Modules.MINE.equals(effect)) {
+            out.add(new String[] {FrameCard.commodityIcon("ore"), range(ex.ore, t.yield) + " ore and " + range(ex.rareOre, t.yield)
+                    + " rare ore a planet, by how rich it is"});
+            out.add(new String[] {null, "Each planet or belt then rests " + num(Math.min(ex.planetDays, ex.beltDays)) + " days"});
+        } else if (Modules.SIPHON.equals(effect)) {
+            out.add(new String[] {FrameCard.commodityIcon("volatiles"), range(ex.volatiles, t.yield) + " volatiles a gas giant, "
+                    + num(ex.nebula * t.yield) + " a nebula" + (t.clouds ? ", " + num(ex.clouds * t.yield) + " from clouds" : "")});
+            out.add(new String[] {null, "Each place then rests " + num(ex.planetDays) + " days"
+                    + (t.clouds ? ", clouds " + num(ex.cloudDays) : "")});
+        }
         if (!t.uses.isEmpty()) {
             out.add(new String[] {FrameCard.commodityIcon(t.uses.keySet().iterator().next()),
                     Canvas.red("Uses " + goodsList(t.uses, useK) + " a month")});
@@ -1014,6 +1059,8 @@ final class ModuleBoard {
         if (Modules.STORES.equals(e)) return FrameCard.commodityIcon("food");
         if (Modules.TRADE.equals(e)) return FrameCard.commodityIcon("luxury_goods");
         if (Modules.PRODUCE.equals(e) && !t.makes.isEmpty()) return FrameCard.commodityIcon(t.makes.keySet().iterator().next());
+        if (Modules.MINE.equals(e)) return FrameCard.commodityIcon("ore");
+        if (Modules.SIPHON.equals(e)) return FrameCard.commodityIcon("volatiles");
         return FrameCard.EMBARKED_ICON;
     }
 }

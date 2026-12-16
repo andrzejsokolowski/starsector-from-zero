@@ -174,8 +174,19 @@ public final class Cabin {
         }
     }
 
+    /**
+     * 0.17.0 (FZ-79, the author: "Instead of "your stuff works at X power", do "Your stuff works at +X% power""): the
+     * first tier's power (50%) plus every finished node's cabinPower (+25%, +25%, +50%, +50%, +100%), so no node needs
+     * another first. (cabinTier from older research still counts when it is higher.)
+     */
     public static float power() {
-        return CabinDefs.get().power(tier());
+        float added = 0f;
+        try {
+            added = fromzero.research.Research.bonus("cabinPower");
+        } catch (RuntimeException e) {
+            added = 0f;
+        }
+        return Math.max(CabinDefs.get().power(tier()), CabinDefs.get().power(1) + added);
     }
 
     /** What a piece does in the cabin, one line per effect at today's power; empty when it does nothing here. */

@@ -134,8 +134,11 @@ public final class Research {
         if (r.index == 0) return true;
         ResearchDefs.Ring before = ResearchDefs.get().rings.get(r.index - 1);
         if (!ringOpen(before)) return false;
+        boolean studied = r.needsStudy() && State.get().studied().contains(r.id);
+        // 0.17.0 (FZ-79): an "either" ring opens with its feat or with a study.
+        if (r.either) return featMet(r, GamePlayer.INSTANCE) || studied;
         if (!featMet(r, GamePlayer.INSTANCE)) return false;
-        return !r.needsStudy() || State.get().studied().contains(r.id);
+        return !r.needsStudy() || studied;
     }
 
     /** The first ring that is not open, or null when all are. */
@@ -158,6 +161,7 @@ public final class Research {
     /** How many of this study's item the fleet holds (weapons with the tag, for a weapon study). */
     public static int have(ResearchDefs.Study s) {
         if (s.item != null) return GamePlayer.INSTANCE.items(s.item);
+        if (s.commodity != null) return (int) Math.floor(cargo().getCommodityQuantity(s.commodity));
         int n = 0;
         for (CargoAPI.CargoItemQuantity<String> q : cargo().getWeapons()) {
             WeaponSpecAPI spec = weaponSpec(q.getItem());
@@ -166,8 +170,62 @@ public final class Research {
         return n;
     }
 
+    /**
+     * 0.17.0 (FZ-79, the author: "put a small "Unlock: " before the thing it unlocks"): what a node does, one line each:
+     * "Unlock: Hauler (L) Module, Stores (L) Module", "Unlock: Augmented Drive Field Fitting - ...", then its own text.
+     */
+    public static List<String> effectLines(ResearchDefs.Node n) {
+        List<String> out = new ArrayList<>();
+        for (ResearchDefs.Effect e : n.effects) {
+            if (!e.blueprints.isEmpty()) {
+                List<String> names = new ArrayList<>();
+                for (String id : e.blueprints) {
+                    fromzero.flotilla.Modules.Type t = fromzero.flotilla.Modules.get().type(id);
+                    names.add((t == null ? id : t.name) + " Module");
+                }
+                out.add("Unlock: " + String.join(", ", names) + ".");
+            }
+            if (!e.frames.isEmpty()) {
+                List<String> names = new ArrayList<>();
+                for (String id : e.frames) {
+                    fromzero.frames.Catalog.Model m = fromzero.frames.Catalog.get().models.get(id);
+                    names.add(m == null ? id : "Tier " + fromzero.frames.Catalog.roman(m.tier) + " " + m.name);
+                }
+                out.add("Unlock: " + String.join(", ", names) + " frames to order at your colonies.");
+            }
+            for (String id : e.fittings) {
+                fromzero.flotilla.Upgrades.Fitting f = null;
+                try {
+                    f = fromzero.flotilla.Upgrades.get().fittings.get(id);
+                } catch (RuntimeException ex) {
+                    f = null;
+                }
+                out.add("Unlock: " + (f == null ? id : f.name) + " Fitting" + (f == null || f.desc.isEmpty() ? "." : " - " + f.desc));
+            }
+            if (e.core != null) out.add("Unlock: " + commodityName(e.core) + " in labs and production modules.");
+        }
+        if (n.desc != null && !n.desc.isEmpty()) out.add(n.desc);
+        return out;
+    }
+
+    /** 0.17.0: "3 Alpha Cores" for a study of several, else the item's name. */
+    public static String studyLabel(ResearchDefs.Study s) {
+        String name = studyName(s);
+        if (s.amount <= 1) return name;
+        return s.amount + " " + (name.endsWith("s") ? name : name + "s");
+    }
+
     public static String studyName(ResearchDefs.Study s) {
+        if (s.commodity != null) return commodityName(s.commodity);
         return s.item != null ? GamePlayer.INSTANCE.itemName(s.item) : s.name;
+    }
+
+    private static String commodityName(String id) {
+        try {
+            return Global.getSettings().getCommoditySpec(id).getName();
+        } catch (RuntimeException e) {
+            return id;
+        }
     }
 
     /** Why a study cannot start now, or null when it can. */
@@ -176,8 +234,11 @@ public final class Research {
         if (State.get().studied().contains(r.id)) return "Already studied.";
         if (queued(ResearchJob.STUDY, r.id) != null) return "Already in the queue.";
         if (!ringOpen(ResearchDefs.get().rings.get(r.index - 1))) return "Open " + ResearchDefs.get().rings.get(r.index - 1).name + " first.";
-        if (!featMet(r, GamePlayer.INSTANCE)) return "Not yet: see what it takes.";
-        if (have(s) < 1) return "You have no " + studyName(s) + ".";
+        if (!r.either && !featMet(r, GamePlayer.INSTANCE)) return "Not yet: see what it takes.";
+        if (have(s) < s.amount) {
+            return s.amount > 1 ? "You need " + s.amount + " " + studyName(s) + " (you have " + have(s) + ")."
+                    : "You have no " + studyName(s) + ".";
+        }
         return null;
     }
 
@@ -187,8 +248,14 @@ public final class Research {
         j.kind = ResearchJob.STUDY;
         j.id = r.id;
         if (s.item != null) {
-            GamePlayer.INSTANCE.addItems(s.item, -1);
+            GamePlayer.INSTANCE.addItems(s.item, -s.amount);
             j.took = s.item;
+            j.tookCount = s.amount;
+        } else if (s.commodity != null) {
+            cargo().removeCommodity(s.commodity, s.amount);
+            j.took = s.commodity;
+            j.tookCount = s.amount;
+            j.commodity = true;
         } else {
             String w = null;
             for (CargoAPI.CargoItemQuantity<String> q : cargo().getWeapons()) {
@@ -247,7 +314,8 @@ public final class Research {
     public static String name(ResearchJob j) {
         if (j.isStudy()) {
             // Short, to fit one line of the queue; the page says which ring it opens.
-            String what = j.weapon ? weaponName(j.took) : GamePlayer.INSTANCE.itemName(j.took);
+            String what = j.weapon ? weaponName(j.took) : j.commodity ? Math.max(1, j.tookCount) + " " + commodityName(j.took)
+                    : GamePlayer.INSTANCE.itemName(j.took);
             return "Study: " + what;
         }
         ResearchDefs.Node n = ResearchDefs.get().node(j.id);
@@ -264,7 +332,8 @@ public final class Research {
         if (j.progress <= 0f) {
             if (j.isStudy()) {
                 if (j.weapon) cargo().addWeapons(j.took, 1);
-                else GamePlayer.INSTANCE.addItems(j.took, 1);
+                else if (j.commodity) cargo().addCommodity(j.took, Math.max(1, j.tookCount));
+                else GamePlayer.INSTANCE.addItems(j.took, Math.max(1, j.tookCount));
             } else {
                 ResearchDefs.Node n = ResearchDefs.get().node(j.id);
                 if (n != null) n.cost.refund(GamePlayer.INSTANCE);
@@ -338,7 +407,7 @@ public final class Research {
         if (n == null || s.researched().contains(n.id)) return;
         s.researched().add(n.id);
         apply(n, s);
-        message("Research done: " + n.name + ". " + n.desc);
+        message("Researched: " + n.name + ". " + String.join(" ", effectLines(n)));
     }
 
     /** A node's one-time effects (bonuses are read from {@link #bonus} instead). */

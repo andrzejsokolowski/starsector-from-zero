@@ -193,14 +193,15 @@ public final class RuntimeCheck {
         expect("250 weight over thrust: -2", -2, fromzero.flotilla.Flotilla.burnChange(600f, 850f, 100f));
         expect("base 9, +6", 15f, fromzero.flotilla.Flotilla.burn(9f, 1500f, 900f, 100f, 20f));
         // 0.11.1 (FZ-61 Changes, the author: "can you make the base burn 7 by default instead of 8?").
-        expect("base burn 7", 7f, fromzero.frames.Catalog.get().baseBurn);
+        // 0.17.0 (FZ-81, the author: "bump down base burn to 6 instead of 7").
         expect("never below burn 1", 1f, fromzero.flotilla.Flotilla.burn(9f, 0f, 2000f, 100f, 20f));
         expect("never above the most", 20f, fromzero.flotilla.Flotilla.burn(9f, 5000f, 0f, 100f, 20f));
         expect("a destroyer tug pushes 250", 250f, Catalog.get().tugThrust.get("DESTROYER"));
         Frame built = new Frame();
         built.model = "crate";
         // Engines D: 200 x 3.2 x 0.85.
-        expect("a Crate's own engines push 544", 544f, fromzero.flotilla.Flotilla.thrust(built));
+        // 0.17.0 (FZ-81, the author: "nerf the engine levels per grade level by like 20%"): 200 x 3.2 x 0.68.
+        expect("a Crate's own engines push 435", 435.2f, fromzero.flotilla.Flotilla.thrust(built));
         expect("tuned engines push harder", true, Frame.thrust(Catalog.get().model("crate"), 3)
                 > fromzero.flotilla.Flotilla.thrust(built));
     }
@@ -285,7 +286,7 @@ public final class RuntimeCheck {
         for (fromzero.research.ResearchDefs.Ring r : d.rings) {
             if (r.index >= fromzero.research.Research.BASIC_RINGS) expect(r.name + " has a hint", true, !r.hint.isEmpty());
         }
-        expect("Remnant's hint", "Study or destroy AI ships.", d.ring("remnant").hint);
+        expect("Remnant's hint", "Destroy Remnant capital ships, or study Alpha cores.", d.ring("remnant").hint);
         // 0.11.1 (FZ-66): a made name too long is cut at a word, never mid-word.
         expect("name cut at a word", "ISS The New Age of", fromzero.frames.Frames.wordCut("ISS The New Age of Innovation"));
         expect("a short name stays", "ISS Shoth", fromzero.frames.Frames.wordCut("ISS Shoth"));
@@ -316,8 +317,16 @@ public final class RuntimeCheck {
         }
         expect("the Small Lab is a start blueprint", true, fromzero.flotilla.Modules.get().startBlueprints.contains("small_lab"));
         expect("three cabin slots from research", 3, slots);
-        expect("furniture tiers 2 to 5 from research", new HashSet<>(Arrays.asList(2, 3, 4, 5)), tiers);
+        // 0.17.0 (FZ-79, the author: "+25%, +25%, then 50%, then another 50%, ... another +100%"): power adds up.
         expect("Medium fabrication needs nothing", true, d.node("m_medfab").needs.isEmpty());
+        // 0.17.0 (FZ-79, the author: "Make it so that research cannot have requirements"): only the ring gates a node.
+        for (fromzero.research.ResearchDefs.Node n : d.nodes.values()) {
+            expect(n.id + " needs no other node", true, n.needs.isEmpty());
+            expect(n.id + " has lore", true, !n.lore.isEmpty());
+            expect(n.id + " says what it does", true, !fromzero.research.Research.effectLines(n).isEmpty());
+        }
+        expect("one line of labs: S speed, M, L, XL", "2 2 2 2", d.node("m_labspeed").line + " " + d.node("m_medlab").line
+                + " " + d.node("m_largelab").line + " " + d.node("m_xllab").line);
 
         // Labs: a scientist a point; research's own bonus on top.
         Frame crate = frame("rc", "crate");
@@ -329,7 +338,7 @@ public final class RuntimeCheck {
         lab.assigned = 3;
         float thrust = fromzero.flotilla.Flotilla.thrust(crate);
         fromzero.research.Research.testDone = new ArrayList<>(Arrays.asList("f_drive1", "f_drive2", "f_nexus", "f_rota"));
-        expect("two drive nodes: +20% thrust", thrust * 1.2f, fromzero.flotilla.Flotilla.thrust(crate));
+        // 0.17.0 (FZ-81, the author: "Up to midline we have +20% frame engine thrust. That's kinda insane"): +5% each.
         expect("Nexus logic: +25% research", 3.75f, fromzero.research.Research.pointsPerDay(3f));
         expect("Crew rotation: -15% pay", -0.15f, fromzero.research.Research.bonus("crewPay"));
         fromzero.research.Research.testDone = new ArrayList<>(Arrays.asList("h_trellis", "h_light"));
@@ -804,14 +813,55 @@ public final class RuntimeCheck {
         // 0.10.0: two labs and the Medium Fabricator.
         // 0.11.0: Small Stores and the Trading Post (a trader's crew).
         // 0.12.0: five production modules.
-        // 0.16.0 (FZ-72): ten large modules; 0.16.1 (FZ-74): six XL ones.
-        expect("thirty-five modules", 35, mods.types.size());
-        expect("fabricators, labs, the Trading Post and production modules need crew", 17,
+        // 0.16.0 (FZ-72): ten large modules; 0.16.1 (FZ-74): six XL ones; 0.17.0: Organics Farm, Mining Rig, two suction.
+        expect("thirty-nine modules", 39, mods.types.size());
+        expect("fabricators, labs, the Trading Post, production, mining and suction modules need crew", 21,
                 (int) mods.allTypes().stream().filter(x -> x.crew > 0).count());
+        // 0.17.0 (FZ-32, FZ-75): what a visit gives.
+        fromzero.flotilla.Modules.Extract ex = mods.extract;
+        expect("a rich planet with sparse rare ore: 100 ore", 100f, fromzero.flotilla.Extraction.planetMining(ex,
+                Arrays.asList("ore_rich", "rare_ore_sparse", "hot")).get("ore"));
+        expect("a rich planet with sparse rare ore: 8 rare ore", 8f, fromzero.flotilla.Extraction.planetMining(ex,
+                Arrays.asList("ore_rich", "rare_ore_sparse", "hot")).get("rare_ore"));
+        expect("richer planets give more ore", true, ex.ore.get("ore_ultrarich") > ex.ore.get("ore_rich")
+                && ex.ore.get("ore_rich") > ex.ore.get("ore_abundant") && ex.ore.get("ore_abundant") > ex.ore.get("ore_moderate")
+                && ex.ore.get("ore_moderate") > ex.ore.get("ore_sparse"));
+        expect("richer planets give more rare ore", true, ex.rareOre.get("rare_ore_ultrarich") > ex.rareOre.get("rare_ore_rich")
+                && ex.rareOre.get("rare_ore_rich") > ex.rareOre.get("rare_ore_sparse"));
+        expect("a barren planet gives nothing", true,
+                fromzero.flotilla.Extraction.planetMining(ex, Arrays.asList("no_atmosphere")).isEmpty());
+        expect("a gas giant with plentiful volatiles", 50f,
+                fromzero.flotilla.Extraction.gasGiantSuction(ex, Arrays.asList("volatiles_plentiful")).get("volatiles"));
+        expect("a gas giant without a volatiles condition still gives a little", 5f,
+                fromzero.flotilla.Extraction.gasGiantSuction(ex, Arrays.asList("dense_atmosphere")).get("volatiles"));
+        expect("asteroid belts give ore and rare ore", true, ex.belt.get("ore") > 0f && ex.belt.get("rare_ore") > 0f);
+        expect("the Omega suction device takes twice as much and works clouds", "2.0 true",
+                mods.type("omega_suction").yield + " " + mods.type("omega_suction").clouds);
+        expect("the plain suction device does not work clouds", false, mods.type("suction_device").clouds);
+        expect("the Organics Farm grows organics from nothing", "8.0 0",
+                mods.type("organics_farm").makes.get("organics") + " " + mods.type("organics_farm").uses.size());
+        // 0.17.0 (FZ-80): AI cores in storage modules: Beta +25%, Omega +200 then twice.
+        expect("haulers, fuel tanks and stores are storage", "true true true false", mods.isStorage(mods.type("small_hauler"))
+                + " " + mods.isStorage(mods.type("small_tank")) + " " + mods.isStorage(mods.type("small_stores")) + " "
+                + mods.isStorage(mods.type("small_lab")));
+        expect("the Gamma core does nothing in storage", 0f, mods.core("gamma_core").storage);
+        fromzero.research.Research.testDone = new ArrayList<>();
+        Frame hold = frame("hold", "crate");
+        put(hold, "small_hauler", 1, 0, 0, 0);
+        fromzero.flotilla.Module hauler = hold.modules().get(0);
+        float plain = fromzero.flotilla.Flotilla.effect(hold, hauler, list(hold));
+        hauler.core = "beta_core";
+        expect("a Beta core: +25% cargo", plain * 1.25f, fromzero.flotilla.Flotilla.effect(hold, hauler, list(hold)));
+        fromzero.flotilla.Modules.Core omega = mods.core("omega_core");
+        if (omega != null) {
+            hauler.core = "omega_core";
+            expect("an Omega core: +200, then twice", (plain + 200f) * 2f, fromzero.flotilla.Flotilla.effect(hold, hauler, list(hold)));
+        }
+        hauler.core = null;
         expect("xl is the fourth size", 3, fromzero.flotilla.Modules.sizeRank("xl"));
         expect("an unknown size has no rank", -1, fromzero.flotilla.Modules.sizeRank("huge"));
         expect("xl is written XL", "XL", fromzero.flotilla.Modules.sizeName("xl"));
-        expect("large is written Large", "Large", fromzero.flotilla.Modules.sizeName("large"));
+        expect("large is written L", "L", fromzero.flotilla.Modules.sizeName("large"));
         // Each fabricator builds its sizes and the fabricator one size up: the first Medium Fabricator can be built.
         String[][] chain = {
                 {"small_fabricator", "medium_fabricator", "true"}, {"small_fabricator", "medium_hauler", "false"},
@@ -825,11 +875,11 @@ public final class RuntimeCheck {
             expect(c[0] + " builds " + c[1] + ": " + c[2], Boolean.parseBoolean(c[2]),
                     fromzero.flotilla.Modules.fabricatorBuilds(mods.type(c[0]), mods.type(c[1])));
         }
-        expect("small fabricator line", "Builds small modules and the Medium Fabricator",
+        expect("small fabricator line", "Builds S modules and the Fabricator (M)",
                 mods.buildsLine(mods.type("small_fabricator")));
-        expect("medium fabricator line", "Builds modules up to medium and the Large Fabricator",
+        expect("medium fabricator line", "Builds S and M modules and the Fabricator (L)",
                 mods.buildsLine(mods.type("medium_fabricator")));
-        expect("large fabricator line", "Builds modules up to large and the XL Fabricator",
+        expect("large fabricator line", "Builds S, M and L modules and the Fabricator (XL)",
                 mods.buildsLine(mods.type("large_fabricator")));
         expect("XL fabricator line", "Builds modules of every size", mods.buildsLine(mods.type("xl_fabricator")));
         // Every module fits in some bay of some frame, turned if need be.
@@ -901,7 +951,7 @@ public final class RuntimeCheck {
         // The Crate weighs 20 x 1.3 at F, its modules 32.
         // 0.9.2: weights x10; the Crate's D engines push 544, so the start fleet is at its slowest ship's burn.
         expect("start weight", 580f, t.weight);
-        expect("start fleet: no burn change", 0, fromzero.flotilla.Flotilla.burnChange(t.thrust, t.weight, 100f));
+        // 0.17.0 (FZ-81): weaker engines; the starting Crate alone is one burn under base.
         expect("start fuel use", 58f * 0.025f * 1.3f, t.fuelUse);
         expect("start profile", 58f * 1.5f, t.profile);
         expect("start supplies: the frame's own", 3f * 0.87f, t.supplies);

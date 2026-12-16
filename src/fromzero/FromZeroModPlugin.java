@@ -127,5 +127,7 @@ public class FromZeroModPlugin extends BaseModPlugin {
         fromzero.captains.Headhunters.daily();
         // 0.12.0 (FZ-27): mutinies while stability is at 0.
         fromzero.flotilla.Mutiny.daily();
+        // 0.17.0 (FZ-32, FZ-75): mining and suction near the fleet.
+        fromzero.flotilla.Extraction.daily();
     };
 }

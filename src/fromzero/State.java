@@ -199,6 +199,14 @@ public final class State {
         return dockGains;
     }
 
+    /** 0.17.0 (FZ-32, FZ-75): when mining or suction last took from a place, by planet or terrain id (or hyperspace). */
+    private Map<String, Long> extracted;
+
+    public Map<String, Long> extracted() {
+        if (extracted == null) extracted = new HashMap<>();
+        return extracted;
+    }
+
     /** 0.9.1: the furniture tier (research raises it); 0 in older saves reads as tier 1. */
     private int cabinTier;
     /** 0.9.1: tariffs given back this month, by piece id. */

@@ -16,6 +16,10 @@ public class ResearchJob {
     public String took;
     /** For a study: true when {@link #took} is a weapon. */
     public boolean weapon;
+    /** 0.17.0 (FZ-79): how many items the study took (0 in older saves reads as 1). */
+    public int tookCount;
+    /** 0.17.0 (FZ-79): true when {@link #took} is a commodity (Alpha cores for Remnant). */
+    public boolean commodity;
     public float progress;
 
     public boolean isStudy() {

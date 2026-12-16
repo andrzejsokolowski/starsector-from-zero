@@ -468,6 +468,25 @@ public final class Stores {
         return Modules.get().sellShare + fromzero.research.Research.bonus("sellShare");
     }
 
+    /**
+     * 0.17.0 (FZ-32, FZ-75): goods from mining and suction go into the stores as far as there is room; returns what went in
+     * (counted in the month's made goods).
+     */
+    public static Map<String, Float> receive(Map<String, Float> goods) {
+        Map<String, Float> stock = State.get().stores();
+        float room = Math.max(0f, capacity() - used(stock));
+        Map<String, Float> took = new LinkedHashMap<>();
+        for (Map.Entry<String, Float> g : goods.entrySet()) {
+            float in = Math.min(room, g.getValue());
+            if (in < 0.5f) continue;
+            put(stock, g.getKey(), get(stock, g.getKey()) + in);
+            add(monthMade, g.getKey(), in);
+            room -= in;
+            took.put(g.getKey(), in);
+        }
+        return took;
+    }
+
     public static String name(String id) {
         try {
             return Global.getSettings().getCommoditySpec(id).getName().toLowerCase();

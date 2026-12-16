@@ -114,7 +114,7 @@ public final class FromZeroPage implements ManagePage {
                     "Modules (" + State.get().stock().size() + ")", "Crew (" + Crew.embarked() + ")",
                     "Stores", "Captains (" + fromzero.captains.Captains.hired().size() + ")", "Research",
                     "Foremen (" + Foremen.hired().size() + ")", "Leader",
-                    "Quarters (" + fromzero.cabin.Cabin.placed().size() + "/" + fromzero.cabin.Cabin.slots() + ")"};
+                    "Cabin (" + fromzero.cabin.Cabin.placed().size() + "/" + fromzero.cabin.Cabin.slots() + ")"};
             Mode[] modes = Mode.values();
             for (int i = 0; i < modes.length; i++) {
                 toggle(modes[i], names[i], M + i * TAB_STEP, 12f, TAB_STEP - 6f, 30f, mode == modes[i]);

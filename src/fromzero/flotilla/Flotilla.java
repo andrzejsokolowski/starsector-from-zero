@@ -311,7 +311,11 @@ public final class Flotilla {
         // 0.10.0: research's "every module" nodes lift the same way (labs and fabricators too: their points and speed).
         float lift = 1f + bonus(f, m, all) + specBonus(f, m) + traitBonus(f, m)
                 + fromzero.research.Research.bonus("modules");
-        return Math.max(0f, (t.amount * lift + flat(f, m, all)) * strength(m));
+        float base = t.amount * lift + flat(f, m, all);
+        // 0.17.0 (FZ-80): an AI core in a storage module: its flat amount, then its multiplier.
+        Modules.Core c = Modules.get().core(m.core);
+        if (c != null && c.storage > 0f && Modules.get().isStorage(t)) base = (base + c.storageFlat) * c.storage;
+        return Math.max(0f, base * strength(m));
     }
 
     /** 0.12.0 (FZ-67): a lab's AI core on its research (1 with none). */

@@ -1,3 +1,16 @@
+Version 0.17.0 (2026-12-16)
+- New module: Mining Rig (M). It mines planets and asteroid belts near the fleet on its own; richer planets give more ore and rare ore. Each place then rests 30 days.
+- New modules: Suction Device (M) draws volatiles from gas giants and nebulae near the fleet; the Omega Suction Device (L) takes twice as much and also draws from hyperspace clouds.
+- New module: Organics Farm (S), which grows organics.
+- Storage modules (holds, fuel tanks, stores) take AI cores after Spatial quantum compression (Omega): Beta +25% room, Alpha +50%, Omega +200 room, then twice the room.
+- Research: similar research sits on one line across the rings; no node needs another; each node says what it unlocks ("Unlock: ...") and has a lore line; frame research is named by tier; "Researched." instead of "Done."; fuel tanks have their own research; new Lab Coffee Machines (+10% research); Laboratory (M) moved to Midline; friendlier names for some nodes.
+- Remnant research opens by destroying 3 Remnant capital ships or by studying 3 Alpha cores.
+- Ring colors: Threat metallic gray, Omega white, Shrouded crimson.
+- Cabin furniture power adds up: +25%, +25%, +50%, +50%, and a new +100% node in Omega.
+- Module names carry their size: S, M, L, XL.
+- Burn: base burn 6 (was 7), engine grades 20% weaker, Drive Field Tuning +5% each (was +10%).
+- The Quarters tab is now Cabin; the Fresh air synergy is now CO2 recycling; synergies with modules you cannot build yet stay hidden; the Crew page explains the crew bar.
+
 Version 0.16.1 (2026-12-16)
 - XL modules: XL Hauler, XL Fuel Tank, XL Quarters, XL Berthing, XL Fabricator and XL Lab. They give more per cell than the large ones, and an XL module of a kind lifts its set bonus to level 4 (+50%).
 - Research: XL fabrication (High tech), XL holds, XL decks and XL laboratory (Remnant).

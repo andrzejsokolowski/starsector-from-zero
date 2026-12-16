@@ -50,7 +50,11 @@
 			"xl_lab": "graphics/from_zero/modules/xl_lab.png",
 			"large_refinery": "graphics/from_zero/modules/large_refinery.png",
 			"large_forge": "graphics/from_zero/modules/large_forge.png",
-			"large_hydroponics": "graphics/from_zero/modules/large_hydroponics.png"
+			"large_hydroponics": "graphics/from_zero/modules/large_hydroponics.png",
+			"organics_farm": "graphics/from_zero/modules/organics_farm.png",
+			"mining_rig": "graphics/from_zero/modules/mining_rig.png",
+			"suction_device": "graphics/from_zero/modules/suction_device.png",
+			"omega_suction": "graphics/from_zero/modules/omega_suction.png"
 		},
 		"fz_foreman_portraits": {
 			"fw_chicomoztoc": "graphics/from_zero/portraits/fw_chicomoztoc.png",

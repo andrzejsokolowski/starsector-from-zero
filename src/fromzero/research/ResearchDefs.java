@@ -27,7 +27,9 @@ public final class ResearchDefs {
     public static final Set<String> STATS = new HashSet<>(Arrays.asList("thrust", "tug", "crewPay", "profile",
             "supplies", "modules", "research", "fabricate", "orderWeight", "burn",
             // 0.14.0 (FZ-26): Trading Posts' monthly amount, the tariff the stores pay when they buy, their sale price.
-            "tradeCap", "buyTariff", "sellShare"));
+            "tradeCap", "buyTariff", "sellShare",
+            // 0.17.0 (FZ-79): furniture power added up (+25%, +25%, +50%, ...); (FZ-80) storage modules may take AI cores.
+            "cabinPower", "storageCores"));
 
     /** One way to open a ring: study an item (used up) or a weapon with a tag. */
     public static final class Study {
@@ -35,6 +37,10 @@ public final class ResearchDefs {
         public String weaponTag;
         /** For a weapon tag: what the player reads, such as "an Omega weapon". */
         public String name;
+        /** 0.17.0: how many it uses up. */
+        public int amount = 1;
+        /** 0.17.0 (FZ-79): a commodity (such as alpha_core) instead of a special item. */
+        public String commodity;
     }
 
     public static final class Ring {
@@ -49,6 +55,8 @@ public final class ResearchDefs {
         public final List<Study> studies = new ArrayList<>();
         /** 0.11.1 (FZ-37): what to do, shown in place of the gate while the ring is hidden. */
         public String hint = "";
+        /** 0.17.0 (FZ-79): the feat or a study opens it (otherwise the feat and a study). */
+        public boolean either;
 
         public boolean needsStudy() {
             return !studies.isEmpty();
@@ -86,6 +94,20 @@ public final class ResearchDefs {
         public final List<Effect> effects = new ArrayList<>();
         /** 0.12.0: the node exists only with this mod on (null: always). */
         public String mod;
+        /** 0.17.0 (FZ-79, the author: "Can we make some lore for all our research?"). */
+        public String lore = "";
+        /**
+         * 0.17.0 (FZ-79, the author: "keep research that is similar on the same line"): the row inside its branch, the
+         * same row in every ring for one line of research.
+         */
+        public int line = -1;
+    }
+
+    /** 0.17.0: rows in a branch: one more than its highest line. */
+    public int lines(String branch) {
+        int most = 0;
+        for (Node n : nodes.values()) if (n.branch.equals(branch)) most = Math.max(most, n.line + 1);
+        return Math.max(1, most);
     }
 
     /** 0.12.0: takes out the nodes whose mod is not on (and anything that needs them). */
@@ -158,6 +180,9 @@ public final class ResearchDefs {
             ring.color = new Color(c.getInt(0), c.getInt(1), c.getInt(2));
             ring.points = (float) r.optDouble("points", 0);
             ring.hint = r.isNull("hint") ? "" : r.optString("hint", "");
+            // 0.17.0 (FZ-79, the author: "Remnant: Destroy 3 remnant capital ships OR study 3 alpha cores"): the feat or a
+            // study opens it, not both.
+            ring.either = r.optBoolean("either", false);
             if (r.has("feat") && !r.isNull("feat")) {
                 JSONArray one = new JSONArray();
                 one.put(r.getJSONObject("feat"));
@@ -170,10 +195,12 @@ public final class ResearchDefs {
                     Study st = new Study();
                     st.item = s.has("item") && !s.isNull("item") ? s.getString("item") : null;
                     st.weaponTag = s.has("weaponTag") && !s.isNull("weaponTag") ? s.getString("weaponTag") : null;
+                    st.commodity = s.has("commodity") && !s.isNull("commodity") ? s.getString("commodity") : null;
                     st.name = s.has("name") && !s.isNull("name") ? s.getString("name") : null;
-                    if ((st.item == null) == (st.weaponTag == null)) {
-                        throw new JSONException(where + ".studies[" + k + "]: an item or a weaponTag");
-                    }
+                    int kinds = (st.item != null ? 1 : 0) + (st.weaponTag != null ? 1 : 0) + (st.commodity != null ? 1 : 0);
+                    if (kinds != 1) throw new JSONException(where + ".studies[" + k + "]: one of item, weaponTag, commodity");
+                    // 0.17.0 (FZ-79): a study may use up several items (Remnant: 3 Alpha cores).
+                    st.amount = Math.max(1, s.optInt("amount", 1));
                     if (st.weaponTag != null && st.name == null) throw new JSONException(where + ": a weaponTag needs a name");
                     ring.studies.add(st);
                 }
@@ -199,7 +226,10 @@ public final class ResearchDefs {
             Node node = new Node();
             node.id = n.getString("id");
             node.name = n.getString("name");
-            node.desc = n.getString("desc");
+            // 0.17.0 (FZ-79): what a node unlocks is written from its effects ("Unlock: ..."); desc says the rest.
+            node.desc = n.optString("desc", "");
+            node.lore = n.optString("lore", "");
+            node.line = n.optInt("line", -1);
             node.branch = n.getString("branch");
             node.ring = n.getString("ring");
             node.points = (float) n.getDouble("points");
@@ -255,6 +285,27 @@ public final class ResearchDefs {
                 if (n == null) throw new JSONException("research.json node " + node.id + ": needs " + need + ", no such node");
                 if (d.ring(n.ring).index > d.ring(node.ring).index) {
                     throw new JSONException("research.json node " + node.id + ": needs " + need + " from a later ring");
+                }
+            }
+        }
+        // 0.17.0 (FZ-79): a node without a line takes the first free row of its cell; two nodes never share a row in one
+        // cell.
+        for (Ring r : d.rings) {
+            for (Branch b : d.branches) {
+                java.util.Set<Integer> taken = new java.util.HashSet<>();
+                List<Node> cell = d.at(r.id, b.id);
+                for (Node n : cell) {
+                    if (n.line < 0) continue;
+                    if (!taken.add(n.line)) {
+                        throw new JSONException("research.json: two nodes on line " + n.line + " in " + r.id + ", " + b.id);
+                    }
+                }
+                int next = 0;
+                for (Node n : cell) {
+                    if (n.line >= 0) continue;
+                    while (taken.contains(next)) next++;
+                    n.line = next;
+                    taken.add(next);
                 }
             }
         }

@@ -11,7 +11,7 @@
 	"fuelPerWeight": 0.0025,
 	"profilePerWeight": 0.1,
 	"#engineMult": "The frame's thrust: its tier's weight times frameThrust (fleet) times this, by Engines grade.",
-	"engineMult": [0.55, 0.7, 0.85, 1.0, 1.12, 1.25, 1.38, 1.5],
+	"engineMult": [0.44, 0.56, 0.68, 0.8, 0.9, 1.0, 1.1, 1.2],
 	"tiers": [
 		{"tier": 1, "weight": 200, "supplies": 3, "days": 20,
 			"order": [{"commodity": "metals", "amount": 100}]},
@@ -133,7 +133,7 @@
 	"#fleet": "Your fleet's rules (hullmods/FleetRules.java). 0.9.2 burn (FZ-61): the slowest ship's burn, plus 1 for every burnStep of thrust over weight (minus 1 for every burnStep of weight over thrust), between 1 and maxBurn. Thrust: each frame's tier weight times frameThrust by its Engines grade, plus tugThrust for each ship with a tugMods hull mod, by hull size. Weight: the frames with their modules. logisticsTags and logisticsMods: hull mods that do nothing outside combat while that setting is on. keepMults: multipliers on the carrier that also count for the frames' space (by id start).",
 	"fleet": {
 		"tugThrust": {"FRIGATE": 150, "DESTROYER": 250, "CRUISER": 400, "CAPITAL_SHIP": 600},
-		"baseBurn": 7, "burnStep": 100,
+		"baseBurn": 6, "burnStep": 100,
 		"maxBurn": 20,
 		"frameThrust": 3.2,
 		"tugMods": ["tow_cable", "specialsphmod_fullerene_tow_cable", "aEP_Tugboat"],

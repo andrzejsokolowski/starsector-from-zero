@@ -61,6 +61,11 @@ final class ModuleViews {
         y = meter(p, "Room left", String.valueOf(room), room / scale, ROOM_METER, x, y, w,
                 "Places aboard no one has taken yet.");
         y += 8f;
+        // 0.17.0 (FZ-78, the author: "A legend explaining the icon as well as "Click here to add/remove crew""): how the
+        // bar works, said on the page, not only in its tooltip.
+        p.marked(Canvas.yellow("Click the bar to add or remove crew:") + " left click embarks one, right click disembarks one,"
+                + " hold Shift for 10.", Misc.getTextColor(), x, y, w);
+        y += 24f;
         int slots = Math.max(embarked, t.housing);
         int perRow = Math.max(1, (int) ((w - ICON) / STEP) + 1);
         int rows = Math.max(1, (slots + perRow - 1) / perRow);
@@ -73,7 +78,17 @@ final class ModuleViews {
                 "Working in modules: " + t.working + ". Spare: " + spare + ".",
                 "Left click: embark one. Right click: disembark one. Hold Shift for 10.",
                 "One embarked crew is " + unit + " crew from your cargo.");
-        y += h + 14f;
+        y += h + 10f;
+        // The legend: one icon of each kind, drawn by drawStrip, with its meaning.
+        float lw = w / 3f;
+        legend = new float[] {x, y};
+        p.label("Working in a module", Misc.getTextColor(), x + ICON + 4f, y + 4f, lw - ICON - 8f, 20f,
+                com.fs.starfarer.api.ui.Alignment.LMID, com.fs.starfarer.api.ui.Fonts.DEFAULT_SMALL);
+        p.label("Spare: aboard, not working", Misc.getTextColor(), x + lw + ICON + 4f, y + 4f, lw - ICON - 8f, 20f,
+                com.fs.starfarer.api.ui.Alignment.LMID, com.fs.starfarer.api.ui.Fonts.DEFAULT_SMALL);
+        p.label("Room: no one aboard yet", Misc.getTextColor(), x + 2f * lw + ICON + 4f, y + 4f, lw - ICON - 8f, 20f,
+                com.fs.starfarer.api.ui.Alignment.LMID, com.fs.starfarer.api.ui.Fonts.DEFAULT_SMALL);
+        y += ICON + 10f;
         int inCargo = Global.getSector().getPlayerFleet().getCargo().getCrew();
         p.text("Pay: " + Misc.getDGSCredits(Crew.monthlySalary()) + " a month. Crew in your cargo: "
                 + FrameCard.num(inCargo) + ".", Misc.getTextColor(), x, y, w);
@@ -116,7 +131,17 @@ final class ModuleViews {
             else if (i < embarked) c.drawSprite(plain, cx, cy, ICON, ICON, 0f, SPARE, alpha);
             else c.drawSprite(plain, cx, cy, ICON, ICON, 0f, ROOM, alpha * 0.55f);
         }
+        if (legend != null) {
+            float lw = strip[2] / 3f;
+            float ly = legend[1] + ICON / 2f;
+            c.drawSprite(icon, legend[0] + ICON / 2f, ly, ICON, ICON, 0f, WORKING, alpha);
+            c.drawSprite(plain, legend[0] + lw + ICON / 2f, ly, ICON, ICON, 0f, SPARE, alpha);
+            c.drawSprite(plain, legend[0] + 2f * lw + ICON / 2f, ly, ICON, ICON, 0f, ROOM, alpha * 0.55f);
+        }
     }
+
+    /** 0.17.0 (FZ-78): {x, y} of the legend under the icons. */
+    static float[] legend;
 
     private static SpriteAPI whiteCrewIcon() {
         try {
