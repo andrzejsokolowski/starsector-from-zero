@@ -804,9 +804,64 @@ public final class RuntimeCheck {
         // 0.10.0: two labs and the Medium Fabricator.
         // 0.11.0: Small Stores and the Trading Post (a trader's crew).
         // 0.12.0: five production modules.
-        expect("nineteen modules", 19, mods.types.size());
-        expect("fabricators, labs, the Trading Post and production modules need crew", 10,
+        // 0.16.0 (FZ-72): ten large modules (the six XL ones come in 0.16.1, FZ-74).
+        expect("twenty-nine modules", 29, mods.types.size());
+        expect("fabricators, labs, the Trading Post and production modules need crew", 15,
                 (int) mods.allTypes().stream().filter(x -> x.crew > 0).count());
+        expect("xl is the fourth size", 3, fromzero.flotilla.Modules.sizeRank("xl"));
+        expect("an unknown size has no rank", -1, fromzero.flotilla.Modules.sizeRank("huge"));
+        expect("xl is written XL", "XL", fromzero.flotilla.Modules.sizeName("xl"));
+        expect("large is written Large", "Large", fromzero.flotilla.Modules.sizeName("large"));
+        // Each fabricator builds its sizes and the fabricator one size up: the first Medium Fabricator can be built.
+        String[][] chain = {
+                {"small_fabricator", "medium_fabricator", "true"}, {"small_fabricator", "medium_hauler", "false"},
+                {"small_fabricator", "large_fabricator", "false"}, {"medium_fabricator", "large_fabricator", "true"},
+                {"medium_fabricator", "large_hauler", "false"}, {"large_fabricator", "large_hauler", "true"},
+                {"large_fabricator", "small_tank", "true"}, {"large_fabricator", "large_forge", "true"}};
+        for (String[] c : chain) {
+            expect(c[0] + " builds " + c[1] + ": " + c[2], Boolean.parseBoolean(c[2]),
+                    fromzero.flotilla.Modules.fabricatorBuilds(mods.type(c[0]), mods.type(c[1])));
+        }
+        expect("small fabricator line", "Builds small modules and the Medium Fabricator",
+                mods.buildsLine(mods.type("small_fabricator")));
+        expect("medium fabricator line", "Builds modules up to medium and the Large Fabricator",
+                mods.buildsLine(mods.type("medium_fabricator")));
+        expect("large fabricator line (no XL Fabricator yet)", "Builds modules up to large",
+                mods.buildsLine(mods.type("large_fabricator")));
+        // A made-up XL fabricator: it builds every size.
+        fromzero.flotilla.Modules.Type xlFab = new fromzero.flotilla.Modules.Type();
+        xlFab.builds = fromzero.flotilla.Modules.XL;
+        expect("an XL fabricator line", "Builds modules of every size", mods.buildsLine(xlFab));
+        expect("an XL fabricator builds large modules", true,
+                fromzero.flotilla.Modules.fabricatorBuilds(xlFab, mods.type("large_hauler")));
+        // Every module fits in some bay of some frame, turned if need be.
+        for (fromzero.flotilla.Modules.Type t : mods.allTypes()) {
+            boolean fits = false;
+            for (Catalog.Model model : Catalog.get().models.values()) {
+                for (fromzero.frames.Layout.Bay b : model.grid.bays) {
+                    for (int rot = 0; rot < 2; rot++) {
+                        if (t.width(rot) <= b.cols && t.height(rot) <= b.rows) fits = true;
+                    }
+                }
+            }
+            expect(t.id + " fits on some frame", true, fits);
+        }
+        // Bigger modules give more per cell than the size below them.
+        String[][] perCell = {{"medium_hauler", "large_hauler"}, {"medium_tank", "large_tank"},
+                {"medium_berthing", "large_berthing"}, {"medium_quarters", "large_quarters"}, {"medium_lab", "large_lab"}};
+        // Large production modules make more per cell than the small ones.
+        expect("Large Refinery makes more metals per cell", true, mods.type("large_refinery").makes.get("metals")
+                / mods.type("large_refinery").size() > mods.type("refinery").makes.get("metals") / mods.type("refinery").size());
+        expect("Large Hydroponics makes more food per cell", true, mods.type("large_hydroponics").makes.get("food")
+                / mods.type("large_hydroponics").size() > mods.type("hydroponics").makes.get("food")
+                / mods.type("hydroponics").size());
+        for (String[] row : perCell) {
+            for (int i = 1; i < row.length; i++) {
+                fromzero.flotilla.Modules.Type a = mods.type(row[i - 1]);
+                fromzero.flotilla.Modules.Type b = mods.type(row[i]);
+                expect(b.id + " gives more per cell than " + a.id, true, b.amount / b.size() > a.amount / a.size());
+            }
+        }
         expect("the small fabricator builds small modules", "small", mods.type("small_fabricator").builds);
         expect("small quarters are 1x2 for 2 crew", "1x2:2",
                 mods.type("small_quarters").w + "x" + mods.type("small_quarters").h + ":"

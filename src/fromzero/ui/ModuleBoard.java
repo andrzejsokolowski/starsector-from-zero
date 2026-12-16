@@ -163,6 +163,9 @@ final class ModuleBoard {
         List<Modules.Type> order = Modules.get().allTypes();
         stockCell = (float) Math.floor(Math.max(STOCK_MIN, Math.min(STOCK_MAX, (leftW - 16f) / STOCK_COLS)));
         int cols = Math.max(4, (int) ((leftW - 16f) / stockCell));
+        // 0.16.0 (FZ-72): XL modules are up to 6 cells wide; the packing grid is never narrower than the narrowest
+        // turn of any module, so every one fits.
+        for (Modules.Type t : order) cols = Math.max(cols, Math.min(t.width(0), t.width(1)));
         stockTop = y;
         p.box(leftX, y, leftW, bottom - y, Canvas.CARD, Canvas.CARD_EDGE);
         if (stock.isEmpty()) {
@@ -336,7 +339,7 @@ final class ModuleBoard {
         float tw = x + w - 10f - tx;
         p.text(t.name, Canvas.GOLD, tx, y + 10f, tw);
         Modules.Category cat = Modules.get().category(Modules.get().categoryOf(t));
-        p.text(cap(t.size) + (cat == null ? "" : ", " + cat.name), Misc.getGrayColor(), tx, y + 30f, tw);
+        p.text(Modules.sizeName(t.size) + (cat == null ? "" : ", " + cat.name), Misc.getGrayColor(), tx, y + 30f, tw);
         float sy = Math.max(y + 10f + t.h * cell, y + 52f) + 8f;
 
         List<Modules.Synergy> syn = synergiesOf(t);
@@ -397,10 +400,6 @@ final class ModuleBoard {
         String why = Workshop.cannotBuild(t);
         p.button("mod_build:" + t.id, "Build", x + 10f, y + DETAIL_H - 34f, w - 20f, 26f, why == null);
         if (why != null) p.tip(x + 10f, y + DETAIL_H - 34f, w - 20f, 26f, why);
-    }
-
-    private static String cap(String s) {
-        return s == null || s.isEmpty() ? "" : Character.toUpperCase(s.charAt(0)) + s.substring(1);
     }
 
     /** A synergy that helps: green; one that hurts: red. */
@@ -969,7 +968,7 @@ final class ModuleBoard {
         if (Modules.FUEL.equals(e)) return "+" + num(amount) + " fuel";
         if (Modules.CREW.equals(e)) return "+" + num(amount) + " crew space";
         if (Modules.SENSOR.equals(e)) return "+" + num(amount) + " sensor range";
-        if (Modules.FABRICATE.equals(e)) return "Builds " + t.builds + " modules";
+        if (Modules.FABRICATE.equals(e)) return Modules.get().buildsLine(t);
         // 0.10.0: a lab's points, with research's own bonus.
         if (Modules.RESEARCH.equals(e)) return "+" + FrameCard.one(fromzero.research.Research.pointsPerDay(amount)) + " research a day";
         // 0.11.0 (FZ-25).

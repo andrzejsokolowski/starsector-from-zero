@@ -1,3 +1,8 @@
+Version 0.16.0 (2026-12-16)
+- Large modules: Large Hauler, Large Stores, Large Fuel Tank, Large Quarters, Large Berthing, Large Fabricator, Large Lab, Large Refinery, Large Supply Forge and Large Hydroponics. They give more per cell than the medium ones, and a large module of a kind lifts its set bonus to level 3 (+35%).
+- Research: Large fabrication, Large holds and Large decks (Midline), Large laboratory and Heavy works (High tech).
+- Each fabricator also builds the next fabricator up: the Small Fabricator builds the Medium Fabricator, the Medium builds the Large. Before this, nothing could build the first Medium Fabricator.
+
 Version 0.15.0 (2026-12-15)
 - The drive bubble starts at tier I (tier I frames only) and upgrades step by step: Upgrade to tier II, then III, IV and V. Frame tiers are written in roman numerals everywhere.
 - The drive bubble and its next upgrade sit on the right of the Fleet page, next to your frames.

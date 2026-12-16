@@ -420,3 +420,17 @@ tier 3."):
   share with its base and bonus. `FrameCard.specTip(frame, spec)` names the frame's cells and the cells other kinds may take.
 - Console: FZAddCaptain [grade], FZChangeGrade <property|all> <grade> (the frame from `FromZeroPage.selectedFrameId()`),
   FZResearchAll (every node, every ring's study and feats); FZEmbark removed.
+
+0.16.0 (FZ-72, the author: "I need large modules, large module fabricator, XL module fabricator, XL modules, more module types
+later on in the research tree"; split on 2026-12-16, "Split it": XL in 0.16.1, FZ-74):
+
+- Sizes: `Modules.sizeRank` small 0 to xl 3 (-1 for anything else, refused at startup), `sizeName` ("XL"). A fabricator builds
+  up to its `builds` size and the fabricator one size up (`Modules.fabricatorBuilds`, used by `Workshop`); `buildsLine` writes
+  the card line and names the next fabricator only when it exists. The Your modules packing grid is never narrower than
+  the widest module.
+- Ten large modules in modules.json (the production ones keep their family: Large Refinery is `refinery`), five nodes
+  (m_largefab, m_largehold, m_largedeck mid; m_largelab, m_heavyworks high). The XL entries (6 modules, 4 nodes, 6 art keys)
+  wait in `art-source/modules/fz74_xl_data.json`; the XL Hauler and XL Fuel Tank pictures in `art-source/modules/cut`.
+- Art: Gemini free tier, text-only prompts in the module chat (`art-source/modules/fz72_prompts.json`), six pictures per
+  usage window (gemini.google.com/usage shows the reset). Cut by `process_shapes.py`; labs tinted 6E3FA8 0.75 value 0.56,
+  Large Quarters 4C6488 0.6 value 0.85 (blue), Large Berthing F0F0EC 0.7 value 1.25 (white).

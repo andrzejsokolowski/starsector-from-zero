@@ -43,8 +43,12 @@ public final class Modules {
 
     public static final String SMALL = "small";
     public static final String MEDIUM = "medium";
-    /** 0.8.0: the next size, for set bonus level 3 (none built yet). */
+    /** 0.8.0: set bonus level 3; modules of this size since 0.16.0 (FZ-72). */
     public static final String LARGE = "large";
+    /** 0.16.0 (FZ-72): set bonus level 4. */
+    public static final String XL = "xl";
+    private static final String[] SIZES = {SMALL, MEDIUM, LARGE, XL};
+    private static final String[] SIZE_NAMES = {"Small", "Medium", "Large", "XL"};
 
     /** A Build list category button. */
     public static final class Category {
@@ -54,9 +58,37 @@ public final class Modules {
         public String icon;
     }
 
-    /** 0 for small, 1 for medium, 2 for large: a fabricator builds sizes up to its own. */
+    /** 0 for small, 1 for medium, 2 for large, 3 for xl (-1 for anything else): a fabricator builds sizes up to its own. */
     public static int sizeRank(String size) {
-        return LARGE.equals(size) ? 2 : MEDIUM.equals(size) ? 1 : 0;
+        for (int i = 0; i < SIZES.length; i++) if (SIZES[i].equals(size)) return i;
+        return -1;
+    }
+
+    /** "Small", "Medium", "Large" or "XL", as the module cards write it. */
+    public static String sizeName(String size) {
+        int r = sizeRank(size);
+        return r < 0 ? String.valueOf(size) : SIZE_NAMES[r];
+    }
+
+    /**
+     * 0.16.0 (FZ-72): a fabricator builds modules up to its own size, and the fabricator one size up (so the first
+     * Medium Fabricator can be built by a Small one; before this nothing could build it).
+     */
+    public static boolean fabricatorBuilds(Type fab, Type t) {
+        if (fab == null || fab.builds == null || t == null) return false;
+        int r = sizeRank(fab.builds);
+        return r >= sizeRank(t.size) || (t.isFabricator() && sizeRank(t.size) == r + 1);
+    }
+
+    /** What a fabricator builds, for its card: "Builds modules up to medium and the Large Fabricator". */
+    public String buildsLine(Type fab) {
+        int r = sizeRank(fab.builds);
+        String sizes = r <= 0 ? "Builds small modules" : r >= SIZES.length - 1 ? "Builds modules of every size"
+                : "Builds modules up to " + SIZES[r];
+        for (Type t : allTypes()) {
+            if (t.isFabricator() && sizeRank(t.size) == r + 1) return sizes + " and the " + t.name;
+        }
+        return sizes;
     }
 
     public static final String SET = "set";
@@ -325,10 +357,11 @@ public final class Modules {
             type.work = (float) t.getDouble("work");
             type.art = t.getString("art");
             type.size = t.has("size") && !t.isNull("size") ? t.getString("size") : SMALL;
-            if (!SMALL.equals(type.size) && !MEDIUM.equals(type.size) && !LARGE.equals(type.size)) {
-                throw new JSONException(where + ": size is small, medium or large");
-            }
+            if (sizeRank(type.size) < 0) throw new JSONException(where + ": size is small, medium, large or xl");
             type.builds = t.has("builds") && !t.isNull("builds") ? t.getString("builds") : null;
+            if (type.builds != null && sizeRank(type.builds) < 0) {
+                throw new JSONException(where + ": builds is small, medium, large or xl");
+            }
             boolean fab = FABRICATE.equals(m.families.get(type.family).effect);
             if (fab != (type.builds != null)) throw new JSONException(where + ": a fabricator, and only a fabricator, has builds");
             if (fab && type.crew <= 0) throw new JSONException(where + ": a fabricator needs crew");

@@ -47,7 +47,7 @@ public final class Workshop {
     }
 
     private static boolean builds(Module fab, Modules.Type t) {
-        return Modules.sizeRank(fab.type().builds) >= Modules.sizeRank(t.size);
+        return Modules.fabricatorBuilds(fab.type(), t);
     }
 
     public static boolean canBeBuilt(Modules.Type t) {
