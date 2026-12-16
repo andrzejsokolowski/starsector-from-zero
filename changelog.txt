@@ -1,3 +1,6 @@
+Version 0.17.1 (2026-12-17)
+- New module pictures: each module type now has its own look, colors and outline, in every size (Hauler, Fuel Tank, Berthing, Quarters, Fabricator, Laboratory, Stores, Trading Post, Hydroponics, Refinery, Light Industry, Fuel Cracker, Supply Forge).
+
 Version 0.17.0 (2026-12-16)
 - New module: Mining Rig (M). It mines planets and asteroid belts near the fleet on its own; richer planets give more ore and rare ore. Each place then rests 30 days.
 - New modules: Suction Device (M) draws volatiles from gas giants and nebulae near the fleet; the Omega Suction Device (L) takes twice as much and also draws from hyperspace clouds.

@@ -460,3 +460,9 @@ FZ-82, is 0.18.0):
 - Burn (FZ-81): baseBurn 6, engineMult x0.8, Drive Field Tuning +5% each.
 - Module pictures: from 0.17.0 each type gets its own look (FZ-77, the author: "Each "type" of module should have a
   distinct visual style"); prompts in `art-source/modules/fz77_samples.json`, one new Gemini chat per type.
+
+0.17.1 (FZ-77, pictures only; Gemini Plus, so no six-a-window limit):
+
+- Each module type has its own build, outline and colors (no shared steel rim, no "match the earlier modules"). The
+  smallest size is made first in its own new chat; the bigger sizes in that same chat ("the same module, bigger", the
+  shape spelled out). Masters `art-source/modules/<id>_fz77_master.jpg`, cut by `process_shapes.py` with no tint.
