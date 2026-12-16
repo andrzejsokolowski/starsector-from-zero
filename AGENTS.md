@@ -434,3 +434,10 @@ later on in the research tree"; split on 2026-12-16, "Split it": XL in 0.16.1, F
 - Art: Gemini free tier, text-only prompts in the module chat (`art-source/modules/fz72_prompts.json`), six pictures per
   usage window (gemini.google.com/usage shows the reset). Cut by `process_shapes.py`; labs tinted 6E3FA8 0.75 value 0.56,
   Large Quarters 4C6488 0.6 value 0.85 (blue), Large Berthing F0F0EC 0.7 value 1.25 (white).
+
+0.16.1 (FZ-74, the XL half of FZ-72):
+
+- The XL blocks went back from `art-source/modules/fz74_xl_data.json` (restore_xl.py in the session scratchpad: each block
+  after its saved line). Six XL modules, four nodes (m_xlfab high; m_xlhold, m_xldeck, m_xllab remnant). RuntimeCheck: 35
+  modules, 17 with crew, the full fabricator chain, XL gives more per cell than large.
+- XL pictures from the same Gemini chat; XL Quarters and XL Berthing tinted like their large versions.

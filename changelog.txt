@@ -1,3 +1,8 @@
+Version 0.16.1 (2026-12-16)
+- XL modules: XL Hauler, XL Fuel Tank, XL Quarters, XL Berthing, XL Fabricator and XL Lab. They give more per cell than the large ones, and an XL module of a kind lifts its set bonus to level 4 (+50%).
+- Research: XL fabrication (High tech), XL holds, XL decks and XL laboratory (Remnant).
+- The Large Fabricator builds the XL Fabricator; the XL Fabricator builds modules of every size.
+
 Version 0.16.0 (2026-12-16)
 - Large modules: Large Hauler, Large Stores, Large Fuel Tank, Large Quarters, Large Berthing, Large Fabricator, Large Lab, Large Refinery, Large Supply Forge and Large Hydroponics. They give more per cell than the medium ones, and a large module of a kind lifts its set bonus to level 3 (+35%).
 - Research: Large fabrication, Large holds and Large decks (Midline), Large laboratory and Heavy works (High tech).
