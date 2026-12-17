@@ -1,3 +1,6 @@
+Version 0.17.2 (2026-12-17)
+- Research page: the grid scrolls (mouse wheel, or drag or click the scroll bar on its right) instead of squeezing every line onto the screen; research names keep their full size and stay inside their boxes.
+
 Version 0.17.1 (2026-12-17)
 - New module pictures: each module type now has its own look, colors and outline, in every size (Hauler, Fuel Tank, Berthing, Quarters, Fabricator, Laboratory, Stores, Trading Post, Hydroponics, Refinery, Light Industry, Fuel Cracker, Supply Forge).
 

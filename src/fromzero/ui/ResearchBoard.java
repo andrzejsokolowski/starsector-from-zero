@@ -23,7 +23,8 @@ final class ResearchBoard {
 
     private static final float M = 20f;
     private static final float LEFT_W = 250f;
-    private static final float CARD_W = 270f;
+    // 0.17.2: 250 (was 270), so six ring columns are wide enough for two-line names such as "Spatial quantum compression".
+    private static final float CARD_W = 250f;
     private static final float NODE_H = 34f;
     private static final float NODE_GAP = 5f;
     private static final float COL_MIN = 112f;
@@ -245,25 +246,35 @@ final class ResearchBoard {
             total += m;
         }
         int branches = defs.branches.size();
-        float nodeH = Math.min(NODE_H, (rowsH - branches * 12f) / Math.max(1, total) - NODE_GAP);
-        // 0.11.1 (FZ-37): when every line would be too thin, lines keep NODE_MIN and the tree scrolls by lines (the
-        // wheel over the tree, or ^ and v under the branch names).
-        scrolls = nodeH < NODE_MIN;
+        // 0.17.2 (FZ-79, the author: "Instead of fitting everything into one screen, you can just make the screen
+        // scrollable"): nodes always keep their full height, so two-line names fit; when the lines do not all fit, the
+        // tree scrolls by lines (the wheel over the tree, or the scroll bar on its right edge: click or drag).
+        float nodeH = NODE_H;
+        int visible = Math.max(1, (int) ((rowsH - branches * 12f) / (nodeH + NODE_GAP)));
+        scrolls = visible < total;
         int skipLeft = 0;
         if (scrolls) {
-            nodeH = NODE_MIN;
-            rowsH -= 30f;
-            int lines = (int) ((rowsH - branches * 12f) / (nodeH + NODE_GAP));
-            firstLine = Math.max(0, Math.min(firstLine, total - Math.max(1, lines)));
+            firstLine = Math.max(0, Math.min(firstLine, total - visible));
             skipLeft = firstLine;
-            p.button("rlines_up", "^", tx, height - 26f, 28f, 24f, firstLine > 0);
-            p.button("rlines_down", "v", tx + 32f, height - 26f, 28f, 24f, firstLine + lines < total);
         } else {
             firstLine = 0;
         }
         treeTop = ry;
         treeLeft = tx;
-        float bottom = scrolls ? height - 30f : height;
+        totalLines = total;
+        visibleLines = visible;
+        barX = tx + tw + 3f;
+        barTop = ry;
+        barH = height - ry;
+        if (scrolls) {
+            float thumbH = Math.max(24f, barH * visible / total);
+            float thumbY = barTop + (barH - thumbH) * firstLine / Math.max(1, total - visible);
+            thumbTop = thumbY;
+            thumbLen = thumbH;
+            p.box(barX, barTop, BAR_W, barH, new Color(0, 0, 0, 200), Canvas.CARD_EDGE);
+            p.box(barX + 1f, thumbY, BAR_W - 2f, thumbH, Misc.getDarkPlayerColor(), Misc.getBasePlayerColor());
+        }
+        float bottom = height;
         for (ResearchDefs.Branch b : defs.branches) {
             int from = Math.min(most[b.index], skipLeft);
             skipLeft -= from;
@@ -279,29 +290,73 @@ final class ResearchBoard {
             for (int c = 0; c < fit; c++) {
                 ResearchDefs.Ring r = defs.rings.get(firstRing + c);
                 List<ResearchDefs.Node> cell = defs.at(r.id, b.id);
-                float nx = tx + BRANCH_W + c * colW + 4f;
+                float nx = tx + BRANCH_W + c * colW + 2f;
                 for (ResearchDefs.Node n : cell) {
                     if (n.line < from || n.line >= from + lines) continue;
                     float ny = ry + 4f + (n.line - from) * (nodeH + NODE_GAP);
-                    nodeBox(n, r, nx, ny, colW - 8f, nodeH);
+                    nodeBox(n, r, nx, ny, colW - 4f, nodeH);
                 }
             }
             ry += rowH + 4f;
         }
     }
 
-    private static final float NODE_MIN = 24f;
     static final String UNKNOWN = "???";
+    /** Lines the mouse wheel moves the tree by, a notch. */
+    private static final int WHEEL_LINES = 2;
+    private static final float BAR_W = 9f;
     /** 0.11.1: the first node line shown when the tree is taller than the page. */
     private static int firstLine;
     private boolean scrolls;
     private float treeTop;
     private float treeLeft;
+    private int totalLines;
+    private int visibleLines;
+    private float barX;
+    private float barTop;
+    private float barH;
+    private float thumbTop;
+    private float thumbLen;
+    /** While the scroll bar's thumb is held: where in the thumb it was taken; NaN when not held. */
+    private float dragAt = Float.NaN;
 
-    /** The mouse wheel over the tree moves it a line. */
+    /** The mouse wheel over the tree moves it two lines. */
     boolean onScroll(int dir, float x, float y) {
         if (!scrolls || y < treeTop || x < treeLeft) return false;
-        firstLine = Math.max(0, firstLine - dir);
+        firstLine = Math.max(0, Math.min(totalLines - visibleLines, firstLine - dir * WHEEL_LINES));
+        return true;
+    }
+
+    /** A press on the scroll bar: on the thumb it takes it, elsewhere the thumb jumps there. True when the tree moved. */
+    boolean onPress(int button, float x, float y) {
+        if (!scrolls || button != 0 || x < barX - 3f || x > barX + BAR_W + 3f || y < barTop || y > barTop + barH) {
+            return false;
+        }
+        if (y >= thumbTop && y <= thumbTop + thumbLen) {
+            dragAt = y - thumbTop;
+            return true;
+        }
+        dragAt = thumbLen / 2f;
+        return moveThumb(y);
+    }
+
+    /** The mouse moved: a held thumb follows it. True when the tree moved. */
+    boolean onMouse(float x, float y) {
+        return !Float.isNaN(dragAt) && moveThumb(y);
+    }
+
+    void onRelease(int button, float x, float y) {
+        dragAt = Float.NaN;
+    }
+
+    private boolean moveThumb(float y) {
+        float room = barH - thumbLen;
+        int span = totalLines - visibleLines;
+        if (room <= 0f || span <= 0) return false;
+        float frac = Math.max(0f, Math.min(1f, (y - dragAt - barTop) / room));
+        int line = Math.round(frac * span);
+        if (line == firstLine) return false;
+        firstLine = line;
         return true;
     }
 
@@ -319,7 +374,9 @@ final class ResearchBoard {
         }
         Color c = done ? Canvas.GOLD : in != null ? Misc.getPositiveHighlightColor()
                 : open ? (ready ? Misc.getTextColor() : new Color(180, 180, 180)) : Misc.getGrayColor();
-        p.label(n.name, c, x + 3f, y, w - 6f, h, Alignment.MID, Fonts.DEFAULT_SMALL);
+        // A name that would need a third line (Spatial quantum compression) takes the smaller font, so it stays inside.
+        String font = wrapLines(n.name, Fonts.DEFAULT_SMALL, w - 6f) > 2 ? Fonts.VICTOR_10 : Fonts.DEFAULT_SMALL;
+        p.label(n.name, c, x + 2f, y, w - 4f, h, Alignment.MID, font);
         if (in != null) {
             float frac = Math.max(0f, Math.min(1f, in.progress / n.points));
             p.box(x + 2f, y + h - 4f, (w - 4f) * Math.max(0.03f, frac), 2f, Misc.getPositiveHighlightColor(), null);
@@ -329,6 +386,23 @@ final class ResearchBoard {
         tip.addAll(Research.effectLines(n));
         tip.add(done ? Canvas.yellow("Researched.") : in != null ? "In the queue." : FrameCard.num(n.points) + " research points.");
         p.tip(x, y, w, h, tip.toArray(new String[0]));
+    }
+
+    /** How many lines the text takes when its words are wrapped at this width. */
+    private static int wrapLines(String text, String font, float width) {
+        float space = Global.getSettings().computeStringWidth(" ", font);
+        int lines = 1;
+        float line = 0f;
+        for (String word : text.split(" ")) {
+            float ww = Global.getSettings().computeStringWidth(word, font);
+            if (line > 0f && line + space + ww > width) {
+                lines++;
+                line = ww;
+            } else {
+                line += (line > 0f ? space : 0f) + ww;
+            }
+        }
+        return lines;
     }
 
     private static String[] ringTip(ResearchDefs.Ring r) {
@@ -384,10 +458,6 @@ final class ResearchBoard {
             firstRing = Math.max(0, firstRing - 1);
         } else if ("rring_next".equals(a)) {
             firstRing++;
-        } else if ("rlines_up".equals(a)) {
-            firstLine = Math.max(0, firstLine - 1);
-        } else if ("rlines_down".equals(a)) {
-            firstLine++;
         } else {
             return false;
         }

@@ -466,3 +466,14 @@ FZ-82, is 0.18.0):
 - Each module type has its own build, outline and colors (no shared steel rim, no "match the earlier modules"). The
   smallest size is made first in its own new chat; the bigger sizes in that same chat ("the same module, bigger", the
   shape spelled out). Masters `art-source/modules/<id>_fz77_master.jpg`, cut by `process_shapes.py` with no tint.
+
+0.17.2 (FZ-79 Changes, the author: "Instead of fitting everything into one screen, you can just make the screen
+scrollable"):
+
+- `ResearchBoard`: nodes always `NODE_H` tall (no shrinking to fit); when the lines do not fit, the tree scrolls by lines:
+  the wheel (2 lines a notch) or the scroll bar on the tree's right edge (`onPress` / `onMouse` / `onRelease`, routed by
+  `FromZeroPage` for the Research page: click jumps, the thumb drags). The ^ v buttons are gone. Node gap 4 (was 8) and
+  CARD_W 250 (was 270) so six ring columns fit two-line names; a name that would still need three lines takes
+  `Fonts.VICTOR_10` (`wrapLines`).
+- FZ-82's four Nanoforge pictures wait in `art-source/modules` (`nanoforge_*_master.jpg`, cuts in `cut/`): S 2x2, M H of 7,
+  L 4x4 less corners, XL 6x4 less the middle two of the top and bottom rows.

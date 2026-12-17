@@ -294,6 +294,11 @@ public final class FromZeroPage implements ManagePage {
             if (mode == Mode.MODULES) return board.onPress(button, x, y);
             if (mode == Mode.CREW) return ModuleViews.click(this, button, x, y);
             if (mode == Mode.QUARTERS) return cabin.onPress(button, x, y);
+            if (mode == Mode.RESEARCH) {
+                if (!research.onPress(button, x, y)) return false;
+                rebuild();
+                return true;
+            }
             if (mode == Mode.FRAMES && !ordering && button == 0 && framesView != null
                     && framesView.moduleAt(x, y) != null) {
                 // A click on the frame's modules opens them on the Modules page.
@@ -308,13 +313,16 @@ public final class FromZeroPage implements ManagePage {
         protected void onRelease(int button, float x, float y) {
             if (mode == Mode.MODULES) board.onRelease(button, x, y);
             else if (mode == Mode.QUARTERS) cabin.onRelease(button, x, y);
+            else if (mode == Mode.RESEARCH) research.onRelease(button, x, y);
         }
 
         @Override
         protected void onMouse(float x, float y) {
             if (mode == Mode.MODULES) board.onMouse(x, y);
             else if (mode == Mode.QUARTERS) cabin.onMouse(x, y);
-            else framesHover = framesView == null || ordering ? null : framesView.moduleAt(x, y);
+            else if (mode == Mode.RESEARCH) {
+                if (research.onMouse(x, y)) rebuild();
+            } else framesHover = framesView == null || ordering ? null : framesView.moduleAt(x, y);
         }
 
         @Override
