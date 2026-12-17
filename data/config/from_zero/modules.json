@@ -26,8 +26,10 @@
 		{"id": "supply_forge", "name": "Supply Forge", "effect": "produce", "category": "production", "desc": "Turns metals into supplies for the fleet, worked by embarked crew."},
 		{"id": "organics_farm", "name": "Organics Farm", "effect": "produce", "category": "production", "desc": "Grows organics, worked by embarked crew."},
 		{"id": "mining", "name": "Mining Rig", "effect": "mine", "category": "extraction", "desc": "Mines ore and rare ore from planets and asteroids near the fleet, worked by embarked crew."},
-		{"id": "suction", "name": "Suction Device", "effect": "siphon", "category": "extraction", "desc": "Draws volatiles from gas giants and nebulae near the fleet, worked by embarked crew."}
+		{"id": "suction", "name": "Suction Device", "effect": "siphon", "category": "extraction", "desc": "Draws volatiles from gas giants and nebulae near the fleet, worked by embarked crew."},
+		{"id": "nanoforge", "name": "Nanoforge", "effect": "nanoforge", "category": "industry", "desc": "Builds ships, weapons and fighter wings from your blueprints on the Production page, worked by embarked crew."}
 	],
+	"#nanoforge": "0.18.0 (FZ-82): a Nanoforge's amount is thousands of credits' worth of work a day at full crew; an item takes its base value in work and costs its base value times costMult (paid when a Nanoforge starts it). By size: S builds weapons, fighter wings and frigates; M also destroyers and cruisers; L and XL everything.",
 	"#shape": "Rows of the module's cells as its picture is drawn: # a cell, . none. Every shape is its own mirror image, so turning it covers every way it fits.",
 	"#size": "small, medium, large or xl: a fabricator builds modules up to its own 'builds' size, and the fabricator one size up.",
 	"modules": [
@@ -118,7 +120,15 @@
 			"cost": [{"credits": 28000}, {"commodity": "metals", "amount": 800}, {"commodity": "heavy_machinery", "amount": 100}]},
 		{"id": "omega_suction", "name": "Omega Suction Device (L)", "family": "suction", "size": "large", "shape": [".##.", "####", ".##."], "weight": 400, "crew": 6, "amount": 1, "work": 500, "art": "omega_suction",
 			"yield": 2, "clouds": true,
-			"cost": [{"credits": 250000}, {"commodity": "metals", "amount": 3000}, {"commodity": "rare_metals", "amount": 400}, {"commodity": "heavy_machinery", "amount": 600}]}
+			"cost": [{"credits": 250000}, {"commodity": "metals", "amount": 3000}, {"commodity": "rare_metals", "amount": 400}, {"commodity": "heavy_machinery", "amount": 600}]},
+		{"id": "nanoforge_s", "name": "Nanoforge (S)", "family": "nanoforge", "size": "small", "shape": ["##", "##"], "weight": 120, "crew": 3, "amount": 6, "work": 150, "art": "nanoforge_s",
+			"cost": [{"credits": 60000}, {"commodity": "metals", "amount": 600}, {"commodity": "heavy_machinery", "amount": 150}, {"commodity": "rare_metals", "amount": 40}]},
+		{"id": "nanoforge_m", "name": "Nanoforge (M)", "family": "nanoforge", "size": "medium", "shape": ["#.#", "###", "#.#"], "weight": 260, "crew": 6, "amount": 14, "work": 300, "art": "nanoforge_m",
+			"cost": [{"credits": 150000}, {"commodity": "metals", "amount": 1500}, {"commodity": "heavy_machinery", "amount": 400}, {"commodity": "rare_metals", "amount": 120}]},
+		{"id": "nanoforge_l", "name": "Nanoforge (L)", "family": "nanoforge", "size": "large", "shape": [".##.", "####", "####", ".##."], "weight": 520, "crew": 10, "amount": 30, "work": 600, "art": "nanoforge_l",
+			"cost": [{"credits": 350000}, {"commodity": "metals", "amount": 3500}, {"commodity": "heavy_machinery", "amount": 900}, {"commodity": "rare_metals", "amount": 300}]},
+		{"id": "nanoforge_xl", "name": "Nanoforge (XL)", "family": "nanoforge", "size": "xl", "shape": ["##..##", "######", "######", "##..##"], "weight": 900, "crew": 16, "amount": 60, "costMult": 0.75, "work": 1200, "art": "nanoforge_xl",
+			"cost": [{"credits": 800000}, {"commodity": "metals", "amount": 8000}, {"commodity": "heavy_machinery", "amount": 2000}, {"commodity": "rare_metals", "amount": 700}]}
 	],
 	"#extraction": "0.17.0 (FZ-32, FZ-75): what one mining or suction module of yield 1 takes at full strength in one visit. ore and rareOre by planet condition (they add up), belt and field for asteroids, volatiles by gas giant condition (gasGiant when it has none), nebula inside a nebula, clouds in hyperspace clouds (modules with clouds only). range: how far past a planet's surface. Each place then rests its days.",
 	"extraction": {
@@ -163,7 +173,7 @@
 		{"id": "freighter", "name": "Freighter", "category": "storage", "levels": [0.1, 0.2, 0.35, 0.5, 0.7], "effect": "cargo", "desc": "Storage modules"},
 		{"id": "tanker", "name": "Tanker", "category": "fuel", "levels": [0.1, 0.2, 0.35, 0.5, 0.7], "effect": "fuel", "desc": "Fuel modules"},
 		{"id": "transport", "name": "Transport", "category": "living", "levels": [0.1, 0.2, 0.35, 0.5, 0.7], "effect": "crew space and room for embarked crew", "desc": "Berthing and Quarters"},
-		{"id": "factory", "name": "Factory", "category": "industry", "levels": [0.1, 0.2, 0.35, 0.5, 0.7], "effect": "fabricator speed", "desc": "Industry modules"},
+		{"id": "factory", "name": "Factory", "category": "industry", "levels": [0.1, 0.2, 0.35, 0.5, 0.7], "effect": "fabricator and Nanoforge speed", "desc": "Industry modules"},
 		{"id": "laboratory", "name": "Laboratory", "category": "research", "levels": [0.1, 0.2, 0.35, 0.5, 0.7], "effect": "research", "desc": "Research modules"},
 		{"id": "works", "name": "Works", "category": "production", "levels": [0.1, 0.2, 0.35, 0.5, 0.7], "effect": "production", "desc": "Production modules"},
 		{"id": "extractor", "name": "Extractor", "category": "extraction", "levels": [0.1, 0.2, 0.35, 0.5, 0.7], "effect": "mining and suction", "desc": "Mining and suction modules"}

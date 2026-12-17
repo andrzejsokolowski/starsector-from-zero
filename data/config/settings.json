@@ -54,7 +54,11 @@
 			"organics_farm": "graphics/from_zero/modules/organics_farm.png",
 			"mining_rig": "graphics/from_zero/modules/mining_rig.png",
 			"suction_device": "graphics/from_zero/modules/suction_device.png",
-			"omega_suction": "graphics/from_zero/modules/omega_suction.png"
+			"omega_suction": "graphics/from_zero/modules/omega_suction.png",
+			"nanoforge_s": "graphics/from_zero/modules/nanoforge_s.png",
+			"nanoforge_m": "graphics/from_zero/modules/nanoforge_m.png",
+			"nanoforge_l": "graphics/from_zero/modules/nanoforge_l.png",
+			"nanoforge_xl": "graphics/from_zero/modules/nanoforge_xl.png"
 		},
 		"fz_foreman_portraits": {
 			"fw_chicomoztoc": "graphics/from_zero/portraits/fw_chicomoztoc.png",

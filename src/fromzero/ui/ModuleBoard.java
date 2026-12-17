@@ -1007,7 +1007,17 @@ final class ModuleBoard {
             return t.clouds ? "Draws volatiles from gas giants, nebulae and hyperspace clouds"
                     : "Draws volatiles from nearby gas giants and nebulae automatically";
         }
+        // 0.18.0 (FZ-82): what a Nanoforge builds on the Production page.
+        if (Modules.NANOFORGE.equals(e)) return nanoforgeLine(t);
         return "Room for " + num((float) Math.floor(amount)) + " embarked crew";
+    }
+
+    /** 0.18.0 (FZ-82): "Builds weapons, fighter wings and frigates" and up by size. */
+    static String nanoforgeLine(Modules.Type t) {
+        int r = Modules.sizeRank(t.size);
+        if (r <= 0) return "Builds weapons, fighter wings and frigates";
+        if (r == 1) return "Builds weapons, wings, frigates, destroyers and cruisers";
+        return "Builds every ship, weapon and fighter wing";
     }
 
     /** 0.12.0 (FZ-29): "12 food" or "16 metals and 2 fuel", each amount times {@code k}. */
@@ -1036,6 +1046,12 @@ final class ModuleBoard {
             out.add(new String[] {null, "Each place then rests " + num(ex.planetDays) + " days"
                     + (t.clouds ? ", clouds " + num(ex.cloudDays) : "")});
         }
+        if (Modules.NANOFORGE.equals(effect)) {
+            out.add(new String[] {FrameCard.commodityIcon("heavy_machinery"), num(t.amount * 1000f)
+                    + " credits' worth of work a day at full crew"});
+            out.add(new String[] {null, t.costMult < 1f ? Canvas.green("Builds " + Math.round((1f - t.costMult) * 100f)
+                    + "% cheaper") + ", on the Production page" : "Orders go on the Production page"});
+        }
         if (!t.uses.isEmpty()) {
             out.add(new String[] {FrameCard.commodityIcon(t.uses.keySet().iterator().next()),
                     Canvas.red("Uses " + goodsList(t.uses, useK) + " a month")});
@@ -1061,6 +1077,7 @@ final class ModuleBoard {
         if (Modules.PRODUCE.equals(e) && !t.makes.isEmpty()) return FrameCard.commodityIcon(t.makes.keySet().iterator().next());
         if (Modules.MINE.equals(e)) return FrameCard.commodityIcon("ore");
         if (Modules.SIPHON.equals(e)) return FrameCard.commodityIcon("volatiles");
+        if (Modules.NANOFORGE.equals(e)) return FrameCard.commodityIcon("heavy_machinery");
         return FrameCard.EMBARKED_ICON;
     }
 }

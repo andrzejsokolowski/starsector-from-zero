@@ -371,6 +371,14 @@ public final class State {
         return studied;
     }
 
+    /** 0.18.0 (FZ-82): the Production queue, worked by Nanoforge modules in order. */
+    private List<fromzero.production.ProdJob> production;
+
+    public List<fromzero.production.ProdJob> production() {
+        if (production == null) production = new ArrayList<>();
+        return production;
+    }
+
     /** 0.5.0: frame models the player can order at a colony. Filled from frames.json on first use. */
     private List<String> frameBlueprints;
 

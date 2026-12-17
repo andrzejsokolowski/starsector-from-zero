@@ -1,3 +1,11 @@
+Version 0.18.0 (2026-12-17)
+- New research line, Nanoforge: Nanoforge (S) in High tech opens the new Production page; Nanoforge (M) in Remnant, (L) in Omega, (XL) in Shrouded.
+- New modules: Nanoforge (S), (M), (L) and (XL), worked by embarked crew. S builds weapons, fighter wings and frigates; M also destroyers and cruisers; L everything; XL everything, twice as fast as the L and 25% cheaper.
+- Production page: every ship hull, weapon and fighter wing you know in one table, sorted by any column, filtered by kind, size, design and what your Nanoforges build, with a search line and a scroll bar.
+- Production queue: each Nanoforge works one line at a time; a free one takes a unit from a busy line; each unit is paid when a Nanoforge starts it; timers on every line, total cost and time; move lines up or cancel them (the credits for work not done come back).
+- Finished ships join the fleet as bare hulls; weapons and wings go to the cargo.
+- Assembly drones and Swarm fabrication also speed up Nanoforges, and the Factory set bonus counts them.
+
 Version 0.17.2 (2026-12-17)
 - Research page: the grid scrolls (mouse wheel, or drag or click the scroll bar on its right) instead of squeezing every line onto the screen; research names keep their full size and stay inside their boxes.
 

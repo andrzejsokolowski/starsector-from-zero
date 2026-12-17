@@ -352,6 +352,48 @@ public final class RuntimeCheck {
         put(g, "small_fabricator", 0, 0, 3, 0);
         float shaken = fromzero.flotilla.Flotilla.effect(g, lab2, list(g));
         expect("a lab touching a fabricator: -15%", 2.55f, shaken);
+
+        // 0.18.0 (FZ-82): Nanoforges: what each size builds, the XL's price, their speed, the page's research.
+        fromzero.flotilla.Modules mods = fromzero.flotilla.Modules.get();
+        String[][] forge = {{"nanoforge_s", "0", "true"}, {"nanoforge_s", "1", "false"}, {"nanoforge_m", "1", "true"},
+                {"nanoforge_m", "0", "true"}, {"nanoforge_m", "2", "false"}, {"nanoforge_l", "2", "true"},
+                {"nanoforge_xl", "2", "true"}, {"small_fabricator", "0", "false"}};
+        for (String[] c : forge) {
+            expect(c[0] + " builds class " + c[1] + ": " + c[2], Boolean.parseBoolean(c[2]),
+                    fromzero.production.Production.builds(mods.type(c[0]), Integer.parseInt(c[1])));
+        }
+        String ship = fromzero.production.ProdJob.SHIP;
+        expect("weapons and wings need the S", "0 0", fromzero.production.Production.classOf(
+                fromzero.production.ProdJob.WEAPON, 0) + " " + fromzero.production.Production.classOf(
+                fromzero.production.ProdJob.WING, 3));
+        expect("frigate S, destroyer and cruiser M, capital L", "0 1 1 2",
+                fromzero.production.Production.classOf(ship, 0) + " " + fromzero.production.Production.classOf(ship, 1)
+                        + " " + fromzero.production.Production.classOf(ship, 2) + " "
+                        + fromzero.production.Production.classOf(ship, 3));
+        expect("the smallest Nanoforge for a capital is the L", "L", fromzero.production.Production.smallestFor(2));
+        expect("the XL builds 25% cheaper", 75000f, fromzero.production.Production.price(100000f, mods.type("nanoforge_xl")));
+        expect("the S charges the base value", 100000f, fromzero.production.Production.price(100000f, mods.type("nanoforge_s")));
+        expect("nothing costs less than 500", 500f, fromzero.production.Production.price(10f, null));
+        expect("the XL is ten times as fast as the S", true, mods.type("nanoforge_xl").amount >= 10f * mods.type("nanoforge_s").amount);
+        Frame nf = frame("nf", "hulk");
+        fromzero.flotilla.Module forgeS = put(nf, "nanoforge_s", 0, 0, 0, 0);
+        fromzero.research.Research.testDone = new ArrayList<>();
+        expect("a crewed Nanoforge (S): 6,000 credits' worth a day", 6000f, fromzero.production.Production.rate(nf, forgeS, list(nf)));
+        forgeS.assigned = 1;
+        expect("a third of its crew, a third of the work", 2000f, fromzero.production.Production.rate(nf, forgeS, list(nf)));
+        forgeS.assigned = 3;
+        fromzero.research.Research.testDone = new ArrayList<>(Arrays.asList("m_auto"));
+        expect("Assembly drones: Nanoforges 25% faster", 7500f, fromzero.production.Production.rate(nf, forgeS, list(nf)));
+        fromzero.research.Research.testDone = new ArrayList<>();
+        expect("no Production page before the research", false, fromzero.production.Production.unlocked());
+        fromzero.research.Research.testDone = new ArrayList<>(Arrays.asList("m_nanoforge"));
+        expect("Nanoforge (S) research opens the Production page", true, fromzero.production.Production.unlocked());
+        fromzero.research.Research.testDone = new ArrayList<>();
+        expect("Nanoforges: S high tech, M Remnant, L Omega, XL Shrouded", "high remnant omega shrouded",
+                d.node("m_nanoforge").ring + " " + d.node("m_nanoforge_m").ring + " " + d.node("m_nanoforge_l").ring + " "
+                        + d.node("m_nanoforge_xl").ring);
+        expect("the Nanoforges on one line", "12 12 12 12", d.node("m_nanoforge").line + " " + d.node("m_nanoforge_m").line
+                + " " + d.node("m_nanoforge_l").line + " " + d.node("m_nanoforge_xl").line);
     }
 
     /** 0.11.0 (FZ-28): captains roll by grade, never two traits on one thing, and their traits reach the frame. */
@@ -814,8 +856,9 @@ public final class RuntimeCheck {
         // 0.11.0: Small Stores and the Trading Post (a trader's crew).
         // 0.12.0: five production modules.
         // 0.16.0 (FZ-72): ten large modules; 0.16.1 (FZ-74): six XL ones; 0.17.0: Organics Farm, Mining Rig, two suction.
-        expect("thirty-nine modules", 39, mods.types.size());
-        expect("fabricators, labs, the Trading Post, production, mining and suction modules need crew", 21,
+        // 0.18.0 (FZ-82): four Nanoforges, all crewed.
+        expect("forty-three modules", 43, mods.types.size());
+        expect("fabricators, labs, the Trading Post, production, mining, suction modules and Nanoforges need crew", 25,
                 (int) mods.allTypes().stream().filter(x -> x.crew > 0).count());
         // 0.17.0 (FZ-32, FZ-75): what a visit gives.
         fromzero.flotilla.Modules.Extract ex = mods.extract;
@@ -1225,6 +1268,16 @@ public final class RuntimeCheck {
         state.tariffBack().put("fz_star_chart", 120f);
         state.recoveryCargo().put("fz_trophy_shelf", -555L);
         state.setLastUndock(-777L);
+        // 0.18.0 (FZ-82): a Production line part done and paid.
+        fromzero.production.ProdJob pj = new fromzero.production.ProdJob();
+        pj.id = "prod_5";
+        pj.kind = fromzero.production.ProdJob.SHIP;
+        pj.spec = "wolf";
+        pj.count = 3;
+        pj.done = 1250f;
+        pj.paid = 30000f;
+        pj.forge = "module_9";
+        state.production().add(pj);
 
         XStream xstream = new XStream(new DomDriver());
         String xml = xstream.toXML(state);
@@ -1263,6 +1316,9 @@ public final class RuntimeCheck {
         expect("tariffs given back survive", 120f, loaded.tariffBack().get("fz_star_chart"));
         expect("recovery cargo time survives", -555L, loaded.recoveryCargo().get("fz_trophy_shelf"));
         expect("last undock survives", -777L, loaded.lastUndock());
+        fromzero.production.ProdJob pjBack = loaded.production().get(0);
+        expect("a Production line survives", "ship wolf 3 1250.0 30000.0 module_9", pjBack.kind + " " + pjBack.spec + " "
+                + pjBack.count + " " + pjBack.done + " " + pjBack.paid + " " + pjBack.forge);
         expect("no control characters in the save", true, xml.chars().noneMatch(ch -> ch < 32 && ch != 10
                 && ch != 13 && ch != 9));
     }

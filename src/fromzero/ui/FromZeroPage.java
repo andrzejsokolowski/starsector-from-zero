@@ -41,7 +41,8 @@ public final class FromZeroPage implements ManagePage {
 
     public static final String TAB_NAME = "From Zero";
 
-    enum Mode { FLEET, FRAMES, MODULES, CREW, STORES, CAPTAINS, RESEARCH, FOREMEN, LEADER, QUARTERS }
+    /** 0.18.0 (FZ-82): PRODUCTION's tab shows once research opens it. */
+    enum Mode { FLEET, FRAMES, MODULES, CREW, STORES, CAPTAINS, RESEARCH, PRODUCTION, FOREMEN, LEADER, QUARTERS }
 
     /** The page shown last, so the tab opens where the player left it. */
     private static Mode last = Mode.FLEET;
@@ -98,6 +99,8 @@ public final class FromZeroPage implements ManagePage {
         private final CaptainBoard captains = new CaptainBoard(this);
         /** 0.11.0 (FZ-25): the Stores page. */
         private final StoresBoard stores = new StoresBoard(this);
+        /** 0.18.0 (FZ-82): the Production page. */
+        private final ProductionBoard production = new ProductionBoard(this);
         /** 0.13.0 (FZ-46, FZ-64): fittings and decisions on the Frames page. */
         private final UpgradeBoard upgrades = new UpgradeBoard(this);
         /** The frame picture on the Frames page, for hover tooltips and its cells. */
@@ -110,14 +113,20 @@ public final class FromZeroPage implements ManagePage {
 
         @Override
         protected void build() {
-            String[] names = {"Fleet", "Frames (" + Frames.owned().size() + ")",
-                    "Modules (" + State.get().stock().size() + ")", "Crew (" + Crew.embarked() + ")",
-                    "Stores", "Captains (" + fromzero.captains.Captains.hired().size() + ")", "Research",
-                    "Foremen (" + Foremen.hired().size() + ")", "Leader",
-                    "Cabin (" + fromzero.cabin.Cabin.placed().size() + "/" + fromzero.cabin.Cabin.slots() + ")"};
-            Mode[] modes = Mode.values();
+            // 0.18.0 (FZ-82): the Production tab only once research opens it, after Research.
+            boolean prodOpen = fromzero.production.Production.unlocked();
+            if (mode == Mode.PRODUCTION && !prodOpen) mode = Mode.FLEET;
+            List<Mode> modeList = new java.util.ArrayList<>();
+            List<String> nameList = new java.util.ArrayList<>();
+            for (Mode md : Mode.values()) {
+                if (md == Mode.PRODUCTION && !prodOpen) continue;
+                modeList.add(md);
+                nameList.add(tabName(md));
+            }
+            Mode[] modes = modeList.toArray(new Mode[0]);
+            float step = modes.length > 10 ? 96f : TAB_STEP;
             for (int i = 0; i < modes.length; i++) {
-                toggle(modes[i], names[i], M + i * TAB_STEP, 12f, TAB_STEP - 6f, 30f, mode == modes[i]);
+                toggle(modes[i], nameList.get(i), M + i * step, 12f, step - 6f, 30f, mode == modes[i]);
             }
             framesView = null;
             ModuleViews.strip = null;
@@ -128,12 +137,29 @@ public final class FromZeroPage implements ManagePage {
             else if (mode == Mode.FOREMEN) buildForemen();
             else if (mode == Mode.QUARTERS) cabin.build(TOP);
             else if (mode == Mode.RESEARCH) research.build(TOP);
+            else if (mode == Mode.PRODUCTION) production.build(TOP);
             else if (mode == Mode.CAPTAINS) captains.build(TOP);
             else if (mode == Mode.STORES) stores.build(TOP);
             else buildLeader();
             // Next to the page buttons: the bottom of the page sits under the game's own button bar.
-            float mx = M + modes.length * TAB_STEP + 10f;
+            float mx = M + modes.length * step + 10f;
             if (message != null && !message.isEmpty()) text(message, messageColor, mx, 18f, width - mx - M);
+        }
+
+        private String tabName(Mode md) {
+            switch (md) {
+                case FRAMES: return "Frames (" + Frames.owned().size() + ")";
+                case MODULES: return "Modules (" + State.get().stock().size() + ")";
+                case CREW: return "Crew (" + Crew.embarked() + ")";
+                case STORES: return "Stores";
+                case CAPTAINS: return "Captains (" + fromzero.captains.Captains.hired().size() + ")";
+                case RESEARCH: return "Research";
+                case PRODUCTION: return "Production";
+                case FOREMEN: return "Foremen (" + Foremen.hired().size() + ")";
+                case LEADER: return "Leader";
+                case QUARTERS: return "Cabin (" + fromzero.cabin.Cabin.placed().size() + "/" + fromzero.cabin.Cabin.slots() + ")";
+                default: return "Fleet";
+            }
         }
 
         void say(String text, Color color) {
@@ -188,7 +214,7 @@ public final class FromZeroPage implements ManagePage {
             if (!(action instanceof Mode) && !armable) armed = null;
             boolean naming = "rename".equals(action) || "rename_save".equals(action)
                     || "rename_cancel".equals(action);
-            if (!naming && !"msearch".equals(action)) stopTyping();
+            if (!naming && !"msearch".equals(action) && !"psearch".equals(action)) stopTyping();
             if (action instanceof Mode) {
                 open((Mode) action);
             } else if (action instanceof String) {
@@ -202,6 +228,7 @@ public final class FromZeroPage implements ManagePage {
             if (FleetView.act(this, a)) return;
             if (board.act(a)) return;
             if (research.act(a)) return;
+            if (production.act(a)) return;
             if (captains.act(a)) return;
             if (stores.act(a)) return;
             if ("bring_back".equals(a)) {
@@ -279,6 +306,10 @@ public final class FromZeroPage implements ManagePage {
                 ModuleBoard.searched(text);
                 return;
             }
+            if (ProductionBoard.SEARCH.equals(key)) {
+                ProductionBoard.searched(text);
+                return;
+            }
             if (key instanceof String && ((String) key).startsWith(StoresBoard.TYPE)) {
                 stores.typed((String) key, text);
                 return;
@@ -299,6 +330,11 @@ public final class FromZeroPage implements ManagePage {
                 rebuild();
                 return true;
             }
+            if (mode == Mode.PRODUCTION) {
+                if (!production.onPress(button, x, y)) return false;
+                rebuild();
+                return true;
+            }
             if (mode == Mode.FRAMES && !ordering && button == 0 && framesView != null
                     && framesView.moduleAt(x, y) != null) {
                 // A click on the frame's modules opens them on the Modules page.
@@ -314,6 +350,7 @@ public final class FromZeroPage implements ManagePage {
             if (mode == Mode.MODULES) board.onRelease(button, x, y);
             else if (mode == Mode.QUARTERS) cabin.onRelease(button, x, y);
             else if (mode == Mode.RESEARCH) research.onRelease(button, x, y);
+            else if (mode == Mode.PRODUCTION) production.onRelease(button, x, y);
         }
 
         @Override
@@ -322,6 +359,8 @@ public final class FromZeroPage implements ManagePage {
             else if (mode == Mode.QUARTERS) cabin.onMouse(x, y);
             else if (mode == Mode.RESEARCH) {
                 if (research.onMouse(x, y)) rebuild();
+            } else if (mode == Mode.PRODUCTION) {
+                if (production.onMouse(x, y)) rebuild();
             } else framesHover = framesView == null || ordering ? null : framesView.moduleAt(x, y);
         }
 
@@ -378,6 +417,11 @@ public final class FromZeroPage implements ManagePage {
             if (mode == Mode.QUARTERS) return cabin.onScroll(dir, x, y);
             if (mode == Mode.RESEARCH) {
                 if (!research.onScroll(dir, x, y)) return false;
+                rebuild();
+                return true;
+            }
+            if (mode == Mode.PRODUCTION) {
+                if (!production.onScroll(dir, x, y)) return false;
                 rebuild();
                 return true;
             }

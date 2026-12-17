@@ -29,7 +29,9 @@ public final class ResearchDefs {
             // 0.14.0 (FZ-26): Trading Posts' monthly amount, the tariff the stores pay when they buy, their sale price.
             "tradeCap", "buyTariff", "sellShare",
             // 0.17.0 (FZ-79): furniture power added up (+25%, +25%, +50%, ...); (FZ-80) storage modules may take AI cores.
-            "cabinPower", "storageCores"));
+            "cabinPower", "storageCores",
+            // 0.18.0 (FZ-82): above 0, the Production page is open.
+            "production"));
 
     /** One way to open a ring: study an item (used up) or a weapon with a tag. */
     public static final class Study {

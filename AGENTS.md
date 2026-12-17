@@ -477,3 +477,19 @@ scrollable"):
   `Fonts.VICTOR_10` (`wrapLines`).
 - FZ-82's four Nanoforge pictures wait in `art-source/modules` (`nanoforge_*_master.jpg`, cuts in `cut/`): S 2x2, M H of 7,
   L 4x4 less corners, XL 6x4 less the middle two of the top and bottom rows.
+
+0.18.0 (FZ-82, the fleet nanoforge; the author: "Start the nanoforge"):
+
+- modules.json family `nanoforge` (effect `nanoforge`, category industry), four modules; `Modules.Type.nanoforge`, `costMult`
+  (XL 0.75). A Nanoforge's amount is thousands of credits' worth of work a day; its rate is `Flotilla.effect` (crew strength,
+  synergies, set bonus, traits, research `modules`) x 1000 x (1 + research `fabricate`).
+- `production/`: `ProdJob` (in the save, `State.production`), `Item` (a known hull, weapon or wing, from the player
+  faction's known lists as the game's own production lists them; stations and `fz_` hulls left out), `Production`: classes
+  (weapons, wings, frigates 0; destroyers, cruisers 1; capitals 2), a Nanoforge builds every class up to its size rank;
+  `takeWaiting` (a free crewed Nanoforge takes the first line it builds, else splits one unit off a busy line), `daily` on
+  the clock (pay at start, several cheap units a day, deliver: ships as `<hull>_Hull` members with max CR, weapons and wings
+  to cargo), `cancel` (credits for work not done back), `move`, `schedule` (timers), `costLeft`.
+- Research: stat `production` (above 0 opens the page), nodes m_nanoforge (high), m_nanoforge_m (remnant), m_nanoforge_l
+  (omega), m_nanoforge_xl (shrouded, a Shrouded Mantle), all on Modules line 12.
+- `ui/ProductionBoard`: Production tab after Research (11 tabs step 96), filters, sortable table with icons (hull, turret and
+  wing sprites, loaded on first use), scroll bar like the Research page, order card, queue with timers and totals.

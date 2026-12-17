@@ -122,6 +122,8 @@ public class FromZeroModPlugin extends BaseModPlugin {
         fromzero.yard.Foremen.place(new Random());
         Yards.daily();
         Workshop.daily();
+        // 0.18.0 (FZ-82): Nanoforges work the Production queue.
+        fromzero.production.Production.daily();
         fromzero.research.Research.daily();
         fromzero.captains.Captains.daily();
         fromzero.captains.Headhunters.daily();

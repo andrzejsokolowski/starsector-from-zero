@@ -44,6 +44,11 @@ public final class Modules {
     public static final String MINE = "mine";
     /** 0.17.0 (FZ-75): draws volatiles from gas giants and nebulae (the Omega one also hyperspace clouds). */
     public static final String SIPHON = "siphon";
+    /**
+     * 0.18.0 (FZ-82): builds ships, weapons and fighter wings on the Production page; its amount is thousands of credits'
+     * worth of work a day at full crew.
+     */
+    public static final String NANOFORGE = "nanoforge";
 
     /**
      * 0.17.0 (FZ-32, FZ-75): what mining and suction modules get from one visit at full strength, and how long each place
@@ -160,6 +165,10 @@ public final class Modules {
         public float yield = 1f;
         /** 0.17.0 (FZ-75): a suction module that also draws from hyperspace clouds. */
         public boolean clouds;
+        /** 0.18.0 (FZ-82): a Nanoforge (its family's effect is {@link #NANOFORGE}). */
+        public boolean nanoforge;
+        /** 0.18.0 (FZ-82): what a Nanoforge charges for an item, times its base value (the XL 0.75). */
+        public float costMult = 1f;
         /**
          * 0.11.0 (FZ-25, the design: every module uses up goods, makes goods and needs goods in stock): by commodity id,
          * units a month at 100% strength. Tools are needed in the stores and not used up.
@@ -394,7 +403,8 @@ public final class Modules {
             if (!CARGO.equals(fam.effect) && !FUEL.equals(fam.effect) && !CREW.equals(fam.effect)
                     && !HOUSING.equals(fam.effect) && !FABRICATE.equals(fam.effect) && !SENSOR.equals(fam.effect)
                     && !RESEARCH.equals(fam.effect) && !STORES.equals(fam.effect) && !TRADE.equals(fam.effect)
-                    && !PRODUCE.equals(fam.effect) && !MINE.equals(fam.effect) && !SIPHON.equals(fam.effect)) {
+                    && !PRODUCE.equals(fam.effect) && !MINE.equals(fam.effect) && !SIPHON.equals(fam.effect)
+                    && !NANOFORGE.equals(fam.effect)) {
                 throw new JSONException("families[" + i + "]: unknown effect " + fam.effect);
             }
             fam.category = f.optString("category", "storage");
@@ -427,6 +437,11 @@ public final class Modules {
             // 0.17.0 (FZ-32, FZ-75): a mining or suction module's take, and whether it also works hyperspace clouds.
             type.yield = (float) t.optDouble("yield", 1);
             type.clouds = t.optBoolean("clouds", false);
+            // 0.18.0 (FZ-82): Nanoforges need crew; the XL builds cheaper.
+            type.nanoforge = NANOFORGE.equals(m.families.get(type.family).effect);
+            type.costMult = (float) t.optDouble("costMult", 1);
+            if (type.nanoforge && type.crew <= 0) throw new JSONException(where + ": a Nanoforge needs crew");
+            if (type.costMult <= 0f) throw new JSONException(where + ": costMult must be above 0");
             goods(t.optJSONObject("uses"), type.uses, where + ".uses");
             goods(t.optJSONObject("makes"), type.makes, where + ".makes");
             goods(t.optJSONObject("tools"), type.tools, where + ".tools");
