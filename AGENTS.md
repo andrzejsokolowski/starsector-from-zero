@@ -493,3 +493,14 @@ scrollable"):
   (omega), m_nanoforge_xl (shrouded, a Shrouded Mantle), all on Modules line 12.
 - `ui/ProductionBoard`: Production tab after Research (11 tabs step 96), filters, sortable table with icons (hull, turret and
   wing sprites, loaded on first use), scroll bar like the Research page, order card, queue with timers and totals.
+
+0.18.1 (FZ-85, FZ-86, FZ-35; the author's notes of 2026-12-18):
+
+- Modules page (`ModuleBoard`): `categoryRow` serves Build and Your modules (one shared choice). The frame picture is drawn
+  every frame in `drawUnder` (`GridView.drawPicture`), at `GridView.at(..., zoom, panX, panY)`; `Canvas.clipOn` / `clipOff`
+  (GL scissor in screen pixels, UI units times getScreenScaleMult) keep it in its area. Wheel over it zooms toward the cursor
+  (1 to 5), a press on an empty spot pans without a rebuild, Fit resets; a new frame resets.
+- Fittings: one slot on every tier (fittings.json `slots`). Effect `dock` (the Dock Hangar): `Upgrades.watchDock` (twice a
+  second from CabinWatch) takes the base game's `req_spaceport` tag off every hull mod spec while a frame carries one (the
+  refit screen asks `canBeAddedOrRemovedNow`, which reads that tag) and puts it back when none does.
+- Category "extraction" is named Gathering. Art picker artifact for FZ-77: `art-source/gallery/build_gallery.py`.

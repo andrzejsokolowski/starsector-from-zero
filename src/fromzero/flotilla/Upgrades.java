@@ -66,6 +66,8 @@ public final class Upgrades {
         public boolean noWreck;
         /** The frame's haulers count as shielded cargo in cargo scans. */
         public boolean shielded;
+        /** 0.18.1 (FZ-35): the fleet's ships can fit and remove the hull mods that need a dock, anywhere. */
+        public boolean dock;
     }
 
     public static final class Fitting {
@@ -182,8 +184,9 @@ public final class Upgrades {
         e.fuel = (float) o.optDouble("fuel", 0.0);
         e.noWreck = o.optBoolean("noWreck", false);
         e.shielded = o.optBoolean("shielded", false);
+        e.dock = o.optBoolean("dock", false);
         if (e.stats.isEmpty() && e.families.isEmpty() && e.goods.isEmpty() && e.modules == 0f && e.worked == 0f
-                && e.stability == 0f && e.fuel == 0f && !e.noWreck && !e.shielded) {
+                && e.stability == 0f && e.fuel == 0f && !e.noWreck && !e.shielded && !e.dock) {
             throw new JSONException(where + ": its effect does nothing");
         }
         return e;
@@ -287,6 +290,12 @@ public final class Upgrades {
         return false;
     }
 
+    /** 0.18.1 (FZ-35): a frame with a Dock Hangar lets the fleet fit dock-only hull mods anywhere. */
+    public boolean dock(List<Frame> frames) {
+        for (Frame f : frames) for (Effect e : effects(f)) if (e.dock) return true;
+        return false;
+    }
+
     /** What the frames' decisions add to the fleet's stability. */
     public float stability(List<Frame> frames) {
         float s = 0f;
@@ -363,6 +372,7 @@ public final class Upgrades {
         }
         if (e.noWreck) out.add(new Line("A mutiny can't wreck this frame", true));
         if (e.shielded) out.add(new Line("Contraband in its haulers is harder to find in cargo scans", true));
+        if (e.dock) out.add(new Line("Your ships can fit and remove dock-only hull mods anywhere", true));
         // What it gives first, then what it costs (a stable sort keeps the rest in order).
         out.sort((a, b) -> Boolean.compare(b.good, a.good));
         return out;
@@ -505,5 +515,38 @@ public final class Upgrades {
         boolean has = v.getHullMods().contains(SHIELDED_HOLDS);
         if (want && !has) v.addMod(SHIELDED_HOLDS);
         else if (!want && has) v.removeMod(SHIELDED_HOLDS);
+    }
+
+    /** The tag the base game's hull mods carry when they can only be fitted or removed at a dock. */
+    static final String REQ_SPACEPORT = "req_spaceport";
+    /** Hull mods whose dock tag a Dock Hangar lifted, to give back (not in the save: the specs are not either). */
+    private static final Set<String> lifted = new HashSet<>();
+
+    /**
+     * 0.18.1 (FZ-35, the author: "Dock hangar can be a frame fitting"): twice a second. The refit screen asks each hull
+     * mod whether it can be fitted now, and the base game's answer is "only at a dock" when its spec has the
+     * req_spaceport tag. While a frame carries a Dock Hangar the tag is taken off; without one it goes back on.
+     */
+    public static void watchDock() {
+        boolean want;
+        try {
+            want = get().dock(fromzero.frames.Frames.owned());
+        } catch (RuntimeException e) {
+            want = false;
+        }
+        if (want == !lifted.isEmpty()) return;
+        for (com.fs.starfarer.api.loading.HullModSpecAPI s : Global.getSettings().getAllHullModSpecs()) {
+            try {
+                if (want && s.hasTag(REQ_SPACEPORT)) {
+                    s.getTags().remove(REQ_SPACEPORT);
+                    lifted.add(s.getId());
+                } else if (!want && lifted.contains(s.getId())) {
+                    s.addTag(REQ_SPACEPORT);
+                }
+            } catch (RuntimeException e) {
+                // A spec whose tags cannot change keeps needing a dock.
+            }
+        }
+        if (!want) lifted.clear();
     }
 }

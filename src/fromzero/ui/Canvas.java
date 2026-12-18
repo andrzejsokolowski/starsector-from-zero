@@ -837,6 +837,21 @@ public abstract class Canvas implements CustomUIPanelPlugin {
         GL11.glEnd();
     }
 
+    /**
+     * 0.18.1 (FZ-85): what {@link #drawUnder} and {@link #drawOver} draw next is cut to this box (panel coordinates),
+     * until {@link #clipOff}; the zoomed frame picture on the Modules page stays inside its area.
+     */
+    protected void clipOn(float x, float y, float w, float h) {
+        float s = Global.getSettings().getScreenScaleMult();
+        GL11.glEnable(GL11.GL_SCISSOR_TEST);
+        GL11.glScissor((int) Math.floor(glX(x) * s), (int) Math.floor(glY(y, h) * s), (int) Math.ceil(w * s),
+                (int) Math.ceil(h * s));
+    }
+
+    protected void clipOff() {
+        GL11.glDisable(GL11.GL_SCISSOR_TEST);
+    }
+
     protected void frame(float x, float y, float w, float h, Color c, float alpha) {
         quad(x, y, w, 1f, c, alpha);
         quad(x, y + h - 1f, w, 1f, c, alpha);

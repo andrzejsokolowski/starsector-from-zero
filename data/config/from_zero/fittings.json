@@ -1,11 +1,11 @@
 {
 	"#": "0.13.0 (FZ-46, the author: upgrades named and pictured after the base game hull mods, such as side fuel tanks and shielded cargo holds). Fittings sit outside a frame's grid. Fit or remove them while docked at a market with a spaceport or station.",
-	"#slots": "Fitting slots by frame tier: tier 1 is the first number.",
-	"slots": [1, 1, 2, 2, 3, 3, 3],
+	"#slots": "Fitting slots by frame tier: tier 1 is the first number. 0.18.1 (FZ-86, the author: 'Only one fitting should be available per frame'): one on every tier.",
+	"slots": [1, 1, 1, 1, 1, 1, 1],
 	"#cost": "A fitting's cost list is for tier 1; each tier above that costs costGrowth times more. Removing one gives back removeRefund of its credits.",
 	"costGrowth": 1.6,
 	"removeRefund": 0.25,
-	"#fittings": "hullmod: the base game hull mod whose icon it shows. effect: stats (a share more or less of the frame's weight, fuelUse, profile, supplies or thrust), fuel (fuel space, as a share of the frame tier's weight), noWreck (a mutiny never wrecks it), shielded (its haulers' cargo counts as shielded in cargo scans). A fitting no research node names is known from the start.",
+	"#fittings": "hullmod: the base game hull mod whose icon it shows. effect: stats (a share more or less of the frame's weight, fuelUse, profile, supplies or thrust), fuel (fuel space, as a share of the frame tier's weight), noWreck (a mutiny never wrecks it), shielded (its haulers' cargo counts as shielded in cargo scans), dock (0.18.1, FZ-35: the fleet's ships can fit and remove dock-only hull mods anywhere). A fitting no research node names is known from the start.",
 	"fittings": [
 		{"id": "auxiliary_fuel_tanks", "name": "Auxiliary Fuel Tanks", "hullmod": "auxiliary_fuel_tanks",
 			"desc": "Fuel tanks on the sides of the frame.",
@@ -30,6 +30,10 @@
 		{"id": "insulated_engine_assembly", "name": "Insulated Engine Assembly", "hullmod": "insulatedengine",
 			"desc": "Insulation around the engines.",
 			"effect": {"stats": {"profile": -0.4}},
-			"cost": [{"credits": 20000}, {"commodity": "rare_metals", "amount": 40}]}
+			"cost": [{"credits": 20000}, {"commodity": "rare_metals", "amount": 40}]},
+		{"id": "dock_hangar", "name": "Dock Hangar", "hullmod": "converted_hangar",
+			"desc": "A pressurized hangar with a repair cradle, big enough to refit a ship in.",
+			"effect": {"dock": true, "stats": {"weight": 0.1}},
+			"cost": [{"credits": 30000}, {"commodity": "metals", "amount": 300}, {"commodity": "heavy_machinery", "amount": 80}]}
 	]
 }

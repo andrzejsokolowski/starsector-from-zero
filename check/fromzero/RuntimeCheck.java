@@ -503,7 +503,9 @@ public final class RuntimeCheck {
         fromzero.flotilla.Upgrades u = fromzero.flotilla.Upgrades.parse(json(fromzero.flotilla.Upgrades.FITTINGS_PATH),
                 json(fromzero.flotilla.Upgrades.DECISIONS_PATH), mods.families.keySet());
         fromzero.flotilla.Upgrades.set(u);
-        expect("six fittings", 6, u.fittings.size());
+        // 0.18.1 (FZ-35): the Dock Hangar is the seventh.
+        expect("seven fittings", 7, u.fittings.size());
+        expect("the Dock Hangar lets ships fit dock-only hull mods", true, u.fittings.get("dock_hangar").effect.dock);
         expect("ten decisions", 10, u.decisions.size());
         int named = 0;
         for (fromzero.research.ResearchDefs.Node n : fromzero.research.ResearchDefs.get().nodes.values()) {
@@ -524,8 +526,9 @@ public final class RuntimeCheck {
         // Slots and costs by tier.
         Frame crate = frame("uc", "crate");
         expect("tier 1: one fitting slot", 1, u.fittingSlots(crate));
-        expect("tier 3 (Hulk): two", 2, u.fittingSlots(frame("uh", "hulk")));
-        expect("tier 5 (Ark): three", 3, u.fittingSlots(frame("ua", "ark")));
+        // 0.18.1 (FZ-86, the author: "Only one fitting should be available per frame").
+        expect("tier 3 (Hulk): one", 1, u.fittingSlots(frame("uh", "hulk")));
+        expect("tier 5 (Ark): one", 1, u.fittingSlots(frame("ua", "ark")));
         fromzero.flotilla.Upgrades.Fitting aux = u.fittings.get("auxiliary_fuel_tanks");
         expect("tier 1 cost: 10,000 credits", 10000f, u.cost(aux, crate).credits());
         expect("tier 2 cost: 1.6 times", 16000f, u.cost(aux, frame("ub", "barge")).credits());

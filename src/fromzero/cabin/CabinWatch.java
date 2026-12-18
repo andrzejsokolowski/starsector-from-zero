@@ -148,6 +148,8 @@ public final class CabinWatch implements EveryFrameScript, ColonyInteractionList
             lastShips = ships;
             // 0.13.0 (FZ-46): the leader ship's hidden Shielded Cargo Holds follow the frames' fittings.
             fromzero.flotilla.Upgrades.watchShield();
+            // 0.18.1 (FZ-35): a Dock Hangar lets the fleet fit dock-only hull mods anywhere.
+            fromzero.flotilla.Upgrades.watchDock();
         } catch (RuntimeException e) {
             LOG.error("From Zero: the cabin's fleet effects failed", e);
         }

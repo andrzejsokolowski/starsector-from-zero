@@ -77,6 +77,23 @@ final class GridView {
         return new GridView(f, m, boxX + Math.max(0f, (boxW - pw) / 2f), boxY, k);
     }
 
+    /**
+     * 0.18.1 (FZ-85, the author: "scroll and drag the image of the frame in /modules so bigger frames can be more
+     * precisely managed"): {@code zoom} times the size that fits, moved by (panX, panY) from where it fits.
+     */
+    static GridView at(Frame f, float boxX, float boxY, float boxW, float boxH, float zoom, float panX, float panY) {
+        Catalog.Model m = f.model();
+        if (m == null || m.grid == null) return null;
+        float k = fit(m, boxW, boxH) * zoom;
+        float pw = refWidth(m) * k;
+        return new GridView(f, m, boxX + (boxW - pw) / 2f + panX, boxY + panY, k);
+    }
+
+    /** 0.18.1: the frame's picture drawn every frame (so moving it needs no rebuild). */
+    void drawPicture(Canvas c, float alpha) {
+        c.drawSprite(FrameCard.art(model), x + w / 2f, y + h / 2f, w, h, 0f, null, alpha);
+    }
+
     float cw(int bay) {
         return grid.bays.get(bay).cw * k;
     }

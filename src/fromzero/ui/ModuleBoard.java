@@ -65,6 +65,17 @@ final class ModuleBoard {
     /** 0.5.0: Show placement (the empty cells) is on by default on this page. */
     private static boolean placement = true;
     private float stockScroll;
+    /**
+     * 0.18.1 (FZ-85): the frame picture's zoom (1 fits the area) and how far it was dragged, kept for one frame; the
+     * mouse wheel over it zooms toward the cursor, dragging an empty spot moves it, Fit resets.
+     */
+    private static float zoom = 1f;
+    private static float panX, panY;
+    private static String zoomFrame;
+    private static final float ZOOM_MAX = 5f;
+    private float boxX, boxY, boxW, boxH;
+    private boolean panning;
+    private float panFromX, panFromY, panMouseX, panMouseY;
 
     /** A module of Your modules where the packing put it: the top left of its turned shape, and its turn. */
     private static final class Shown {
@@ -126,7 +137,17 @@ final class ModuleBoard {
 
         Frame f = p.selectedFrameOrNull();
         view = null;
-        if (f != null) view = GridView.at(f, centerX, gridTop, centerW, bottom - gridTop);
+        boxX = centerX;
+        boxY = gridTop;
+        boxW = centerW;
+        boxH = bottom - gridTop;
+        if (f != null && !f.id.equals(zoomFrame)) {
+            zoomFrame = f.id;
+            zoom = 1f;
+            panX = 0f;
+            panY = 0f;
+        }
+        if (f != null) view = makeView(f);
 
         float tw = (leftW - 8f) / 3f;
         p.toggle("mtab_stock", "Your modules (" + State.get().stock().size() + ")", leftX, top, tw, 30f,
@@ -150,8 +171,34 @@ final class ModuleBoard {
         p.label(f.name + (m == null ? "" : "  (" + m.name + ")"), Canvas.GOLD, centerX, top + 2f, centerW - 150f, 26f,
                 Alignment.LMID, Fonts.INSIGNIA_LARGE);
         p.button("mplace", placement ? "Show hull" : "Show placement", centerX + centerW - 140f, top, 140f, 30f, true);
-        if (view != null) view.addPicture(p);
+        boolean moved = zoom > 1.001f || Math.abs(panX) > 0.5f || Math.abs(panY) > 0.5f;
+        p.button("mfit", "Fit", centerX + centerW - 200f, top, 56f, 30f, moved);
+        p.tip(centerX + centerW - 200f, top, 56f, 30f, "Show the whole frame again.",
+                "Mouse wheel over the frame: zoom in and out. Drag an empty spot: move it.");
         rightPanel(f, rightX, top, rightW);
+    }
+
+    /** The frame picture at the page's zoom and drag, kept from leaving its area altogether. */
+    private GridView makeView(Frame f) {
+        GridView v = GridView.at(f, boxX, boxY, boxW, boxH, zoom, panX, panY);
+        if (v == null) return null;
+        // At least a quarter of the area keeps some of the picture.
+        float minX = boxX + boxW * 0.25f - v.w;
+        float maxX = boxX + boxW * 0.75f;
+        float minY = boxY + boxH * 0.25f - v.h;
+        float maxY = boxY + boxH * 0.75f;
+        float dx = Math.max(minX, Math.min(maxX, v.x)) - v.x;
+        float dy = Math.max(minY, Math.min(maxY, v.y)) - v.y;
+        if (dx != 0f || dy != 0f) {
+            panX += dx;
+            panY += dy;
+            v = GridView.at(f, boxX, boxY, boxW, boxH, zoom, panX, panY);
+        }
+        return v;
+    }
+
+    private boolean inBox(float x, float y) {
+        return x >= boxX && x <= boxX + boxW && y >= boxY && y <= boxY + boxH;
     }
 
     /**
@@ -166,10 +213,14 @@ final class ModuleBoard {
         // 0.16.0 (FZ-72): XL modules are up to 6 cells wide; the packing grid is never narrower than the narrowest
         // turn of any module, so every one fits.
         for (Modules.Type t : order) cols = Math.max(cols, Math.min(t.width(0), t.width(1)));
+        y = categoryRow(y);
+        // 0.18.1 (FZ-85): only the chosen category, as on Build.
+        if (category != null) stock.removeIf(m -> m.type() == null || !category.equals(Modules.get().categoryOf(m.type())));
         stockTop = y;
         p.box(leftX, y, leftW, bottom - y, Canvas.CARD, Canvas.CARD_EDGE);
         if (stock.isEmpty()) {
-            p.text("No modules.", Misc.getGrayColor(), leftX + 10f, y + 10f, leftW - 20f);
+            p.text(category == null ? "No modules." : "No modules of this kind.", Misc.getGrayColor(), leftX + 10f, y + 10f,
+                    leftW - 20f);
             stockContent = 0f;
             return;
         }
@@ -265,8 +316,15 @@ final class ModuleBoard {
     }
 
     private void buildList(float y) {
-        // The categories: All, then one icon each.
-        // 0.12.0: the buttons share the column's width (seven categories since Production).
+        y = categoryRow(y);
+        buildListBelow(y);
+    }
+
+    /**
+     * The categories: All, then one icon each. 0.12.0: the buttons share the column's width. 0.18.1 (FZ-85, the author:
+     * "I also want filtering by type in "your modules", same as "build""): on Your modules too, the same choice.
+     */
+    private float categoryRow(float y) {
         int cats = Math.max(1, Modules.get().categories.size());
         float allW = 46f;
         float step = Math.min(46f, (leftW - allW - 4f) / cats);
@@ -280,7 +338,10 @@ final class ModuleBoard {
             p.tip(cx, y, bw, 34f, cat.name);
             cx += step;
         }
-        y += 42f;
+        return y + 42f;
+    }
+
+    private void buildListBelow(float y) {
         // The search box: click it and type; the list follows every key.
         boolean typing = p.typingSearch();
         if (typing) search = p.typedNow();
@@ -600,6 +661,9 @@ final class ModuleBoard {
 
     void drawUnder(float alpha) {
         if (view != null) {
+            // 0.18.1 (FZ-85): the frame, zoomed and moved, stays inside its area.
+            p.clipOn(boxX, boxY, boxW, boxH);
+            view.drawPicture(p, alpha);
             if (placement || dragging) view.drawCells(p, alpha);
             view.drawModules(p, alpha, dragging ? pressed : null);
             if (dragging && snap != null) {
@@ -613,6 +677,7 @@ final class ModuleBoard {
             } else if (!dragging && hover != null && view.frame.modules().contains(hover)) {
                 view.highlight(p, hover, alpha);
             }
+            p.clipOff();
         }
         for (Shown s : stockShown) {
             if (dragging && s.m == pressed) continue;
@@ -654,8 +719,10 @@ final class ModuleBoard {
         if (!dragging || pressed == null || pressed.type() == null) return;
         Modules.Type t = pressed.type();
         if (snap != null && view != null) {
+            p.clipOn(boxX, boxY, boxW, boxH);
             GridView.drawModule(p, t, dragRot, view.cellX(snap[0], snap[1]), view.cellY(snap[0], snap[2]),
                     view.cw(snap[0]), view.ch(snap[0]), alpha * (snapOk ? 0.9f : 0.5f), null);
+            p.clipOff();
         } else {
             float cell = view != null && !inLeft(p.mouseX(), p.mouseY()) ? view.typicalCell() : stockCell;
             float fw = t.width(dragRot) * cell;
@@ -687,7 +754,7 @@ final class ModuleBoard {
                 turn();
                 return true;
             }
-            Module m = view == null ? null : view.moduleAt(x, y);
+            Module m = view == null || !inBox(x, y) ? null : view.moduleAt(x, y);
             if (m != null) {
                 if (m.assigned > 0) {
                     Workshop.assign(m, -1);
@@ -698,11 +765,20 @@ final class ModuleBoard {
             }
             return false;
         }
-        Module m = view == null ? null : view.moduleAt(x, y);
+        Module m = view == null || !inBox(x, y) ? null : view.moduleAt(x, y);
         Shown fromStock = null;
         if (m == null && tab == Tab.STOCK) {
             fromStock = stockAt(x, y);
             if (fromStock != null) m = fromStock.m;
+        }
+        if (m == null && view != null && inBox(x, y)) {
+            // 0.18.1 (FZ-85): an empty spot on the frame area: drag the picture.
+            panning = true;
+            panFromX = panX;
+            panFromY = panY;
+            panMouseX = x;
+            panMouseY = y;
+            return true;
         }
         if (m == null) return false;
         pressed = m;
@@ -714,6 +790,14 @@ final class ModuleBoard {
     }
 
     void onMouse(float x, float y) {
+        if (panning) {
+            if (view != null) {
+                panX = panFromX + (x - panMouseX);
+                panY = panFromY + (y - panMouseY);
+                view = makeView(view.frame);
+            }
+            return;
+        }
         if (pressed != null && !dragging && (Math.abs(x - pressX) > 5f || Math.abs(y - pressY) > 5f)) {
             dragging = true;
             Global.getSoundPlayer().playUISound("ui_cargo_special_industrial_pickup", 1f, 1f);
@@ -725,7 +809,7 @@ final class ModuleBoard {
             pushed.clear();
             if (snapOk) pushed.addAll(Grid.under(view.frame, pressed.type(), snap[0], snap[1], snap[2], dragRot, pressed));
         } else {
-            hover = view == null ? null : view.moduleAt(x, y);
+            hover = view == null || !inBox(x, y) ? null : view.moduleAt(x, y);
             if (hover == null && tab == Tab.STOCK) {
                 Shown s = stockAt(x, y);
                 hover = s == null ? null : s.m;
@@ -734,6 +818,12 @@ final class ModuleBoard {
     }
 
     void onRelease(int button, float x, float y) {
+        if (button == 0 && panning) {
+            panning = false;
+            // The Fit button lights up once the picture was moved.
+            p.rebuild();
+            return;
+        }
         if (button != 0 || pressed == null) return;
         Module m = pressed;
         boolean wasDragging = dragging;
@@ -788,6 +878,28 @@ final class ModuleBoard {
     boolean onScroll(int dir, float x, float y) {
         if (dragging) {
             turn();
+            return true;
+        }
+        if (view != null && inBox(x, y)) {
+            // 0.18.1 (FZ-85): zoom toward the cursor: the point under it stays put.
+            float z = Math.max(1f, Math.min(ZOOM_MAX, zoom * (dir > 0 ? 1.25f : 0.8f)));
+            if (z == zoom) return true;
+            float u = (x - view.x) / view.k;
+            float v = (y - view.y) / view.k;
+            zoom = z;
+            if (zoom <= 1.001f) {
+                zoom = 1f;
+                panX = 0f;
+                panY = 0f;
+            } else {
+                GridView base = GridView.at(view.frame, boxX, boxY, boxW, boxH, zoom, 0f, 0f);
+                if (base != null) {
+                    panX = x - u * base.k - base.x;
+                    panY = y - v * base.k - base.y;
+                }
+            }
+            view = makeView(view.frame);
+            p.rebuild();
             return true;
         }
         if (!inLeft(x, y)) return false;
@@ -914,6 +1026,10 @@ final class ModuleBoard {
             tab = Tab.QUEUE;
         } else if ("mplace".equals(a)) {
             placement = !placement;
+        } else if ("mfit".equals(a)) {
+            zoom = 1f;
+            panX = 0f;
+            panY = 0f;
         } else if (a.startsWith("mcat:")) {
             String id = a.substring(5);
             category = id.isEmpty() ? null : id;

@@ -8,7 +8,7 @@
 		{"id": "research", "name": "Research", "icon": "gamma_core"},
 		{"id": "trade", "name": "Trade", "icon": "luxury_goods"},
 		{"id": "production", "name": "Production", "icon": "organics"},
-		{"id": "extraction", "name": "Mining and suction", "icon": "ore"}
+		{"id": "extraction", "name": "Gathering", "icon": "ore"}
 	],
 	"families": [
 		{"id": "hauler", "name": "Hauler", "effect": "cargo", "category": "storage", "desc": "Cargo space for the fleet."},
@@ -176,7 +176,7 @@
 		{"id": "factory", "name": "Factory", "category": "industry", "levels": [0.1, 0.2, 0.35, 0.5, 0.7], "effect": "fabricator and Nanoforge speed", "desc": "Industry modules"},
 		{"id": "laboratory", "name": "Laboratory", "category": "research", "levels": [0.1, 0.2, 0.35, 0.5, 0.7], "effect": "research", "desc": "Research modules"},
 		{"id": "works", "name": "Works", "category": "production", "levels": [0.1, 0.2, 0.35, 0.5, 0.7], "effect": "production", "desc": "Production modules"},
-		{"id": "extractor", "name": "Extractor", "category": "extraction", "levels": [0.1, 0.2, 0.35, 0.5, 0.7], "effect": "mining and suction", "desc": "Mining and suction modules"}
+		{"id": "extractor", "name": "Extractor", "category": "extraction", "levels": [0.1, 0.2, 0.35, 0.5, 0.7], "effect": "gathering", "desc": "Gathering modules"}
 	],
 	"#stores": "0.11.0 (FZ-25): people: what one embarked crew unit uses up a month (12 : 4 : 1, the author). Below a good's minimum it is bought at any market you dock at; above its maximum a Trading Post sells it there, at sellShare of what the market would pay you. Stability (one number for the fleet): stabilityBase, plus captains' Charisma, minus shortStability for each good people use that ran short. 0.12.0 (FZ-27): each point above or below stabilityBase is stabilityStep more or less production and research. mutiny: at 0 stability a chance a day of chancePerDay times the days at 0 (at most maxChance); a mutiny kills crewLost (a share from the first to the second number, at least one unit) of the embarked crew, and after frameAfterDays at 0 wrecks a frame with frameChance.",
 	"stores": {

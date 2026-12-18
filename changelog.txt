@@ -1,3 +1,10 @@
+Version 0.18.1 (2026-12-18)
+- Modules page: the mouse wheel over the frame zooms in and out, dragging an empty spot moves it, and Fit shows the whole frame again.
+- Modules page: Your modules has the same category buttons as Build.
+- "Mining and suction" is now "Gathering".
+- One fitting per frame on every tier.
+- New fitting: Dock Hangar. With it on any frame, your ships can fit and remove the hull mods that normally need a dock, anywhere.
+
 Version 0.18.0 (2026-12-17)
 - New research line, Nanoforge: Nanoforge (S) in High tech opens the new Production page; Nanoforge (M) in Remnant, (L) in Omega, (XL) in Shrouded.
 - New modules: Nanoforge (S), (M), (L) and (XL), worked by embarked crew. S builds weapons, fighter wings and frigates; M also destroyers and cruisers; L everything; XL everything, twice as fast as the L and 25% cheaper.
