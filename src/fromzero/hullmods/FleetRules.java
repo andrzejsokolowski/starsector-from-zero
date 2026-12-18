@@ -271,7 +271,7 @@ public class FleetRules extends BaseHullMod implements HullModFleetEffect {
         // drive) plus the extra burn from thrust over weight. Skills and other fleetwide effects come on top in the game.
         float base = c.baseBurn + fromzero.research.Research.bonus("burn");
         lastBase = base;
-        float b = Flotilla.burn(base, tugs + t.thrust, t.weight, c.burnStep, c.maxBurn);
+        float b = Flotilla.burn(base, tugs + t.thrust, t.weight, c.burnStep, fromzero.Settings.burnCap(c.maxBurn));
         lastBurn = b;
         for (FleetMemberAPI m : ships) {
             MutableStat burn = m.getStats().getMaxBurnLevel();

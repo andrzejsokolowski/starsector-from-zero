@@ -222,6 +222,7 @@ final class ModuleBoard {
             p.text(category == null ? "No modules." : "No modules of this kind.", Misc.getGrayColor(), leftX + 10f, y + 10f,
                     leftW - 20f);
             stockContent = 0f;
+            stockScroll = 0f;
             return;
         }
         float x0 = leftX + 8f;
@@ -253,6 +254,8 @@ final class ModuleBoard {
             cy += rowsUsed * stockCell + 12f;
         }
         stockContent = cy + stockScroll - y;
+        // A list that got shorter (modules placed, another category) never stays scrolled past its end.
+        stockScroll = Math.min(stockScroll, Math.max(0f, stockContent - (bottom - stockTop) + 8f));
     }
 
     /**
@@ -1018,6 +1021,9 @@ final class ModuleBoard {
             p.selectFrame(all.get((i + all.size()) % all.size()).id);
             return true;
         }
+        // 0.18.3 (FZ-85, the author: "when switching your module tabs scroll up to the max"): every switch starts the
+        // list at the top.
+        if (a.startsWith("mtab_") || a.startsWith("mcat:")) stockScroll = 0f;
         if ("mtab_stock".equals(a)) {
             tab = Tab.STOCK;
         } else if ("mtab_build".equals(a)) {

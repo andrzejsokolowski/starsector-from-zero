@@ -1,3 +1,8 @@
+Version 0.18.3 (2026-12-19)
+- Modules page: switching between Your modules, Build and Queue, or to another category, starts the module list at the top again.
+- The Reinforced Bulkheads fitting is gone.
+- With Uncapped Burn on for your fleet, the drive bubble's top burn is Uncapped Burn's "Top burn level" (no limit when it is 0) instead of 20.
+
 Version 0.18.2 (2026-12-18)
 - New pictures for 32 modules: each type is one big structure in its own color (red fuel tanks, tan stores and holds, grey Module Fabs, white quarters, and so on), and every size of a type looks like the same module.
 - The XL Berthing's tubes no longer end at the edge of the module.

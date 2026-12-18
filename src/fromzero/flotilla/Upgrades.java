@@ -62,8 +62,6 @@ public final class Upgrades {
         public final Map<String, Float> goods = new LinkedHashMap<>();
         /** Fuel space, as a share of the frame tier's weight. */
         public float fuel;
-        /** A mutiny never wrecks the frame. */
-        public boolean noWreck;
         /** The frame's haulers count as shielded cargo in cargo scans. */
         public boolean shielded;
         /** 0.18.1 (FZ-35): the fleet's ships can fit and remove the hull mods that need a dock, anywhere. */
@@ -182,11 +180,10 @@ public final class Upgrades {
         e.worked = (float) o.optDouble("worked", 0.0);
         e.stability = (float) o.optDouble("stability", 0.0);
         e.fuel = (float) o.optDouble("fuel", 0.0);
-        e.noWreck = o.optBoolean("noWreck", false);
         e.shielded = o.optBoolean("shielded", false);
         e.dock = o.optBoolean("dock", false);
         if (e.stats.isEmpty() && e.families.isEmpty() && e.goods.isEmpty() && e.modules == 0f && e.worked == 0f
-                && e.stability == 0f && e.fuel == 0f && !e.noWreck && !e.shielded && !e.dock) {
+                && e.stability == 0f && e.fuel == 0f && !e.shielded && !e.dock) {
             throw new JSONException(where + ": its effect does nothing");
         }
         return e;
@@ -280,11 +277,6 @@ public final class Upgrades {
         return s * tier.weight;
     }
 
-    public boolean noWreck(Frame f) {
-        for (Effect e : effects(f)) if (e.noWreck) return true;
-        return false;
-    }
-
     public boolean shielded(Frame f) {
         for (Effect e : effects(f)) if (e.shielded) return true;
         return false;
@@ -370,7 +362,6 @@ public final class Upgrades {
             out.add(new Line("Uses " + one(g.getValue()) + " " + Stores.name(g.getKey()) + " a month from the stores",
                     false));
         }
-        if (e.noWreck) out.add(new Line("A mutiny can't wreck this frame", true));
         if (e.shielded) out.add(new Line("Contraband in its haulers is harder to find in cargo scans", true));
         if (e.dock) out.add(new Line("Your ships can fit and remove dock-only hull mods anywhere", true));
         // What it gives first, then what it costs (a stable sort keeps the rest in order).

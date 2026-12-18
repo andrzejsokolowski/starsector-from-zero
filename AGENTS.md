@@ -515,3 +515,10 @@ scrollable"):
   third-round types, v6b Hauler S, v7 every other size), cut by `process_shapes.py` with no tint. Labs, Berthing S/M/L
   and Nanoforges keep their pictures.
 - Player text: Fabricator is Module Fab, Mining Rig is Mining Drone Bay; ids, families and art keys are unchanged.
+
+0.18.3 (FZ-85 Changes, FZ-88, FZ-81 Changes; the author's notes of 2026-12-19):
+
+- `ModuleBoard`: every tab or category switch sets `stockScroll` to 0, and the stock list clamps it to its new length.
+- Reinforced Bulkheads (fitting effect `noWreck`) is gone, code and data: six fittings; any frame can be wrecked by a mutiny.
+- `Settings.burnCap(max)`: with Uncapped Burn (`uncapped_burn`) on and its `ucb_player` on, the bubble's top burn is its
+  `ucb_maxBurn` (0: no limit) instead of frames.json maxBurn; read from LunaLib by that mod's id, no compile dependency.

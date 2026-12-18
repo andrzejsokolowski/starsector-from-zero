@@ -503,8 +503,8 @@ public final class RuntimeCheck {
         fromzero.flotilla.Upgrades u = fromzero.flotilla.Upgrades.parse(json(fromzero.flotilla.Upgrades.FITTINGS_PATH),
                 json(fromzero.flotilla.Upgrades.DECISIONS_PATH), mods.families.keySet());
         fromzero.flotilla.Upgrades.set(u);
-        // 0.18.1 (FZ-35): the Dock Hangar is the seventh.
-        expect("seven fittings", 7, u.fittings.size());
+        // 0.18.1 (FZ-35): the Dock Hangar came in; 0.18.3 (FZ-88): Reinforced Bulkheads went out.
+        expect("six fittings", 6, u.fittings.size());
         expect("the Dock Hangar lets ships fit dock-only hull mods", true, u.fittings.get("dock_hangar").effect.dock);
         expect("ten decisions", 10, u.decisions.size());
         int named = 0;
@@ -555,13 +555,6 @@ public final class RuntimeCheck {
         crate.fittings().clear();
         expect("fitting lines", "Fuel use -20%, Supplies -25%", lineText(u.fittings.get("efficiency_overhaul").effect, crate));
         expect("tank lines at tier 1", "+80 fuel space, Weight +15%", lineText(aux.effect, crate));
-        // Reinforced Bulkheads: a mutiny never wrecks the frame.
-        crate.fittings().add("reinforced_bulkheads");
-        java.util.Random r = new java.util.Random(11);
-        int wrecks = 0;
-        for (int i = 0; i < 300; i++) if (fromzero.flotilla.Mutiny.roll(r, 10, list(crate), 40).wrecked != null) wrecks++;
-        expect("Reinforced Bulkheads: never wrecked", 0, wrecks);
-        crate.fittings().clear();
         // Shielded Cargo Holds: the frame's haulers count as shielded cargo.
         put(crate, "small_hauler", 1, 0, 0, 0);
         Frame other = frame("uo", "crate");
