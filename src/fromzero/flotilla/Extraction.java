@@ -188,13 +188,13 @@ public final class Extraction {
             if (last != null && Global.getSector().getClock().getElapsedDaysSince(last) < s.days) continue;
             Map<String, Float> took = Stores.receive(s.goods);
             if (took.isEmpty()) {
-                Global.getSector().getCampaignUI().addMessage((s.mine ? "Your mining rigs" : "Your suction devices")
+                Global.getSector().getCampaignUI().addMessage((s.mine ? "Your mining drones" : "Your suction devices")
                         + " found " + list(s.goods) + " at " + s.name + ", but the stores are full.");
                 continue;
             }
             rested.put(s.key, Global.getSector().getClock().getTimestamp());
             boolean full = took.size() < s.goods.size() || sum(took) < sum(s.goods) - 0.5f;
-            Global.getSector().getCampaignUI().addMessage((s.mine ? "Your mining rigs" : "Your suction devices")
+            Global.getSector().getCampaignUI().addMessage((s.mine ? "Your mining drones" : "Your suction devices")
                     + " took " + list(took) + " from " + s.name + "." + (full ? " The stores are full." : ""));
         }
     }

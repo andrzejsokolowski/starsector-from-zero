@@ -452,7 +452,7 @@ final class ModuleBoard {
         // 0.12.0: the fabricator's work on the cost icons' row, at its right (a line less, for production modules).
         p.label(FrameCard.num(t.work) + " crew-days to build", Misc.getGrayColor(), x + 10f, sy + 22f, w - 20f, 20f,
                 Alignment.RMID, Fonts.DEFAULT_SMALL);
-        p.tip(x + 10f, sy + 22f, w - 20f, 20f, "Takes " + FrameCard.num(t.work) + " crew-days at a fabricator.");
+        p.tip(x + 10f, sy + 22f, w - 20f, 20f, "Takes " + FrameCard.num(t.work) + " crew-days at a Module Fab.");
         // 0.9.2 (FZ-62, the author: "the queued small hauler text to go under the build, if possible, or above it next to
         // the metals cost"): on the cost line, at its right.
         if (queuedNote != null && t.id.equals(queuedNoteId)) {
@@ -526,13 +526,13 @@ final class ModuleBoard {
             p.text(t.name + ": " + Math.round(100f * Math.min(1f, b.done / t.work)) + "%", Misc.getTextColor(), tx, y + 5f,
                     tw);
             String status;
-            if (fab == null) status = "Waiting for a fabricator";
-            else if (fab.assigned <= 0) status = "The fabricator has no crew";
+            if (fab == null) status = "Waiting for a Module Fab";
+            else if (fab.assigned <= 0) status = "The Module Fab has no crew";
             else status = (int) Math.ceil(Workshop.daysLeft(b)) + " days, " + FrameCard.one(Flotilla.workRate(on, fab))
                     + " crew-days a day";
             p.text(status, Misc.getGrayColor(), tx, y + 24f, tw);
             p.tip(leftX, y, leftW - 86f, QUEUE_H - 4f, FrameCard.num(b.done) + " of " + FrameCard.num(t.work)
-                    + " crew-days done.", on == null ? "Waits for a free fabricator that builds its size."
+                    + " crew-days done.", on == null ? "Waits for a free Module Fab that builds its size."
                     : "At the " + fab.type().name + " on " + on.name + ". Each of its crew does a crew-day of work a day.");
             if (b.done <= 0f) {
                 p.button("mod_cancel:" + b.id, "Cancel", leftX + leftW - 80f, y + 10f, 74f, QUEUE_H - 24f, true);

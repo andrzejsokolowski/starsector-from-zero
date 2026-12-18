@@ -32,7 +32,7 @@ public final class Workshop {
      */
     public static String cannotBuild(Modules.Type t) {
         if (!State.get().blueprints().contains(t.id)) return "You have no blueprint for it.";
-        if (!canBeBuilt(t)) return "No module fabricator on your frames builds this size.";
+        if (!canBeBuilt(t)) return "No Module Fab on your frames builds this size.";
         if (!t.cost.met(GamePlayer.INSTANCE)) return "You are missing something on the list.";
         return null;
     }

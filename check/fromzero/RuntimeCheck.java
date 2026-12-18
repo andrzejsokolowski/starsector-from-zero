@@ -921,11 +921,11 @@ public final class RuntimeCheck {
             expect(c[0] + " builds " + c[1] + ": " + c[2], Boolean.parseBoolean(c[2]),
                     fromzero.flotilla.Modules.fabricatorBuilds(mods.type(c[0]), mods.type(c[1])));
         }
-        expect("small fabricator line", "Builds S modules and the Fabricator (M)",
+        expect("small fabricator line", "Builds S modules and the Module Fab (M)",
                 mods.buildsLine(mods.type("small_fabricator")));
-        expect("medium fabricator line", "Builds S and M modules and the Fabricator (L)",
+        expect("medium fabricator line", "Builds S and M modules and the Module Fab (L)",
                 mods.buildsLine(mods.type("medium_fabricator")));
-        expect("large fabricator line", "Builds S, M and L modules and the Fabricator (XL)",
+        expect("large fabricator line", "Builds S, M and L modules and the Module Fab (XL)",
                 mods.buildsLine(mods.type("large_fabricator")));
         expect("XL fabricator line", "Builds modules of every size", mods.buildsLine(mods.type("xl_fabricator")));
         // Every module fits in some bay of some frame, turned if need be.

@@ -201,8 +201,8 @@ final class CaptainBoard {
         }
         if (k.work != null) {
             float wk = Captains.work(c);
-            out.add(wk == 0f ? "Fabricators, labs and production: no change." : (wk > 0 ? Canvas.green("Fabricators, labs and"
-                    + " production: +" + Math.round(wk * 100f) + "%.") : Canvas.red("Fabricators, labs and production: "
+            out.add(wk == 0f ? "Module Fabs, labs and production: no change." : (wk > 0 ? Canvas.green("Module Fabs, labs and"
+                    + " production: +" + Math.round(wk * 100f) + "%.") : Canvas.red("Module Fabs, labs and production: "
                     + Math.round(wk * 100f) + "%.")));
         }
         if (k.stability != null) {

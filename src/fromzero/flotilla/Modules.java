@@ -116,7 +116,7 @@ public final class Modules {
         return r >= sizeRank(t.size) || (t.isFabricator() && sizeRank(t.size) == r + 1);
     }
 
-    /** What a fabricator builds, for its card: "Builds S and M modules and the Fabricator (L)". */
+    /** What a fabricator builds, for its card: "Builds S and M modules and the Module Fab (L)". */
     public String buildsLine(Type fab) {
         int r = sizeRank(fab.builds);
         String sizes = r <= 0 ? "Builds S modules" : r == 1 ? "Builds S and M modules"

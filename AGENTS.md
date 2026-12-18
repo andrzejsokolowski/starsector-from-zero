@@ -504,3 +504,14 @@ scrollable"):
   second from CabinWatch) takes the base game's `req_spaceport` tag off every hull mod spec while a frame carries one (the
   refit screen asks `canBeAddedOrRemovedNow`, which reads that tag) and puts it back when none does.
 - Category "extraction" is named Gathering. Art picker artifact for FZ-77: `art-source/gallery/build_gallery.py`.
+
+0.18.2 (FZ-77, pictures and two renames; the author graded samples round by round on 2026-12-18):
+
+- Module art rule: ONE big structure per module that fills its footprint (never a grid of small units), a dark steel
+  frame along the outline with faint seams on the section lines, a few medium-sized parts, nothing inside shown, each
+  category in its own color. Prompts in `art-source/modules/fz77_v3_prompts.json` (`base4`, `round3`, `hauler_redo`,
+  `sizePrompt`): the smallest size in a new Gemini chat, the other sizes in that same chat (`sizeChats`).
+- Masters `art-source/modules/<id>_<round>_master.jpg` (v3 Module Fab S, v4 Fuel Tank XL and Stores S, v5 the eleven
+  third-round types, v6b Hauler S, v7 every other size), cut by `process_shapes.py` with no tint. Labs, Berthing S/M/L
+  and Nanoforges keep their pictures.
+- Player text: Fabricator is Module Fab, Mining Rig is Mining Drone Bay; ids, families and art keys are unchanged.

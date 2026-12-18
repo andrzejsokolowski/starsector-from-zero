@@ -1,3 +1,8 @@
+Version 0.18.2 (2026-12-18)
+- New pictures for 32 modules: each type is one big structure in its own color (red fuel tanks, tan stores and holds, grey Module Fabs, white quarters, and so on), and every size of a type looks like the same module.
+- The XL Berthing's tubes no longer end at the edge of the module.
+- Fabricator is now Module Fab, and Mining Rig is now Mining Drone Bay.
+
 Version 0.18.1 (2026-12-18)
 - Modules page: the mouse wheel over the frame zooms in and out, dragging an empty spot moves it, and Fit shows the whole frame again.
 - Modules page: Your modules has the same category buttons as Build.

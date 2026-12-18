@@ -20,7 +20,7 @@
 		{"id": "drafty_berths", "name": "Drafty berths", "good": false, "desc": "Berthing on it holds 15% less crew.", "families": {"berthing": -0.15}},
 		{"id": "spacious", "name": "Spacious", "good": true, "desc": "Houses 1 more embarked crew.", "housing": 1},
 		{"id": "cramped", "name": "Cramped", "good": false, "desc": "Houses 1 less embarked crew.", "housing": -1},
-		{"id": "workshop", "name": "Workshop", "good": true, "desc": "Fabricators on it work 15% faster.", "families": {"fabricator": 0.15}},
-		{"id": "shaky", "name": "Shaky", "good": false, "desc": "Fabricators on it work 15% slower.", "families": {"fabricator": -0.15}}
+		{"id": "workshop", "name": "Workshop", "good": true, "desc": "Module Fabs on it work 15% faster.", "families": {"fabricator": 0.15}},
+		{"id": "shaky", "name": "Shaky", "good": false, "desc": "Module Fabs on it work 15% slower.", "families": {"fabricator": -0.15}}
 	]
 }
