@@ -522,3 +522,13 @@ scrollable"):
 - Reinforced Bulkheads (fitting effect `noWreck`) is gone, code and data: six fittings; any frame can be wrecked by a mutiny.
 - `Settings.burnCap(max)`: with Uncapped Burn (`uncapped_burn`) on and its `ucb_player` on, the bubble's top burn is its
   `ucb_maxBurn` (0: no limit) instead of frames.json maxBurn; read from LunaLib by that mod's id, no compile dependency.
+
+0.18.4 (FZ-81 Changes, the author picked "Ratio-based burn" on 2026-12-19, after "With just 4 ships, I am able to go
+into +38 burn"):
+
+- Extra burn: `Flotilla.burnChange(thrust, weight, perDoubling, most)` = perDoubling x log2(thrust / weight), whole levels
+  toward 0, within +-most (frames.json fleet `burnPerDoubling` 4, `maxExtraBurn` 4); no weight 0, no thrust -most. It no
+  longer grows with fleet size (the old thrust MINUS weight over `burnStep` did).
+- Base burn: `Flotilla.bubbleBase(tier)` = `baseBurn` 8 + `bubbleBurn` 1 for each drive bubble tier above I, plus research
+  `burn`; `FleetRules` uses `Bubble.now()`. The bubble panel, its upgrade card, the upgrade message, the Fleet page
+  tooltips, the Engines grade tooltip and the LunaLib `fz_bubbleBurn` text say so.

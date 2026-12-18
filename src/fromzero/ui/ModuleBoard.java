@@ -574,7 +574,7 @@ final class ModuleBoard {
                 w);
         y = FrameCard.statLine(p, FrameCard.THRUST_ICON, "Thrust " + FrameCard.num(Flotilla.thrust(f)), x, y, w);
         p.tip(x, ly, w, y - ly, "Weight of the frame with its modules, and its engines' thrust.",
-                "Your fleet's burn is its total thrust over its total weight: the Fleet page shows both.");
+                "Your fleet's extra burn comes from its total thrust divided by its total weight: the Fleet page shows both.");
         y += 4f;
         p.section("Consumption", x, y, w);
         y += Canvas.SECTION_H + 4f;

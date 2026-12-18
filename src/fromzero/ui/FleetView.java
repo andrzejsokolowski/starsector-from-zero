@@ -62,7 +62,8 @@ final class FleetView {
             float ry = y;
             y = line(p, FrameCard.BURN_ICON, "Base burn " + FrameCard.num(base), x, y, w);
             p.tip(x, ry, w, y - ry, baseLines(fleet, base));
-            int change = Flotilla.burnChange(thrust0, FleetRules.lastFrameWeight, Catalog.get().burnStep);
+            int change = Flotilla.burnChange(thrust0, FleetRules.lastFrameWeight, Catalog.get().burnPerDoubling,
+                    Catalog.get().maxExtraBurn);
             ry = y;
             y = line(p, FrameCard.THRUST_ICON, "Extra burn " + (change > 0 ? Canvas.green("+" + change)
                     : change < 0 ? Canvas.red(String.valueOf(change)) : "+0"), x, y, w);
@@ -197,7 +198,9 @@ final class FleetView {
         p.section("Drive bubble", x, y, w);
         y += Canvas.SECTION_H + 8f;
         String tier = Catalog.roman(b.maxTier(now));
-        com.fs.starfarer.api.ui.LabelAPI l = p.marked("Tier " + Canvas.yellow(tier) + ": you can buy and order tier " + tier
+        // 0.18.4 (FZ-81, "Ratio-based burn"): each tier also raises the base burn.
+        com.fs.starfarer.api.ui.LabelAPI l = p.marked("Tier " + Canvas.yellow(tier) + ": base burn "
+                + Canvas.yellow(FrameCard.num(Flotilla.bubbleBase(now))) + ", and you can buy and order tier " + tier
                 + " frames.", Misc.getTextColor(), x, y, w);
         y += Math.max(18f, l.autoSizeToWidth(w).getHeight()) + 10f;
         if (now >= b.topClass()) {
@@ -209,6 +212,10 @@ final class FleetView {
         fromzero.req.Requirements cost = b.cost(next);
         p.section("Upgrade to tier " + nextTier, x, y, w);
         y += Canvas.SECTION_H + 8f;
+        com.fs.starfarer.api.ui.LabelAPI gain = p.marked("Base burn " + Canvas.green("+"
+                + FrameCard.num(Flotilla.bubbleBase(next) - Flotilla.bubbleBase(now))) + ", and tier " + nextTier
+                + " frames.", Misc.getTextColor(), x, y, w);
+        y += Math.max(18f, gain.autoSizeToWidth(w).getHeight()) + 8f;
         y += FrameCard.costIcons(p, cost, pl, x, y, w) + 8f;
         String why = fromzero.frames.Bubble.cannotUpgrade();
         p.button("fv_bubble_up", "Upgrade to tier " + nextTier, x, y, w, 30f, why == null);
@@ -274,7 +281,7 @@ final class FleetView {
     private static String[] burnLines(CampaignFleetAPI fleet, float burn, float thrust, float weight) {
         Catalog c = Catalog.get();
         List<String> out = new ArrayList<>();
-        int change = Flotilla.burnChange(thrust, weight, c.burnStep);
+        int change = Flotilla.burnChange(thrust, weight, c.burnPerDoubling, c.maxExtraBurn);
         float base = FleetRules.lastBase + flatEffects(fleet);
         out.add("Burn " + Canvas.yellow(FrameCard.num(burn)) + ": how fast your fleet travels.");
         out.add("Base burn " + FrameCard.num(base) + ", extra burn " + (change >= 0 ? Canvas.green("+" + change)
@@ -299,7 +306,9 @@ final class FleetView {
     private static String[] baseLines(CampaignFleetAPI fleet, float base) {
         List<String> out = new ArrayList<>();
         out.add("Base burn " + FrameCard.num(base) + ":");
-        out.add("    Drive bubble: " + FrameCard.num(Catalog.get().baseBurn));
+        int tier = fromzero.frames.Bubble.now();
+        out.add("    Drive bubble, tier " + Catalog.roman(fromzero.frames.Bubble.get().maxTier(tier)) + ": "
+                + FrameCard.num(Flotilla.bubbleBase(tier)));
         float research = fromzero.research.Research.bonus("burn");
         if (research != 0f) out.add("    Research: " + Canvas.green("+" + FrameCard.num(research)));
         if (fleet != null) {
@@ -309,20 +318,25 @@ final class FleetView {
                 if (v != 0f) out.add("    " + name(e) + ": " + colored((v > 0 ? "+" : "") + FrameCard.one(v), v > 0));
             }
         }
-        out.add("Research and skills raise it.");
+        out.add("Drive bubble upgrades, research and skills raise it.");
         return out.toArray(new String[0]);
     }
 
-    /** 0.11.1: the extra burn from thrust over weight. */
+    /** 0.11.1: the extra burn from thrust and weight. 0.18.4 (FZ-81): thrust divided by weight. */
     private static String[] extraLines(float thrust, float weight, int change) {
         Catalog c = Catalog.get();
         List<String> out = new ArrayList<>();
-        String diff = FrameCard.num(Math.abs(thrust - weight));
-        out.add("Thrust " + FrameCard.num(thrust) + " - weight " + FrameCard.num(weight) + " = "
-                + (thrust >= weight ? diff : "-" + diff) + ": "
-                + (change >= 0 ? Canvas.green("+" + change) : Canvas.red(String.valueOf(change))) + " burn.");
-        out.add("Every " + FrameCard.num(c.burnStep) + " thrust over weight is +1 burn, every " + FrameCard.num(c.burnStep)
-                + " weight over thrust is -1.");
+        String sign = change >= 0 ? Canvas.green("+" + change) : Canvas.red(String.valueOf(change));
+        if (weight <= 0f) {
+            out.add("No frames to push: " + sign + " burn.");
+        } else {
+            out.add("Thrust " + FrameCard.num(thrust) + " is " + FrameCard.two(thrust / weight) + " times the weight "
+                    + FrameCard.num(weight) + ": " + sign + " burn.");
+        }
+        int half = Flotilla.burnChange(1.5f, 1f, c.burnPerDoubling, c.maxExtraBurn);
+        int twice = Flotilla.burnChange(2f, 1f, c.burnPerDoubling, c.maxExtraBurn);
+        out.add("Thrust equal to the weight: +0. One and a half times: +" + half + ". Twice: +" + twice + ", the most.");
+        out.add("Weight over thrust takes burn away the same way, down to -" + FrameCard.num(c.maxExtraBurn) + ".");
         return out.toArray(new String[0]);
     }
 
@@ -361,10 +375,13 @@ final class FleetView {
         }
         for (String tug : FleetRules.lastTugLines) out.add("    Tug " + tug);
         if (Frames.owned().isEmpty() && FleetRules.lastTugLines.isEmpty()) out.add("    No frames or tugs.");
-        // How much of it the weight takes away, and the tugs that would add more.
-        float left = thrust - FleetRules.lastFrameWeight;
-        out.add("Weight " + Canvas.red(FrameCard.num(FleetRules.lastFrameWeight)) + " takes it to "
-                + (left < 0 ? Canvas.red(FrameCard.num(left)) : Canvas.green(FrameCard.num(left))) + ".");
+        // 0.18.4 (FZ-81): what counts is thrust divided by weight; tugs add more.
+        float w = FleetRules.lastFrameWeight;
+        if (w > 0f) {
+            float r = thrust / w;
+            out.add("That is " + (r >= 1f ? Canvas.green(FrameCard.two(r)) : Canvas.red(FrameCard.two(r)))
+                    + " times your frames' weight " + Canvas.red(FrameCard.num(w)) + ".");
+        }
         Catalog c = Catalog.get();
         out.add("A tug (a ship with a tow cable) adds " + FrameCard.num(c.tugThrust.getOrDefault("FRIGATE", 0f)) + " to "
                 + FrameCard.num(c.tugThrust.getOrDefault("CAPITAL_SHIP", 0f)) + " by size.");

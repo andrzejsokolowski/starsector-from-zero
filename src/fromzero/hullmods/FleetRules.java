@@ -269,9 +269,12 @@ public class FleetRules extends BaseHullMod implements HullModFleetEffect {
         // 0.11.1 (FZ-61 Changes, the author: "have another row that would say base burn, and the second one would say ...
         // extra burn ... can you make the base burn 7"): base burn (frames.json baseBurn plus research such as Abyssal
         // drive) plus the extra burn from thrust over weight. Skills and other fleetwide effects come on top in the game.
-        float base = c.baseBurn + fromzero.research.Research.bonus("burn");
+        // 0.18.4 (FZ-81, "Ratio-based burn"): the base grows with the drive bubble's tier; the extra burn is thrust
+        // divided by weight.
+        float base = Flotilla.bubbleBase(fromzero.frames.Bubble.now()) + fromzero.research.Research.bonus("burn");
         lastBase = base;
-        float b = Flotilla.burn(base, tugs + t.thrust, t.weight, c.burnStep, fromzero.Settings.burnCap(c.maxBurn));
+        float b = Flotilla.burn(base, tugs + t.thrust, t.weight, c.burnPerDoubling, c.maxExtraBurn,
+                fromzero.Settings.burnCap(c.maxBurn));
         lastBurn = b;
         for (FleetMemberAPI m : ships) {
             MutableStat burn = m.getStats().getMaxBurnLevel();

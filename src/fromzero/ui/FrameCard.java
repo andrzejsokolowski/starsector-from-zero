@@ -200,8 +200,10 @@ final class FrameCard {
         } else if (Catalog.ENGINES.equals(property)) {
             // 0.8.0 (the author: "its engines push the fleet's drive bubble with 364. With 364 what?").
             out.add("Thrust " + num(Frame.thrust(m, g)) + " for your fleet's drive bubble.");
-            out.add("Every " + num(Catalog.get().burnStep) + " thrust over your frames' weight is +1 extra burn on top of"
-                    + " the base burn: the Fleet page shows both.");
+            // 0.18.4 (FZ-81, "Ratio-based burn").
+            out.add("Your fleet's thrust divided by your frames' weight gives extra burn, from -"
+                    + num(Catalog.get().maxExtraBurn) + " to +" + num(Catalog.get().maxExtraBurn)
+                    + ", on top of the base burn: the Fleet page shows both.");
         }
         // 0.13.0 (FZ-46, FZ-64): what the frame's fittings and decisions change, and the number with them.
         if (owned != null) {

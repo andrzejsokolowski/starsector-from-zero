@@ -136,10 +136,14 @@ public final class Catalog {
     // plus 1 for every burnStep of thrust over weight; tugs add tugThrust by hull size.
     public final Map<String, Float> tugThrust = new HashMap<>();
     public float frameThrust;
-    public float burnStep;
     public float maxBurn;
     /** 0.11.1 (FZ-61 Changes): the base burn every fleet starts from (research and skills add to it). */
     public float baseBurn;
+    /** 0.18.4 (FZ-81): base burn for each drive bubble tier above I. */
+    public float bubbleBurn;
+    /** 0.18.4 (FZ-81): extra burn for each doubling of thrust over weight, and the most it can be either way. */
+    public float burnPerDoubling;
+    public float maxExtraBurn;
     public final List<String> tugMods = new ArrayList<>();
     public final List<String> logisticsTags = new ArrayList<>();
     public final List<String> logisticsMods = new ArrayList<>();
@@ -277,7 +281,9 @@ public final class Catalog {
             c.tugThrust.put(size, (float) tug.getDouble(size));
         }
         c.frameThrust = (float) fleet.getDouble("frameThrust");
-        c.burnStep = (float) fleet.getDouble("burnStep");
+        c.bubbleBurn = (float) fleet.getDouble("bubbleBurn");
+        c.burnPerDoubling = (float) fleet.getDouble("burnPerDoubling");
+        c.maxExtraBurn = (float) fleet.getDouble("maxExtraBurn");
         c.maxBurn = (float) fleet.getDouble("maxBurn");
         c.baseBurn = (float) fleet.getDouble("baseBurn");
         strings(fleet.getJSONArray("tugMods"), c.tugMods);

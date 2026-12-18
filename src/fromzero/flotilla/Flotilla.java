@@ -199,20 +199,32 @@ public final class Flotilla {
     }
 
     /**
-     * 0.9.2 (FZ-61, the author: "if you have 1000 thrust and 900 weight, then you essentially have +1 burn ... 1500 thrust
-     * and 900 weight, you would get +6"): how much thrust over weight changes burn, whole steps only, either way.
+     * The extra burn. 0.18.4 (FZ-81, the author: "With just 4 ships, I am able to go into +38 burn", then picked
+     * "Ratio-based burn"): thrust DIVIDED by weight, so it is the same for 2 frames or 20. {@code perDoubling} burn for
+     * each doubling of thrust over weight, whole levels toward 0, within plus or minus {@code most}; weight over thrust
+     * takes burn away the same way. With 4 and 4: equal 0, 1.5 times +2, twice +4. No weight at all: 0.
      */
-    public static int burnChange(float thrust, float weight, float step) {
-        if (step <= 0f) return 0;
-        return (int) ((thrust - weight) / step);
+    public static int burnChange(float thrust, float weight, float perDoubling, float most) {
+        if (weight <= 0f) return 0;
+        if (thrust <= 0f) return -(int) most;
+        double v = perDoubling * Math.log(thrust / (double) weight) / Math.log(2.0);
+        int c = (int) (v + (v >= 0 ? 1e-6 : -1e-6));
+        return (int) Math.max(-most, Math.min(most, c));
     }
 
     /**
      * The fleet's burn: the base burn plus {@link #burnChange} (the extra burn), between 1 and {@code max}. 0.11.1 (FZ-61
-     * Changes): the base is frames.json baseBurn plus research, no longer the slowest ship's burn.
+     * Changes): the base is frames.json baseBurn plus research, no longer the slowest ship's burn. 0.18.4: plus the drive
+     * bubble's tier.
      */
-    public static float burn(float base, float thrust, float weight, float step, float max) {
-        return Math.max(1f, Math.min(max, base + burnChange(thrust, weight, step)));
+    public static float burn(float base, float thrust, float weight, float perDoubling, float most, float max) {
+        return Math.max(1f, Math.min(max, base + burnChange(thrust, weight, perDoubling, most)));
+    }
+
+    /** 0.18.4 (FZ-81): base burn at a drive bubble tier (1 is tier I), before research and skills. */
+    public static float bubbleBase(int tier) {
+        fromzero.frames.Catalog c = fromzero.frames.Catalog.get();
+        return c.baseBurn + Math.max(0, tier - 1) * c.bubbleBurn;
     }
 
     /** 0 to 1: the share of its crew the module has. Modules that need nobody always work fully. */

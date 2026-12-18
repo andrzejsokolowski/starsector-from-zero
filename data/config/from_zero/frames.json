@@ -133,7 +133,8 @@
 	"#fleet": "Your fleet's rules (hullmods/FleetRules.java). 0.9.2 burn (FZ-61): the slowest ship's burn, plus 1 for every burnStep of thrust over weight (minus 1 for every burnStep of weight over thrust), between 1 and maxBurn. Thrust: each frame's tier weight times frameThrust by its Engines grade, plus tugThrust for each ship with a tugMods hull mod, by hull size. Weight: the frames with their modules. logisticsTags and logisticsMods: hull mods that do nothing outside combat while that setting is on. keepMults: multipliers on the carrier that also count for the frames' space (by id start).",
 	"fleet": {
 		"tugThrust": {"FRIGATE": 150, "DESTROYER": 250, "CRUISER": 400, "CAPITAL_SHIP": 600},
-		"baseBurn": 6, "burnStep": 100,
+		"#burn": "0.18.4 (FZ-81, the author picked 'Ratio-based burn'): base burn = baseBurn at drive bubble tier I, plus bubbleBurn for each tier above it, plus research. Extra burn: burnPerDoubling for each doubling of thrust over weight (whole levels toward 0), within +-maxExtraBurn: equal 0, 1.5 times +2, twice +4; weight over thrust the same downward.",
+		"baseBurn": 8, "bubbleBurn": 1, "burnPerDoubling": 4, "maxExtraBurn": 4,
 		"maxBurn": 20,
 		"frameThrust": 3.2,
 		"tugMods": ["tow_cable", "specialsphmod_fullerene_tow_cable", "aEP_Tugboat"],

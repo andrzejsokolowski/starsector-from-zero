@@ -186,16 +186,29 @@ public final class RuntimeCheck {
         expect("a tier 1 frame at C uses 3 supplies a month", 3f, Frame.supplies(raft, 3));
         expect("a tier 5 frame at B uses 18 x 0.87", 18f * 0.87f, Frame.supplies(Catalog.get().model("cradle"), 4));
         expect("grade name", "S+", Catalog.grade(7));
-        // 0.9.2 (FZ-61, the author's examples): 1000 thrust over 900 weight is +1 burn, 1500 over 900 is +6.
-        expect("1000 thrust, 900 weight: +1", 1, fromzero.flotilla.Flotilla.burnChange(1000f, 900f, 100f));
-        expect("1500 thrust, 900 weight: +6", 6, fromzero.flotilla.Flotilla.burnChange(1500f, 900f, 100f));
-        expect("950 weight over 900 thrust: 0", 0, fromzero.flotilla.Flotilla.burnChange(900f, 950f, 100f));
-        expect("250 weight over thrust: -2", -2, fromzero.flotilla.Flotilla.burnChange(600f, 850f, 100f));
-        expect("base 9, +6", 15f, fromzero.flotilla.Flotilla.burn(9f, 1500f, 900f, 100f, 20f));
-        // 0.11.1 (FZ-61 Changes, the author: "can you make the base burn 7 by default instead of 8?").
-        // 0.17.0 (FZ-81, the author: "bump down base burn to 6 instead of 7").
-        expect("never below burn 1", 1f, fromzero.flotilla.Flotilla.burn(9f, 0f, 2000f, 100f, 20f));
-        expect("never above the most", 20f, fromzero.flotilla.Flotilla.burn(9f, 5000f, 0f, 100f, 20f));
+        // 0.18.4 (FZ-81, the author: "With just 4 ships, I am able to go into +38 burn", then "Ratio-based burn"): extra
+        // burn from thrust divided by weight, 4 for each doubling, within -4 and +4, the same at any fleet size.
+        Catalog cat = Catalog.get();
+        float per = cat.burnPerDoubling, most = cat.maxExtraBurn;
+        expect("4 burn per doubling", 4f, per);
+        expect("at most 4 either way", 4f, most);
+        expect("thrust equal to weight: +0", 0, fromzero.flotilla.Flotilla.burnChange(900f, 900f, per, most));
+        expect("1.1 times: +0", 0, fromzero.flotilla.Flotilla.burnChange(990f, 900f, per, most));
+        expect("1.5 times: +2", 2, fromzero.flotilla.Flotilla.burnChange(1350f, 900f, per, most));
+        expect("twice: +4", 4, fromzero.flotilla.Flotilla.burnChange(1800f, 900f, per, most));
+        expect("five times: still +4", 4, fromzero.flotilla.Flotilla.burnChange(4500f, 900f, per, most));
+        expect("the same ratio at ten times the size: +2", 2, fromzero.flotilla.Flotilla.burnChange(13500f, 9000f, per, most));
+        expect("weight 1.5 times thrust: -2", -2, fromzero.flotilla.Flotilla.burnChange(900f, 1350f, per, most));
+        expect("weight twice thrust: -4", -4, fromzero.flotilla.Flotilla.burnChange(900f, 1800f, per, most));
+        expect("no thrust: -4", -4, fromzero.flotilla.Flotilla.burnChange(0f, 1800f, per, most));
+        expect("no frames: +0", 0, fromzero.flotilla.Flotilla.burnChange(600f, 0f, per, most));
+        // The old +38 case: an empty tier 5 frame's engines against its weight.
+        expect("base 8, +4 at most", 12f, fromzero.flotilla.Flotilla.burn(8f, 9000f, 2400f, per, most, 20f));
+        expect("never below burn 1", 1f, fromzero.flotilla.Flotilla.burn(3f, 0f, 2000f, per, most, 20f));
+        expect("never above the top", 20f, fromzero.flotilla.Flotilla.burn(19f, 5000f, 1000f, per, most, 20f));
+        // Base burn by drive bubble tier: 8 at tier I, +1 a tier.
+        expect("tier I base burn 8", 8f, fromzero.flotilla.Flotilla.bubbleBase(1));
+        expect("tier V base burn 12", 12f, fromzero.flotilla.Flotilla.bubbleBase(5));
         expect("a destroyer tug pushes 250", 250f, Catalog.get().tugThrust.get("DESTROYER"));
         Frame built = new Frame();
         built.model = "crate";
