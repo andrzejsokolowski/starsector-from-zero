@@ -429,6 +429,24 @@ public final class RuntimeCheck {
                 fromzero.yard.Yards.steps(null, null).get(Catalog.WEIGHT));
         fromzero.research.Research.testDone = new ArrayList<>();
         expect("no research, no steps", true, fromzero.yard.Yards.steps(null, null).isEmpty());
+        // 0.19.3 (FZ-94, the author: "threat camoflage can make tier 2 frames way stealthier than the threat ships itself"):
+        // tier I and II frames +4 Stealth grades, owned frames too; tier III and up keep theirs.
+        Frame barge = frame("tc", "barge");
+        Catalog cat = Catalog.get();
+        int bargeStealth = barge.grade(Catalog.STEALTH);
+        float bargeProfile = fromzero.flotilla.Flotilla.profile(barge);
+        float arkProfile = fromzero.flotilla.Flotilla.profile(frame("ta", "ark"));
+        fromzero.research.Research.testDone = new ArrayList<>(Arrays.asList("f_camo"));
+        expect("Threat camouflage: an owned Barge E to A", bargeStealth + 4, barge.grade(Catalog.STEALTH));
+        expect("the Raft C to S+", Catalog.MAX_GRADE, Frame.grade(cat.model("raft"), null, null, Catalog.STEALTH));
+        expect("a Hulk keeps its grade", cat.model("hulk").grade(Catalog.STEALTH),
+                Frame.grade(cat.model("hulk"), null, null, Catalog.STEALTH));
+        expect("the Barge's profile drops", true, fromzero.flotilla.Flotilla.profile(barge) < bargeProfile);
+        expect("a Barge is far stealthier than an Ark", true, fromzero.flotilla.Flotilla.profile(barge) < arkProfile * 0.5f);
+        expect("Threat camouflage says what it does", "Tier I and II frames: Stealth 4 grades better, frames you own too.",
+                fromzero.research.Research.effectLines(fromzero.research.ResearchDefs.get().node("f_camo")).get(0));
+        fromzero.research.Research.testDone = new ArrayList<>();
+        expect("and without it the Barge is back", bargeStealth, barge.grade(Catalog.STEALTH));
         // Shaking floor: a lab touching a fabricator does 15% less.
         Frame g = frame("rh", "hulk");
         fromzero.flotilla.Module lab2 = put(g, "small_lab", 0, 0, 0, 0);

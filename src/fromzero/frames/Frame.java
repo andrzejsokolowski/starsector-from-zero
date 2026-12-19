@@ -86,6 +86,8 @@ public class Frame {
         }
         Integer s = steps == null ? null : steps.get(property);
         if (s != null) g += s;
+        // 0.19.3 (FZ-94): research that improves every frame up to a tier (Threat camouflage), on frames for sale too.
+        g += fromzero.research.Research.gradeSteps(m, property);
         return Math.max(0, Math.min(Catalog.MAX_GRADE, g));
     }
 

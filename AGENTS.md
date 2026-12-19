@@ -606,3 +606,12 @@ Threat ships should have an A rating by default, shrouded shps a B"):
   Fleet page tooltip. The badge under Stealth shows the frame's profile.
 - Omega frames (Argosy, Trident) stealth B; Threat frames keep A and pay in supplies: Maintenance Ark E, Cradle F,
   Reliquary E.
+
+0.19.3 (FZ-94, the author: "research that reduces/improves previous frames retroactively ... threat camoflage can make tier
+2 frames way stealthier than the threat ships itself"; "Threat camouflage only"):
+
+- Research effect `grade` + `steps` + `maxTier` (`ResearchDefs.Effect`): grade steps on a frame property for every frame up
+  to that tier. `Research.gradeSteps(model, property)` is read live in the static `Frame.grade`, so owned frames, merchant
+  listings and Order frames all show it. `Research.gradeLine` writes the node's line from the data.
+- Node `f_camo` Threat camouflage (Fleet branch, Threat research tier, line 5 next to Baffled drives): tier I and II frames
+  Stealth +4 (Raft 60 to 30, Barge 156 to 90; the Ark stays 225).

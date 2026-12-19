@@ -82,7 +82,19 @@ public final class ResearchDefs {
         public String core;
         /** 0.13.0 (FZ-46): fittings (fittings.json ids) frames may take from now on. */
         public final List<String> fittings = new ArrayList<>();
+        /**
+         * 0.19.3 (FZ-94, the author: "research that reduces/improves previous frames retroactively"): {@code steps} grades
+         * on the frame property {@code grade} for every frame up to tier {@code maxTier}, frames already owned too.
+         */
+        public String grade;
+        public int steps;
+        public int maxTier;
     }
+
+    /** The frame properties a research effect may shift (frames.json properties). */
+    static final Set<String> GRADES = new HashSet<>(Arrays.asList(fromzero.frames.Catalog.WEIGHT,
+            fromzero.frames.Catalog.FUEL, fromzero.frames.Catalog.STEALTH, fromzero.frames.Catalog.MAINTENANCE,
+            fromzero.frames.Catalog.ENGINES));
 
     public static final class Node {
         public String id;
@@ -272,8 +284,16 @@ public final class ResearchDefs {
                 ef.core = e.isNull("core") ? null : e.optString("core", null);
                 JSONArray ft = e.optJSONArray("fittings");
                 if (ft != null) for (int j = 0; j < ft.length(); j++) ef.fittings.add(ft.getString(j));
+                if (e.has("grade")) {
+                    ef.grade = e.getString("grade");
+                    if (!GRADES.contains(ef.grade)) throw new JSONException(where + ": no frame property " + ef.grade);
+                    ef.steps = e.getInt("steps");
+                    ef.maxTier = e.getInt("maxTier");
+                    if (ef.steps == 0) throw new JSONException(where + ": grade " + ef.grade + " needs steps");
+                    if (ef.maxTier < 1) throw new JSONException(where + ": grade " + ef.grade + " needs maxTier 1 or more");
+                }
                 if (ef.frames.isEmpty() && ef.blueprints.isEmpty() && ef.cabinTier == 0 && ef.cabinSlots == 0
-                        && ef.bonus == null && ef.core == null && ef.fittings.isEmpty()) {
+                        && ef.bonus == null && ef.core == null && ef.fittings.isEmpty() && ef.grade == null) {
                     throw new JSONException(where + ".effects[" + k + "]: does nothing");
                 }
                 node.effects.add(ef);

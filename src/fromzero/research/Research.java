@@ -60,6 +60,25 @@ public final class Research {
         return v == null ? 0f : v;
     }
 
+    /**
+     * 0.19.3 (FZ-94): grade steps finished nodes give a property on frames of this model's tier (Threat camouflage:
+     * Stealth +4 up to tier II). Read live, so frames already owned get them too.
+     */
+    public static int gradeSteps(fromzero.frames.Catalog.Model m, String property) {
+        if (m == null) return 0;
+        List<String> d = done();
+        if (d.isEmpty()) return 0;
+        int steps = 0;
+        for (String id : d) {
+            ResearchDefs.Node n = ResearchDefs.get().node(id);
+            if (n == null) continue;
+            for (ResearchDefs.Effect e : n.effects) {
+                if (property.equals(e.grade) && m.tier <= e.maxTier) steps += e.steps;
+            }
+        }
+        return steps;
+    }
+
     public static boolean isDone(String nodeId) {
         return done().contains(nodeId);
     }
@@ -203,9 +222,26 @@ public final class Research {
                 out.add("Unlock: " + (f == null ? id : f.name) + " Fitting" + (f == null || f.desc.isEmpty() ? "." : " - " + f.desc));
             }
             if (e.core != null) out.add("Unlock: " + commodityName(e.core) + " in labs and production modules.");
+            if (e.grade != null) out.add(gradeLine(e));
         }
         if (n.desc != null && !n.desc.isEmpty()) out.add(n.desc);
         return out;
+    }
+
+    /** 0.19.3 (FZ-94): "Tier I and II frames: Stealth 4 grades better, frames you own too." */
+    static String gradeLine(ResearchDefs.Effect e) {
+        String tiers = e.maxTier == 1 ? "Tier I"
+                : "Tier I " + (e.maxTier == 2 ? "and " : "to ") + fromzero.frames.Catalog.roman(e.maxTier);
+        String name = e.grade;
+        try {
+            fromzero.frames.Catalog.Property p = fromzero.frames.Catalog.get().properties.get(e.grade);
+            if (p != null) name = p.name;
+        } catch (RuntimeException ex) {
+            name = e.grade;
+        }
+        int n = Math.abs(e.steps);
+        return tiers + " frames: " + name + " " + n + (n == 1 ? " grade " : " grades ") + (e.steps > 0 ? "better" : "worse")
+                + ", frames you own too.";
     }
 
     /** 0.17.0: "3 Alpha Cores" for a study of several, else the item's name. */
