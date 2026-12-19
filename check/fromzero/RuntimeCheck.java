@@ -99,6 +99,12 @@ public final class RuntimeCheck {
         // 0.19.1 (the author: "Threat ships should have an A rating by default, shrouded shps a B").
         for (String id : new String[] {"ark", "cradle", "reliquary"}) expect(id + " stealth A", 5, c.model(id).grade("stealth"));
         for (String id : new String[] {"leviathan", "maw", "chimera"}) expect(id + " stealth B", 4, c.model(id).grade("stealth"));
+        // 0.19.2 (the author: "an omega frame should be more detectible/the same as a threat frame ... make them tradeoff that
+        // stealth in another way"): Omega frames stealth B; Threat frames pay for their A in supplies, Maintenance E or F.
+        for (String id : new String[] {"argosy", "trident"}) expect(id + " stealth B", 4, c.model(id).grade("stealth"));
+        expect("ark maintenance E", 1, c.model("ark").grade("maintenance"));
+        expect("cradle maintenance F", 0, c.model("cradle").grade("maintenance"));
+        expect("reliquary maintenance E", 1, c.model("reliquary").grade("maintenance"));
         // The author: "Given all possible upgrades/research/captain buffs - Make it possible to attain S on everything (for
         // omega ships)". The most steps by property, from the data (best frame trait, yard bonus, best foreman, Light alloys,
         // captain skill at S and their best trait): weight 5, fuel 5, stealth 4, maintenance 5, engines 3.
@@ -244,7 +250,7 @@ public final class RuntimeCheck {
         // 0.9.2 (FZ-61): weights are ten times what they were, fuel and profile per weight a tenth.
         expect("raft weight at C", 200f, Frame.weight(raft, 3));
         expect("400 weight at C burns 1 fuel per light-year", 1f, Frame.fuelUse(400f, 3));
-        expect("100 weight at D is profile 11.5", 11.5f, Frame.profile(100f, 2));
+        expect("a tier 1 frame at D is profile 69", 69f, Frame.profile(raft, 2));
         // 0.7.0 (the author: "maintenance ... would only be the base ship's maintenance without any modules").
         expect("a tier 1 frame at C uses 3 supplies a month", 3f, Frame.supplies(raft, 3));
         expect("a tier 5 frame at B uses 18 x 0.87", 18f * 0.87f, Frame.supplies(Catalog.get().model("cradle"), 4));
@@ -631,6 +637,25 @@ public final class RuntimeCheck {
         crate.fittings().add("insulated_engine_assembly");
         expect("Insulated Engine Assembly: profile -40%", profile0 * 0.6f, fromzero.flotilla.Flotilla.profile(crate));
         crate.fittings().clear();
+        // 0.19.2 (FZ-93, the author: "frames that have 4000 weight have an insane amount of sensor detectability?"): profile by
+        // tier, like a base game civilian hull (Atlas 300), and only the five most visible frames count.
+        expect("Argosy profile: 300 at stealth B", 300f * 0.87f, fromzero.flotilla.Flotilla.profile(frame("pa", "argosy")));
+        expect("Ark profile: 300 at stealth A", 300f * 0.75f, fromzero.flotilla.Flotilla.profile(frame("pk", "ark")));
+        expect("Hulk profile: 180 at its grade",
+                180f * Catalog.get().useMult[Catalog.get().model("hulk").grade("stealth")],
+                fromzero.flotilla.Flotilla.profile(frame("ph", "hulk")));
+        List<Frame> seven = list(frame("p1", "raft"), frame("p2", "argosy"), frame("p3", "crate"), frame("p4", "hulk"),
+                frame("p5", "ark"), frame("p6", "barge"), frame("p7", "carrack"));
+        List<Float> each = new ArrayList<>();
+        for (Frame f : seven) each.add(fromzero.flotilla.Flotilla.profile(f));
+        each.sort(java.util.Collections.reverseOrder());
+        float five = 0f;
+        for (int i = 0; i < 5; i++) five += each.get(i);
+        fromzero.flotilla.Flotilla.Totals seen = fromzero.flotilla.Flotilla.totals(seven);
+        expect("seven frames: the five most visible count", five, seen.profile);
+        expect("seven frames have a profile", 7, seen.profileOf);
+        expect("five of them count", 5, seen.profileCounted);
+        expect("seven frames stay under five Atlases", true, seen.profile <= 1500f);
         expect("fitting lines", "Fuel use -20%, Supplies -25%", lineText(u.fittings.get("efficiency_overhaul").effect, crate));
         expect("tank lines at tier 1", "+80 fuel space, Weight +15%", lineText(aux.effect, crate));
         // Shielded Cargo Holds: the frame's haulers count as shielded cargo.
@@ -1073,7 +1098,8 @@ public final class RuntimeCheck {
         expect("start weight", 580f, t.weight);
         // 0.17.0 (FZ-81): weaker engines; the starting Crate alone is one burn under base.
         expect("start fuel use", 58f * 0.025f * 1.3f, t.fuelUse);
-        expect("start profile", 58f * 1.5f, t.profile);
+        // 0.19.2 (FZ-93): the Crate's tier 1 profile 60 at stealth F; its cargo adds none.
+        expect("start profile", 60f * 1.5f, t.profile);
         expect("start supplies: the frame's own", 3f * 0.87f, t.supplies);
         expect("start crew needed", 3, t.needed);
         expect("the start is not specialized", true, fromzero.flotilla.Flotilla.specialization(start) == null);

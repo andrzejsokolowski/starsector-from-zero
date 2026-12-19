@@ -5,7 +5,7 @@
 	"modVersion": {
 		"major":0,
 		"minor":19,
-		"patch":1
+		"patch":2
 	},
 	"starsectorVersion":"0.98.5a-RC10",
 	"directDownloadURL":"https://github.com/andrzejsokolowski/starsector-from-zero/releases/latest/download/FromZero.zip"

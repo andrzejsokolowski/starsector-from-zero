@@ -1,6 +1,7 @@
 package fromzero.flotilla;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -31,7 +32,10 @@ public final class Flotilla {
         public float weight;
         /** Fuel per light-year. */
         public float fuelUse;
+        /** 0.19.2 (FZ-93): the profiles of the Catalog profileFrames most visible frames only. */
         public float profile;
+        /** 0.19.2: how many frames have a profile above 0, and how many of them count. */
+        public int profileOf, profileCounted;
         /** 0.5.0: supplies per month. */
         public float supplies;
         /** 0.5.0 (FZ-30): the frames' push in the drive bubble. */
@@ -106,7 +110,7 @@ public final class Flotilla {
     }
 
     public static float profile(Frame f) {
-        return Frame.profile(weight(f), f.grade(Catalog.STEALTH))
+        return Frame.profile(f.model(), f.grade(Catalog.STEALTH))
                 * Math.max(0f, 1f + fromzero.research.Research.bonus("profile"))
                 * Math.max(0f, 1f + upgrade(f, Upgrades.PROFILE));
     }
@@ -350,11 +354,13 @@ public final class Flotilla {
 
     public static Totals totals(List<Frame> frames) {
         Totals t = new Totals();
+        List<Float> profiles = new ArrayList<>();
         for (Frame f : frames) {
             t.housing += frameHousing(f);
             t.weight += weight(f);
             t.fuelUse += fuelUse(f);
-            t.profile += profile(f);
+            float p = profile(f);
+            if (p > 0f) profiles.add(p);
             t.supplies += supplies(f);
             t.thrust += thrust(f);
             // 0.13.0 (FZ-46): Auxiliary Fuel Tanks and the like.
@@ -380,6 +386,11 @@ public final class Flotilla {
                 else if (Modules.TRADE.equals(fam.effect)) t.trade += e;
             }
         }
+        // 0.19.2 (FZ-93): the game counts a fleet's five largest ship profiles; the frames do the same.
+        profiles.sort(Collections.reverseOrder());
+        t.profileOf = profiles.size();
+        t.profileCounted = Math.min(profiles.size(), Catalog.get().profileFrames);
+        for (int i = 0; i < t.profileCounted; i++) t.profile += profiles.get(i);
         t.sensor = Math.round(t.sensor);
         t.cargo = Math.round(t.cargo);
         t.shieldedCargo = Math.min(t.cargo, Math.round(t.shieldedCargo));

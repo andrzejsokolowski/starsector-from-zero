@@ -102,10 +102,14 @@ public class Frame {
         return weight * c.fuelPerWeight * c.useMult[clamp(fuelGrade)];
     }
 
-    /** Sensor profile for this much weight at a Stealth grade (0.4.0, FZ-45). */
-    public static float profile(float weight, int stealthGrade) {
+    /**
+     * Sensor profile: the tier's profile at a Stealth grade. 0.19.2 (FZ-93, the author: "frames that have 4000 weight have
+     * an insane amount of sensor detectability?"): weight and modules no longer count.
+     */
+    public static float profile(Catalog.Model m, int stealthGrade) {
         Catalog c = Catalog.get();
-        return weight * c.profilePerWeight * c.useMult[clamp(stealthGrade)];
+        Catalog.Tier t = m == null ? null : c.tier(m.tier);
+        return t == null ? 0f : t.profile * c.useMult[clamp(stealthGrade)];
     }
 
     /** 0.7.0: the frame's own supplies per month, from its tier at a Maintenance grade; modules add none. */

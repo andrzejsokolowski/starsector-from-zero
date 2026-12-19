@@ -600,7 +600,7 @@ final class ModuleBoard {
             y = FrameCard.statLine(p, FrameCard.SENSOR_ICON, Canvas.green("+" + FrameCard.num(sensor)), x, y, w);
         }
         y = FrameCard.statLine(p, FrameCard.PROFILE_ICON, FrameCard.num(Flotilla.profile(f)), x, y, w);
-        p.tip(x, ly, w, y - ly, "Sensor profile this frame adds (by its weight)" + (sensor > 0 ? ", and sensor range." : "."));
+        p.tip(x, ly, w, y - ly, "Sensor profile this frame adds (by its size)" + (sensor > 0 ? ", and sensor range." : "."));
         y += 4f;
         p.section("Crew", x, y, w);
         y += Canvas.SECTION_H + 4f;

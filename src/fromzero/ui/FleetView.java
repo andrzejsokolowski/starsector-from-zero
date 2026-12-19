@@ -124,8 +124,12 @@ final class FleetView {
         sy = y;
         y = line(p, FrameCard.SENSOR_ICON, Canvas.green("+" + FrameCard.num(t.sensor)), x, y, w);
         y = line(p, FrameCard.PROFILE_ICON, FrameCard.num(t.profile), x, y, w);
-        p.tip(x, sy, w, y - sy, "Sensor range your modules add, and the sensor profile your frames add (by their"
-                + " weight).");
+        // 0.19.2 (FZ-93): profile by each frame's size, the most visible frames only.
+        String profileLine = t.profileOf > t.profileCounted
+                ? "Sensor profile of your " + t.profileCounted + " most visible frames. The other "
+                        + (t.profileOf - t.profileCounted) + " add none."
+                : "Sensor profile your frames add, by their size.";
+        p.tip(x, sy, w, y - sy, "Sensor range your modules add.", profileLine);
         y += 6f;
         p.section("Crew", x, y, w);
         y += Canvas.SECTION_H + 6f;

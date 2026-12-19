@@ -595,3 +595,14 @@ Threat ships should have an A rating by default, shrouded shps a B"):
 - Stealth: Threat frames A, Shrouded frames B. The most grade steps a frame can get (best frame trait, yard bonus and a
   foreman together, Light alloys, captain skill at S and best trait): weight 5, fuel 5, stealth 4, maintenance 5, engines 3,
   so both Omega frames can reach S on everything (RuntimeCheck). No S++: S+ stays the top grade.
+
+0.19.2 (FZ-93, the author: "frames that have 4000 weight have an insane amount of sensor detectability?"; FZ-91 Changes 2,
+"an omega frame should be more detectible/the same as a threat frame ... make them tradeoff that stealth in another way"):
+
+- Sensor profile: `Frame.profile(model, grade)` = the tier's `profile` in frames.json `tiers` (I 60, II 120, III 180, IV to
+  VII 300, like the base game's Buffalo, Colossus and Atlas) x `useMult[Stealth grade]`; weight, cargo and modules add none.
+  `Flotilla.totals` adds only the `profileFrames` (5) largest frame profiles, as the game counts a fleet's five largest ship
+  profiles (300 plus those five: ten Atlases are 1,800, the same as five). `Totals.profileOf` / `profileCounted` feed the
+  Fleet page tooltip. The badge under Stealth shows the frame's profile.
+- Omega frames (Argosy, Trident) stealth B; Threat frames keep A and pay in supplies: Maintenance Ark E, Cradle F,
+  Reliquary E.

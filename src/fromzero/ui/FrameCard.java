@@ -96,13 +96,13 @@ final class FrameCard {
     }
 
     /**
-     * The number under a badge: fuel per light-year and sensor profile for each point of weight, the frame's own supplies
-     * a month, its engines' push.
+     * The number under a badge: fuel per light-year for each 100 weight, the frame's sensor profile (0.19.2), its own
+     * supplies a month, its engines' push.
      */
     static String badgeNumber(Catalog.Model m, String property, int g) {
-        // 0.9.2: weights are ten times bigger (FZ-61), so the badges show the numbers for 100 weight.
+        // 0.9.2: weights are ten times bigger (FZ-61), so the fuel badge shows the number for 100 weight.
         if (Catalog.FUEL.equals(property)) return two(Frame.fuelUse(100f, g));
-        if (Catalog.STEALTH.equals(property)) return one(Frame.profile(100f, g));
+        if (Catalog.STEALTH.equals(property)) return num(Frame.profile(m, g));
         if (Catalog.MAINTENANCE.equals(property)) return one(Frame.supplies(m, g));
         if (Catalog.ENGINES.equals(property)) return num(Frame.thrust(m, g));
         return "";
@@ -208,8 +208,9 @@ final class FrameCard {
             out.add(two(Frame.fuelUse(100f, g)) + " fuel per light-year for each 100 weight.");
             out.add(one(Frame.fuelUse(weight, g)) + " fuel per light-year" + with);
         } else if (Catalog.STEALTH.equals(property)) {
-            out.add(one(Frame.profile(100f, g)) + " sensor profile for each 100 weight.");
-            out.add("Sensor profile " + num(Frame.profile(weight, g)) + with);
+            // 0.19.2 (FZ-93): by the frame's tier, whatever it carries; the fleet counts its most visible frames only.
+            out.add("Sensor profile " + num(Frame.profile(m, g)) + ", by the frame's size. Cargo and modules add none.");
+            out.add("Only your " + Catalog.get().profileFrames + " most visible frames count.");
         } else if (Catalog.MAINTENANCE.equals(property)) {
             out.add("The frame uses " + one(Frame.supplies(m, g)) + " supplies a month. Its modules add none.");
         } else if (Catalog.ENGINES.equals(property)) {

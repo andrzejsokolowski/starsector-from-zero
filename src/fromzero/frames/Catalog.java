@@ -46,6 +46,8 @@ public final class Catalog {
         public float weight;
         /** 0.7.0: supplies per month at Maintenance grade C. */
         public float supplies;
+        /** 0.19.2 (FZ-93): sensor profile at Stealth grade C, like a base game civilian hull of the size. */
+        public float profile;
         /** Days an order of this tier takes. */
         public int days;
         /** What a merchant asks on top of the price. */
@@ -116,7 +118,8 @@ public final class Catalog {
     /** 0.4.0: fuel use and sensor profile per weight, by the Fuel efficiency and Stealth grades. */
     public float[] useMult = new float[GRADES.length];
     public float fuelPerWeight;
-    public float profilePerWeight;
+    /** 0.19.2 (FZ-93): only this many frames' sensor profiles count, the most visible ones (the game counts five ships). */
+    public int profileFrames;
     /** 0.7.0: the frame's push by Engines grade. */
     public float[] engineMult = new float[GRADES.length];
 
@@ -246,7 +249,8 @@ public final class Catalog {
         c.weightMult = floats(frames.getJSONArray("weightMult"), "weightMult");
         c.useMult = floats(frames.getJSONArray("useMult"), "useMult");
         c.fuelPerWeight = (float) frames.getDouble("fuelPerWeight");
-        c.profilePerWeight = (float) frames.getDouble("profilePerWeight");
+        c.profileFrames = frames.getInt("profileFrames");
+        if (c.profileFrames < 1) throw new JSONException("profileFrames: at least 1");
         c.engineMult = floats(frames.getJSONArray("engineMult"), "engineMult");
 
         JSONArray tiers = frames.getJSONArray("tiers");
@@ -257,6 +261,7 @@ public final class Catalog {
             String where = "tiers[" + i + "]";
             t.weight = (float) o.getDouble("weight");
             t.supplies = (float) o.getDouble("supplies");
+            t.profile = (float) o.getDouble("profile");
             t.days = o.getInt("days");
             t.buy = Requirements.parse(o.optJSONArray("buy"), where + ".buy");
             t.order = Requirements.parse(o.optJSONArray("order"), where + ".order");

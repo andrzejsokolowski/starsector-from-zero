@@ -1,3 +1,9 @@
+Version 0.19.2 (2026-12-19)
+- A frame's sensor profile comes from its size, like a freighter of that size: 60 for tier I up to 300 for tier IV and above, lower with better Stealth. What it carries no longer counts.
+- Only your five most visible frames add to the fleet's sensor profile, as the game counts only a fleet's five largest ships.
+- Omega frames (Argosy, Trident) have stealth B, easier to spot than Threat frames.
+- Threat frames pay for their stealth in supplies: Maintenance E for the Ark and Reliquary, F for the Cradle.
+
 Version 0.19.1 (2026-12-19)
 - Fractal Fragments come from every Omega-type ship, modded ones too and whoever flies them, more from bigger ships: a Tesseract gives 10, a Facet 5, a Shard 3, Jaydee's Piracy's Penrose 60.
 - Threat frames (Ark, Cradle, Reliquary) have stealth A, Shrouded frames (Leviathan, Maw, Chimera) stealth B.
