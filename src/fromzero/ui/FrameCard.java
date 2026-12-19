@@ -102,10 +102,40 @@ final class FrameCard {
     static String badgeNumber(Catalog.Model m, String property, int g) {
         // 0.9.2: weights are ten times bigger (FZ-61), so the fuel badge shows the number for 100 weight.
         if (Catalog.FUEL.equals(property)) return two(Frame.fuelUse(100f, g));
-        if (Catalog.STEALTH.equals(property)) return num(Frame.profile(m, g));
-        if (Catalog.MAINTENANCE.equals(property)) return one(Frame.supplies(m, g));
-        if (Catalog.ENGINES.equals(property)) return num(Frame.thrust(m, g));
+        // 0.19.4 (FZ-95): with the research bonuses, as the fleet counts them.
+        if (Catalog.STEALTH.equals(property)) return num(Frame.profile(m, g) * researchMult(property));
+        if (Catalog.MAINTENANCE.equals(property)) return one(Frame.supplies(m, g) * researchMult(property));
+        if (Catalog.ENGINES.equals(property)) return num(Frame.thrust(m, g) * researchMult(property));
         return "";
+    }
+
+    /** 0.19.4 (FZ-95): the share finished research adds to a grade's number (Baffled drives -20% profile, ...). */
+    static float researchShare(String property) {
+        String stat = Catalog.STEALTH.equals(property) ? "profile"
+                : Catalog.MAINTENANCE.equals(property) ? "supplies"
+                : Catalog.ENGINES.equals(property) ? "thrust" : null;
+        return stat == null ? 0f : fromzero.research.Research.bonus(stat);
+    }
+
+    static float researchMult(String property) {
+        return Math.max(0f, 1f + researchShare(property));
+    }
+
+    /**
+     * 0.19.4 (FZ-95, found in the FZ-94 test: the Barge's card said 90 while it added 72 with Baffled drives): "Research:
+     * -20%: sensor profile 72.", or null when no research changes this number.
+     */
+    static String researchLine(Catalog.Model m, String property, int g) {
+        float share = researchShare(property);
+        if (share == 0f) return null;
+        boolean good = Catalog.ENGINES.equals(property) ? share > 0f : share < 0f;
+        String pct = (share > 0f ? "+" : "-") + Math.round(Math.abs(share) * 100f) + "%";
+        float mult = researchMult(property);
+        String now;
+        if (Catalog.STEALTH.equals(property)) now = "sensor profile " + num(Frame.profile(m, g) * mult);
+        else if (Catalog.MAINTENANCE.equals(property)) now = one(Frame.supplies(m, g) * mult) + " supplies a month";
+        else now = "thrust " + num(Frame.thrust(m, g) * mult);
+        return "Research: " + (good ? Canvas.green(pct) : Canvas.red(pct)) + ": " + now + ".";
     }
 
     /**
@@ -210,12 +240,15 @@ final class FrameCard {
         } else if (Catalog.STEALTH.equals(property)) {
             // 0.19.2 (FZ-93): by the frame's tier, whatever it carries; the fleet counts its most visible frames only.
             out.add("Sensor profile " + num(Frame.profile(m, g)) + ", by the frame's size. Cargo and modules add none.");
+            addIf(out, researchLine(m, property, g));
             out.add("Only your " + Catalog.get().profileFrames + " most visible frames count.");
         } else if (Catalog.MAINTENANCE.equals(property)) {
             out.add("The frame uses " + one(Frame.supplies(m, g)) + " supplies a month. Its modules add none.");
+            addIf(out, researchLine(m, property, g));
         } else if (Catalog.ENGINES.equals(property)) {
             // 0.8.0 (the author: "its engines push the fleet's drive bubble with 364. With 364 what?").
             out.add("Thrust " + num(Frame.thrust(m, g)) + " for your fleet's drive bubble.");
+            addIf(out, researchLine(m, property, g));
             // 0.18.4 (FZ-81, "Ratio-based burn").
             out.add("Your fleet's thrust divided by your frames' weight gives extra burn, from -"
                     + num(Catalog.get().maxExtraBurn) + " to +" + num(Catalog.get().maxExtraBurn)
@@ -236,6 +269,10 @@ final class FrameCard {
             }
         }
         return out.toArray(new String[0]);
+    }
+
+    private static void addIf(List<String> out, String line) {
+        if (line != null) out.add(line);
     }
 
     /** 0.13.0: the frame number a grade's tooltip shows, as fittings and decisions name it (null for none). */

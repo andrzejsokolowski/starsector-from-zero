@@ -1,3 +1,6 @@
+Version 0.19.4 (2026-12-19)
+- A frame's Stealth, Maintenance and Engines numbers now include your research: the badges show the number with it, and the tooltips add a Research line (for example "Research: -20%: sensor profile 72").
+
 Version 0.19.3 (2026-12-19)
 - New research in the Threat tier, Threat camouflage: tier I and II frames get Stealth 4 grades better, the frames you already own too. A small frame can now slip past where a big fleet is seen.
 

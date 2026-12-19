@@ -615,3 +615,9 @@ Threat ships should have an A rating by default, shrouded shps a B"):
   listings and Order frames all show it. `Research.gradeLine` writes the node's line from the data.
 - Node `f_camo` Threat camouflage (Fleet branch, Threat research tier, line 5 next to Baffled drives): tier I and II frames
   Stealth +4 (Raft 60 to 30, Barge 156 to 90; the Ark stays 225).
+
+0.19.4 (FZ-95, found in the FZ-94 test; the author: "Fix the tooltips"):
+
+- `FrameCard.badgeNumber` multiplies Stealth, Maintenance and Engines by `researchMult` (research `profile`, `supplies`,
+  `thrust`); `gradeLines` adds `researchLine` ("Research: -20%: sensor profile 72.") after the grade's own number. The
+  fittings line ("With them: ...") is `Flotilla.profile` / `supplies` / `thrust`, which already include research.
