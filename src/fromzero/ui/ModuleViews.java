@@ -54,8 +54,12 @@ final class ModuleViews {
         // 0.7.0 (the author: "3 meters, embarked, free crew, and remaining capacity"), all against the room aboard.
         int room = Math.max(0, t.housing - embarked);
         float scale = Math.max(1, Math.max(t.housing, embarked));
+        // 0.20.0 (FZ-84): every embarked crew costs stability.
         y = meter(p, "Embarked", embarked + " / " + t.housing, embarked / scale, FrameCard.CREW_TINT, x, y, w,
-                "Embarked crew / room aboard (quarters and the frames themselves).");
+                "Embarked crew / room aboard (quarters and the frames themselves).",
+                "Each embarked crew takes " + FrameCard.short1(fromzero.flotilla.Modules.get().crewStability)
+                        + " stability: " + Canvas.red(FrameCard.short1(fromzero.flotilla.Stores.crewStability(embarked)))
+                        + " now. Entertainment Decks raise it.");
         y = meter(p, "Free crew", String.valueOf(spare), spare / scale, SPARE, x, y, w,
                 "Embarked crew not working in a module. Only they can disembark.");
         y = meter(p, "Room left", String.valueOf(room), room / scale, ROOM_METER, x, y, w,
@@ -96,7 +100,7 @@ final class ModuleViews {
 
     /** A labelled bar, filled to {@code share} in {@code col}, its number on top. Returns the y under it. */
     private static float meter(FromZeroPage.Panel p, String name, String value, float share, Color col, float x, float y,
-            float w, String tip) {
+            float w, String... tip) {
         float labelW = 110f;
         float bx = x + labelW;
         float bw = w - labelW;

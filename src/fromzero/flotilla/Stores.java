@@ -234,8 +234,22 @@ public final class Stores {
         return Upgrades.get().stability(Frames.owned());
     }
 
+    /** 0.20.0 (FZ-84): what the Entertainment Decks add to stability. */
+    public static float entertainment() {
+        return Flotilla.totals(Frames.owned()).stability;
+    }
+
+    /**
+     * 0.20.0 (FZ-84, the author: "Stability needs to go down with amount of embarked crew"): the stability this many
+     * embarked crew units take (0 or less).
+     */
+    public static float crewStability(int embarked) {
+        return -Math.max(0, embarked) * Modules.get().crewStability;
+    }
+
     public static float stability() {
-        return stability(charisma() + decisions(), State.get().shortages());
+        return stability(charisma() + decisions() + entertainment() + crewStability(Crew.embarked()),
+                State.get().shortages());
     }
 
     /**

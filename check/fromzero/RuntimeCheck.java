@@ -49,6 +49,7 @@ public final class RuntimeCheck {
         checkUpgrades();
         checkCommerce();
         checkStores();
+        checkSupport();
         checkStateRoundTrip();
         checkDayNumber();
         if (failures > 0) {
@@ -810,6 +811,62 @@ public final class RuntimeCheck {
         return String.join(", ", out);
     }
 
+    /**
+     * 0.20.0 (FZ-84, FZ-34): embarked crew cost stability, Entertainment Decks add it; the fleet support modules add up
+     * within their limits and change the frames' supplies and thrust.
+     */
+    private static void checkSupport() {
+        fromzero.research.Research.testDone = new ArrayList<>();
+        fromzero.flotilla.Modules mods = fromzero.flotilla.Modules.get();
+        expect("each embarked crew takes 0.1 stability", 0.1f, mods.crewStability);
+        expect("30 embarked crew: -3 stability", -3f, fromzero.flotilla.Stores.crewStability(30));
+        expect("nobody embarked: no stability lost", 0f, fromzero.flotilla.Stores.crewStability(0));
+        expect("the Small Entertainment Deck is a start blueprint", true, mods.startBlueprints.contains("entertainment_s"));
+        // Two XL Maintenance Bays on one Ark: a Tender at level 4 (+50%), 40.5 each, 81 in all, held at 50.
+        Frame a = frame("sa", "ark");
+        put(a, "maintenance_xl", 0, 0, 0, 0);
+        put(a, "maintenance_xl", 0, 4, 0, 0);
+        fromzero.flotilla.Flotilla.Spec spec = fromzero.flotilla.Flotilla.specialization(a);
+        expect("two Maintenance Bays make a Tender", "tender", spec == null ? null : spec.spec.id);
+        fromzero.flotilla.Flotilla.Totals ta = fromzero.flotilla.Flotilla.totals(list(a));
+        expect("maintenance held at its limit", 50f, ta.maintenance);
+        expect("the limit is reached", true, ta.maintenanceCapped);
+        expect("the frames' supplies are halved", fromzero.flotilla.Flotilla.supplies(a) * 0.5f, ta.supplies);
+        // One Entertainment Deck (L): +8 stability (one module is no set).
+        Frame b = frame("sb", "ark");
+        put(b, "entertainment_l", 1, 0, 0, 0);
+        expect("an Entertainment Deck (L) adds 8 stability", 8f, fromzero.flotilla.Flotilla.totals(list(b)).stability);
+        b.modules().get(0).assigned = 2;
+        expect("half its crew: half of it", 4f, fromzero.flotilla.Flotilla.totals(list(b)).stability);
+        b.modules().get(0).assigned = 4;
+        // Two small Salvage Bays side by side: Salvage line +15% and a Tender at level 1 (+10%) each: 10 + 10.
+        Frame c = frame("sc", "ark");
+        put(c, "salvage_s", 2, 0, 0, 0);
+        put(c, "salvage_s", 2, 2, 0, 0);
+        expect("two Salvage Bays side by side: +20% salvage", 20f, fromzero.flotilla.Flotilla.totals(list(c)).salvage);
+        // One XL Fuel Mixer: +20% on the frames' engines.
+        Frame d = frame("sd", "ark");
+        put(d, "mixer_xl", 0, 0, 0, 0);
+        fromzero.flotilla.Flotilla.Totals td = fromzero.flotilla.Flotilla.totals(list(d));
+        expect("a Fuel Mixer (XL): +20% thrust", 20f, td.mixture);
+        expect("the frames' thrust is 20% more", fromzero.flotilla.Flotilla.thrust(d) * 1.2f, td.thrust);
+        // All four together.
+        fromzero.flotilla.Flotilla.Totals all = fromzero.flotilla.Flotilla.totals(list(a, b, c, d));
+        expect("fleet: stability from decks", 8f, all.stability);
+        expect("fleet: salvage", 20f, all.salvage);
+        expect("fleet: no fuel recycling", 0f, all.recycle);
+        // Radar: one XL Radar Array alone, +520 sensor range; three are held at 800.
+        Frame e = frame("se", "ark");
+        put(e, "radar_xl", 0, 0, 0, 0);
+        expect("a Radar Array (XL): +520 sensor range", 520f, fromzero.flotilla.Flotilla.totals(list(e)).sensor);
+        Frame e2 = frame("se2", "ark");
+        put(e2, "radar_xl", 0, 0, 0, 0);
+        put(e2, "radar_xl", 0, 4, 0, 0);
+        fromzero.flotilla.Flotilla.Totals te = fromzero.flotilla.Flotilla.totals(list(e, e2));
+        expect("sensor range held at 800", 800f, te.sensor);
+        expect("sensor limit reached", true, te.sensorCapped);
+    }
+
     /** 0.11.0 (FZ-25): people use 12 : 4 : 1, shortages, production with short inputs, supplies into the fleet's cargo. */
     private static void checkStores() {
         fromzero.flotilla.Modules mods = fromzero.flotilla.Modules.get();
@@ -977,8 +1034,10 @@ public final class RuntimeCheck {
         // 0.12.0: five production modules.
         // 0.16.0 (FZ-72): ten large modules; 0.16.1 (FZ-74): six XL ones; 0.17.0: Organics Farm, Mining Rig, two suction.
         // 0.18.0 (FZ-82): four Nanoforges, all crewed.
-        expect("forty-three modules", 43, mods.types.size());
-        expect("fabricators, labs, the Trading Post, production, mining, suction modules and Nanoforges need crew", 25,
+        // 0.20.0 (FZ-84, FZ-34): 4 Entertainment Decks and 18 fleet support modules, all crewed.
+        expect("sixty-five modules", 65, mods.types.size());
+        expect("fabricators, labs, the Trading Post, production, mining, suction, Nanoforges, entertainment and fleet"
+                + " support modules need crew", 47,
                 (int) mods.allTypes().stream().filter(x -> x.crew > 0).count());
         // 0.17.0 (FZ-32, FZ-75): what a visit gives.
         fromzero.flotilla.Modules.Extract ex = mods.extract;
@@ -1060,7 +1119,12 @@ public final class RuntimeCheck {
         // Bigger modules give more per cell than the size below them.
         String[][] perCell = {{"medium_hauler", "large_hauler", "xl_hauler"}, {"medium_tank", "large_tank", "xl_tank"},
                 {"medium_berthing", "large_berthing", "xl_berthing"}, {"medium_quarters", "large_quarters", "xl_quarters"},
-                {"medium_lab", "large_lab", "xl_lab"}};
+                {"medium_lab", "large_lab", "xl_lab"},
+                // 0.20.0 (FZ-84, FZ-34).
+                {"entertainment_s", "entertainment_m", "entertainment_l", "entertainment_xl"},
+                {"radar_s", "radar_m", "radar_l", "radar_xl"}, {"maintenance_s", "maintenance_m", "maintenance_l", "maintenance_xl"},
+                {"recycler_s", "recycler_m", "recycler_l", "recycler_xl"}, {"salvage_s", "salvage_m", "salvage_l", "salvage_xl"},
+                {"mixer_m", "mixer_xl"}};
         // Large production modules make more per cell than the small ones.
         expect("Large Refinery makes more metals per cell", true, mods.type("large_refinery").makes.get("metals")
                 / mods.type("large_refinery").size() > mods.type("refinery").makes.get("metals") / mods.type("refinery").size());

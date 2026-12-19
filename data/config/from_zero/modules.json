@@ -8,7 +8,9 @@
 		{"id": "research", "name": "Research", "icon": "gamma_core"},
 		{"id": "trade", "name": "Trade", "icon": "luxury_goods"},
 		{"id": "production", "name": "Production", "icon": "organics"},
-		{"id": "extraction", "name": "Gathering", "icon": "ore"}
+		{"id": "extraction", "name": "Gathering", "icon": "ore"},
+		{"id": "entertainment", "name": "Entertainment", "icon": "domestic_goods"},
+		{"id": "support", "name": "Fleet support", "icon": "survey_data_3"}
 	],
 	"families": [
 		{"id": "hauler", "name": "Hauler", "effect": "cargo", "category": "storage", "desc": "Cargo space for the fleet."},
@@ -27,8 +29,16 @@
 		{"id": "organics_farm", "name": "Organics Farm", "effect": "produce", "category": "production", "desc": "Grows organics, worked by embarked crew."},
 		{"id": "mining", "name": "Mining Drone Bay", "effect": "mine", "category": "extraction", "desc": "Drones mine ore and rare ore from planets and asteroids near the fleet, worked by embarked crew."},
 		{"id": "suction", "name": "Suction Device", "effect": "siphon", "category": "extraction", "desc": "Draws volatiles from gas giants and nebulae near the fleet, worked by embarked crew."},
-		{"id": "nanoforge", "name": "Nanoforge", "effect": "nanoforge", "category": "industry", "desc": "Builds ships, weapons and fighter wings from your blueprints on the Production page, worked by embarked crew."}
+		{"id": "nanoforge", "name": "Nanoforge", "effect": "nanoforge", "category": "industry", "desc": "Builds ships, weapons and fighter wings from your blueprints on the Production page, worked by embarked crew."},
+		{"id": "entertainment", "name": "Entertainment Deck", "effect": "stability", "category": "entertainment", "desc": "Shows and leisure for the embarked crew: raises stability, worked by embarked crew."},
+		{"id": "radar", "name": "Radar Array", "effect": "sensor", "category": "support", "desc": "Sensor range for the whole fleet, worked by embarked crew."},
+		{"id": "maintenance", "name": "Maintenance Bay", "effect": "maintenance", "category": "support", "desc": "Every ship and frame in the fleet uses fewer supplies a month, worked by embarked crew."},
+		{"id": "recycler", "name": "Fuel Recycler", "effect": "recycle", "category": "support", "desc": "Every ship and frame in the fleet burns less fuel per light-year, worked by embarked crew."},
+		{"id": "salvage", "name": "Salvage Bay", "effect": "salvage", "category": "support", "desc": "More salvage from derelicts, debris and battles, worked by embarked crew."},
+		{"id": "mixer", "name": "Fuel Mixer", "effect": "mixture", "category": "support", "desc": "A richer fuel mixture: more thrust from your frames' engines, worked by embarked crew."}
 	],
+	"#support": "0.20.0 (FZ-34): the most the fleet support modules add up to together. sensor: sensor range; maintenance and recycle: percent less supplies a month and fuel per light-year for every ship and frame; mixture: percent more thrust from the frames' engines; salvage: percent more salvage.",
+	"support": {"sensor": 800, "maintenance": 50, "recycle": 50, "mixture": 50, "salvage": 100},
 	"#nanoforge": "0.18.0 (FZ-82): a Nanoforge's amount is thousands of credits' worth of work a day at full crew; an item takes its base value in work and costs its base value times costMult (paid when a Nanoforge starts it). By size: S builds weapons, fighter wings and frigates; M also destroyers and cruisers; L and XL everything.",
 	"#shape": "Rows of the module's cells as its picture is drawn: # a cell, . none. Every shape is its own mirror image, so turning it covers every way it fits.",
 	"#size": "small, medium, large or xl: a fabricator builds modules up to its own 'builds' size, and the fabricator one size up.",
@@ -128,7 +138,51 @@
 		{"id": "nanoforge_l", "name": "Nanoforge (L)", "family": "nanoforge", "size": "large", "shape": [".##.", "####", "####", ".##."], "weight": 520, "crew": 10, "amount": 30, "work": 600, "art": "nanoforge_l",
 			"cost": [{"credits": 350000}, {"commodity": "metals", "amount": 3500}, {"commodity": "heavy_machinery", "amount": 900}, {"commodity": "rare_metals", "amount": 300}]},
 		{"id": "nanoforge_xl", "name": "Nanoforge (XL)", "family": "nanoforge", "size": "xl", "shape": ["##..##", "######", "######", "##..##"], "weight": 900, "crew": 16, "amount": 60, "costMult": 0.75, "work": 1200, "art": "nanoforge_xl",
-			"cost": [{"credits": 800000}, {"commodity": "metals", "amount": 8000}, {"commodity": "heavy_machinery", "amount": 2000}, {"commodity": "rare_metals", "amount": 700}]}
+			"cost": [{"credits": 800000}, {"commodity": "metals", "amount": 8000}, {"commodity": "heavy_machinery", "amount": 2000}, {"commodity": "rare_metals", "amount": 700}]},
+		{"id": "entertainment_s", "name": "Entertainment Deck (S)", "family": "entertainment", "size": "small", "shape": ["##"], "weight": 50, "crew": 1, "amount": 1, "work": 60, "art": "ent_s",
+			"cost": [{"credits": 12000}, {"commodity": "metals", "amount": 200}, {"commodity": "domestic_goods", "amount": 80}]},
+		{"id": "entertainment_m", "name": "Entertainment Deck (M)", "family": "entertainment", "size": "medium", "shape": [".#.", "###", ".#."], "weight": 130, "crew": 2, "amount": 3, "work": 150, "art": "ent_m",
+			"cost": [{"credits": 35000}, {"commodity": "metals", "amount": 700}, {"commodity": "domestic_goods", "amount": 200}, {"commodity": "luxury_goods", "amount": 40}]},
+		{"id": "entertainment_l", "name": "Entertainment Deck (L)", "family": "entertainment", "size": "large", "shape": [".##.", "####", "####", ".##."], "weight": 300, "crew": 4, "amount": 8, "work": 350, "art": "ent_l",
+			"cost": [{"credits": 80000}, {"commodity": "metals", "amount": 1800}, {"commodity": "domestic_goods", "amount": 500}, {"commodity": "luxury_goods", "amount": 120}]},
+		{"id": "entertainment_xl", "name": "Entertainment Deck (XL)", "family": "entertainment", "size": "xl", "shape": [".###.", "#####", "#####", "#####", ".###."], "weight": 520, "crew": 7, "amount": 15, "work": 700, "art": "ent_xl",
+			"cost": [{"credits": 160000}, {"commodity": "metals", "amount": 3500}, {"commodity": "domestic_goods", "amount": 900}, {"commodity": "luxury_goods", "amount": 250}]},
+		{"id": "radar_s", "name": "Radar Array (S)", "family": "radar", "size": "small", "shape": ["#"], "weight": 30, "crew": 1, "amount": 25, "work": 40, "art": "radar_s",
+			"cost": [{"credits": 8000}, {"commodity": "metals", "amount": 150}, {"commodity": "heavy_machinery", "amount": 20}]},
+		{"id": "radar_m", "name": "Radar Array (M)", "family": "radar", "size": "medium", "shape": ["##", "##"], "weight": 100, "crew": 2, "amount": 110, "work": 120, "art": "radar_m",
+			"cost": [{"credits": 28000}, {"commodity": "metals", "amount": 600}, {"commodity": "heavy_machinery", "amount": 80}]},
+		{"id": "radar_l", "name": "Radar Array (L)", "family": "radar", "size": "large", "shape": ["###", "###", "###"], "weight": 240, "crew": 3, "amount": 270, "work": 300, "art": "radar_l",
+			"cost": [{"credits": 70000}, {"commodity": "metals", "amount": 1600}, {"commodity": "heavy_machinery", "amount": 200}, {"commodity": "rare_metals", "amount": 60}]},
+		{"id": "radar_xl", "name": "Radar Array (XL)", "family": "radar", "size": "xl", "shape": ["####", "####", "####", "####"], "weight": 420, "crew": 5, "amount": 520, "work": 600, "art": "radar_xl",
+			"cost": [{"credits": 150000}, {"commodity": "metals", "amount": 3500}, {"commodity": "heavy_machinery", "amount": 450}, {"commodity": "rare_metals", "amount": 150}]},
+		{"id": "maintenance_s", "name": "Maintenance Bay (S)", "family": "maintenance", "size": "small", "shape": ["##"], "weight": 60, "crew": 1, "amount": 2, "work": 60, "art": "maint_s",
+			"cost": [{"credits": 10000}, {"commodity": "metals", "amount": 200}, {"commodity": "supplies", "amount": 80}]},
+		{"id": "maintenance_m", "name": "Maintenance Bay (M)", "family": "maintenance", "size": "medium", "shape": [".#.", "###"], "weight": 110, "crew": 2, "amount": 5, "work": 130, "art": "maint_m",
+			"cost": [{"credits": 26000}, {"commodity": "metals", "amount": 600}, {"commodity": "supplies", "amount": 200}, {"commodity": "heavy_machinery", "amount": 60}]},
+		{"id": "maintenance_l", "name": "Maintenance Bay (L)", "family": "maintenance", "size": "large", "shape": [".#.", "###", "###", "###"], "weight": 280, "crew": 4, "amount": 14, "work": 320, "art": "maint_l",
+			"cost": [{"credits": 70000}, {"commodity": "metals", "amount": 1700}, {"commodity": "supplies", "amount": 500}, {"commodity": "heavy_machinery", "amount": 200}]},
+		{"id": "maintenance_xl", "name": "Maintenance Bay (XL)", "family": "maintenance", "size": "xl", "shape": [".##.", "####", "####", "####", "####"], "weight": 500, "crew": 7, "amount": 27, "work": 650, "art": "maint_xl",
+			"cost": [{"credits": 150000}, {"commodity": "metals", "amount": 3800}, {"commodity": "supplies", "amount": 1000}, {"commodity": "heavy_machinery", "amount": 450}]},
+		{"id": "recycler_s", "name": "Fuel Recycler (S)", "family": "recycler", "size": "small", "shape": ["###"], "weight": 80, "crew": 1, "amount": 3, "work": 70, "art": "recycler_s",
+			"cost": [{"credits": 10000}, {"commodity": "metals", "amount": 250}, {"commodity": "volatiles", "amount": 40}]},
+		{"id": "recycler_m", "name": "Fuel Recycler (M)", "family": "recycler", "size": "medium", "shape": ["###", "###"], "weight": 160, "crew": 2, "amount": 8, "work": 150, "art": "recycler_m",
+			"cost": [{"credits": 28000}, {"commodity": "metals", "amount": 700}, {"commodity": "volatiles", "amount": 100}, {"commodity": "heavy_machinery", "amount": 60}]},
+		{"id": "recycler_l", "name": "Fuel Recycler (L)", "family": "recycler", "size": "large", "shape": ["#.#", "###", "###", "#.#"], "weight": 270, "crew": 3, "amount": 14, "work": 300, "art": "recycler_l",
+			"cost": [{"credits": 65000}, {"commodity": "metals", "amount": 1600}, {"commodity": "volatiles", "amount": 250}, {"commodity": "heavy_machinery", "amount": 180}]},
+		{"id": "recycler_xl", "name": "Fuel Recycler (XL)", "family": "recycler", "size": "xl", "shape": ["##.##", "#####", "#####", "##.##"], "weight": 480, "crew": 5, "amount": 27, "work": 600, "art": "recycler_xl",
+			"cost": [{"credits": 145000}, {"commodity": "metals", "amount": 3600}, {"commodity": "volatiles", "amount": 500}, {"commodity": "heavy_machinery", "amount": 400}]},
+		{"id": "salvage_s", "name": "Salvage Bay (S)", "family": "salvage", "size": "small", "shape": ["##", "#."], "weight": 90, "crew": 1, "amount": 8, "work": 80, "art": "salvage_s",
+			"cost": [{"credits": 12000}, {"commodity": "metals", "amount": 300}, {"commodity": "heavy_machinery", "amount": 30}]},
+		{"id": "salvage_m", "name": "Salvage Bay (M)", "family": "salvage", "size": "medium", "shape": ["#.#", "###"], "weight": 140, "crew": 2, "amount": 15, "work": 150, "art": "salvage_m",
+			"cost": [{"credits": 30000}, {"commodity": "metals", "amount": 700}, {"commodity": "heavy_machinery", "amount": 80}]},
+		{"id": "salvage_l", "name": "Salvage Bay (L)", "family": "salvage", "size": "large", "shape": ["#..#", "####", "####"], "weight": 280, "crew": 4, "amount": 35, "work": 320, "art": "salvage_l",
+			"cost": [{"credits": 70000}, {"commodity": "metals", "amount": 1700}, {"commodity": "heavy_machinery", "amount": 220}]},
+		{"id": "salvage_xl", "name": "Salvage Bay (XL)", "family": "salvage", "size": "xl", "shape": ["#...#", "#####", "#####", "#####"], "weight": 480, "crew": 6, "amount": 65, "work": 620, "art": "salvage_xl",
+			"cost": [{"credits": 150000}, {"commodity": "metals", "amount": 3800}, {"commodity": "heavy_machinery", "amount": 500}]},
+		{"id": "mixer_m", "name": "Fuel Mixer (M)", "family": "mixer", "size": "medium", "shape": [".#.", "###", "#.#"], "weight": 170, "crew": 2, "amount": 6, "work": 180, "art": "mixer_m",
+			"cost": [{"credits": 40000}, {"commodity": "metals", "amount": 800}, {"commodity": "volatiles", "amount": 150}, {"commodity": "rare_metals", "amount": 40}]},
+		{"id": "mixer_xl", "name": "Fuel Mixer (XL)", "family": "mixer", "size": "xl", "shape": [".##.", "####", "####", "####", "#..#"], "weight": 450, "crew": 5, "amount": 20, "work": 550, "art": "mixer_xl",
+			"cost": [{"credits": 160000}, {"commodity": "metals", "amount": 3500}, {"commodity": "volatiles", "amount": 500}, {"commodity": "rare_metals", "amount": 200}]}
 	],
 	"#extraction": "0.17.0 (FZ-32, FZ-75): what one mining or suction module of yield 1 takes at full strength in one visit. ore and rareOre by planet condition (they add up), belt and field for asteroids, volatiles by gas giant condition (gasGiant when it has none), nebula inside a nebula, clouds in hyperspace clouds (modules with clouds only). range: how far past a planet's surface. Each place then rests its days.",
 	"extraction": {
@@ -164,7 +218,9 @@
 		{"id": "hot_metal", "name": "Hot metal", "scope": "touch", "family": "supply_forge", "touching": "refinery", "bonus": 0.15,
 			"desc": "If adjacent to any refinery, +15% supplies"},
 		{"id": "fumes", "name": "Fumes", "scope": "touch", "family": "hydroponics", "touching": "fuel_cracker", "bonus": -0.15,
-			"desc": "If adjacent to any fuel cracker, -15% food"}
+			"desc": "If adjacent to any fuel cracker, -15% food"},
+		{"id": "salvage_line", "name": "Salvage line", "scope": "touch", "family": "salvage", "touching": "salvage", "bonus": 0.15,
+			"desc": "If adjacent to another salvage bay, +15% salvage"}
 	],
 	"#specializations": "0.8.0 set bonuses: a frame with at least specializationMinModules modules of one category, where other categories take no more than specializationSlack of its cells (rounded up), is specialized. Its level is 1 plus the size rank of its biggest module of that category (small 1, medium 2, large 3, and two more for later tech), and every module of that category on it gets levels[level - 1]. effect names what the bonus lifts, for the text.",
 	"specializationMinModules": 2,
@@ -176,9 +232,11 @@
 		{"id": "factory", "name": "Factory", "category": "industry", "levels": [0.1, 0.2, 0.35, 0.5, 0.7], "effect": "Module Fab and Nanoforge speed", "desc": "Industry modules"},
 		{"id": "laboratory", "name": "Laboratory", "category": "research", "levels": [0.1, 0.2, 0.35, 0.5, 0.7], "effect": "research", "desc": "Research modules"},
 		{"id": "works", "name": "Works", "category": "production", "levels": [0.1, 0.2, 0.35, 0.5, 0.7], "effect": "production", "desc": "Production modules"},
-		{"id": "extractor", "name": "Extractor", "category": "extraction", "levels": [0.1, 0.2, 0.35, 0.5, 0.7], "effect": "gathering", "desc": "Gathering modules"}
+		{"id": "extractor", "name": "Extractor", "category": "extraction", "levels": [0.1, 0.2, 0.35, 0.5, 0.7], "effect": "gathering", "desc": "Gathering modules"},
+		{"id": "liner", "name": "Liner", "category": "entertainment", "levels": [0.1, 0.2, 0.35, 0.5, 0.7], "effect": "stability", "desc": "Entertainment modules"},
+		{"id": "tender", "name": "Tender", "category": "support", "levels": [0.1, 0.2, 0.35, 0.5, 0.7], "effect": "fleet support", "desc": "Fleet support modules"}
 	],
-	"#stores": "0.11.0 (FZ-25): people: what one embarked crew unit uses up a month (12 : 4 : 1, the author). Below a good's minimum it is bought at any market you dock at; above its maximum a Trading Post sells it there, at sellShare of what the market would pay you. Stability (one number for the fleet): stabilityBase, plus captains' Charisma, minus shortStability for each good people use that ran short. 0.12.0 (FZ-27): each point above or below stabilityBase is stabilityStep more or less production and research. mutiny: at 0 stability a chance a day of chancePerDay times the days at 0 (at most maxChance); a mutiny kills crewLost (a share from the first to the second number, at least one unit) of the embarked crew, and after frameAfterDays at 0 wrecks a frame with frameChance.",
+	"#stores": "0.11.0 (FZ-25): people: what one embarked crew unit uses up a month (12 : 4 : 1, the author). Below a good's minimum it is bought at any market you dock at; above its maximum a Trading Post sells it there, at sellShare of what the market would pay you. Stability (one number for the fleet): stabilityBase, plus captains' Charisma, minus shortStability for each good people use that ran short. 0.12.0 (FZ-27): each point above or below stabilityBase is stabilityStep more or less production and research. mutiny: at 0 stability a chance a day of chancePerDay times the days at 0 (at most maxChance); a mutiny kills crewLost (a share from the first to the second number, at least one unit) of the embarked crew, and after frameAfterDays at 0 wrecks a frame with frameChance. 0.20.0 (FZ-84, the author: \"Stability needs to go down with amount of embarked crew, and raised by entertainment modules\"): each embarked crew unit takes crewStability, and Entertainment Decks add their amount.",
 	"stores": {
 		"people": {"food": 3, "domestic_goods": 1, "luxury_goods": 0.25},
 		"startStock": {"food": 36, "domestic_goods": 12, "luxury_goods": 3},
@@ -188,6 +246,7 @@
 		"stabilityMax": 10,
 		"shortStability": {"food": 3, "domestic_goods": 1, "luxury_goods": 1},
 		"stabilityStep": 0.05,
+		"crewStability": 0.1,
 		"mutiny": {"chancePerDay": 0.02, "maxChance": 0.6, "crewLost": [0.1, 0.25], "frameAfterDays": 30, "frameChance": 0.25}
 	},
 	"cellsPerHousing": 4,
@@ -195,7 +254,7 @@
 	"start": {
 		"frame": "crate",
 		"embarked": 4,
-		"blueprints": ["small_tank", "small_quarters", "small_hauler", "small_berthing", "small_fabricator", "small_lab", "small_stores", "trading_post", "hydroponics"],
+		"blueprints": ["small_tank", "small_quarters", "small_hauler", "small_berthing", "small_fabricator", "small_lab", "small_stores", "trading_post", "hydroponics", "entertainment_s"],
 		"#moreFrames": "0.11.0 (the author: a second starting frame with a trading post and the frames' own storage).",
 		"moreFrames": [
 			{"frame": "raft", "modules": [

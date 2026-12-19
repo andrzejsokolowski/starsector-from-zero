@@ -51,6 +51,16 @@ public final class Flotilla {
         public float trade;
         /** 0.13.0 (FZ-46): the cargo from haulers on frames with Shielded Cargo Holds (part of {@link #cargo}). */
         public float shieldedCargo;
+        /** 0.20.0 (FZ-84): stability the Entertainment Decks add. */
+        public float stability;
+        /**
+         * 0.20.0 (FZ-34): fleet support in percent, each within its modules.json "support" limit: fewer supplies a month and
+         * less fuel per light-year for every ship and frame (already taken off {@link #supplies} and {@link #fuelUse}), more
+         * thrust from the frames' engines (already in {@link #thrust}), more salvage.
+         */
+        public float maintenance, recycle, mixture, salvage;
+        /** 0.20.0: true when that effect's modules add up to more than its limit. */
+        public boolean sensorCapped, maintenanceCapped, recycleCapped, mixtureCapped, salvageCapped;
     }
 
     /** 0.13.0: the share a frame's fittings and decisions give a frame number (0 before they are loaded). */
@@ -384,8 +394,28 @@ public final class Flotilla {
                 else if (Modules.RESEARCH.equals(fam.effect)) t.research += e * coreResearch(m);
                 else if (Modules.STORES.equals(fam.effect)) t.stores += e;
                 else if (Modules.TRADE.equals(fam.effect)) t.trade += e;
+                else if (Modules.STABILITY.equals(fam.effect)) t.stability += e;
+                else if (Modules.MAINTENANCE.equals(fam.effect)) t.maintenance += e;
+                else if (Modules.RECYCLE.equals(fam.effect)) t.recycle += e;
+                else if (Modules.MIXTURE.equals(fam.effect)) t.mixture += e;
+                else if (Modules.SALVAGE.equals(fam.effect)) t.salvage += e;
             }
         }
+        // 0.20.0 (FZ-34): fleet support, each within its limit, worked into the fleet's numbers.
+        Modules mods = Modules.get();
+        t.sensorCapped = t.sensor > mods.supportMax(Modules.SENSOR);
+        t.sensor = Math.min(t.sensor, mods.supportMax(Modules.SENSOR));
+        t.maintenanceCapped = t.maintenance > mods.supportMax(Modules.MAINTENANCE);
+        t.maintenance = Math.min(t.maintenance, mods.supportMax(Modules.MAINTENANCE));
+        t.recycleCapped = t.recycle > mods.supportMax(Modules.RECYCLE);
+        t.recycle = Math.min(t.recycle, mods.supportMax(Modules.RECYCLE));
+        t.mixtureCapped = t.mixture > mods.supportMax(Modules.MIXTURE);
+        t.mixture = Math.min(t.mixture, mods.supportMax(Modules.MIXTURE));
+        t.salvageCapped = t.salvage > mods.supportMax(Modules.SALVAGE);
+        t.salvage = Math.min(t.salvage, mods.supportMax(Modules.SALVAGE));
+        t.supplies *= Math.max(0f, 1f - t.maintenance / 100f);
+        t.fuelUse *= Math.max(0f, 1f - t.recycle / 100f);
+        t.thrust *= 1f + t.mixture / 100f;
         // 0.19.2 (FZ-93): the game counts a fleet's five largest ship profiles; the frames do the same.
         profiles.sort(Collections.reverseOrder());
         t.profileOf = profiles.size();

@@ -41,6 +41,8 @@ public class FleetRules extends BaseHullMod implements HullModFleetEffect {
     private static final String FLOTILLA = "fz_flotilla";
     private static final String BUBBLE = "fz_bubble";
     private static final String CAPTAINS = "fz_captains";
+    /** 0.20.0 (FZ-34): the fleet support modules' share on every ship and on the fleet. */
+    private static final String SUPPORT = "fz_support";
     private static final Logger LOG = Global.getLogger(FleetRules.class);
     /** The hull mods under Logistics in refit (and the ids in frames.json), read from the game once. */
     private static List<String> logisticsMods;
@@ -141,6 +143,16 @@ public class FleetRules extends BaseHullMod implements HullModFleetEffect {
             s.getSensorStrength().unmodify(FLOTILLA);
             s.getMaxBurnLevel().unmodify(BUBBLE);
             s.getDynamic().getMod(Stats.SALVAGE_VALUE_MULT_MOD).unmodify(ID);
+            // 0.20.0 (FZ-34): Maintenance Bays and Fuel Recyclers on every ship. The frames' own share is already
+            // smaller in the totals, and addFrames divides this multiplier out of it, so it is not taken twice.
+            s.getSuppliesPerMonth().unmodify(SUPPORT);
+            s.getFuelUseMod().unmodify(SUPPORT);
+            if (totals.maintenance > 0f) {
+                s.getSuppliesPerMonth().modifyMult(SUPPORT, 1f - totals.maintenance / 100f, "Maintenance bays (From Zero)");
+            }
+            if (totals.recycle > 0f) {
+                s.getFuelUseMod().modifyMult(SUPPORT, 1f - totals.recycle / 100f, "Fuel recyclers (From Zero)");
+            }
             // 0.11.0 (FZ-28): Prepared frame captains.
             s.getBaseCRRecoveryRatePercentPerDay().unmodify(CAPTAINS);
             float cr = fromzero.captains.Captains.crRecovery();
@@ -171,8 +183,24 @@ public class FleetRules extends BaseHullMod implements HullModFleetEffect {
             if (m == carrier) addFrames(s, totals, carrierCargo);
             if (m == rest) addCargo(s, totals.cargo - totals.shieldedCargo);
         }
+        salvage(fleet, totals.salvage);
         if (Settings.bubbleBurn()) bubble(members);
         else lastBurn = -1f;
+    }
+
+    /**
+     * 0.20.0 (FZ-34): Salvage Bays, as the Salvaging skill does it: a flat share on the fleet's salvage from derelicts
+     * and debris (listed by name on the salvage screen) and on its battle salvage.
+     */
+    private static void salvage(CampaignFleetAPI fleet, float percent) {
+        com.fs.starfarer.api.combat.MutableStat rest = fleet.getStats().getDynamic().getStat(Stats.SALVAGE_VALUE_MULT_FLEET_NOT_RARE);
+        com.fs.starfarer.api.combat.MutableStat battle = fleet.getStats().getDynamic().getStat(Stats.BATTLE_SALVAGE_MULT_FLEET);
+        rest.unmodify(SUPPORT);
+        battle.unmodify(SUPPORT);
+        if (percent > 0f) {
+            rest.modifyFlat(SUPPORT, percent / 100f, "Salvage bays");
+            battle.modifyFlat(SUPPORT, percent / 100f, "Salvage bays");
+        }
     }
 
     /**

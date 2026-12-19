@@ -1,3 +1,15 @@
+Version 0.20.0 (2026-12-19)
+- Embarked crew now cost stability: 0.1 for each embarked crew (100 people by default).
+- New module category, Entertainment: the Entertainment Deck (S, M, L, XL) raises stability, +1 to +15. The small one is known from the start; the others come from research.
+- New module category, Fleet support, with research in the Fleet branch:
+- Radar Array (S, M, L, XL): +25 to +520 sensor range for the fleet, +800 at most.
+- Maintenance Bay (S, M, L, XL): every ship and frame uses 2% to 27% fewer supplies a month, 50% at most.
+- Fuel Recycler (S, M, L, XL): every ship and frame burns 3% to 27% less fuel per light-year, 50% at most.
+- Salvage Bay (S, M, L, XL): 8% to 65% more salvage from derelicts, debris and battles, 100% at most; two side by side get +15% each (Salvage line).
+- Fuel Mixer (M, XL): 6% or 20% more thrust from your frames' engines, 50% at most.
+- New set bonuses: Liner (Entertainment) and Tender (Fleet support).
+- The Fleet page shows a Fleet support section with the totals and their limits, and the Modules page shows what a frame does for the whole fleet.
+
 Version 0.19.4 (2026-12-19)
 - A frame's Stealth, Maintenance and Engines numbers now include your research: the badges show the number with it, and the tooltips add a Research line (for example "Research: -20%: sensor profile 72").
 

@@ -129,7 +129,39 @@ final class FleetView {
                 ? "Sensor profile of your " + t.profileCounted + " most visible frames. The other "
                         + (t.profileOf - t.profileCounted) + " add none."
                 : "Sensor profile your frames add, by their size.";
-        p.tip(x, sy, w, y - sy, "Sensor range your modules add.", profileLine);
+        fromzero.flotilla.Modules mods = fromzero.flotilla.Modules.get();
+        p.tip(x, sy, w, y - sy, "Sensor range your modules add" + (t.sensorCapped ? ": at most "
+                + FrameCard.num(mods.supportMax(fromzero.flotilla.Modules.SENSOR)) + "." : "."), profileLine);
+        // 0.20.0 (FZ-34): what the fleet support modules do for every ship and frame.
+        if (t.maintenance > 0 || t.recycle > 0 || t.mixture > 0 || t.salvage > 0) {
+            y += 6f;
+            p.section("Fleet support", x, y, w);
+            y += Canvas.SECTION_H + 6f;
+            sy = y;
+            java.util.List<String> tip = new java.util.ArrayList<>();
+            tip.add("What your fleet support modules do for the whole fleet, each up to its limit:");
+            if (t.maintenance > 0) {
+                y = line(p, FrameCard.SUPPLIES_ICON, Canvas.green("-" + FrameCard.short1(t.maintenance) + "% supplies"), x, y, w);
+                tip.add(supportLine("Supplies a month, every ship and frame", "-", t.maintenance, t.maintenanceCapped,
+                        mods.supportMax(fromzero.flotilla.Modules.MAINTENANCE)));
+            }
+            if (t.recycle > 0) {
+                y = line(p, FrameCard.FUEL_ICON, Canvas.green("-" + FrameCard.short1(t.recycle) + "% fuel use"), x, y, w);
+                tip.add(supportLine("Fuel per light-year, every ship and frame", "-", t.recycle, t.recycleCapped,
+                        mods.supportMax(fromzero.flotilla.Modules.RECYCLE)));
+            }
+            if (t.mixture > 0) {
+                y = line(p, FrameCard.THRUST_ICON, Canvas.green("+" + FrameCard.short1(t.mixture) + "% thrust"), x, y, w);
+                tip.add(supportLine("Thrust from your frames' engines", "+", t.mixture, t.mixtureCapped,
+                        mods.supportMax(fromzero.flotilla.Modules.MIXTURE)));
+            }
+            if (t.salvage > 0) {
+                y = line(p, FrameCard.commodityIcon("metals"), Canvas.green("+" + FrameCard.short1(t.salvage) + "% salvage"), x, y, w);
+                tip.add(supportLine("Salvage from derelicts, debris and battles", "+", t.salvage, t.salvageCapped,
+                        mods.supportMax(fromzero.flotilla.Modules.SALVAGE)));
+            }
+            p.tip(x, sy, w, y - sy, tip.toArray(new String[0]));
+        }
         y += 6f;
         p.section("Crew", x, y, w);
         y += Canvas.SECTION_H + 6f;
@@ -381,6 +413,9 @@ final class FleetView {
             out.add("    " + f.name + " (" + (m == null ? f.model : m.name) + ", engines "
                     + Catalog.grade(f.grade(Catalog.ENGINES)) + "): " + Canvas.green(FrameCard.num(Flotilla.thrust(f))));
         }
+        // 0.20.0 (FZ-34): Fuel Mixers lift every frame's engines.
+        float mix = Flotilla.totals(Frames.owned()).mixture;
+        if (mix > 0f) out.add("    Fuel Mixers: " + Canvas.green("+" + FrameCard.short1(mix) + "%") + " on the frames' engines");
         for (String tug : FleetRules.lastTugLines) out.add("    Tug " + tug);
         if (Frames.owned().isEmpty() && FleetRules.lastTugLines.isEmpty()) out.add("    No frames or tugs.");
         // 0.18.4 (FZ-81): what counts is thrust divided by weight; tugs add more.
@@ -449,6 +484,12 @@ final class FleetView {
 
     static void draw(FromZeroPage.Panel p, float alpha) {
         for (GridView v : views) v.drawModules(p, alpha, null);
+    }
+
+    /** 0.20.0 (FZ-34): "Supplies a month, every ship and frame: -12% (at most -50%)." */
+    private static String supportLine(String what, String sign, float v, boolean capped, float max) {
+        return what + ": " + Canvas.green(sign + FrameCard.short1(v) + "%") + " (at most " + sign + FrameCard.num(max) + "%"
+                + (capped ? ", reached" : "") + ").";
     }
 
     private static float line(FromZeroPage.Panel p, String icon, String text, float x, float y, float w) {

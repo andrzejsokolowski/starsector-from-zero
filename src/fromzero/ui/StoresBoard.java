@@ -282,6 +282,12 @@ final class StoresBoard {
         if (dec != 0f) {
             out.add("    Decisions: " + (dec > 0 ? Canvas.green("+" + FrameCard.one(dec)) : Canvas.red(FrameCard.one(dec))));
         }
+        // 0.20.0 (FZ-84): Entertainment Decks up, embarked crew down.
+        float fun = Stores.entertainment();
+        if (fun > 0f) out.add("    Entertainment Decks: " + Canvas.green("+" + FrameCard.short1(fun)));
+        int embarked = fromzero.flotilla.Crew.embarked();
+        float crew = Stores.crewStability(embarked);
+        if (crew < 0f) out.add("    Embarked crew (" + embarked + "): " + Canvas.red(FrameCard.short1(crew)));
         for (Map.Entry<String, Float> e : State.get().shortages().entrySet()) {
             Float wgt = mods.shortStability.get(e.getKey());
             if (wgt == null) continue;

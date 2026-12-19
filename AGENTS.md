@@ -621,3 +621,21 @@ Threat ships should have an A rating by default, shrouded shps a B"):
 - `FrameCard.badgeNumber` multiplies Stealth, Maintenance and Engines by `researchMult` (research `profile`, `supplies`,
   `thrust`); `gradeLines` adds `researchLine` ("Research: -20%: sensor profile 72.") after the grade's own number. The
   fittings line ("With them: ...") is `Flotilla.profile` / `supplies` / `thrust`, which already include research.
+
+0.20.0 (FZ-84, FZ-34; the author: "Start 0.20.0"):
+
+- Stability: `Stores.stability()` adds `Stores.entertainment()` (Entertainment Decks, family effect `stability`) and
+  `Stores.crewStability(embarked)` (modules.json `stores.crewStability`, 0.1 a unit). The Stores page's tooltip lists both;
+  the Crew page's Embarked meter says what the crew costs.
+- Fleet support (category `support`, set bonus Tender): Radar Array (effect `sensor`, the old unused one), Maintenance Bay
+  (`maintenance`), Fuel Recycler (`recycle`), Salvage Bay (`salvage`, synergy Salvage line), Fuel Mixer (`mixture`, M and XL).
+  `Flotilla.totals` sums them and holds each at modules.json `support` (`Modules.supportMax`, `Totals.*Capped`), then takes
+  maintenance off `supplies`, recycle off `fuelUse` and puts mixture on `thrust`. `FleetRules` puts maintenance and recycle
+  as multipliers (id `fz_support`) on every ship's supplies a month and fuel use (the frames' flat is divided by them, so
+  it is not cut twice) and salvage as flats on the fleet's `SALVAGE_VALUE_MULT_FLEET_NOT_RARE` and `BATTLE_SALVAGE_MULT_FLEET`
+  (the Salvaging skill's stats; the salvage screen lists "Salvage bays").
+- Category Entertainment (set bonus Liner). Research: Modules line 13 (decks), Fleet lines 6 to 10 (support).
+- UI: Fleet page section Fleet support (limits in the tooltip), Thrust tooltip line for Fuel Mixers; Modules page block
+  "Whole fleet"; `ModuleBoard.effectLine` / `effectIcon` for the five new effects.
+- Pictures: prompts in `art-source/modules/fz34_prompts.json` (base4 + footprint + look; other sizes with sizePrompt in the
+  same Gemini chat), cut by `process_shapes.py` with no tint. Masters `art-source/modules/<art>_fz34_master.jpg`.

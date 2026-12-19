@@ -49,6 +49,15 @@ public final class Modules {
      * worth of work a day at full crew.
      */
     public static final String NANOFORGE = "nanoforge";
+    /** 0.20.0 (FZ-84): Entertainment Decks: stability points. */
+    public static final String STABILITY = "stability";
+    /** 0.20.0 (FZ-34): fleet support, in percent: fewer supplies a month and less fuel per light-year for every ship and frame. */
+    public static final String MAINTENANCE = "maintenance";
+    public static final String RECYCLE = "recycle";
+    /** 0.20.0 (FZ-34): percent more thrust from the frames' engines. */
+    public static final String MIXTURE = "mixture";
+    /** 0.20.0 (FZ-34): percent more salvage (derelicts, debris and battles). */
+    public static final String SALVAGE = "salvage";
 
     /**
      * 0.17.0 (FZ-32, FZ-75): what mining and suction modules get from one visit at full strength, and how long each place
@@ -309,6 +318,16 @@ public final class Modules {
     public float mutinyCrewLostMax = 0.25f;
     public int mutinyFrameAfterDays = 30;
     public float mutinyFrameChance = 0.25f;
+    /** 0.20.0 (FZ-84): stability each embarked crew unit takes. */
+    public float crewStability = 0.1f;
+    /** 0.20.0 (FZ-34): the most the fleet support modules add up to, by effect (modules.json "support"). */
+    public final Map<String, Float> supportMax = new LinkedHashMap<>();
+
+    /** The most a fleet support effect adds up to (no limit when the file names none). */
+    public float supportMax(String effect) {
+        Float v = supportMax.get(effect);
+        return v == null ? Float.MAX_VALUE : v;
+    }
 
     /** 0.12.0 (FZ-67): an AI core a lab or production module can take. */
     public static final class Core {
@@ -414,7 +433,8 @@ public final class Modules {
                     && !HOUSING.equals(fam.effect) && !FABRICATE.equals(fam.effect) && !SENSOR.equals(fam.effect)
                     && !RESEARCH.equals(fam.effect) && !STORES.equals(fam.effect) && !TRADE.equals(fam.effect)
                     && !PRODUCE.equals(fam.effect) && !MINE.equals(fam.effect) && !SIPHON.equals(fam.effect)
-                    && !NANOFORGE.equals(fam.effect)) {
+                    && !NANOFORGE.equals(fam.effect) && !STABILITY.equals(fam.effect) && !MAINTENANCE.equals(fam.effect)
+                    && !RECYCLE.equals(fam.effect) && !MIXTURE.equals(fam.effect) && !SALVAGE.equals(fam.effect)) {
                 throw new JSONException("families[" + i + "]: unknown effect " + fam.effect);
             }
             fam.category = f.optString("category", "storage");
@@ -573,6 +593,8 @@ public final class Modules {
             goods(stores.optJSONObject("shortStability"), m.shortStability, "stores.shortStability");
             // 0.12.0 (FZ-27): what stability does, and mutinies at 0.
             m.stabilityStep = (float) stores.optDouble("stabilityStep", 0.05);
+            m.crewStability = (float) stores.optDouble("crewStability", m.crewStability);
+            if (m.crewStability < 0) throw new JSONException("stores.crewStability: 0 or more");
             JSONObject mu = stores.optJSONObject("mutiny");
             if (mu != null) {
                 m.mutinyChancePerDay = (float) mu.optDouble("chancePerDay", m.mutinyChancePerDay);
@@ -587,6 +609,24 @@ public final class Modules {
                 }
                 m.mutinyFrameAfterDays = mu.optInt("frameAfterDays", m.mutinyFrameAfterDays);
                 m.mutinyFrameChance = (float) mu.optDouble("frameChance", m.mutinyFrameChance);
+            }
+        }
+        // 0.20.0 (FZ-34): the fleet support limits.
+        JSONObject sup = o.optJSONObject("support");
+        if (sup != null) {
+            java.util.Iterator<?> keys = sup.keys();
+            while (keys.hasNext()) {
+                String k = (String) keys.next();
+                if (!SENSOR.equals(k) && !MAINTENANCE.equals(k) && !RECYCLE.equals(k) && !MIXTURE.equals(k)
+                        && !SALVAGE.equals(k)) {
+                    throw new JSONException("support." + k + ": not a fleet support effect");
+                }
+                float v = (float) sup.getDouble(k);
+                if (v <= 0) throw new JSONException("support." + k + ": above 0");
+                if ((MAINTENANCE.equals(k) || RECYCLE.equals(k)) && v > 90) {
+                    throw new JSONException("support." + k + ": at most 90 (percent less)");
+                }
+                m.supportMax.put(k, v);
             }
         }
         // 0.17.0 (FZ-32, FZ-75): mining and suction.

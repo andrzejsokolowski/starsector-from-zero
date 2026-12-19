@@ -485,6 +485,12 @@ final class FrameCard {
         return String.format(java.util.Locale.ROOT, "%.1f", v);
     }
 
+    /** 0.20.0: one decimal, but a whole number without ".0" ("8", "11.7"). */
+    static String short1(float v) {
+        String s = one(v);
+        return s.endsWith(".0") ? s.substring(0, s.length() - 2) : s;
+    }
+
     static String two(float v) {
         return String.format(java.util.Locale.ROOT, "%.2f", v);
     }

@@ -554,6 +554,8 @@ final class ModuleBoard {
     private void rightPanel(Frame f, float x, float y, float w) {
         List<Frame> all = Frames.owned();
         float cargo = 0f, fuel = 0f, crew = 0f, sensor = 0f;
+        // 0.20.0 (FZ-84, FZ-34): what this frame does for the whole fleet.
+        float fun = 0f, maint = 0f, recycle = 0f, mix = 0f, salvage = 0f;
         for (Module mod : f.modules()) {
             Modules.Family fam = mod.type() == null ? null : Modules.get().family(mod.type().family);
             if (fam == null) continue;
@@ -562,6 +564,11 @@ final class ModuleBoard {
             else if (Modules.FUEL.equals(fam.effect)) fuel += e;
             else if (Modules.CREW.equals(fam.effect)) crew += e;
             else if (Modules.SENSOR.equals(fam.effect)) sensor += e;
+            else if (Modules.STABILITY.equals(fam.effect)) fun += e;
+            else if (Modules.MAINTENANCE.equals(fam.effect)) maint += e;
+            else if (Modules.RECYCLE.equals(fam.effect)) recycle += e;
+            else if (Modules.MIXTURE.equals(fam.effect)) mix += e;
+            else if (Modules.SALVAGE.equals(fam.effect)) salvage += e;
         }
         y += 40f;
         // 0.8.0 (FZ-57, the author: "the text on the right doesn't have a background"): a dark panel, and the game's
@@ -601,6 +608,31 @@ final class ModuleBoard {
         }
         y = FrameCard.statLine(p, FrameCard.PROFILE_ICON, FrameCard.num(Flotilla.profile(f)), x, y, w);
         p.tip(x, ly, w, y - ly, "Sensor profile this frame adds (by its size)" + (sensor > 0 ? ", and sensor range." : "."));
+        if (fun > 0 || maint > 0 || recycle > 0 || mix > 0 || salvage > 0) {
+            y += 4f;
+            p.section("Whole fleet", x, y, w);
+            y += Canvas.SECTION_H + 4f;
+            ly = y;
+            if (fun > 0) {
+                y = FrameCard.statLine(p, FrameCard.commodityIcon("domestic_goods"),
+                        Canvas.green("+" + FrameCard.short1(fun) + " stability"), x, y, w);
+            }
+            if (maint > 0) {
+                y = FrameCard.statLine(p, FrameCard.SUPPLIES_ICON, Canvas.green("-" + FrameCard.short1(maint) + "% supplies"), x, y, w);
+            }
+            if (recycle > 0) {
+                y = FrameCard.statLine(p, FrameCard.FUEL_ICON, Canvas.green("-" + FrameCard.short1(recycle) + "% fuel use"), x, y, w);
+            }
+            if (mix > 0) {
+                y = FrameCard.statLine(p, FrameCard.THRUST_ICON, Canvas.green("+" + FrameCard.short1(mix) + "% thrust"), x, y, w);
+            }
+            if (salvage > 0) {
+                y = FrameCard.statLine(p, FrameCard.commodityIcon("metals"), Canvas.green("+" + FrameCard.short1(salvage) + "% salvage"),
+                        x, y, w);
+            }
+            p.tip(x, ly, w, y - ly, "What this frame's modules do for the whole fleet.",
+                    "The Fleet page adds up every frame's share, each within its limit.");
+        }
         y += 4f;
         p.section("Crew", x, y, w);
         y += Canvas.SECTION_H + 4f;
@@ -1131,6 +1163,12 @@ final class ModuleBoard {
         }
         // 0.18.0 (FZ-82): what a Nanoforge builds on the Production page.
         if (Modules.NANOFORGE.equals(e)) return nanoforgeLine(t);
+        // 0.20.0 (FZ-84, FZ-34).
+        if (Modules.STABILITY.equals(e)) return "+" + FrameCard.short1(amount) + " stability";
+        if (Modules.MAINTENANCE.equals(e)) return "-" + FrameCard.short1(amount) + "% supplies a month, whole fleet";
+        if (Modules.RECYCLE.equals(e)) return "-" + FrameCard.short1(amount) + "% fuel use, whole fleet";
+        if (Modules.MIXTURE.equals(e)) return "+" + FrameCard.short1(amount) + "% thrust from your frames' engines";
+        if (Modules.SALVAGE.equals(e)) return "+" + FrameCard.short1(amount) + "% salvage";
         return "Room for " + num((float) Math.floor(amount)) + " embarked crew";
     }
 
@@ -1200,6 +1238,11 @@ final class ModuleBoard {
         if (Modules.MINE.equals(e)) return FrameCard.commodityIcon("ore");
         if (Modules.SIPHON.equals(e)) return FrameCard.commodityIcon("volatiles");
         if (Modules.NANOFORGE.equals(e)) return FrameCard.commodityIcon("heavy_machinery");
+        if (Modules.STABILITY.equals(e)) return FrameCard.commodityIcon("domestic_goods");
+        if (Modules.MAINTENANCE.equals(e)) return FrameCard.SUPPLIES_ICON;
+        if (Modules.RECYCLE.equals(e)) return FrameCard.FUEL_ICON;
+        if (Modules.MIXTURE.equals(e)) return FrameCard.THRUST_ICON;
+        if (Modules.SALVAGE.equals(e)) return FrameCard.commodityIcon("metals");
         return FrameCard.EMBARKED_ICON;
     }
 }
