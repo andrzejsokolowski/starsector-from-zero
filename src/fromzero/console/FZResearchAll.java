@@ -42,7 +42,7 @@ public class FZResearchAll implements BaseCommand {
         }
         s.researchQueue().clear();
         Workshop.refreshFleet();
-        Console.showMessage("Researched " + n + " nodes; every ring is open.");
+        Console.showMessage("Researched " + n + " nodes; every tier is open.");
         return CommandResult.SUCCESS;
     }
 }

@@ -156,7 +156,7 @@ final class ResearchBoard {
                 }
             }
         } else {
-            p.text("Every ring is open.", Canvas.GOLD, ix, y, iw);
+            p.text("Every tier is open.", Canvas.GOLD, ix, y, iw);
         }
 
         // ---- Right: the chosen node ----

@@ -1,3 +1,6 @@
+Version 0.18.6 (2026-12-19)
+- Research text says tier instead of ring: the Research tab, the Hide far research setting and the FZResearchAll console command.
+
 Version 0.18.5 (2026-12-19)
 - Burn is back in the base game's range: base burn 6, and extra burn from -2 to +2 (one and a half times the weight in thrust: +1, twice: +2). Drive bubble upgrades no longer add burn. Research and skills still raise it.
 

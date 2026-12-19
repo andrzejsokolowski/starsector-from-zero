@@ -539,3 +539,10 @@ skills and militarized civilian ships/augmented drive field that can go up to 10
 - frames.json fleet: `baseBurn` 6, `bubbleBurn` 0, `burnPerDoubling` 2, `maxExtraBurn` 2. From Zero's own burn is 4 to 8,
   9 with the +1 research node; skills come on top. Vanilla freighters: Atlas and Prometheus 6, Colossus 7, small ones 8-9.
 - With `bubbleBurn` 0 the bubble panel, upgrade card, upgrade message and base-burn tooltip leave burn out.
+
+0.18.6 (FZ-89, the author: "can you stop using the "ring" nomenclature for research? These are clearly research tiers."):
+
+- Player text, tickets and chat say research tier (low tech, midline, high tech, Remnant, Threat, Omega, Shrouded), never
+  ring: the Research tab's "Every tier is open.", FZResearchAll's reply and help line, the LunaLib `fz_researchHidden` text.
+- Ids, JSON keys (`rings`, `ring`), code names (`ringOpen`, `rings`) and the startup errors for a broken research.json keep
+  "ring". Frame descriptions that call hull parts rings (Trellis, Spindle, Ark) are not research and stay.
