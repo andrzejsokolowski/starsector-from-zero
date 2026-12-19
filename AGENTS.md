@@ -532,3 +532,10 @@ into +38 burn"):
 - Base burn: `Flotilla.bubbleBase(tier)` = `baseBurn` 8 + `bubbleBurn` 1 for each drive bubble tier above I, plus research
   `burn`; `FleetRules` uses `Bubble.now()`. The bubble panel, its upgrade card, the upgrade message, the Fleet page
   tooltips, the Engines grade tooltip and the LunaLib `fz_bubbleBurn` text say so.
+
+0.18.5 (FZ-81 Changes 2, the author: "the vanilla game limits the burn of higher tier frreighters and stuff to 6. With
+skills and militarized civilian ships/augmented drive field that can go up to 10"):
+
+- frames.json fleet: `baseBurn` 6, `bubbleBurn` 0, `burnPerDoubling` 2, `maxExtraBurn` 2. From Zero's own burn is 4 to 8,
+  9 with the +1 research node; skills come on top. Vanilla freighters: Atlas and Prometheus 6, Colossus 7, small ones 8-9.
+- With `bubbleBurn` 0 the bubble panel, upgrade card, upgrade message and base-burn tooltip leave burn out.

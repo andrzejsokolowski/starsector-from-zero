@@ -199,9 +199,10 @@ final class FleetView {
         y += Canvas.SECTION_H + 8f;
         String tier = Catalog.roman(b.maxTier(now));
         // 0.18.4 (FZ-81, "Ratio-based burn"): each tier also raises the base burn.
-        com.fs.starfarer.api.ui.LabelAPI l = p.marked("Tier " + Canvas.yellow(tier) + ": base burn "
-                + Canvas.yellow(FrameCard.num(Flotilla.bubbleBase(now))) + ", and you can buy and order tier " + tier
-                + " frames.", Misc.getTextColor(), x, y, w);
+        String burn = Catalog.get().bubbleBurn > 0f
+                ? "base burn " + Canvas.yellow(FrameCard.num(Flotilla.bubbleBase(now))) + ", and " : "";
+        com.fs.starfarer.api.ui.LabelAPI l = p.marked("Tier " + Canvas.yellow(tier) + ": " + burn
+                + "you can buy and order tier " + tier + " frames.", Misc.getTextColor(), x, y, w);
         y += Math.max(18f, l.autoSizeToWidth(w).getHeight()) + 10f;
         if (now >= b.topClass()) {
             p.text("Your drive bubble is at its top tier.", Misc.getGrayColor(), x, y, w);
@@ -212,9 +213,10 @@ final class FleetView {
         fromzero.req.Requirements cost = b.cost(next);
         p.section("Upgrade to tier " + nextTier, x, y, w);
         y += Canvas.SECTION_H + 8f;
-        com.fs.starfarer.api.ui.LabelAPI gain = p.marked("Base burn " + Canvas.green("+"
-                + FrameCard.num(Flotilla.bubbleBase(next) - Flotilla.bubbleBase(now))) + ", and tier " + nextTier
-                + " frames.", Misc.getTextColor(), x, y, w);
+        float more = Flotilla.bubbleBase(next) - Flotilla.bubbleBase(now);
+        com.fs.starfarer.api.ui.LabelAPI gain = p.marked(more > 0f ? "Base burn " + Canvas.green("+" + FrameCard.num(more))
+                + ", and tier " + nextTier + " frames." : "You can buy and order tier " + nextTier + " frames.",
+                Misc.getTextColor(), x, y, w);
         y += Math.max(18f, gain.autoSizeToWidth(w).getHeight()) + 8f;
         y += FrameCard.costIcons(p, cost, pl, x, y, w) + 8f;
         String why = fromzero.frames.Bubble.cannotUpgrade();
@@ -307,8 +309,9 @@ final class FleetView {
         List<String> out = new ArrayList<>();
         out.add("Base burn " + FrameCard.num(base) + ":");
         int tier = fromzero.frames.Bubble.now();
-        out.add("    Drive bubble, tier " + Catalog.roman(fromzero.frames.Bubble.get().maxTier(tier)) + ": "
-                + FrameCard.num(Flotilla.bubbleBase(tier)));
+        boolean byTier = Catalog.get().bubbleBurn > 0f;
+        out.add("    Drive bubble" + (byTier ? ", tier " + Catalog.roman(fromzero.frames.Bubble.get().maxTier(tier)) : "")
+                + ": " + FrameCard.num(Flotilla.bubbleBase(tier)));
         float research = fromzero.research.Research.bonus("burn");
         if (research != 0f) out.add("    Research: " + Canvas.green("+" + FrameCard.num(research)));
         if (fleet != null) {
@@ -318,7 +321,8 @@ final class FleetView {
                 if (v != 0f) out.add("    " + name(e) + ": " + colored((v > 0 ? "+" : "") + FrameCard.one(v), v > 0));
             }
         }
-        out.add("Drive bubble upgrades, research and skills raise it.");
+        out.add(Catalog.get().bubbleBurn > 0f ? "Drive bubble upgrades, research and skills raise it."
+                : "Research and skills raise it.");
         return out.toArray(new String[0]);
     }
 

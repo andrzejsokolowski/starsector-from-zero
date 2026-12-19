@@ -110,10 +110,12 @@ public final class Bubble {
         if (!get().cost(now() + 1).pay(GamePlayer.INSTANCE)) return false;
         State.get().setBubbleClass(now() + 1);
         if (Global.getSector().getCampaignUI() != null) {
-            // 0.18.4 (FZ-81): each tier also adds base burn.
+            // 0.18.4 (FZ-81): a tier may add base burn (frames.json bubbleBurn; 0 since 0.18.5).
+            String burn = Catalog.get().bubbleBurn > 0f
+                    ? "base burn " + (int) fromzero.flotilla.Flotilla.bubbleBase(now()) + ", and " : "";
             Global.getSector().getCampaignUI().addMessage("Drive bubble upgraded to tier " + Catalog.roman(maxTierNow())
-                    + ": base burn " + (int) fromzero.flotilla.Flotilla.bubbleBase(now()) + ", and you can buy and order tier "
-                    + Catalog.roman(maxTierNow()) + " frames.", Misc.getPositiveHighlightColor());
+                    + ": " + burn + "you can buy and order tier " + Catalog.roman(maxTierNow()) + " frames.",
+                    Misc.getPositiveHighlightColor());
         }
         return true;
     }

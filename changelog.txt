@@ -1,3 +1,6 @@
+Version 0.18.5 (2026-12-19)
+- Burn is back in the base game's range: base burn 6, and extra burn from -2 to +2 (one and a half times the weight in thrust: +1, twice: +2). Drive bubble upgrades no longer add burn. Research and skills still raise it.
+
 Version 0.18.4 (2026-12-19)
 - Extra burn now comes from your thrust divided by your frames' weight, from -4 to +4: equal is +0, one and a half times is +2, twice is +4. It no longer grows with the size of your fleet.
 - Base burn is 8 at drive bubble tier I, and each drive bubble upgrade adds +1.
