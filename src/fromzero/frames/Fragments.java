@@ -1,14 +1,19 @@
 package fromzero.frames;
 
 import com.fs.starfarer.api.campaign.CargoAPI;
-import com.fs.starfarer.api.combat.ShipAPI;
 import com.fs.starfarer.api.fleet.FleetMemberAPI;
 
 /**
  * 0.19.0 (FZ-91, the author: "we can make a new "Fratcal fragment" commodity for omega ships"): Fractal Fragments, what a
- * tier VII frame is ordered with. Every Omega ship destroyed or disabled in a battle adds its hull size's count (frames.json
- * fragments); they go into the next loot screen, research or not, so a Tesseract killed early still counts. Kept for the
- * battle only: a new game load starts from none.
+ * tier VII frame is ordered with. They go into the next loot screen, research or not, so a Tesseract killed early still
+ * counts. Kept for the battle only: a new game load starts from none.
+ * <p>
+ * 0.19.1 (FZ-91 Changes, the author: "give the player X amount per tesseract (or any other modded omega-like ships) ...
+ * jaydee piracy has the penrose, which is a bigger teseract - IT should drop more ... Pretty much every ship that has that
+ * type should award the omega credits"): every Omega-type ship destroyed or disabled, whoever flies it, gives its fleet
+ * points divided by frames.json fragments.perFleetPoints (Tesseract 40 points: 10). Omega-type: a hull tag in
+ * fragments.tags (the base game and its modded kin tag them omega), a base hull id in fragments.hulls (Jaydee's Penrose has
+ * no omega tag), or a fleet of a faction in fragments.factions.
  */
 public final class Fragments {
 
@@ -17,18 +22,27 @@ public final class Fragments {
     private Fragments() {
     }
 
-    /** An Omega ship destroyed or disabled in a battle the player fought. */
-    public static void killed(FleetMemberAPI m) {
+    /** Fragments for a ship of these fleet points: at least 1, at most fragments.max. */
+    public static int amount(float fleetPoints) {
+        Catalog c = Catalog.get();
+        if (c.fragmentsPerFleetPoints <= 0f) return 0;
+        int n = Math.round(fleetPoints / c.fragmentsPerFleetPoints);
+        return Math.max(1, Math.min(c.fragmentsMax, n));
+    }
+
+    /** Whether a hull (tags, base hull id) or the faction flying it counts as Omega. */
+    public static boolean omegaType(java.util.Collection<String> hullTags, String baseHullId, String faction) {
+        Catalog c = Catalog.get();
+        if (hullTags != null) for (String t : c.fragmentTags) if (hullTags.contains(t)) return true;
+        if (baseHullId != null && c.fragmentHulls.contains(baseHullId)) return true;
+        return faction != null && c.fragmentFactions.contains(faction);
+    }
+
+    /** A ship destroyed or disabled in a battle the player fought, of a fleet of this faction. */
+    public static void killed(FleetMemberAPI m, String faction) {
         if (m == null || m.getHullSpec() == null) return;
-        // A hull of its own first (the Tesseract is a cruiser in the base game, but drops like the capital it is), then by
-        // hull size.
-        String hull = m.getHullSpec().getBaseHullId();
-        Integer n = hull == null ? null : Catalog.get().fragments.get(hull);
-        if (n == null) {
-            ShipAPI.HullSize size = m.getHullSpec().getHullSize();
-            n = size == null ? null : Catalog.get().fragments.get(size.name());
-        }
-        if (n != null && n > 0) pending += n;
+        if (!omegaType(m.getHullSpec().getTags(), m.getHullSpec().getBaseHullId(), faction)) return;
+        pending += amount(m.getHullSpec().getFleetPoints());
     }
 
     /** Puts the fragments won since the last loot screen into this one. */

@@ -84,7 +84,35 @@ public final class RuntimeCheck {
         expect("the Spindle is tier I+", "I+", Catalog.tierName(c.model("spindle")));
         for (int t = 1; t <= 7; t++) expect("tier " + t + " orders cost credits", t <= 4, c.tier(t).credits);
         expect("AI-core markets sell tier IV", 4, c.shopAiMarketTier);
-        expect("a Tesseract drops 10 Fractal Fragments", 10, (int) c.fragments.get("tesseract"));
+        // 0.19.1 (FZ-91 Changes): fragments by fleet points for every Omega-type ship, modded ones too.
+        expect("a Tesseract (40 points) drops 10 Fractal Fragments", 10, fromzero.frames.Fragments.amount(40f));
+        expect("a Facet (20 points) drops 5", 5, fromzero.frames.Fragments.amount(20f));
+        expect("a Shard (12 points) drops 3", 3, fromzero.frames.Fragments.amount(12f));
+        expect("Jaydee's Penrose (240 points) drops 60", 60, fromzero.frames.Fragments.amount(240f));
+        expect("never less than 1", 1, fromzero.frames.Fragments.amount(1f));
+        expect("an omega-tagged hull of any faction counts", true,
+                fromzero.frames.Fragments.omegaType(Arrays.asList("omega", "no_autofit"), "omegaslaught", "pirates"));
+        expect("the Penrose counts by its hull id", true,
+                fromzero.frames.Fragments.omegaType(Arrays.asList("auto_rec"), "jdp_penrose", "jdp"));
+        expect("a pirate Lasher does not", false,
+                fromzero.frames.Fragments.omegaType(Arrays.asList("lowtech"), "lasher", "pirates"));
+        // 0.19.1 (the author: "Threat ships should have an A rating by default, shrouded shps a B").
+        for (String id : new String[] {"ark", "cradle", "reliquary"}) expect(id + " stealth A", 5, c.model(id).grade("stealth"));
+        for (String id : new String[] {"leviathan", "maw", "chimera"}) expect(id + " stealth B", 4, c.model(id).grade("stealth"));
+        // The author: "Given all possible upgrades/research/captain buffs - Make it possible to attain S on everything (for
+        // omega ships)". The most steps by property, from the data (best frame trait, yard bonus, best foreman, Light alloys,
+        // captain skill at S and their best trait): weight 5, fuel 5, stealth 4, maintenance 5, engines 3.
+        Map<String, Integer> most = new HashMap<>();
+        most.put("weight", 5);
+        most.put("fuel", 5);
+        most.put("stealth", 4);
+        most.put("maintenance", 5);
+        most.put("engines", 3);
+        for (String id : new String[] {"argosy", "trident"}) {
+            for (String p : c.properties.keySet()) {
+                expect(id + " can reach S in " + p, true, c.model(id).grade(p) + most.get(p) >= 6);
+            }
+        }
         // One cell size on every frame (FZ-87, the author: "the placement grid is universally square").
         for (Catalog.Model m : c.allModels()) {
             for (Layout.Bay b : m.grid.bays) {
@@ -123,7 +151,10 @@ public final class RuntimeCheck {
                 int g = m.grade(p);
                 if (m.tier <= 2 && !Catalog.MAINTENANCE.equals(p)) expect(m.id + " " + p + " at most C", true, g <= 3);
                 // 0.19.0: only tiers VI and VII go past B (the author on the Omega tier: "amazing stats").
-                if (m.tier <= 5) expect(m.id + " " + p + " at most B", true, g <= 4);
+                // 0.19.1: Threat frames (tier V) have stealth A.
+                if (m.tier <= 5 && !(m.tier == 5 && Catalog.STEALTH.equals(p))) {
+                    expect(m.id + " " + p + " at most B", true, g <= 4);
+                }
             }
         }
         expect("engines push more with a better grade", true, c.engineMult[7] > c.engineMult[0]);

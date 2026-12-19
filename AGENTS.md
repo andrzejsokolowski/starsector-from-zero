@@ -584,3 +584,14 @@ it"):
   else by hull size), and `CabinWatch.reportAboutToShowLootToPlayer` puts them on the next loot screen.
 - Harness note: console `nuke` / `applyDamage` kills of Omega ships did not count as kills (the fleet kept both ships), so
   the drop path was checked by calling the kill counter in the test game.
+
+0.19.1 (FZ-91 Changes, the author: "give the player X amount per tesseract (or any other modded omega-like ships) ...
+Threat ships should have an A rating by default, shrouded shps a B"):
+
+- `Fragments.killed(member, faction)` for every ship `Feats` counts: Omega-type when the hull has a tag in frames.json
+  `fragments.tags` (omega: the base game, OMEGAslaught, Jaydee's Laplacian, ...), its base hull id is in `fragments.hulls`
+  (jdp_penrose has no omega tag) or the fleet's faction is in `fragments.factions`. Amount: fleet points /
+  `perFleetPoints` (4), 1 to `max` (100): Tesseract 10, Facet 5, Shard 3, Penrose 60.
+- Stealth: Threat frames A, Shrouded frames B. The most grade steps a frame can get (best frame trait, yard bonus and a
+  foreman together, Light alloys, captain skill at S and best trait): weight 5, fuel 5, stealth 4, maintenance 5, engines 3,
+  so both Omega frames can reach S on everything (RuntimeCheck). No S++: S+ stays the top grade.

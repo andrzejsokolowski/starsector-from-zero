@@ -127,8 +127,15 @@ public final class Catalog {
     public final Map<Integer, Integer> shopMaxTierBySize = new HashMap<>();
     /** 0.19.0 (FZ-91): the top tier on markets where AI cores are legal (Tri-Tachyon and the like), 0 for none. */
     public int shopAiMarketTier;
-    /** 0.19.0 (FZ-91): Fractal Fragments in the loot for each Omega ship destroyed or disabled, by hull size. */
-    public final Map<String, Integer> fragments = new HashMap<>();
+    /**
+     * 0.19.1 (FZ-91 Changes): Fractal Fragments for an Omega-type ship: its fleet points divided by this (at least 1, at
+     * most fragmentsMax); Omega-type by hull tag, base hull id or faction.
+     */
+    public float fragmentsPerFleetPoints;
+    public int fragmentsMax;
+    public final List<String> fragmentTags = new ArrayList<>();
+    public final List<String> fragmentHulls = new ArrayList<>();
+    public final List<String> fragmentFactions = new ArrayList<>();
     public static final String FRAGMENT = "fz_fractal_fragment";
     public float traitPriceStep;
     public float sellFraction;
@@ -294,11 +301,11 @@ public final class Catalog {
         c.shopAiMarketTier = shop.optInt("aiMarketTier", 0);
         JSONObject frag = frames.optJSONObject("fragments");
         if (frag != null) {
-            // Hull sizes (FRIGATE ... CAPITAL_SHIP) and base hull ids such as tesseract.
-            for (java.util.Iterator<?> it = frag.keys(); it.hasNext(); ) {
-                String k = (String) it.next();
-                if (!k.startsWith("#")) c.fragments.put(k, frag.getInt(k));
-            }
+            c.fragmentsPerFleetPoints = (float) frag.getDouble("perFleetPoints");
+            c.fragmentsMax = frag.getInt("max");
+            strings(frag.getJSONArray("tags"), c.fragmentTags);
+            strings(frag.getJSONArray("hulls"), c.fragmentHulls);
+            strings(frag.getJSONArray("factions"), c.fragmentFactions);
         }
         c.traitPriceStep = (float) shop.getDouble("traitPriceStep");
         c.sellFraction = (float) shop.getDouble("sellFraction");

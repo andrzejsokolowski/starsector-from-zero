@@ -1,3 +1,7 @@
+Version 0.19.1 (2026-12-19)
+- Fractal Fragments come from every Omega-type ship, modded ones too and whoever flies them, more from bigger ships: a Tesseract gives 10, a Facet 5, a Shard 3, Jaydee's Piracy's Penrose 60.
+- Threat frames (Ark, Cradle, Reliquary) have stealth A, Shrouded frames (Leviathan, Maw, Chimera) stealth B.
+
 Version 0.19.0 (2026-12-19)
 - Twenty frames, three per tier: two frames and a plus frame (shown as III+), an upgraded one unlocked by the next tier's research.
 - New frames: Caravel (II+), Clipper (III), Galleon (III+), Bulwark (IV+), Reliquary (V+), Leviathan and Maw (VI), Chimera (VI+), Argosy and Trident (VII). The Spindle is now tier I+.

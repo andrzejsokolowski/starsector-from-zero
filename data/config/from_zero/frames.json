@@ -153,7 +153,7 @@
 				{"x": 226.5, "y": 143.5, "cols": 3, "rows": 4}]}},
 		{"id": "ark", "name": "Ark", "tier": 5, "price": 1500000, "art": "ark",
 			"desc": "A colony frame: a big hold, two rings and a spine.",
-			"grades": {"weight": "E", "fuel": "D", "stealth": "E", "maintenance": "C", "engines": "B"},
+			"grades": {"weight": "E", "fuel": "D", "stealth": "A", "maintenance": "C", "engines": "B"},
 			"grid": {"cell": 13.82, "bays": [
 				{"x": 67.2, "y": 201.1, "cols": 8, "rows": 8},
 				{"x": 17.7, "y": 95.3, "cols": 4, "rows": 4},
@@ -161,12 +161,12 @@
 				{"x": 108.6, "y": 90.2, "cols": 2, "rows": 6}]}},
 		{"id": "cradle", "name": "Cradle", "tier": 5, "price": 1700000, "art": "cradle",
 			"desc": "A fast, light frame with one long hold.",
-			"grades": {"weight": "C", "fuel": "C", "stealth": "C", "maintenance": "D", "engines": "B"},
+			"grades": {"weight": "C", "fuel": "C", "stealth": "A", "maintenance": "D", "engines": "B"},
 			"grid": {"cell": 18.42, "bays": [
 				{"x": 87.9, "y": 100.0, "cols": 5, "rows": 11}]}},
 		{"id": "reliquary", "name": "Reliquary", "tier": 5, "plus": true, "price": 2500000, "art": "reliquary",
 			"desc": "A Threat frame grown through with Shrouded ribs: a nose hold, a core hold and two side holds.",
-			"grades": {"weight": "C", "fuel": "B", "stealth": "C", "maintenance": "C", "engines": "B"},
+			"grades": {"weight": "C", "fuel": "B", "stealth": "A", "maintenance": "C", "engines": "B"},
 			"grid": {"cell": 14.96, "bays": [
 				{"x": 103.0, "y": 79.2, "cols": 4, "rows": 3},
 				{"x": 73.1, "y": 131.6, "cols": 8, "rows": 10},
@@ -174,7 +174,7 @@
 				{"x": 200.2, "y": 146.6, "cols": 3, "rows": 8}]}},
 		{"id": "leviathan", "name": "Leviathan", "tier": 6, "price": 3800000, "art": "leviathan",
 			"desc": "Something grown, not built: an open ring of holds around an eye.",
-			"grades": {"weight": "C", "fuel": "B", "stealth": "A", "maintenance": "C", "engines": "B"},
+			"grades": {"weight": "C", "fuel": "B", "stealth": "B", "maintenance": "C", "engines": "B"},
 			"grid": {"cell": 13.23, "bays": [
 				{"x": 43.9, "y": 18.4, "cols": 12, "rows": 3},
 				{"x": 17.5, "y": 64.7, "cols": 3, "rows": 11},
@@ -186,7 +186,7 @@
 				{"x": 149.7, "y": 269.8, "cols": 2, "rows": 6}]}},
 		{"id": "maw", "name": "Maw", "tier": 6, "price": 3500000, "art": "maw",
 			"desc": "An open jaw of holds around a hanging tongue.",
-			"grades": {"weight": "C", "fuel": "C", "stealth": "A", "maintenance": "B", "engines": "B"},
+			"grades": {"weight": "C", "fuel": "C", "stealth": "B", "maintenance": "B", "engines": "B"},
 			"grid": {"cell": 21.35, "bays": [
 				{"x": 15.8, "y": 16.9, "cols": 4, "rows": 10},
 				{"x": 229.3, "y": 16.9, "cols": 4, "rows": 10},
@@ -194,7 +194,7 @@
 				{"x": 122.5, "y": 91.6, "cols": 4, "rows": 6}]}},
 		{"id": "chimera", "name": "Chimera", "tier": 6, "plus": true, "price": 5000000, "art": "chimera",
 			"desc": "A Shrouded frame shot through with Omega crystal: a core, side holds and four shard holds.",
-			"grades": {"weight": "B", "fuel": "B", "stealth": "A", "maintenance": "B", "engines": "A"},
+			"grades": {"weight": "B", "fuel": "B", "stealth": "B", "maintenance": "B", "engines": "A"},
 			"grid": {"cell": 15.98, "bays": [
 				{"x": 26.3, "y": 134.3, "cols": 3, "rows": 8},
 				{"x": 82.2, "y": 126.3, "cols": 10, "rows": 8},
@@ -245,8 +245,8 @@
 		"sellFraction": 0.5
 	},
 	"#fleet": "Your fleet's rules (hullmods/FleetRules.java). 0.9.2 burn (FZ-61): the slowest ship's burn, plus 1 for every burnStep of thrust over weight (minus 1 for every burnStep of weight over thrust), between 1 and maxBurn. Thrust: each frame's tier weight times frameThrust by its Engines grade, plus tugThrust for each ship with a tugMods hull mod, by hull size. Weight: the frames with their modules. logisticsTags and logisticsMods: hull mods that do nothing outside combat while that setting is on. keepMults: multipliers on the carrier that also count for the frames' space (by id start).",
-	"#fragments": "0.19.0 (FZ-91): Fractal Fragments in the loot for each Omega ship destroyed or disabled, by hull size; a hull id (tesseract: a cruiser in the base game) comes first.",
-	"fragments": {"FRIGATE": 1, "DESTROYER": 2, "CRUISER": 4, "CAPITAL_SHIP": 10, "tesseract": 10},
+	"#fragments": "0.19.1 (FZ-91 Changes, the author: give X per Tesseract or any modded omega-like ship, the bigger the more): Fractal Fragments in the loot for every Omega-type ship destroyed or disabled, whoever flies it: its fleet points / perFleetPoints (Tesseract 40: 10, Facet 5, Shard 3, Jaydee's Penrose 240: 60), at least 1, at most max. Omega-type: a hull tag in tags, a base hull id in hulls (the Penrose has no omega tag), or a fleet of a faction in factions.",
+	"fragments": {"perFleetPoints": 4, "max": 100, "tags": ["omega"], "hulls": ["jdp_penrose"], "factions": ["omega"]},
 	"fleet": {
 		"tugThrust": {"FRIGATE": 150, "DESTROYER": 250, "CRUISER": 400, "CAPITAL_SHIP": 600},
 		"#burn": "0.18.4 (FZ-81, the author picked 'Ratio-based burn'): base burn = baseBurn at drive bubble tier I, plus bubbleBurn for each tier above it, plus research. Extra burn: burnPerDoubling for each doubling of thrust over weight (whole levels toward 0), within +-maxExtraBurn; weight over thrust the same downward. 0.18.5 (the author: 'the vanilla game limits the burn of higher tier freighters and stuff to 6. With skills and militarized civilian ships/augmented drive field that can go up to 10'): base 6, no bubble burn, extra -2 to +2 (1.5 times +1, twice +2); with the +1 research node 9 at most, skills on top.",
