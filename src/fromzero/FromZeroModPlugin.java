@@ -106,6 +106,7 @@ public class FromZeroModPlugin extends BaseModPlugin {
         Clock.install();
         Leader.install();
         Feats.install();
+        fromzero.frames.Fragments.clear();
         Merchants.update(new Random());
         fromzero.yard.Foremen.place(new Random());
         if (newGame) fromzero.yard.Foremen.carryIn();

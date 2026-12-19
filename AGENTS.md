@@ -558,3 +558,29 @@ skills and militarized civilian ships/augmented drive field that can go up to 10
 - Text from data, not fixed sentences: the Fittings tooltip reads the frame's slot count, the set bonus tooltip lists every
   module size (`Modules.sizeCount`, `sizeLetter`). Study names with a count go through `Research.counted` ("3 Alpha Cores").
   `FZAddFrame` calls `Workshop.refreshFleet()`.
+
+0.19.0 (FZ-87, FZ-90, FZ-91; the author graded every picture round by round on 2026-12-19, "they all look good now, build
+it"):
+
+- Frame tier = research tier, and each frame wears that tier's look: I low tech, II midline, III high tech, IV Remnant,
+  V Threat, VI Shrouded, VII Omega (research tiers: Shrouded is the 6th, Omega the 7th and last, "almost exactly 4
+  tesseracts on the map"). Three frames a tier: two and a plus frame (`plus: true`, `Catalog.tierName` writes III+), an
+  upgraded one unlocked by the NEXT tier's "Tier N frames" node, never sold. 20 frames: Raft, Crate, Spindle (I+); Barge,
+  Trellis, Caravel (II+); Hulk, Clipper, Galleon (III+); Carrack, Longhaul (4x16), Bulwark (IV+); Ark, Cradle, Reliquary
+  (V+); Leviathan, Maw, Chimera (VI+); Argosy, Trident. The Argosy is the ultimate frame: 224 cells, S/A/A/S/S+, engines
+  over weight 5.0 empty.
+- One cell size per frame: every bay has the frame's `cell`, no `cw`/`ch` (RuntimeCheck). Pictures were made by Gemini
+  from the frame's own picture in grey with its holds re-gridded (or a sketch for new frames), then the grid was fitted to
+  the painted decks (session scripts `fz90_regrid.py`, `fz91_fit.py`, `fz95_wire.py`); masters in
+  `art-source/frames/<id>_fz87_master.jpg`.
+- Shop: merchants sell tiers I to III (`maxTierBySize`), tier IV (`aiMarketTier`) only where AI cores are not illegal
+  (`Merchants.aiCoresLegal`: independents, pirates and free ports such as Tri-Tachyon's Eochu Bres and Tibicena; Culann
+  bans them). Plus frames are never listed.
+- Orders: a tier with `"credits": false` (V to VII) takes no credits, only materials: Threat Processing Units (V),
+  Shrouded Substrate (VI), Fractal Fragments (VII). The drive bubble has steps to VI and VII; yards order up to VII.
+- Fractal Fragment (`fz_fractal_fragment`, data/campaign/commodities.csv, `nonecon`, icon
+  graphics/icons/cargo/fz_fractal_fragment.png): `Feats` counts each Omega ship destroyed or disabled into
+  `frames/Fragments` (frames.json `fragments`: a hull id first, so the Tesseract, a CRUISER in the base game, gives 10;
+  else by hull size), and `CabinWatch.reportAboutToShowLootToPlayer` puts them on the next loot screen.
+- Harness note: console `nuke` / `applyDamage` kills of Omega ships did not count as kills (the fleet kept both ships), so
+  the drop path was checked by calling the kill counter in the test game.

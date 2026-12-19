@@ -109,7 +109,10 @@ public final class Yards {
         Catalog c = Catalog.get();
         float creditMult = foreman == null ? 1f : foreman.credits;
         List<Requirement> lines = new ArrayList<>();
-        lines.add(new Requirement.Credits(Frames.round(model.price * c.orderPriceMult * creditMult)));
+        // 0.19.0 (FZ-91): from tier V up an order takes only materials.
+        if (c.tier(model.tier).credits) {
+            lines.add(new Requirement.Credits(Frames.round(model.price * c.orderPriceMult * creditMult)));
+        }
         for (Requirement r : c.tier(model.tier).order.list()) {
             if (foreman != null && r instanceof Requirement.Commodity) {
                 Requirement.Commodity m = (Requirement.Commodity) r;

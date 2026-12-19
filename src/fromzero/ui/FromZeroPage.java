@@ -535,7 +535,7 @@ public final class FromZeroPage implements ManagePage {
                 toggle("frame:" + f.id, "", M, ry, LIST_W, rowH, f == sel);
                 Catalog.Model m = f.model();
                 text(f.name, GOLD, M + 10f, ry + 6f, LIST_W - 20f);
-                text(m == null ? f.model : "Tier " + Catalog.roman(m.tier) + " " + m.name, Misc.getGrayColor(), M + 10f, ry + 26f,
+                text(m == null ? f.model : "Tier " + Catalog.tierName(m) + " " + m.name, Misc.getGrayColor(), M + 10f, ry + 26f,
                         LIST_W - 20f);
             }
             if (frames.size() > fit) {
@@ -697,7 +697,7 @@ public final class FromZeroPage implements ManagePage {
                 float ry = y + (i - modelsFirst) * (rowH + GAP);
                 toggle("model:" + m.id, "", M, ry, LIST_W, rowH, m == sel);
                 boolean ok = yard != null && Yards.maxTier(yard) >= m.tier;
-                text("Tier " + Catalog.roman(m.tier) + "   " + m.name, ok ? Misc.getTextColor() : Misc.getGrayColor(), M + 10f, ry + 8f,
+                text("Tier " + Catalog.tierName(m) + "   " + m.name, ok ? Misc.getTextColor() : Misc.getGrayColor(), M + 10f, ry + 8f,
                         LIST_W - 20f);
             }
             if (models.size() > fit) {

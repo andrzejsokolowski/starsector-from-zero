@@ -21,6 +21,7 @@ import com.thoughtworks.xstream.io.xml.DomDriver;
 import fromzero.frames.Catalog;
 import fromzero.frames.Frame;
 import fromzero.frames.Frames;
+import fromzero.frames.Layout;
 import fromzero.req.Player;
 import fromzero.req.Requirement;
 import fromzero.req.Requirements;
@@ -66,9 +67,31 @@ public final class RuntimeCheck {
     private static void checkCatalog() throws Exception {
         Catalog c = Catalog.parse(json(Catalog.FRAMES_PATH), json(Catalog.TRAITS_PATH));
         Catalog.set(c);
-        expect("ten frame models", 10, c.models.size());
-        expect("five tiers", 5, c.tiers.size());
-        for (int t = 1; t <= 5; t++) expect("a model in tier " + t, true, !c.modelsOfTier(t).isEmpty());
+        // 0.19.0 (FZ-87, FZ-91, the author: "we need 3 frames per tier ... Tier III+ is just an upgraded version of tier
+        // III, unlocked by unlocking the next tier"): two frames per tier and a plus frame for tiers I to VI.
+        expect("twenty frame models", 20, c.models.size());
+        expect("seven tiers", 7, c.tiers.size());
+        for (int t = 1; t <= 7; t++) {
+            int plain = 0, plus = 0;
+            for (Catalog.Model m : c.modelsOfTier(t)) {
+                if (m.plus) plus++;
+                else plain++;
+            }
+            expect("two frames in tier " + t, 2, plain);
+            expect("plus frames in tier " + t, t < 7 ? 1 : 0, plus);
+        }
+        expect("a plus frame reads III+", "III+", Catalog.tierName(c.model("galleon")));
+        expect("the Spindle is tier I+", "I+", Catalog.tierName(c.model("spindle")));
+        for (int t = 1; t <= 7; t++) expect("tier " + t + " orders cost credits", t <= 4, c.tier(t).credits);
+        expect("AI-core markets sell tier IV", 4, c.shopAiMarketTier);
+        expect("a Tesseract drops 10 Fractal Fragments", 10, (int) c.fragments.get("tesseract"));
+        // One cell size on every frame (FZ-87, the author: "the placement grid is universally square").
+        for (Catalog.Model m : c.allModels()) {
+            for (Layout.Bay b : m.grid.bays) {
+                expect(m.id + " cell width is the frame's", m.grid.cell, b.cw);
+                expect(m.id + " cell height is the frame's", m.grid.cell, b.ch);
+            }
+        }
         // 0.5.0 (FZ-15): only the Crate can be ordered at the start; Orbital Works and Skunkworks build better.
         expect("start frame blueprints", Arrays.asList("crate"), c.startBlueprints);
         expect("Orbital Works: every grade +1", 1, c.yardBonus.get("orbitalworks").grades);
@@ -82,8 +105,10 @@ public final class RuntimeCheck {
         expect("fuel use and profile fall with grade", true, c.useMult[7] < c.useMult[0]);
         expect("weight falls with grade", true, c.weightMult[7] < c.weightMult[0]);
         // 0.5.0: the cells of every model, as painted on the repainted pictures.
-        String[] ids = {"raft", "crate", "trellis", "barge", "spindle", "hulk", "longhaul", "carrack", "ark", "cradle"};
-        int[] cells = {12, 13, 22, 24, 19, 54, 33, 66, 108, 55};
+        // 0.19.0: the Longhaul is 4 by 16 (the author: "not long enough and ... basically loses to the hulk").
+        String[] ids = {"raft", "crate", "spindle", "trellis", "barge", "caravel", "hulk", "clipper", "galleon", "longhaul",
+            "carrack", "bulwark", "ark", "cradle", "reliquary", "leviathan", "maw", "chimera", "argosy", "trident"};
+        int[] cells = {12, 13, 19, 22, 24, 36, 54, 52, 60, 64, 66, 84, 108, 55, 140, 182, 160, 192, 224, 199};
         for (int i = 0; i < ids.length; i++) expect(ids[i] + " cells", cells[i], c.model(ids[i]).grid.cells());
         // 0.7.0 (the author: "Nerf the crate into a 4x3 ... plus 1 in the top"): one cell behind the cockpit, a 4x3 hold.
         expect("crate has 2 bays", 2, c.model("crate").grid.bays.size());
@@ -97,12 +122,19 @@ public final class RuntimeCheck {
             for (String p : c.properties.keySet()) {
                 int g = m.grade(p);
                 if (m.tier <= 2 && !Catalog.MAINTENANCE.equals(p)) expect(m.id + " " + p + " at most C", true, g <= 3);
-                expect(m.id + " " + p + " at most B", true, g <= 4);
+                // 0.19.0: only tiers VI and VII go past B (the author on the Omega tier: "amazing stats").
+                if (m.tier <= 5) expect(m.id + " " + p + " at most B", true, g <= 4);
             }
         }
         expect("engines push more with a better grade", true, c.engineMult[7] > c.engineMult[0]);
-        expect("a bay's own cell width", 21.6f, c.model("carrack").grid.bays.get(0).cw);
-        expect("a bay's own cell height", 21.1f, c.model("carrack").grid.bays.get(0).ch);
+        // The Argosy, the ultimate frame: engines over weight far past every other frame.
+        float best = 0f;
+        for (Catalog.Model m : c.allModels()) {
+            if (m.id.equals("argosy")) continue;
+            best = Math.max(best, c.engineMult[m.grade("engines")] / c.weightMult[m.grade("weight")]);
+        }
+        expect("the Argosy's engines over weight beat every other frame's", true,
+                c.engineMult[c.model("argosy").grade("engines")] / c.weightMult[c.model("argosy").grade("weight")] > best);
         JSONObject grades = json("data/config/settings.json").getJSONObject("graphics").getJSONObject("fz_grades");
         for (String p : c.properties.keySet()) {
             // 0.5.0: Weight is a number, not a badge.
@@ -403,7 +435,8 @@ public final class RuntimeCheck {
         fromzero.research.Research.testDone = new ArrayList<>(Arrays.asList("m_nanoforge"));
         expect("Nanoforge (S) research opens the Production page", true, fromzero.production.Production.unlocked());
         fromzero.research.Research.testDone = new ArrayList<>();
-        expect("Nanoforges: S high tech, M Remnant, L Omega, XL Shrouded", "high remnant omega shrouded",
+        // 0.19.0: Shrouded is the 6th research tier and Omega the 7th, so L is Shrouded and XL Omega.
+        expect("Nanoforges: S high tech, M Remnant, L Shrouded, XL Omega", "high remnant shrouded omega",
                 d.node("m_nanoforge").ring + " " + d.node("m_nanoforge_m").ring + " " + d.node("m_nanoforge_l").ring + " "
                         + d.node("m_nanoforge_xl").ring);
         expect("the Nanoforges on one line", "12 12 12 12", d.node("m_nanoforge").line + " " + d.node("m_nanoforge_m").line
@@ -645,10 +678,13 @@ public final class RuntimeCheck {
         // 0.15.0 (FZ-31 Changes, the author: "class 1 only by default, upgradable from upgrade to tier II").
         expect("the start holds tier I only", 1, b.maxTier(1));
         expect("the first upgrade holds tier II", 2, b.maxTier(2));
-        expect("the top holds tier V", 5, b.maxTier(5));
-        expect("five steps, I to V", 5, b.topClass());
+        expect("the fifth step holds tier V", 5, b.maxTier(5));
+        // 0.19.0 (FZ-91): two more steps for tiers VI and VII.
+        expect("seven steps, I to VII", 7, b.topClass());
+        expect("the top holds tier VII", 7, b.maxTier(7));
         expect("tier II costs 20,000 credits", 20000f, b.cost(2).credits());
-        expect("nothing past the top", null, b.cost(6));
+        expect("tier VII costs 5,000,000 credits", 5000000f, b.cost(7).credits());
+        expect("nothing past the top", null, b.cost(8));
         expect("roman numerals", "I II IV V X", fromzero.frames.Catalog.roman(1) + " " + fromzero.frames.Catalog.roman(2)
                 + " " + fromzero.frames.Catalog.roman(4) + " " + fromzero.frames.Catalog.roman(5) + " "
                 + fromzero.frames.Catalog.roman(10));
@@ -1166,6 +1202,15 @@ public final class RuntimeCheck {
         expect("the yard: rare metals on a Hulk", 50f, goods(fromzero.yard.Yards.orderCost(hulk, null), "rare_metals"));
         expect("Ada: a Crate in half the days", 10, fromzero.yard.Yards.orderDays(crate, ada));
         expect("Ada: a Hulk in the usual days", 45, fromzero.yard.Yards.orderDays(hulk, ada));
+        // 0.19.0 (FZ-91, the author: "higher ships dont have a price to pay, they should only be built with materials"):
+        Catalog.Model argosy = Catalog.get().model("argosy");
+        expect("an Argosy order takes no credits", 0f, fromzero.yard.Yards.orderCost(argosy, null).credits());
+        expect("an Argosy order takes 20 Fractal Fragments", 20f,
+                goods(fromzero.yard.Yards.orderCost(argosy, null), Catalog.FRAGMENT));
+        expect("an Ark order takes 2 Threat Processing Units", true,
+                fromzero.yard.Yards.orderCost(Catalog.get().model("ark"), null).list().stream()
+                        .anyMatch(r -> r instanceof Requirement.Item && "threat_processing_unit".equals(((Requirement.Item) r).id)
+                                && ((Requirement.Item) r).count == 2));
         Catalog.YardBonus works = Catalog.get().yardBonus.get("orbitalworks");
         expect("Marta: Weight +1", 1, fromzero.yard.Yards.steps(null, marta).get("weight"));
         expect("Marta at Orbital Works: Weight +2", 2, fromzero.yard.Yards.steps(works, marta).get("weight"));

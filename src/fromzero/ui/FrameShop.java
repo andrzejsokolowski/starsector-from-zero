@@ -101,7 +101,7 @@ public final class FrameShop extends Canvas implements CustomVisualDialogDelegat
             if (m == null) continue;
             float ry = y + i * (ROW_H + 4f);
             toggle("pick:" + i, "", M, ry, LIST_W, ROW_H, i == selected);
-            text("Tier " + fromzero.frames.Catalog.roman(m.tier) + " " + m.name, GOLD, M + 10f, ry + 6f, LIST_W - 20f);
+            text("Tier " + fromzero.frames.Catalog.tierName(m) + " " + m.name, GOLD, M + 10f, ry + 6f, LIST_W - 20f);
             text(Misc.getDGSCredits(l.price), M + 10f, ry + 24f, LIST_W - 20f);
             // 0.9.2 (FZ-60): the traits as icons, like Landlordsector's homes; their names on hover.
             float tx = M + LIST_W - 10f;

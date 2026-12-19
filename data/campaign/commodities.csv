@@ -1,0 +1,2 @@
+name,id,demand class,base price,sell price mult,export value,price variability,utility,origin,tags,stack size,cargo space,icon,sound id,sound id drop,order,economyTier,econUnitOrigUnused,econUnit,baseRaidDanger,eU * base value,iconWidthMult,plugin,desc
+Fractal Fragment,fz_fractal_fragment,fz_fractal_fragment,2000,,,0,0,,"nonecon, no_loss_from_combat",1000,1,graphics/icons/cargo/fz_fractal_fragment.png,ui_cargo_metals,ui_cargo_metals_drop,42,,,,,,1,,

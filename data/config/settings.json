@@ -13,7 +13,17 @@
 			"carrack": "graphics/from_zero/frames/carrack.png",
 			"longhaul": "graphics/from_zero/frames/longhaul.png",
 			"ark": "graphics/from_zero/frames/ark.png",
-			"cradle": "graphics/from_zero/frames/cradle.png"
+			"cradle": "graphics/from_zero/frames/cradle.png",
+			"caravel": "graphics/from_zero/frames/caravel.png",
+			"clipper": "graphics/from_zero/frames/clipper.png",
+			"galleon": "graphics/from_zero/frames/galleon.png",
+			"bulwark": "graphics/from_zero/frames/bulwark.png",
+			"reliquary": "graphics/from_zero/frames/reliquary.png",
+			"leviathan": "graphics/from_zero/frames/leviathan.png",
+			"maw": "graphics/from_zero/frames/maw.png",
+			"chimera": "graphics/from_zero/frames/chimera.png",
+			"argosy": "graphics/from_zero/frames/argosy.png",
+			"trident": "graphics/from_zero/frames/trident.png"
 		},
 		"fz_modules": {
 			"small_hauler": "graphics/from_zero/modules/small_hauler.png",

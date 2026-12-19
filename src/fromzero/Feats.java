@@ -135,7 +135,10 @@ public final class Feats {
                 if (hull == null) hull = m.getHullId();
                 if ("remnant".equals(faction) && m.isCapital()) add(REMNANT_CAPITALS, 1);
                 if ("threat".equals(faction)) add(THREAT, 1);
-                if ("omega".equals(faction)) add(OMEGA, 1);
+                if ("omega".equals(faction)) {
+                    add(OMEGA, 1);
+                    fromzero.frames.Fragments.killed(m);
+                }
                 if ("tesseract".equals(hull)) add(TESSERACT, 1);
                 if ("dweller".equals(faction) || (hull != null && hull.startsWith("shrouded_"))) add(DWELLER, 1);
             }

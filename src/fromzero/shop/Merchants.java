@@ -73,7 +73,19 @@ public final class Merchants {
                 best = e.getValue();
             }
         }
+        // 0.19.0 (FZ-91, the author: "normal merchants should sell only up to tier 3 (high tier), and only specific merchants
+        // on AI-Allowed markets like trytach markets should ever sell a tier 4. Anything above must be player made.")
+        if (best >= 3 && c.shopAiMarketTier > best && aiCoresLegal(m)) best = c.shopAiMarketTier;
         return Math.max(1, Math.min(c.maxTier(), best));
+    }
+
+    /** 0.19.0: a market where AI cores are not illegal (Tri-Tachyon's and the like). */
+    public static boolean aiCoresLegal(MarketAPI m) {
+        try {
+            return m != null && !m.isIllegal(com.fs.starfarer.api.impl.campaign.ids.Commodities.ALPHA_CORE);
+        } catch (RuntimeException e) {
+            return false;
+        }
     }
 
     // ---- Placing people ----
@@ -151,6 +163,7 @@ public final class Merchants {
         for (int i = 0; i < count; i++) {
             int tier = pickTier(top, random);
             List<Catalog.Model> models = c.modelsOfTier(tier);
+            models.removeIf(x -> x.plus);   // 0.19.0: plus frames are never sold
             if (models.isEmpty()) continue;
             Catalog.Model model = models.get(random.nextInt(models.size()));
             Shop.Listing l = new Shop.Listing();

@@ -254,8 +254,8 @@ final class FrameCard {
     static float sheet(Canvas c, float x, float y, float w, Catalog.Model m, List<String> traits,
             Map<String, Integer> steps, Frame owned) {
         Catalog cat = Catalog.get();
-        com.fs.starfarer.api.ui.LabelAPI head = c.highlighted("Tier " + Catalog.roman(m.tier) + " " + m.name + ". " + m.desc,
-                Misc.getTextColor(), Misc.getHighlightColor(), x, y, w, "Tier " + Catalog.roman(m.tier) + " " + m.name);
+        com.fs.starfarer.api.ui.LabelAPI head = c.highlighted("Tier " + Catalog.tierName(m) + " " + m.name + ". " + m.desc,
+                Misc.getTextColor(), Misc.getHighlightColor(), x, y, w, "Tier " + Catalog.tierName(m) + " " + m.name);
         // A long description wraps: measure it so the next line sits under it.
         y += Math.max(18f, head.autoSizeToWidth(w).getHeight()) + 8f;
         float frameWeight = Frame.weight(m, gradeOf(m, traits, steps, owned, Catalog.WEIGHT));

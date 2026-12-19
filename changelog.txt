@@ -1,3 +1,16 @@
+Version 0.19.0 (2026-12-19)
+- Twenty frames, three per tier: two frames and a plus frame (shown as III+), an upgraded one unlocked by the next tier's research.
+- New frames: Caravel (II+), Clipper (III), Galleon (III+), Bulwark (IV+), Reliquary (V+), Leviathan and Maw (VI), Chimera (VI+), Argosy and Trident (VII). The Spindle is now tier I+.
+- Tiers VI and VII: Shrouded frames, then Omega frames as the top tier. The Argosy has the best grades and by far the strongest engines for its weight.
+- Every frame is repainted in its tier's look: low tech, midline, high tech, Remnant, Threat, Shrouded, Omega.
+- Every frame's holds use one cell size, so all cells on a frame are the same square.
+- The Longhaul is longer and wider: a 4 by 16 hold.
+- Research: each research tier unlocks its own tier of frames and the plus frame below it. Shrouded is now the 6th research tier and Omega the 7th.
+- Frame merchants sell tiers I to III. Tier IV is sold only on markets where AI cores are legal. Plus frames and tiers V to VII are never sold.
+- Orders of tier V to VII frames take no credits, only materials: Threat Processing Units for tier V, Shrouded Substrate for tier VI, Fractal Fragments for tier VII.
+- New item: Fractal Fragment, dropped by every Omega ship you destroy (10 from a Tesseract).
+- The drive bubble can be upgraded to tiers VI and VII.
+
 Version 0.18.7 (2026-12-19)
 - Frames page: the grade badges and their tooltips now count the frame's captain, so they match the Modules page.
 - The two crew synergies have their own names: Berthing next to Quarters is Living quarters, Quarters next to Berthing stays Living decks.

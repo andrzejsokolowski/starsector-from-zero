@@ -189,7 +189,7 @@ public final class Research {
                 List<String> names = new ArrayList<>();
                 for (String id : e.frames) {
                     fromzero.frames.Catalog.Model m = fromzero.frames.Catalog.get().models.get(id);
-                    names.add(m == null ? id : "Tier " + fromzero.frames.Catalog.roman(m.tier) + " " + m.name);
+                    names.add(m == null ? id : "Tier " + fromzero.frames.Catalog.tierName(m) + " " + m.name);
                 }
                 out.add("Unlock: " + String.join(", ", names) + " frames to order at your colonies.");
             }

@@ -575,6 +575,12 @@ public final class CabinWatch implements EveryFrameScript, ColonyInteractionList
     @Override
     public void reportAboutToShowLootToPlayer(CargoAPI loot, InteractionDialogAPI dialog) {
         try {
+            // 0.19.0 (FZ-91): Fractal Fragments from the Omega ships of the battle, before the no-furniture rule below.
+            fromzero.frames.Fragments.intoLoot(loot);
+        } catch (RuntimeException e) {
+            LOG.error("From Zero: Fractal Fragment loot failed", e);
+        }
+        try {
             if (loot == null || special(dialog)) return;
             SectorEntityToken target = dialog == null ? null : dialog.getInteractionTarget();
             boolean battle = target instanceof CampaignFleetAPI;

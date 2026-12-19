@@ -52,12 +52,19 @@ public final class Catalog {
         public Requirements buy = Requirements.NONE;
         /** What an order at your colony takes on top of its credits. */
         public Requirements order = Requirements.NONE;
+        /** 0.19.0 (FZ-91): false from tier V up: an order takes only its materials, no credits. */
+        public boolean credits = true;
     }
 
     public static final class Model {
         public String id;
         public String name;
         public int tier;
+        /**
+         * 0.19.0 (FZ-91, the author: "Tier III+ is just an upgraded version of tier III, unlocked by unlocking the next
+         * tier"): shown as III+, never sold by merchants, unlocked by the next tier's research node.
+         */
+        public boolean plus;
         public float price;
         public String desc;
         /** Sprite key in the "fz_frames" graphics category (data/config/settings.json). */
@@ -118,6 +125,11 @@ public final class Catalog {
     public int shopBaseListings;
     public int shopMinSize;
     public final Map<Integer, Integer> shopMaxTierBySize = new HashMap<>();
+    /** 0.19.0 (FZ-91): the top tier on markets where AI cores are legal (Tri-Tachyon and the like), 0 for none. */
+    public int shopAiMarketTier;
+    /** 0.19.0 (FZ-91): Fractal Fragments in the loot for each Omega ship destroyed or disabled, by hull size. */
+    public final Map<String, Integer> fragments = new HashMap<>();
+    public static final String FRAGMENT = "fz_fractal_fragment";
     public float traitPriceStep;
     public float sellFraction;
 
@@ -173,6 +185,11 @@ public final class Catalog {
     /** 0.15.0 (FZ-31, the author: "change to roman numerals"): a frame tier as I to X. */
     public static String roman(int tier) {
         return tier >= 0 && tier < ROMAN.length ? ROMAN[tier] : String.valueOf(tier);
+    }
+
+    /** 0.19.0 (FZ-91): a model's tier as players read it: III, or III+ for a plus frame. */
+    public static String tierName(Model m) {
+        return m == null ? "" : roman(m.tier) + (m.plus ? "+" : "");
     }
 
     public Model model(String id) {
@@ -236,6 +253,7 @@ public final class Catalog {
             t.days = o.getInt("days");
             t.buy = Requirements.parse(o.optJSONArray("buy"), where + ".buy");
             t.order = Requirements.parse(o.optJSONArray("order"), where + ".order");
+            t.credits = o.optBoolean("credits", true);
             if (c.tiers.put(t.tier, t) != null) throw new JSONException(where + ": tier " + t.tier + " twice");
         }
 
@@ -247,6 +265,7 @@ public final class Catalog {
             m.id = o.getString("id");
             m.name = o.getString("name");
             m.tier = o.getInt("tier");
+            m.plus = o.optBoolean("plus", false);
             m.price = (float) o.getDouble("price");
             m.desc = o.getString("desc");
             m.art = o.getString("art");
@@ -271,6 +290,15 @@ public final class Catalog {
         for (java.util.Iterator<?> it = bySize.keys(); it.hasNext(); ) {
             String k = (String) it.next();
             c.shopMaxTierBySize.put(Integer.parseInt(k), bySize.getInt(k));
+        }
+        c.shopAiMarketTier = shop.optInt("aiMarketTier", 0);
+        JSONObject frag = frames.optJSONObject("fragments");
+        if (frag != null) {
+            // Hull sizes (FRIGATE ... CAPITAL_SHIP) and base hull ids such as tesseract.
+            for (java.util.Iterator<?> it = frag.keys(); it.hasNext(); ) {
+                String k = (String) it.next();
+                if (!k.startsWith("#")) c.fragments.put(k, frag.getInt(k));
+            }
         }
         c.traitPriceStep = (float) shop.getDouble("traitPriceStep");
         c.sellFraction = (float) shop.getDouble("sellFraction");
