@@ -210,9 +210,13 @@ public final class Research {
 
     /** 0.17.0: "3 Alpha Cores" for a study of several, else the item's name. */
     public static String studyLabel(ResearchDefs.Study s) {
-        String name = studyName(s);
-        if (s.amount <= 1) return name;
-        return s.amount + " " + (name.endsWith("s") ? name : name + "s");
+        return counted(s.amount, studyName(s));
+    }
+
+    /** "Alpha Core" for one, "3 Alpha Cores" for several. */
+    static String counted(int count, String name) {
+        if (count <= 1) return name;
+        return count + " " + (name.endsWith("s") ? name : name + "s");
     }
 
     public static String studyName(ResearchDefs.Study s) {
@@ -236,7 +240,7 @@ public final class Research {
         if (!ringOpen(ResearchDefs.get().rings.get(r.index - 1))) return "Open " + ResearchDefs.get().rings.get(r.index - 1).name + " first.";
         if (!r.either && !featMet(r, GamePlayer.INSTANCE)) return "Not yet: see what it takes.";
         if (have(s) < s.amount) {
-            return s.amount > 1 ? "You need " + s.amount + " " + studyName(s) + " (you have " + have(s) + ")."
+            return s.amount > 1 ? "You need " + studyLabel(s) + " (you have " + have(s) + ")."
                     : "You have no " + studyName(s) + ".";
         }
         return null;
@@ -314,8 +318,9 @@ public final class Research {
     public static String name(ResearchJob j) {
         if (j.isStudy()) {
             // Short, to fit one line of the queue; the page says which ring it opens.
-            String what = j.weapon ? weaponName(j.took) : j.commodity ? Math.max(1, j.tookCount) + " " + commodityName(j.took)
-                    : GamePlayer.INSTANCE.itemName(j.took);
+            // 0.18.7 (FZ-92): "3 Alpha Cores", as the Study button writes it.
+            String what = j.weapon ? weaponName(j.took)
+                    : counted(Math.max(1, j.tookCount), j.commodity ? commodityName(j.took) : GamePlayer.INSTANCE.itemName(j.took));
             return "Study: " + what;
         }
         ResearchDefs.Node n = ResearchDefs.get().node(j.id);

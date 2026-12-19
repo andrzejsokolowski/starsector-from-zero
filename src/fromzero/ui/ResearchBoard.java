@@ -421,7 +421,7 @@ final class ResearchBoard {
             StringBuilder sb = new StringBuilder("Study ");
             for (int i = 0; i < r.studies.size(); i++) {
                 if (i > 0) sb.append(" or ");
-                sb.append(Research.studyName(r.studies.get(i)));
+                sb.append(Research.studyLabel(r.studies.get(i)));
             }
             out.add(sb + ": " + FrameCard.num(r.points) + " research, the item is used up.");
         }
@@ -452,7 +452,7 @@ final class ResearchBoard {
             ResearchDefs.Ring r = ResearchDefs.get().ring(parts[1]);
             int k = Integer.parseInt(parts[2]);
             if (r != null && k >= 0 && k < r.studies.size() && Research.startStudy(r, r.studies.get(k))) {
-                p.say("Queued: study of " + Research.studyName(r.studies.get(k)) + ".", Misc.getPositiveHighlightColor());
+                p.say("Queued: study of " + Research.studyLabel(r.studies.get(k)) + ".", Misc.getPositiveHighlightColor());
             }
         } else if ("rring_prev".equals(a)) {
             firstRing = Math.max(0, firstRing - 1);

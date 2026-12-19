@@ -546,3 +546,15 @@ skills and militarized civilian ships/augmented drive field that can go up to 10
   ring: the Research tab's "Every tier is open.", FZResearchAll's reply and help line, the LunaLib `fz_researchHidden` text.
 - Ids, JSON keys (`rings`, `ring`), code names (`ringOpen`, `rings`) and the startup errors for a broken research.json keep
   "ring". Frame descriptions that call hull parts rings (Trellis, Spindle, Ark) are not research and stay.
+
+0.18.7 (FZ-69, FZ-70 Changes and FZ-92, from the harness checks of 2026-12-19):
+
+- An owned frame's grade is always `Frame.grade(property)` (captain included); the static `Frame.grade(model, traits, steps,
+  property)` is only for a model with no frame (merchant, Order frames). `FrameCard.gradeOf` picks one for the sheet and the
+  grade tooltips.
+- `FZChangeGrade` steps one at a time until the grade is the target: a grade held at F or S+ hides how far past it the sum is.
+- Synergy names are unique: `living` (Berthing touching Quarters) is Living quarters, `mess` (Quarters touching Berthing)
+  Living decks.
+- Text from data, not fixed sentences: the Fittings tooltip reads the frame's slot count, the set bonus tooltip lists every
+  module size (`Modules.sizeCount`, `sizeLetter`). Study names with a count go through `Research.counted` ("3 Alpha Cores").
+  `FZAddFrame` calls `Workshop.refreshFleet()`.

@@ -46,8 +46,13 @@ public class FZChangeGrade implements BaseCommand {
         List<String> changed = new ArrayList<>();
         for (String p : props) {
             if (!"all".equals(a[0]) && !p.equals(a[0])) continue;
+            // 0.18.7 (FZ-69, "Weight ended at C": a grade held at F or S+ hides how far past it the sum is, so a step of
+            // target - now fell short): one step at a time until the grade, captain included, is the target.
             int now = f.grade(p);
-            if (now != target) f.steps().merge(p, target - now, Integer::sum);
+            for (int i = 0; i < 64 && now != target; i++) {
+                f.steps().merge(p, target > now ? 1 : -1, Integer::sum);
+                now = f.grade(p);
+            }
             changed.add(Catalog.get().properties.get(p).name + " " + Catalog.grade(f.grade(p)));
         }
         Workshop.refreshFleet();

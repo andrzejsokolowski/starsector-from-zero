@@ -3,6 +3,7 @@ package fromzero.console;
 import org.lazywizard.console.BaseCommand;
 import org.lazywizard.console.Console;
 
+import fromzero.flotilla.Workshop;
 import fromzero.frames.Catalog;
 import fromzero.frames.Frames;
 
@@ -30,6 +31,8 @@ public class FZAddFrame implements BaseCommand {
             }
         }
         for (int i = 0; i < count; i++) Frames.add(m, null, 0f, null);
+        // 0.18.7 (FZ-92): the new frames' weight and engines count in the burn and the Fleet page at once.
+        Workshop.refreshFleet();
         Console.showMessage("Added " + count + " " + m.name + ".");
         return CommandResult.SUCCESS;
     }

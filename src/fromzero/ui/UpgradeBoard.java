@@ -46,8 +46,9 @@ final class UpgradeBoard {
         List<Upgrades.Fitting> on = u.fittingsOn(f);
         p.section("Fittings " + on.size() + " of " + slots, x, y, w);
         // 0.15.0 (FZ-71, the author: "remove "fit or remove them while docked" text to be "Requires dock"").
-        p.tip(x, y, w, Canvas.SECTION_H, "Upgrades outside the frame's holds. Tier I and II frames take one, tier III and"
-                + " IV two, bigger frames three.", "Requires dock.");
+        // 0.18.7 (FZ-92): the count from fittings.json (one on every tier since 0.18.1, FZ-86), not a fixed sentence.
+        p.tip(x, y, w, Canvas.SECTION_H, "Upgrades outside the frame's holds. This frame takes "
+                + (slots == 1 ? "one fitting." : slots + " fittings."), "Requires dock.");
         y += Canvas.SECTION_H + 4f;
         for (Upgrades.Fitting ft : on) {
             icon(ft, x, y, 26f);

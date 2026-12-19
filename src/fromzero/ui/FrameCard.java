@@ -163,10 +163,17 @@ final class FrameCard {
             tip.add("This frame has " + cells + " cells: up to " + slack + (slack == 1 ? " cell" : " cells")
                     + " may hold other kinds (" + Math.round(mods.specializationSlack * 100f) + "%, rounded up).");
         }
-        tip.add("Its level is its biggest module of that kind: small 1, medium 2, large 3.");
+        // 0.18.7 (FZ-92): every module size, XL (level 4) included.
+        int sizes = fromzero.flotilla.Modules.sizeCount();
+        StringBuilder byLevel = new StringBuilder();
+        for (int i = 0; i < sizes; i++) {
+            if (i > 0) byLevel.append(", ");
+            byLevel.append(fromzero.flotilla.Modules.sizeLetter(i)).append(i == 0 ? " is level " : " ").append(i + 1);
+        }
+        tip.add("Its level is the size of its biggest module of that kind: " + byLevel + ".");
         for (fromzero.flotilla.Modules.Specialization o : mods.specializations) {
             StringBuilder lv = new StringBuilder();
-            for (int i = 1; i <= Math.min(3, o.levels.length); i++) {
+            for (int i = 1; i <= Math.min(sizes, o.levels.length); i++) {
                 if (i > 1) lv.append(", ");
                 lv.append("+").append(Math.round(o.bonus(i) * 100f)).append("%");
             }
@@ -176,12 +183,20 @@ final class FrameCard {
         return tip.toArray(new String[0]);
     }
 
+    /**
+     * 0.18.7 (FZ-69, the Frames page showed C where the Modules page showed B): an owned frame's grade with its captain's
+     * shift, as {@link Frame#grade(String)} gives it everywhere else; a model's (merchant, order) from traits and steps.
+     */
+    static int gradeOf(Catalog.Model m, List<String> traits, Map<String, Integer> steps, Frame owned, String property) {
+        return owned != null ? owned.grade(property) : Frame.grade(m, traits, steps, property);
+    }
+
     /** The numbers behind a grade, for its tooltip. {@code owned} is the frame with its modules, or null for a model. */
     static String[] gradeLines(Catalog.Model m, List<String> traits, Map<String, Integer> steps, Frame owned,
             String property) {
         Catalog.Property prop = Catalog.get().properties.get(property);
-        int g = Frame.grade(m, traits, steps, property);
-        float frameWeight = Frame.weight(m, Frame.grade(m, traits, steps, Catalog.WEIGHT));
+        int g = gradeOf(m, traits, steps, owned, property);
+        float frameWeight = Frame.weight(m, gradeOf(m, traits, steps, owned, Catalog.WEIGHT));
         float weight = owned != null ? Flotilla.weight(owned) : frameWeight;
         String with = owned != null ? " with its modules." : " empty.";
         List<String> out = new ArrayList<>();
@@ -243,7 +258,7 @@ final class FrameCard {
                 Misc.getTextColor(), Misc.getHighlightColor(), x, y, w, "Tier " + Catalog.roman(m.tier) + " " + m.name);
         // A long description wraps: measure it so the next line sits under it.
         y += Math.max(18f, head.autoSizeToWidth(w).getHeight()) + 8f;
-        float frameWeight = Frame.weight(m, Frame.grade(m, traits, steps, Catalog.WEIGHT));
+        float frameWeight = Frame.weight(m, gradeOf(m, traits, steps, owned, Catalog.WEIGHT));
         float weight = owned != null ? Flotilla.weight(owned) : frameWeight;
         c.picture(WEIGHT_ICON, x, y, 26f, 26f);
         c.marked(Canvas.red(num(weight)), Misc.getTextColor(), x + 32f, y + 4f, 80f);
@@ -251,7 +266,7 @@ final class FrameCard {
         y += 34f;
         float bx = x;
         for (Catalog.Property prop : badgeProperties()) {
-            int g = Frame.grade(m, traits, steps, prop.id);
+            int g = gradeOf(m, traits, steps, owned, prop.id);
             c.picture(badge(prop.id, g), bx, y, BADGE, BADGE);
             // 0.8.0 (the author: "can the text under the letter gradings be white instead of gray ... a dark background
             // with white text").

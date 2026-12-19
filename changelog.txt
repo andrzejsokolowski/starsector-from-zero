@@ -1,3 +1,11 @@
+Version 0.18.7 (2026-12-19)
+- Frames page: the grade badges and their tooltips now count the frame's captain, so they match the Modules page.
+- The two crew synergies have their own names: Berthing next to Quarters is Living quarters, Quarters next to Berthing stays Living decks.
+- Fittings tooltip: says the frame takes one fitting (it still named the old two and three per tier).
+- Set bonus tooltip: lists XL modules as level 4 with their bonus.
+- Research: the queue line and the Queued message write "3 Alpha Cores", as the Study button does.
+- Console: FZChangeGrade always ends on the grade you asked for, and FZAddFrame updates the fleet's burn at once.
+
 Version 0.18.6 (2026-12-19)
 - Research text says tier instead of ring: the Research tab, the Hide far research setting and the FZResearchAll console command.
 

@@ -151,7 +151,7 @@
 	"synergies": [
 		{"id": "fed_loaders", "name": "Fuel-fed loaders", "scope": "touch", "family": "hauler", "touching": "fuel", "bonus": 0.1,
 			"desc": "If adjacent to any fuel tank, +10% cargo space"},
-		{"id": "living", "name": "Living decks", "scope": "touch", "family": "berthing", "touching": "quarters", "bonus": 0.15,
+		{"id": "living", "name": "Living quarters", "scope": "touch", "family": "berthing", "touching": "quarters", "bonus": 0.15,
 			"desc": "If adjacent to any quarters, +15% crew space"},
 		{"id": "mess", "name": "Living decks", "scope": "touch", "family": "quarters", "touching": "berthing", "bonus": 0, "flat": 1,
 			"desc": "If adjacent to any berthing module, +1 embarked crew room"},

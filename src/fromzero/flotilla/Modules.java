@@ -106,6 +106,16 @@ public final class Modules {
         return r < 0 ? String.valueOf(size) : SIZE_NAMES[r];
     }
 
+    /** 0.18.7 (FZ-92): how many module sizes there are; set bonus levels go from 1 to this. */
+    public static int sizeCount() {
+        return SIZES.length;
+    }
+
+    /** 0.18.7 (FZ-92): "S", "M", "L" or "XL" by size rank. */
+    public static String sizeLetter(int rank) {
+        return SIZE_NAMES[Math.max(0, Math.min(SIZE_NAMES.length - 1, rank))];
+    }
+
     /**
      * 0.16.0 (FZ-72): a fabricator builds modules up to its own size, and the fabricator one size up (so the first
      * Medium Fabricator can be built by a Small one; before this nothing could build it).
