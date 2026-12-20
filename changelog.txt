@@ -1,3 +1,7 @@
+Version 0.21.1 (2026-12-20)
+- Temporal Shell now shows with the other subsystems next to the weapon groups, as Exotica Technologies' systems do, instead of in the status list on the left.
+- From Zero now needs MagicLib.
+
 Version 0.21.0 (2026-12-20)
 - The leader ship and the frames can each be turned off in LunaLib (Leader ship, Frames and logistics). A half that is off is hidden and does nothing; turned back on, it carries on where it was.
 - The leader ship grows: 14 steps from the Zero to Alpha Omega, low tech, then two for each research tier up to Omega. Each step is a new layer around the old ship, with more and bigger mounts in that tier's weapon types.

@@ -707,3 +707,12 @@ the low-tech hound-like leader ... It's like an onion in layers", then "Build"):
   variants and the .ship files (slots from `mounts.py` LAYOUTS: the author's mount rules of 2026-12-20, turrets inside the casing, hardpoints on edges and at the front, big guns in the open middle, point defense at the back and sides; engines on the painted nozzles where `ENGINE_SPOTS` has them, else along the back edge; bounds from the outline). Mounts are painted into the sprite: magenta marks at the layout spots on the master, then a Gemini edit turns them into solid dark sockets; masters are cut with soft edges (`onion.soft_resize`, premultiplied alpha); `onion.cut_green` keys only green joined to the border or nearly pure green, so a pale green sheen on Omega plates stays solid. Test command `FZLeaderStep [n]` puts the leader ship on any step (`Upgrade.jumpTo`). Never paste
   the small game sprite into a canvas: blown up it comes back blocky next to the new shell (the author: "why is there such
   a big difference in pixelation?").
+
+0.21.1 (FZ-41 Changes, the author: "the tempioral shell system is displaying on the left instead of to the right bottom of the weapon
+selection. Check how exotica tech does it. Display it like that."):
+
+- Temporal Shell is a MagicLib subsystem (`leader/TemporalSubsystem` extends `org.magiclib.subsystems.MagicSubsystem`), the framework
+  Exotica Technologies uses: MagicLib runs the states, flux cost and AI hook and draws it in the SUBSYSTEMS panel by the weapon
+  groups. `TemporalKey` (the hull mod) holds the numbers and the key and adds the subsystem once per ship in combat. The key is
+  ours (LunaLib `fz_temporalKey`), set as the subsystem's own key, so MagicLib gives other subsystems the next free keys.
+- MagicLib is a dependency (mod_info by id and name, compileOnly from the game's mods folder).
