@@ -112,7 +112,11 @@ final class LeaderBoard {
             p.picture(sprite(to), rx + 6f, ry, 170f, 190f);
             float nx = rx + 190f;
             float nw = rw - 190f;
-            float ny = ry;
+            // 0.21.7 (the author, on the Next panel: "replace wth real name", "REMOVE this line, replace name by default"):
+            // the next ship's own name in gold on top, as the left panel shows yours; no "takes the name" line.
+            String nextName = next.rename != null ? next.rename : name;
+            p.label(nextName == null ? to.getHullName() : nextName, GOLD, nx, ry, nw, 24f, Alignment.LMID, Fonts.INSIGNIA_LARGE);
+            float ny = ry + 34f;
             for (String line : facts(to)) {
                 p.marked(line, Misc.getTextColor(), nx, ny, nw);
                 ny += 20f;
@@ -122,10 +126,6 @@ final class LeaderBoard {
                 com.fs.starfarer.api.ui.LabelAPI l = p.marked(Canvas.green("New: ") + b, Misc.getTextColor(), nx, ny, nw);
                 ny += Math.max(18f, l.autoSizeToWidth(nw).getHeight()) + 4f;
             }
-            if (next.rename != null) {
-                p.marked("Your ship takes the name " + Canvas.yellow(next.rename) + ".", Misc.getTextColor(), nx, ny, nw);
-                ny += 20f;
-            }
             // The button under the next hull's facts, so a long cost list never pushes it onto the line below
             // (it did at 1920x1080 with five feats).
             ny += 8f;
@@ -133,7 +133,7 @@ final class LeaderBoard {
             float bw = Math.min(320f, nw);
             p.button("ld_up", "Upgrade to " + to.getHullName(), nx, ny, bw, 30f, why == null);
             p.tip(nx, ny, bw, 30f, why != null ? why : "Requires dock.",
-                    "The same ship: officer, name, hull mods and S-mods stay. Weapons that no longer fit go to your cargo.");
+                    "The same ship: officer, hull mods and S-mods stay. It takes the name above. Weapons that no longer fit go to your cargo.");
             ny += 30f;
             ry = Math.max(ry + 200f, ny + 8f);
             FrameCard.costIcons(p, next.cost, GamePlayer.INSTANCE, rx, ry, rw);

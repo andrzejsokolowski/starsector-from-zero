@@ -781,3 +781,8 @@ be. Additionally, each ship should have it's own specific preset name, aside fro
   Malebolge and Cocytus), Omega I "Higgs" (his ask: particle physics).
 - The Codex lists all 14 leader hulls on purpose (the author, 2026-12-20: "Leave the Codex"): no `codex_unlockable`
   tag or HIDE_IN_CODEX hint.
+
+0.21.7 (FZ-41 Changes 6, the author on the Next panel: "replace wth real name", "REMOVE this line, replace name by default"):
+
+- `LeaderBoard`: the Next panel shows the next step's `rename` in gold on top (as the left panel shows the ship's name),
+  the facts under it; the "Your ship takes the name" line is gone. The Upgrade tooltip no longer says the name stays.

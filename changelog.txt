@@ -1,3 +1,7 @@
+Version 0.21.7 (2026-12-20)
+- The Leader page's Next panel shows the next ship's name at the top, in place of the "Your ship takes the name" line.
+- The Upgrade button's tooltip no longer says the ship keeps its name.
+
 Version 0.21.6 (2026-12-20)
 - The Leader page's line now shows only the hulls you have reached; later ones stay hidden.
 - Every leader step gives the ship its own name: Origin, Ironside, Steadfast, Keystone, Lumen, Corona, Cogito, Ergo Sum, Von Neumann, Great Filter, Dis, Judecca, Higgs and Alpha Omega.
