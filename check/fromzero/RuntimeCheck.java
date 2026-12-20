@@ -50,6 +50,8 @@ public final class RuntimeCheck {
         checkCommerce();
         checkStores();
         checkSupport();
+        checkHalves();
+        checkLeaderLine();
         checkStateRoundTrip();
         checkDayNumber();
         if (failures > 0) {
@@ -57,6 +59,51 @@ public final class RuntimeCheck {
             System.exit(1);
         }
         System.out.println("RuntimeCheck passed");
+    }
+
+    /**
+     * 0.21.0 (FZ-40, FZ-41): the leader ship's line. 14 hulls from the Zero to Alpha Omega, names of the steps, a cost on
+     * every step, and the mounts in points (small 1, medium 3, large 9; the author: "3 smalls make a medium. 3 mediums
+     * make a large ... a pretty linear progression"), read from the .ship files: 666 at Shrouded II, 777 at Alpha Omega.
+     */
+    private static void checkLeaderLine() throws Exception {
+        fromzero.leader.Ladder l = fromzero.leader.Ladder.parse(json(fromzero.leader.Ladder.PATH));
+        expect("14 hulls on the line", 14, l.steps.size());
+        expect("the first is the Zero", "fz_leader_t0", l.steps.get(0).hullId);
+        expect("the Zero's step", "Start", l.stepName("fz_leader_t0"));
+        expect("low tech has one step", "Low tech", l.stepName("fz_leader_t1"));
+        expect("then Midline I", "Midline I", l.stepName("fz_leader_t2"));
+        expect("and Midline II", "Midline II", l.stepName("fz_leader_t3"));
+        expect("Shrouded II", "Shrouded II", l.stepName("fz_leader_t11"));
+        expect("the last is Omega II", "Omega II", l.stepName("fz_leader_t13"));
+        expect("Alpha Omega renames the ship", "Alpha Omega", l.steps.get(13).rename);
+        expect("next after the Zero", "fz_leader_t1", l.next("fz_leader_t0").hullId);
+        expect("nothing after Alpha Omega", true, l.next("fz_leader_t13") == null);
+        for (int i = 1; i < l.steps.size(); i++) {
+            expect(l.steps.get(i).hullId + " costs credits", true, l.steps.get(i).cost.credits() > 0f);
+        }
+        int[] points = {1, 2, 3, 5, 6, 8, 13, 26, 48, 52, 65, 78, 85, 91};
+        String csv = new String(Files.readAllBytes(Paths.get("data/hulls/ship_data.csv")), StandardCharsets.UTF_8);
+        for (int i = 0; i < l.steps.size(); i++) {
+            String id = l.steps.get(i).hullId;
+            expect(id + " is in ship_data.csv", true, csv.contains("," + id + ","));
+            java.nio.file.Path ship = Paths.get("data/hulls/" + id + ".ship");
+            if (!Files.exists(ship)) {
+                expect(id + ".ship exists", true, false);
+                continue;
+            }
+            JSONObject o = json(ship.toString());
+            expect(id + " sprite exists", true, Files.exists(Paths.get(o.getString("spriteName"))));
+            int sum = 0;
+            org.json.JSONArray slots = o.getJSONArray("weaponSlots");
+            for (int k = 0; k < slots.length(); k++) {
+                String size = slots.getJSONObject(k).getString("size");
+                sum += "LARGE".equals(size) ? 9 : "MEDIUM".equals(size) ? 3 : 1;
+            }
+            expect(id + " mount points", points[i], sum);
+            org.json.JSONArray mods = o.optJSONArray("builtInMods");
+            expect(id + " is a leader ship", true, mods != null && mods.toString().contains("\"fz_leader\""));
+        }
     }
 
     private static JSONObject json(String path) throws Exception {
@@ -809,6 +856,32 @@ public final class RuntimeCheck {
         List<String> out = new ArrayList<>();
         for (fromzero.flotilla.Upgrades.Line l : fromzero.flotilla.Upgrades.lines(e, f)) out.add(l.text);
         return String.join(", ", out);
+    }
+
+    /**
+     * 0.21.0 (FZ-96): the leader ship and the frames and logistics are two LunaLib switches, both on by default; the From
+     * Zero tab shows only the pages of the halves that are on.
+     */
+    private static void checkHalves() throws Exception {
+        expect("the leader ship is on before a game loads", true, Settings.shipHalf());
+        expect("frames and logistics are on before a game loads", true, Settings.logisticsHalf());
+        String csv = new String(Files.readAllBytes(Paths.get("data/config/LunaSettings.csv")), StandardCharsets.UTF_8);
+        for (String key : new String[] {"fz_shipHalf", "fz_logisticsHalf"}) {
+            boolean found = false;
+            for (String line : csv.split("\r?\n")) {
+                if (line.startsWith(key + ",")) found = line.contains(",Boolean,true,");
+            }
+            expect(key + " is a LunaLib switch, on by default", true, found);
+        }
+        List<String> all = Arrays.asList("FLEET", "FRAMES", "MODULES", "CREW", "STORES", "CAPTAINS", "RESEARCH",
+                "PRODUCTION", "FOREMEN", "LEADER", "QUARTERS");
+        expect("both on: every page", all, fromzero.ui.FromZeroPage.shownNames(true, true, true));
+        expect("both on, no Production research yet", 10, fromzero.ui.FromZeroPage.shownNames(true, true, false).size());
+        expect("leader ship off: no Leader or Cabin page", all.subList(0, 9),
+                fromzero.ui.FromZeroPage.shownNames(false, true, true));
+        expect("frames and logistics off: only Leader and Cabin", Arrays.asList("LEADER", "QUARTERS"),
+                fromzero.ui.FromZeroPage.shownNames(true, false, true));
+        expect("both off: no page", 0, fromzero.ui.FromZeroPage.shownNames(false, false, true).size());
     }
 
     /**

@@ -17,6 +17,7 @@ public class FZBlueprints implements BaseCommand {
             Console.showMessage("Campaign only.");
             return CommandResult.WRONG_CONTEXT;
         }
+        if (Off.logistics()) return CommandResult.ERROR;
         int n = 0;
         for (Modules.Type t : Modules.get().allTypes()) {
             if (!State.get().blueprints().contains(t.id)) {

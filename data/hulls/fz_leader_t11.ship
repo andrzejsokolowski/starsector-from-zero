@@ -1,0 +1,490 @@
+{
+    "bounds": [
+        215.0,
+        -15.5,
+        205.0,
+        -32.5,
+        195.0,
+        -42.5,
+        185.0,
+        -49.5,
+        175.0,
+        -55.5,
+        165.0,
+        -58.5,
+        155.0,
+        -61.5,
+        145.0,
+        -64.5,
+        135.0,
+        -67.5,
+        125.0,
+        -71.5,
+        115.0,
+        -75.5,
+        105.0,
+        -79.5,
+        95.0,
+        -85.5,
+        85.0,
+        -91.5,
+        75.0,
+        -97.5,
+        65.0,
+        -104.5,
+        55.0,
+        -111.5,
+        45.0,
+        -118.5,
+        35.0,
+        -123.5,
+        25.0,
+        -127.5,
+        15.0,
+        -129.5,
+        5.0,
+        -128.5,
+        -5.0,
+        -126.5,
+        -15.0,
+        -125.5,
+        -25.0,
+        -127.5,
+        -35.0,
+        -133.5,
+        -45.0,
+        -142.5,
+        -55.0,
+        -152.5,
+        -65.0,
+        -168.5,
+        -75.0,
+        -175.5,
+        -85.0,
+        -180.5,
+        -95.0,
+        -183.5,
+        -105.0,
+        -185.5,
+        -115.0,
+        -186.5,
+        -125.0,
+        -161.5,
+        -135.0,
+        -167.5,
+        -145.0,
+        -168.5,
+        -155.0,
+        -168.5,
+        -165.0,
+        -142.5,
+        -175.0,
+        -145.5,
+        -185.0,
+        -145.5,
+        -195.0,
+        -144.5,
+        -205.0,
+        -83.5,
+        -214.0,
+        -10.5,
+        -214.0,
+        11.5,
+        -205.0,
+        84.5,
+        -195.0,
+        145.5,
+        -185.0,
+        146.5,
+        -175.0,
+        146.5,
+        -165.0,
+        143.5,
+        -155.0,
+        169.5,
+        -145.0,
+        169.5,
+        -135.0,
+        168.5,
+        -125.0,
+        162.5,
+        -115.0,
+        187.5,
+        -105.0,
+        186.5,
+        -95.0,
+        184.5,
+        -85.0,
+        181.5,
+        -75.0,
+        176.5,
+        -65.0,
+        169.5,
+        -55.0,
+        153.5,
+        -45.0,
+        143.5,
+        -35.0,
+        134.5,
+        -25.0,
+        128.5,
+        -15.0,
+        126.5,
+        -5.0,
+        127.5,
+        5.0,
+        129.5,
+        15.0,
+        130.5,
+        25.0,
+        128.5,
+        35.0,
+        124.5,
+        45.0,
+        119.5,
+        55.0,
+        112.5,
+        65.0,
+        105.5,
+        75.0,
+        98.5,
+        85.0,
+        92.5,
+        95.0,
+        86.5,
+        105.0,
+        80.5,
+        115.0,
+        76.5,
+        125.0,
+        72.5,
+        135.0,
+        68.5,
+        145.0,
+        65.5,
+        155.0,
+        62.5,
+        165.0,
+        59.5,
+        175.0,
+        56.5,
+        185.0,
+        50.5,
+        195.0,
+        43.5,
+        205.0,
+        33.5,
+        215.0,
+        16.5
+    ],
+    "builtInMods": [
+        "fz_leader",
+        "fz_era_threat",
+        "fz_era_shrouded"
+    ],
+    "center": [
+        187.0,
+        215.0
+    ],
+    "collisionRadius": 247,
+    "coversColor": "",
+    "engineSlots": [
+        {
+            "angle": 180,
+            "contrailSize": 12,
+            "length": 15,
+            "location": [
+                -209.0,
+                67.0
+            ],
+            "style": "DWELLER",
+            "width": 6
+        },
+        {
+            "angle": 180,
+            "contrailSize": 12,
+            "length": 15,
+            "location": [
+                -209.0,
+                50.0
+            ],
+            "style": "DWELLER",
+            "width": 6
+        },
+        {
+            "angle": 180,
+            "contrailSize": 12,
+            "length": 15,
+            "location": [
+                -209.0,
+                32.0
+            ],
+            "style": "DWELLER",
+            "width": 6
+        },
+        {
+            "angle": 180,
+            "contrailSize": 12,
+            "length": 15,
+            "location": [
+                -209.0,
+                -32.0
+            ],
+            "style": "DWELLER",
+            "width": 6
+        },
+        {
+            "angle": 180,
+            "contrailSize": 12,
+            "length": 15,
+            "location": [
+                -209.0,
+                -50.0
+            ],
+            "style": "DWELLER",
+            "width": 6
+        },
+        {
+            "angle": 180,
+            "contrailSize": 12,
+            "length": 15,
+            "location": [
+                -209.0,
+                -67.0
+            ],
+            "style": "DWELLER",
+            "width": 6
+        }
+    ],
+    "height": 430,
+    "hullId": "fz_leader_t11",
+    "hullName": "Malebolge Mk. II",
+    "hullSize": "CAPITAL_SHIP",
+    "shieldCenter": [
+        0,
+        0
+    ],
+    "shieldRadius": 249,
+    "spriteName": "graphics/ships/from_zero/fz_leader_t11.png",
+    "style": "DWELLER",
+    "viewOffset": 0,
+    "weaponSlots": [
+        {
+            "angle": 0,
+            "arc": 10,
+            "id": "WS 001",
+            "locations": [
+                97.0,
+                43.0
+            ],
+            "mount": "HARDPOINT",
+            "size": "LARGE",
+            "type": "SYNERGY"
+        },
+        {
+            "angle": 0,
+            "arc": 10,
+            "id": "WS 002",
+            "locations": [
+                97.0,
+                -43.0
+            ],
+            "mount": "HARDPOINT",
+            "size": "LARGE",
+            "type": "SYNERGY"
+        },
+        {
+            "angle": 45,
+            "arc": 220,
+            "id": "WS 003",
+            "locations": [
+                -10.0,
+                92.0
+            ],
+            "mount": "TURRET",
+            "size": "LARGE",
+            "type": "SYNERGY"
+        },
+        {
+            "angle": -45,
+            "arc": 220,
+            "id": "WS 004",
+            "locations": [
+                -10.0,
+                -92.0
+            ],
+            "mount": "TURRET",
+            "size": "LARGE",
+            "type": "SYNERGY"
+        },
+        {
+            "angle": 70,
+            "arc": 220,
+            "id": "WS 005",
+            "locations": [
+                -75.0,
+                65.0
+            ],
+            "mount": "TURRET",
+            "size": "LARGE",
+            "type": "SYNERGY"
+        },
+        {
+            "angle": -70,
+            "arc": 220,
+            "id": "WS 006",
+            "locations": [
+                -75.0,
+                -65.0
+            ],
+            "mount": "TURRET",
+            "size": "LARGE",
+            "type": "SYNERGY"
+        },
+        {
+            "angle": 0,
+            "arc": 300,
+            "id": "WS 007",
+            "locations": [
+                -40.0,
+                0.0
+            ],
+            "mount": "TURRET",
+            "size": "MEDIUM",
+            "type": "SYNERGY"
+        },
+        {
+            "angle": 0,
+            "arc": 300,
+            "id": "WS 008",
+            "locations": [
+                -90.0,
+                0.0
+            ],
+            "mount": "TURRET",
+            "size": "MEDIUM",
+            "type": "SYNERGY"
+        },
+        {
+            "angle": 30,
+            "arc": 240,
+            "id": "WS 009",
+            "locations": [
+                -17.0,
+                35.0
+            ],
+            "mount": "TURRET",
+            "size": "MEDIUM",
+            "type": "SYNERGY"
+        },
+        {
+            "angle": -30,
+            "arc": 240,
+            "id": "WS 010",
+            "locations": [
+                -17.0,
+                -35.0
+            ],
+            "mount": "TURRET",
+            "size": "MEDIUM",
+            "type": "SYNERGY"
+        },
+        {
+            "angle": 100,
+            "arc": 200,
+            "id": "WS 011",
+            "locations": [
+                -120.0,
+                92.0
+            ],
+            "mount": "TURRET",
+            "size": "MEDIUM",
+            "type": "SYNERGY"
+        },
+        {
+            "angle": -100,
+            "arc": 200,
+            "id": "WS 012",
+            "locations": [
+                -120.0,
+                -92.0
+            ],
+            "mount": "TURRET",
+            "size": "MEDIUM",
+            "type": "SYNERGY"
+        },
+        {
+            "angle": 20,
+            "arc": 200,
+            "id": "WS 013",
+            "locations": [
+                55.0,
+                22.0
+            ],
+            "mount": "TURRET",
+            "size": "SMALL",
+            "type": "SYNERGY"
+        },
+        {
+            "angle": -20,
+            "arc": 200,
+            "id": "WS 014",
+            "locations": [
+                55.0,
+                -22.0
+            ],
+            "mount": "TURRET",
+            "size": "SMALL",
+            "type": "SYNERGY"
+        },
+        {
+            "angle": 120,
+            "arc": 200,
+            "id": "WS 015",
+            "locations": [
+                -155.0,
+                69.0
+            ],
+            "mount": "TURRET",
+            "size": "SMALL",
+            "type": "SYNERGY"
+        },
+        {
+            "angle": -120,
+            "arc": 200,
+            "id": "WS 016",
+            "locations": [
+                -155.0,
+                -69.0
+            ],
+            "mount": "TURRET",
+            "size": "SMALL",
+            "type": "SYNERGY"
+        },
+        {
+            "angle": 160,
+            "arc": 200,
+            "id": "WS 017",
+            "locations": [
+                -165.0,
+                27.0
+            ],
+            "mount": "TURRET",
+            "size": "SMALL",
+            "type": "SYNERGY"
+        },
+        {
+            "angle": -160,
+            "arc": 200,
+            "id": "WS 018",
+            "locations": [
+                -165.0,
+                -27.0
+            ],
+            "mount": "TURRET",
+            "size": "SMALL",
+            "type": "SYNERGY"
+        }
+    ],
+    "width": 374
+}

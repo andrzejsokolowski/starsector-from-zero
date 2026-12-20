@@ -42,6 +42,9 @@ public final class Leader implements ColonyInteractionListener {
 
     /** Called on every game load. */
     public static void install() {
+        // 0.21.0 (FZ-96): with the leader ship turned off in LunaLib none is given, and one already in the save is a
+        // normal ship (sold, it stays on the market).
+        if (!Settings.shipHalf()) return;
         Global.getSector().getListenerManager().addListener(new Leader(), true);
         giveIfNew();
         snapshot();

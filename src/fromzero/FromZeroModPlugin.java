@@ -57,18 +57,36 @@ public class FromZeroModPlugin extends BaseModPlugin {
                     Global.getSettings().getMergedJSON(fromzero.flotilla.Upgrades.FITTINGS_PATH),
                     Global.getSettings().getMergedJSON(fromzero.flotilla.Upgrades.DECISIONS_PATH),
                     Modules.get().families.keySet()));
+            // 0.21.0 (FZ-40, FZ-41): the leader ship's upgrade line; every hull on it must exist.
+            fromzero.leader.Ladder.set(fromzero.leader.Ladder.parse(
+                    Global.getSettings().getMergedJSON(fromzero.leader.Ladder.PATH)));
+            for (fromzero.leader.Ladder.Step step : fromzero.leader.Ladder.get().steps) {
+                if (Global.getSettings().getHullSpec(step.hullId) == null) {
+                    throw new RuntimeException("leader.json: no hull " + step.hullId);
+                }
+            }
         } catch (Exception e) {
             throw new RuntimeException("From Zero: a file in data/config/from_zero is broken: " + e.getMessage(), e);
         }
-        Manage.addPage(MOD_ID, FromZeroPage.TAB_NAME, new Color(200, 170, 80), new FromZeroPage());
+        addPage();
         // 0.9.0 (FZ-47): furniture tooltips say what each piece does in the captain's cabin.
         Furniture.addPlace(MOD_ID + "_cabin", CabinWatch.PLACE);
         Clock.onDay(DAILY);
-        Clock.onTick(Crew::economyTick);
-        Clock.onTick(fromzero.captains.Captains::economyTick);
+        // 0.21.0 (FZ-96): payroll, captains' pay and the stores only while frames and logistics are on. The cabin's month
+        // end checks the ship half itself (Cabin.working).
+        Clock.onTick(() -> {
+            if (Settings.logisticsHalf()) Crew.economyTick();
+        });
+        Clock.onTick(() -> {
+            if (Settings.logisticsHalf()) fromzero.captains.Captains.economyTick();
+        });
         // 0.11.0 (FZ-25): the frames' stores: people and production every economy tick, Trading Posts each month.
-        Clock.onTick(fromzero.flotilla.Stores::economyTick);
-        Clock.onMonth(fromzero.flotilla.Stores::monthly);
+        Clock.onTick(() -> {
+            if (Settings.logisticsHalf()) fromzero.flotilla.Stores.economyTick();
+        });
+        Clock.onMonth(() -> {
+            if (Settings.logisticsHalf()) fromzero.flotilla.Stores.monthly();
+        });
         Clock.onMonth(CabinWatch.MONTHLY);
         // 0.13.0 (FZ-46): fittings show their hull mod's icon.
         for (fromzero.flotilla.Upgrades.Fitting ft : fromzero.flotilla.Upgrades.get().fittings.values()) {
@@ -89,6 +107,10 @@ public class FromZeroModPlugin extends BaseModPlugin {
         }
     }
 
+    private static void addPage() {
+        Manage.addPage(MOD_ID, FromZeroPage.TAB_NAME, new Color(200, 170, 80), new FromZeroPage());
+    }
+
     private static final String[] GAME_ICONS = {
             "graphics/ui/icons/fleettab/cargo_24x16.png",
             "graphics/ui/icons/fleettab/fuel_24x16.png",
@@ -102,23 +124,39 @@ public class FromZeroModPlugin extends BaseModPlugin {
 
     @Override
     public void onGameLoad(boolean newGame) {
+        // 0.21.0 (FZ-96): the two halves are read once per load. A half that is off does nothing and is hidden; nothing is
+        // taken out of the save, so it carries on when it is turned on again.
+        Settings.readHalves();
+        boolean ship = Settings.shipHalf();
+        boolean logistics = Settings.logisticsHalf();
         State.get();
         Clock.install();
         Leader.install();
         Feats.install();
         fromzero.frames.Fragments.clear();
-        Merchants.update(new Random());
-        fromzero.yard.Foremen.place(new Random());
-        if (newGame) fromzero.yard.Foremen.carryIn();
-        Workshop.tidy();
-        Workshop.giveStart();
+        if (logistics) {
+            Merchants.update(new Random());
+            fromzero.yard.Foremen.place(new Random());
+            if (newGame) fromzero.yard.Foremen.carryIn();
+            Workshop.tidy();
+            Workshop.giveStart();
+        }
+        // Frame merchants and foremen leave the comm directories while the half is off, and come back with it.
+        Merchants.setHidden(!logistics);
+        fromzero.yard.Foremen.setHidden(!logistics);
         CabinWatch.install();
+        // Both halves off: no From Zero tab on the Manage screen (added back when a half is on again).
+        if (!ship && !logistics) Manage.removePage(MOD_ID);
+        else if (!Manage.hasPage(MOD_ID)) addPage();
+        // The fleet rules follow the halves at once (with frames and logistics off, the base game's numbers come back).
         Workshop.refreshFleet();
     }
 
     private static final Clock.Daily DAILY = () -> {
-        Leader.snapshot();
+        if (Settings.shipHalf()) Leader.snapshot();
         Feats.scan();
+        // 0.21.0 (FZ-96): everything below is the frames and logistics half.
+        if (!Settings.logisticsHalf()) return;
         Merchants.update(new Random());
         fromzero.yard.Foremen.place(new Random());
         Yards.daily();

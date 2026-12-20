@@ -29,6 +29,34 @@ public final class Settings {
         }
     }
 
+    // ---- 0.21.0 (FZ-96): the two halves, each can be turned off in LunaLib ----
+
+    /** 0.21.0 (FZ-96): what a Console Commands command or a hidden screen says while the logistics half is off. */
+    public static final String LOGISTICS_OFF = "Frames and logistics are off in LunaLib.";
+
+    /** Read when a game loads ({@link #readHalves}), so a half never turns on or off in the middle of a game. */
+    private static boolean shipHalf = true;
+    private static boolean logisticsHalf = true;
+
+    /** 0.21.0 (FZ-96): reads both halves from LunaLib. Called first thing in onGameLoad. */
+    public static void readHalves() {
+        shipHalf = bool("fz_shipHalf", true);
+        logisticsHalf = bool("fz_logisticsHalf", true);
+    }
+
+    /** 0.21.0 (FZ-96): the leader ship, its Leader and Cabin pages and every cabin effect. */
+    public static boolean shipHalf() {
+        return shipHalf;
+    }
+
+    /**
+     * 0.21.0 (FZ-96): frames, modules, crew, stores, captains, research, production, foremen, merchants, yards, the drive
+     * bubble and the fleet rules. Off: civilian ships and logistics hull mods work as in the base game.
+     */
+    public static boolean logisticsHalf() {
+        return logisticsHalf;
+    }
+
     /** People in one embarked crew unit. */
     public static int crewUnit() {
         return Math.max(1, integer("fz_crewUnit", 100));

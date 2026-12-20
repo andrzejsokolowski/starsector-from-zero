@@ -388,7 +388,8 @@ tier 3."):
 - Shielded Cargo Holds: cargo scans count a ship's whole cargo as shielded when it has the hidden base game hull mod
   `shielded_holds` (`Misc.getShieldedCargoFraction`). `FleetRules` puts the shielded frames' cargo on the leader ship and
   the rest on the flagship or another combat ship, and sets `shieldOnLeader`; `Upgrades.watchShield` (CabinWatch, twice a
-  second) adds or removes the hull mod on the leader's variant. Only while the leader ship is in the fleet.
+  second) adds or removes the hull mod on the leader's variant. Only while the leader ship is in the fleet (0.21.0: see
+  below, the carrier now).
 - UI: `ui/UpgradeBoard` on the Frames page: Fittings and Decisions sections on the sheet, Add a fitting / Take a decision
   show the choices where the frame picture is (two or three columns). Fitting icons are the base game hull mods' sprites
   (loaded in `onApplicationLoad`).
@@ -647,3 +648,62 @@ Threat ships should have an A rating by default, shrouded shps a B"):
   full x (1 + ln(sum / full)) and a cut is 100 - (100 - full)^2 / (100 - 2 full + sum), never 100%; both keep the slope at
   the point, so no module counts more than the one before. `Totals.*Sum` keep the sums (`*Capped` are gone); the Fleet
   page tooltips show "-35.9% from -37.7% (less past -25%)".
+
+0.21.0 (FZ-96, the author: "I want each one to be toggleable off in lunasettings ... I dont want to make them dependant in
+100%"):
+
+- LunaLib `fz_shipHalf` (Leader ship) and `fz_logisticsHalf` (Frames and logistics), both on by default, read once per load
+  (`Settings.readHalves` first in onGameLoad, cached in `Settings.shipHalf()` / `logisticsHalf()`). A half that is off does
+  nothing and is hidden; nothing leaves `State`, so it carries on when turned on again. Shared, always on: `Feats`,
+  Fractal Fragments, `State`.
+- Ship half: `Leader.install` returns at once (no Zero on a new game, a Zero already in the save is a normal ship),
+  `Cabin.working()` is false (every cabin effect and the cabin's month end), no furniture in markets or loot, no cabin
+  lines in furniture tooltips, the daily snapshot stops. `LeaderCore` is unchanged.
+- Logistics half: the daily, economy-tick and month-end hooks of frames, crew, captains, stores, research, production,
+  yards, mutiny and extraction return; merchants and foremen not hired stay in `State` with their comm directory entries
+  hidden (`Merchants.setHidden`, `Foremen.setHidden`); no start flotilla; `FleetRules.apply` sets only the cabin's
+  every-ship effects (ship stats are built anew before every sync, so civilian hulls and logistics hull mods work as in
+  the base game) and takes the fleet's salvage share off; Dock Hangar off; every console command says "Frames and
+  logistics are off in LunaLib." (`console/Off`).
+- Pages: `FromZeroPage.shown(ship, logistics, production)`; both off, `Manage.removePage` on load (added back by the next
+  load with a half on).
+- Shielded Cargo Holds: `FleetRules.shieldShipId` is the frames' carrier (`FleetRules.carrier`: the leader ship while the
+  ship half is on, else the flagship, else any combat ship). `Upgrades.watchShield` puts the hidden hull mod on that ship
+  (a stock variant is copied first, then the fleet syncs again) with the variant tag `fz_shielded_holds`, and takes it off
+  every other fleet ship with that tag (or the leader ship).
+
+0.21.0 (FZ-40 to FZ-42, the leader ship's line; the author's onion, 2026-12-20: "I want to keep adding "Layers" on top of
+the low-tech hound-like leader ... It's like an onion in layers", then "Build"):
+
+- data/config/from_zero/leader.json: 14 hulls z_leader_t0 (Zero) to z_leader_t13 (Alpha Omega), era per hull (low
+  tech one step, every later research tier two), a cost list per step (credits, commodities, items and an anyOf 3 of 5 group
+  of feats and level, like the drive bubble; no research), ename (Alpha Omega). leader/Ladder parses it at startup
+  (every hull must exist), stepName writes "Midline II". leader/Upgrade: docked, the hull is swapped under the same
+  fleet member (setHullSpecAPI on a REFIT clone of the variant); weapons that do not fit the new hull's slot of the same
+  id go to cargo first (a weapon in a slot the hull lacks crashes the game); officer, name, CR, hull mods and S-mods stay.
+- Mounts in points (small 1, medium 3, large 9): 1, 2, 3, 5, 6, 8, 13, 26, 48 (Threat I 2/8/6, the author: "Look at all the free real estate on that ship"), 52, 65, 78 (Shrouded II 6/6/6), 85, 91
+  (Alpha Omega 7/7/7); RuntimeCheck checkLeaderLine reads them from the .ship files. Slot types follow the era: low and
+  midline ballistic (one midline missile), high tech energy, Remnant energy and synergy, Threat composite, Shrouded synergy,
+  Omega universal. Sizes: frigate to Midline II, destroyer High tech, cruiser Remnant and Threat I, capital from Threat II.
+- Era bonuses stack: Remnant z_phase_skimmer on F (data/shipsystems, the base game's DISPLACER with 5 charges, one every
+  5 s, range 500); Threat z_era_threat (leader/EraThreat: after 3 s without damage, 1% hull and 3% armor a second);
+  Shrouded z_era_shrouded (+25% top speed, +50% handling); Omega z_hex_shields and z_temporal.
+- Hex Shields (leader/HexShields, the author: like Triad Shields, always on, drawn like Halo's MJOLNIR shielding): a hex
+  grid of plates over the hull (getExactBounds orig segments), a DamageTakenModifier on hull hits only (the normal
+  shield still takes what it blocks): the plate under the hit takes it at shield rates by type, the hull none; a broken
+  plate is down 15 s; recharge after 4 s without hits, 25 s from empty at zero flux, five times slower at full flux; no flux.
+  Drawn by a layered rendering plugin (additive orange outlines, a flash and sparks where hit, red as it weakens). Studied
+  from Triad Shields' behaviour, none of its code.
+- Temporal Shell on its own key (leader/TemporalKey): right click is the shield, F the Phase Skimmer, LunaLib
+  z_temporalKey (Keycode, Left Alt 56, the key MagicLib subsystems use too). Read with Keyboard.isKeyDown only while
+  the player pilots the ship (engine.isUIAutopilotOn() is true then); states in, active, out, cooldown (1, 8, 2, 12 s);
+  time x3 at full effect (ship time mult, and the engine's 1/x for the player ship), 15% of base flux as soft flux; a small
+  AI otherwise; the HUD line through maintainStatusForPlayerShip.
+- Leader page: ui/LeaderBoard (the ship now, the next step with its cost and Upgrade, the whole line along the bottom).
+  Cabin slots by tier: 14 entries in cabin.json.
+- Sprites: rt-source/leader/onion.py (style sheets of base game sprites by era, a canvas with the previous hull's Gemini
+  master scaled smoothly at the new hull's scale, the cut: green away, mirrored left half, scaled to the hull's height),
+  prompts in prompts.py, masters in rt-source/leader/masters. hulls.py writes ship_data.csv rows, descriptions, codex
+  variants and the .ship files (slots from `mounts.py` LAYOUTS: the author's mount rules of 2026-12-20, turrets inside the casing, hardpoints on edges and at the front, big guns in the open middle, point defense at the back and sides; engines on the painted nozzles where `ENGINE_SPOTS` has them, else along the back edge; bounds from the outline). Mounts are painted into the sprite: magenta marks at the layout spots on the master, then a Gemini edit turns them into solid dark sockets; masters are cut with soft edges (`onion.soft_resize`, premultiplied alpha); `onion.cut_green` keys only green joined to the border or nearly pure green, so a pale green sheen on Omega plates stays solid. Test command `FZLeaderStep [n]` puts the leader ship on any step (`Upgrade.jumpTo`). Never paste
+  the small game sprite into a canvas: blown up it comes back blocky next to the new shell (the author: "why is there such
+  a big difference in pixelation?").

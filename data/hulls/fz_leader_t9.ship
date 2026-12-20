@@ -1,0 +1,431 @@
+{
+    "bounds": [
+        160.0,
+        -33.5,
+        152.0,
+        -47.5,
+        144.0,
+        -54.5,
+        136.0,
+        -62.5,
+        128.0,
+        -66.5,
+        120.0,
+        -70.5,
+        112.0,
+        -71.5,
+        104.0,
+        -79.5,
+        96.0,
+        -82.5,
+        88.0,
+        -82.5,
+        80.0,
+        -92.5,
+        72.0,
+        -100.5,
+        64.0,
+        -105.5,
+        56.0,
+        -108.5,
+        48.0,
+        -112.5,
+        40.0,
+        -113.5,
+        32.0,
+        -114.5,
+        24.0,
+        -112.5,
+        16.0,
+        -109.5,
+        8.0,
+        -103.5,
+        0.0,
+        -95.5,
+        -8.0,
+        -95.5,
+        -16.0,
+        -109.5,
+        -24.0,
+        -111.5,
+        -32.0,
+        -117.5,
+        -40.0,
+        -121.5,
+        -48.0,
+        -123.5,
+        -56.0,
+        -123.5,
+        -64.0,
+        -123.5,
+        -72.0,
+        -126.5,
+        -80.0,
+        -125.5,
+        -88.0,
+        -122.5,
+        -96.0,
+        -117.5,
+        -104.0,
+        -113.5,
+        -112.0,
+        -102.5,
+        -120.0,
+        -103.5,
+        -128.0,
+        -101.5,
+        -136.0,
+        -97.5,
+        -144.0,
+        -96.5,
+        -152.0,
+        -57.5,
+        -159.0,
+        -27.5,
+        -159.0,
+        28.5,
+        -152.0,
+        58.5,
+        -144.0,
+        97.5,
+        -136.0,
+        98.5,
+        -128.0,
+        102.5,
+        -120.0,
+        104.5,
+        -112.0,
+        103.5,
+        -104.0,
+        114.5,
+        -96.0,
+        118.5,
+        -88.0,
+        123.5,
+        -80.0,
+        126.5,
+        -72.0,
+        127.5,
+        -64.0,
+        124.5,
+        -56.0,
+        124.5,
+        -48.0,
+        124.5,
+        -40.0,
+        122.5,
+        -32.0,
+        118.5,
+        -24.0,
+        112.5,
+        -16.0,
+        110.5,
+        -8.0,
+        96.5,
+        0.0,
+        96.5,
+        8.0,
+        104.5,
+        16.0,
+        110.5,
+        24.0,
+        113.5,
+        32.0,
+        115.5,
+        40.0,
+        114.5,
+        48.0,
+        113.5,
+        56.0,
+        109.5,
+        64.0,
+        106.5,
+        72.0,
+        101.5,
+        80.0,
+        93.5,
+        88.0,
+        83.5,
+        96.0,
+        83.5,
+        104.0,
+        80.5,
+        112.0,
+        72.5,
+        120.0,
+        71.5,
+        128.0,
+        67.5,
+        136.0,
+        63.5,
+        144.0,
+        55.5,
+        152.0,
+        48.5,
+        160.0,
+        34.5
+    ],
+    "builtInMods": [
+        "fz_leader",
+        "fz_era_threat"
+    ],
+    "center": [
+        127.0,
+        160.0
+    ],
+    "collisionRadius": 176,
+    "coversColor": "",
+    "engineSlots": [
+        {
+            "angle": 180,
+            "contrailSize": 20,
+            "length": 25,
+            "location": [
+                -149.0,
+                48.0
+            ],
+            "style": "THREAT",
+            "width": 10
+        },
+        {
+            "angle": 180,
+            "contrailSize": 20,
+            "length": 25,
+            "location": [
+                -150.0,
+                28.0
+            ],
+            "style": "THREAT",
+            "width": 10
+        },
+        {
+            "angle": 180,
+            "contrailSize": 20,
+            "length": 25,
+            "location": [
+                -150.0,
+                -28.0
+            ],
+            "style": "THREAT",
+            "width": 10
+        },
+        {
+            "angle": 180,
+            "contrailSize": 20,
+            "length": 25,
+            "location": [
+                -149.0,
+                -48.0
+            ],
+            "style": "THREAT",
+            "width": 10
+        }
+    ],
+    "height": 320,
+    "hullId": "fz_leader_t9",
+    "hullName": "Swarmbane Mk. II",
+    "hullSize": "CAPITAL_SHIP",
+    "shieldCenter": [
+        0,
+        0
+    ],
+    "shieldRadius": 178,
+    "spriteName": "graphics/ships/from_zero/fz_leader_t9.png",
+    "style": "THREAT",
+    "viewOffset": 0,
+    "weaponSlots": [
+        {
+            "angle": 0,
+            "arc": 300,
+            "id": "WS 001",
+            "locations": [
+                -23.0,
+                0.0
+            ],
+            "mount": "TURRET",
+            "size": "LARGE",
+            "type": "COMPOSITE"
+        },
+        {
+            "angle": 0,
+            "arc": 10,
+            "id": "WS 002",
+            "locations": [
+                120.0,
+                49.0
+            ],
+            "mount": "HARDPOINT",
+            "size": "LARGE",
+            "type": "COMPOSITE"
+        },
+        {
+            "angle": 0,
+            "arc": 10,
+            "id": "WS 003",
+            "locations": [
+                120.0,
+                -49.0
+            ],
+            "mount": "HARDPOINT",
+            "size": "LARGE",
+            "type": "COMPOSITE"
+        },
+        {
+            "angle": 45,
+            "arc": 210,
+            "id": "WS 004",
+            "locations": [
+                30.0,
+                69.0
+            ],
+            "mount": "TURRET",
+            "size": "MEDIUM",
+            "type": "COMPOSITE"
+        },
+        {
+            "angle": -45,
+            "arc": 210,
+            "id": "WS 005",
+            "locations": [
+                30.0,
+                -69.0
+            ],
+            "mount": "TURRET",
+            "size": "MEDIUM",
+            "type": "COMPOSITE"
+        },
+        {
+            "angle": 70,
+            "arc": 200,
+            "id": "WS 006",
+            "locations": [
+                -52.0,
+                41.0
+            ],
+            "mount": "TURRET",
+            "size": "MEDIUM",
+            "type": "COMPOSITE"
+        },
+        {
+            "angle": -70,
+            "arc": 200,
+            "id": "WS 007",
+            "locations": [
+                -52.0,
+                -41.0
+            ],
+            "mount": "TURRET",
+            "size": "MEDIUM",
+            "type": "COMPOSITE"
+        },
+        {
+            "angle": 120,
+            "arc": 200,
+            "id": "WS 008",
+            "locations": [
+                -90.0,
+                82.0
+            ],
+            "mount": "TURRET",
+            "size": "MEDIUM",
+            "type": "COMPOSITE"
+        },
+        {
+            "angle": -120,
+            "arc": 200,
+            "id": "WS 009",
+            "locations": [
+                -90.0,
+                -82.0
+            ],
+            "mount": "TURRET",
+            "size": "MEDIUM",
+            "type": "COMPOSITE"
+        },
+        {
+            "angle": 30,
+            "arc": 200,
+            "id": "WS 010",
+            "locations": [
+                72.0,
+                11.0
+            ],
+            "mount": "TURRET",
+            "size": "SMALL",
+            "type": "COMPOSITE"
+        },
+        {
+            "angle": -30,
+            "arc": 200,
+            "id": "WS 011",
+            "locations": [
+                72.0,
+                -11.0
+            ],
+            "mount": "TURRET",
+            "size": "SMALL",
+            "type": "COMPOSITE"
+        },
+        {
+            "angle": 90,
+            "arc": 200,
+            "id": "WS 012",
+            "locations": [
+                -36.0,
+                87.0
+            ],
+            "mount": "TURRET",
+            "size": "SMALL",
+            "type": "COMPOSITE"
+        },
+        {
+            "angle": -90,
+            "arc": 200,
+            "id": "WS 013",
+            "locations": [
+                -36.0,
+                -87.0
+            ],
+            "mount": "TURRET",
+            "size": "SMALL",
+            "type": "COMPOSITE"
+        },
+        {
+            "angle": 150,
+            "arc": 200,
+            "id": "WS 014",
+            "locations": [
+                -115.0,
+                27.0
+            ],
+            "mount": "TURRET",
+            "size": "SMALL",
+            "type": "COMPOSITE"
+        },
+        {
+            "angle": -150,
+            "arc": 200,
+            "id": "WS 015",
+            "locations": [
+                -115.0,
+                -27.0
+            ],
+            "mount": "TURRET",
+            "size": "SMALL",
+            "type": "COMPOSITE"
+        },
+        {
+            "angle": 180,
+            "arc": 220,
+            "id": "WS 016",
+            "locations": [
+                -95.0,
+                0.0
+            ],
+            "mount": "TURRET",
+            "size": "SMALL",
+            "type": "COMPOSITE"
+        }
+    ],
+    "width": 254
+}

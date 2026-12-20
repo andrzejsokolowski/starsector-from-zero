@@ -23,6 +23,7 @@ public class FZChangeGrade implements BaseCommand {
             Console.showMessage("Campaign only.");
             return CommandResult.WRONG_CONTEXT;
         }
+        if (Off.logistics()) return CommandResult.ERROR;
         String[] a = args.trim().toLowerCase(java.util.Locale.ROOT).split("\\s+");
         List<String> props = new ArrayList<>(Catalog.get().properties.keySet());
         if (a.length != 2 || !(props.contains(a[0]) || "all".equals(a[0]))) {

@@ -203,6 +203,14 @@ public final class Foremen {
         }
     }
 
+    /** 0.21.0 (FZ-96): foremen not hired leave the comm directories while frames and logistics are off, as merchants do. */
+    public static void setHidden(boolean hidden) {
+        for (Foreman s : states().values()) {
+            if (s.hired || s.marketId == null) continue;
+            fromzero.shop.Merchants.hide(s.person, Global.getSector().getEconomy().getMarket(s.marketId), hidden);
+        }
+    }
+
     /** The painted portrait's path, or null. */
     public static String portraitPath(Def d) {
         try {

@@ -44,6 +44,28 @@ public final class FromZeroPage implements ManagePage {
     /** 0.18.0 (FZ-82): PRODUCTION's tab shows once research opens it. */
     enum Mode { FLEET, FRAMES, MODULES, CREW, STORES, CAPTAINS, RESEARCH, PRODUCTION, FOREMEN, LEADER, QUARTERS }
 
+    /**
+     * 0.21.0 (FZ-96): the pages of the halves turned on in LunaLib: Leader and Cabin for the leader ship, the rest for
+     * frames and logistics (Production once research opens it). Both on: every page, as before.
+     */
+    static List<Mode> shown(boolean ship, boolean logistics, boolean production) {
+        List<Mode> out = new java.util.ArrayList<>();
+        for (Mode md : Mode.values()) {
+            boolean shipPage = md == Mode.LEADER || md == Mode.QUARTERS;
+            if (shipPage ? !ship : !logistics) continue;
+            if (md == Mode.PRODUCTION && !production) continue;
+            out.add(md);
+        }
+        return out;
+    }
+
+    /** 0.21.0 (FZ-96): {@link #shown} by name, for the runtime check. */
+    public static List<String> shownNames(boolean ship, boolean logistics, boolean production) {
+        List<String> out = new java.util.ArrayList<>();
+        for (Mode md : shown(ship, logistics, production)) out.add(md.name());
+        return out;
+    }
+
     /** The page shown last, so the tab opens where the player left it. */
     private static Mode last = Mode.FLEET;
     /** The frame chosen last, shared by the Frames and Modules pages. */
@@ -114,15 +136,17 @@ public final class FromZeroPage implements ManagePage {
         @Override
         protected void build() {
             // 0.18.0 (FZ-82): the Production tab only once research opens it, after Research.
-            boolean prodOpen = fromzero.production.Production.unlocked();
-            if (mode == Mode.PRODUCTION && !prodOpen) mode = Mode.FLEET;
-            List<Mode> modeList = new java.util.ArrayList<>();
-            List<String> nameList = new java.util.ArrayList<>();
-            for (Mode md : Mode.values()) {
-                if (md == Mode.PRODUCTION && !prodOpen) continue;
-                modeList.add(md);
-                nameList.add(tabName(md));
+            // 0.21.0 (FZ-96): only the pages of the halves that are on.
+            boolean logistics = Settings.logisticsHalf();
+            List<Mode> modeList = shown(Settings.shipHalf(), logistics,
+                    logistics && fromzero.production.Production.unlocked());
+            if (modeList.isEmpty()) {
+                text("From Zero is off in LunaLib.", Misc.getGrayColor(), M, TOP, width - 2 * M);
+                return;
             }
+            if (!modeList.contains(mode)) mode = modeList.get(0);
+            List<String> nameList = new java.util.ArrayList<>();
+            for (Mode md : modeList) nameList.add(tabName(md));
             Mode[] modes = modeList.toArray(new Mode[0]);
             float step = modes.length > 10 ? 96f : TAB_STEP;
             for (int i = 0; i < modes.length; i++) {
@@ -226,6 +250,7 @@ public final class FromZeroPage implements ManagePage {
         private void act(String a) {
             if (upgrades.act(a)) return;
             if (FleetView.act(this, a)) return;
+            if (LeaderBoard.act(this, a)) return;
             if (board.act(a)) return;
             if (research.act(a)) return;
             if (production.act(a)) return;
@@ -442,52 +467,8 @@ public final class FromZeroPage implements ManagePage {
         // ---- Leader ----
 
         private void buildLeader() {
-            float cardW = Math.min(width - 2 * M, 620f);
-            float y = TOP + 4f;
-            box(M, y, cardW, 220f);
-
-            FleetMemberAPI member = Leader.inFleet();
-            State state = State.get();
-            ShipVariantAPI variant = member != null ? member.getVariant() : state.getLeaderSnapshot();
-            if (variant == null) variant = Global.getSettings().getVariant(Leader.START_VARIANT);
-            ShipHullSpecAPI hull = variant.getHullSpec();
-            String name = member != null ? member.getShipName() : state.getLeaderName();
-
-            SpriteAPI s = Global.getSettings().getSprite(hull.getSpriteName());
-            picture(s, M + 20f, y + 20f, 150f, 180f);
-
-            float x = M + 190f;
-            float w = cardW - 190f - 20f;
-            label(name == null ? hull.getHullName() : name, GOLD, x, y + 18f, w, 24f, Alignment.LMID,
-                    Fonts.INSIGNIA_LARGE);
-            text(hull.getHullName() + ", tier " + tier(hull), x, y + 48f, w);
-
-            Leader.Where where = Leader.where();
-            if (where == Leader.Where.FLEET) {
-                text("In your fleet", Misc.getPositiveHighlightColor(), x, y + 76f, w);
-            } else if (where == Leader.Where.STORAGE) {
-                MarketAPI at = Leader.inStorage();
-                text("In storage at " + (at == null ? "a market" : at.getName()), x, y + 76f, w);
-            } else {
-                text("Not in your fleet", Misc.getNegativeHighlightColor(), x, y + 76f, w);
-                float fee = Leader.fee();
-                MarketAPI dock = Leader.dock();
-                boolean rich = Leader.credits() >= fee;
-                button("bring_back", "Bring it back: " + Misc.getDGSCredits(fee), x, y + 112f, 260f, 32f,
-                        dock != null && rich);
-                if (dock == null) {
-                    tip(x, y + 112f, 260f, 32f, "Dock at a market with a spaceport or station.");
-                } else if (!rich) {
-                    tip(x, y + 112f, 260f, 32f, "You have " + Misc.getDGSCredits(Leader.credits()) + ".");
-                }
-            }
-        }
-
-        /** The number after "_t" in the hull id, such as 0 for fz_leader_t0. */
-        private static String tier(ShipHullSpecAPI hull) {
-            String id = hull.getBaseHullId() != null ? hull.getBaseHullId() : hull.getHullId();
-            int at = id.lastIndexOf("_t");
-            return at < 0 ? "0" : id.substring(at + 2);
+            // 0.21.0 (FZ-41): the leader ship, the next step up its line and the whole line.
+            LeaderBoard.build(this, TOP, M, width, height);
         }
 
         // ---- Frames ----

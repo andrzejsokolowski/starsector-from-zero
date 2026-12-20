@@ -16,6 +16,7 @@ public class FZAddFrame implements BaseCommand {
             Console.showMessage("Campaign only.");
             return CommandResult.WRONG_CONTEXT;
         }
+        if (Off.logistics()) return CommandResult.ERROR;
         String[] a = args.trim().toLowerCase(java.util.Locale.ROOT).split("\\s+");
         Catalog.Model m = a.length == 0 ? null : Catalog.get().model(a[0]);
         if (m == null) {

@@ -21,6 +21,7 @@ public class FZFinishBuilds implements BaseCommand {
             Console.showMessage("Campaign only.");
             return CommandResult.WRONG_CONTEXT;
         }
+        if (Off.logistics()) return CommandResult.ERROR;
         int n = 0;
         for (Build b : new ArrayList<>(State.get().builds())) {
             if (b.type() == null) continue;

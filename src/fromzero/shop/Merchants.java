@@ -119,6 +119,29 @@ public final class Merchants {
 
     }
 
+    /**
+     * 0.21.0 (FZ-96): with frames and logistics turned off the merchants stay in the save but leave the comm directories
+     * (their entries are hidden); turned on again, they are back.
+     */
+    public static void setHidden(boolean hidden) {
+        for (Shop s : State.get().shops().values()) {
+            MarketAPI m = Global.getSector().getEconomy().getMarket(s.marketId);
+            hide(s.person, m, hidden);
+        }
+    }
+
+    /** 0.21.0 (FZ-96): hides or shows a person's entry in their market's comm directory. */
+    public static void hide(PersonAPI p, MarketAPI m, boolean hidden) {
+        if (p == null || m == null) return;
+        try {
+            CommDirectoryAPI dir = m.getCommDirectory();
+            com.fs.starfarer.api.campaign.CommDirectoryEntryAPI e = dir == null ? null : dir.getEntryForPerson(p);
+            if (e != null && e.isHidden() != hidden) e.setHidden(hidden);
+        } catch (RuntimeException e) {
+            LOG.warn("From Zero: a comm directory entry could not change on " + m.getId(), e);
+        }
+    }
+
     private static PersonAPI arrive(MarketAPI m, Random random, String post, String flag, PersonImportance imp) {
         try {
             FactionAPI faction = m.getFaction();

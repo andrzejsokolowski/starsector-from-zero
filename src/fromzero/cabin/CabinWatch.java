@@ -93,13 +93,16 @@ public final class CabinWatch implements EveryFrameScript, ColonyInteractionList
         Global.getSector().addTransientListener(new Battles());
         crewBefore = -1;
         leaderCrBefore = -1f;
-        Cabin.tidy();
+        // 0.21.0 (FZ-96): the cabin is left as it is while the leader ship is turned off.
+        if (fromzero.Settings.shipHalf()) Cabin.tidy();
     }
 
     /** Registered once at startup: the shared furniture tooltips say what each piece does in the cabin. */
     public static final oddiszcommons.furniture.Furniture.Place PLACE = CabinWatch::describe;
 
     static boolean describe(String id, TooltipMakerAPI tooltip, float pad) {
+        // 0.21.0 (FZ-96): no cabin while the leader ship is turned off.
+        if (!fromzero.Settings.shipHalf()) return false;
         List<String> lines = Cabin.lines(id);
         if (lines.isEmpty()) return false;
         tooltip.addPara("In the captain's cabin:", Misc.getHighlightColor(), pad);
@@ -235,8 +238,9 @@ public final class CabinWatch implements EveryFrameScript, ColonyInteractionList
             LOG.error("From Zero: the cabin's docking effects failed", e);
         }
         // 0.11.0 (FZ-25): the frames' stores buy below their minimums and the Trading Posts sell above their maximums.
+        // 0.21.0 (FZ-96): only while frames and logistics are on.
         try {
-            fromzero.flotilla.Stores.docked(market);
+            if (fromzero.Settings.logisticsHalf()) fromzero.flotilla.Stores.docked(market);
         } catch (RuntimeException e) {
             LOG.error("From Zero: the stores' trading failed", e);
         }
@@ -251,7 +255,8 @@ public final class CabinWatch implements EveryFrameScript, ColonyInteractionList
     @Override
     public void reportPlayerOpenedMarketAndCargoUpdated(MarketAPI market) {
         try {
-            stock(market);
+            // 0.21.0 (FZ-96): From Zero's furniture is for the cabin, so none while the leader ship is turned off.
+            if (fromzero.Settings.shipHalf()) stock(market);
         } catch (RuntimeException e) {
             LOG.error("From Zero: stocking furniture failed", e);
         }
@@ -581,7 +586,8 @@ public final class CabinWatch implements EveryFrameScript, ColonyInteractionList
             LOG.error("From Zero: Fractal Fragment loot failed", e);
         }
         try {
-            if (loot == null || special(dialog)) return;
+            // 0.21.0 (FZ-96): no cabin furniture while the leader ship is turned off.
+            if (loot == null || special(dialog) || !fromzero.Settings.shipHalf()) return;
             SectorEntityToken target = dialog == null ? null : dialog.getInteractionTarget();
             boolean battle = target instanceof CampaignFleetAPI;
             CabinDefs d = CabinDefs.get();

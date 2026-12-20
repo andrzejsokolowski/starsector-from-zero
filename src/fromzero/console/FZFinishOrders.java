@@ -19,6 +19,7 @@ public class FZFinishOrders implements BaseCommand {
             Console.showMessage("Campaign only.");
             return CommandResult.WRONG_CONTEXT;
         }
+        if (Off.logistics()) return CommandResult.ERROR;
         int n = 0;
         for (Job j : new ArrayList<>(State.get().jobs())) {
             if (!j.isOrder()) continue;

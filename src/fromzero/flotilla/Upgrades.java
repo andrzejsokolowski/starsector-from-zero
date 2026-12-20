@@ -492,20 +492,44 @@ public final class Upgrades {
         return true;
     }
 
+    /** 0.21.0 (FZ-96): marks a variant From Zero gave Shielded Cargo Holds, so only those lose it again. */
+    static final String SHIELD_TAG = "fz_shielded_holds";
+
     /**
-     * Twice a second: the leader ship carries the shielded frames' cargo ({@code FleetRules}), so it carries the base
+     * Twice a second: the frames' carrier holds the shielded frames' cargo ({@code FleetRules}), so it carries the base
      * game's hidden Shielded Cargo Holds hull mod while there is such cargo on it, and loses it when there is none.
+     * 0.21.0 (FZ-96): the carrier is the leader ship, else the flagship or another combat ship (the leader ship turned
+     * off, sold or lost), the same ship {@code FleetRules} picks; any other ship of the fleet that From Zero gave the
+     * hull mod (or the leader ship) loses it.
      */
     public static void watchShield() {
-        FleetMemberAPI leader = Leader.inFleet();
-        if (leader == null || leader.getVariant() == null) return;
-        ShipVariantAPI v = leader.getVariant();
-        boolean want = fromzero.hullmods.FleetRules.shieldOnLeader;
-        boolean builtIn = v.getHullSpec() != null && v.getHullSpec().getBuiltInMods().contains(SHIELDED_HOLDS);
-        if (builtIn) return;
-        boolean has = v.getHullMods().contains(SHIELDED_HOLDS);
-        if (want && !has) v.addMod(SHIELDED_HOLDS);
-        else if (!want && has) v.removeMod(SHIELDED_HOLDS);
+        com.fs.starfarer.api.campaign.CampaignFleetAPI fleet = Global.getSector().getPlayerFleet();
+        if (fleet == null) return;
+        String want = fromzero.hullmods.FleetRules.shieldShipId;
+        boolean copied = false;
+        for (FleetMemberAPI m : fleet.getFleetData().getMembersListCopy()) {
+            ShipVariantAPI v = m.getVariant();
+            if (m.isFighterWing() || v == null) continue;
+            if (v.getHullSpec() != null && v.getHullSpec().getBuiltInMods().contains(SHIELDED_HOLDS)) continue;
+            boolean has = v.getHullMods().contains(SHIELDED_HOLDS);
+            boolean on = m.getId() != null && m.getId().equals(want);
+            if (on && !has) {
+                // A ship still on its stock variant shares it with others: it gets its own copy first.
+                if (v.isStockVariant() || v.getSource() != com.fs.starfarer.api.loading.VariantSource.REFIT) {
+                    v = v.clone();
+                    v.setSource(com.fs.starfarer.api.loading.VariantSource.REFIT);
+                    m.setVariant(v, false, true);
+                    copied = true;
+                }
+                v.addMod(SHIELDED_HOLDS);
+                v.addTag(SHIELD_TAG);
+            } else if (!on && has && (v.hasTag(SHIELD_TAG) || Leader.isLeader(m))) {
+                v.removeMod(SHIELDED_HOLDS);
+                v.removeTag(SHIELD_TAG);
+            }
+        }
+        // A new variant rebuilt that ship's stats without the fleet rules: the fleet syncs again.
+        if (copied) Workshop.refreshFleet();
     }
 
     /** The tag the base game's hull mods carry when they can only be fitted or removed at a dock. */
@@ -521,7 +545,8 @@ public final class Upgrades {
     public static void watchDock() {
         boolean want;
         try {
-            want = get().dock(fromzero.frames.Frames.owned());
+            // 0.21.0 (FZ-96): no Dock Hangar while frames and logistics are off.
+            want = fromzero.Settings.logisticsHalf() && get().dock(fromzero.frames.Frames.owned());
         } catch (RuntimeException e) {
             want = false;
         }

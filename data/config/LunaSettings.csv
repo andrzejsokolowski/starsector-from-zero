@@ -1,4 +1,9 @@
 fieldID,fieldName,fieldType,defaultValue,secondaryValue,fieldDescription,minValue,maxValue,tab
+fz_header_halves,Halves Header,Header,What From Zero does,,"Each part works without the other. A change takes effect when you load a game or start a new one.",,,
+fz_shipHalf,Leader ship,Boolean,true,,"Your leader ship, its upgrades and its cabin. Off: a new game starts without it, and the Leader and Cabin pages are hidden.",,,
+fz_logisticsHalf,Frames and logistics,Boolean,true,,"Frames, modules, crew, stores, research and the rest of the fleet logistics. Off: civilian ships and logistics hull mods work as in the base game.",,,
+fz_header_leader,Leader Header,Header,Leader ship,,,,,
+fz_temporalKey,Temporal Shell key,Keycode,56,,"The key that fires Temporal Shell on your leader ship from its Omega hulls on. Right click stays the shield and F the Phase Skimmer. Left Alt by default; other mods (MagicLib subsystems) may use it too.",,,
 fz_header_crew,Crew Header,Header,Embarked crew,,,,,
 fz_crewUnit,People per embarked crew,Int,100,,"How many crew from your cargo make one embarked crew on your frames.",10,1000,
 fz_header_logistics,Logistics Header,Header,Base game logistics for your fleet,,"These change only your own fleet. Other fleets keep the base game numbers.",,,

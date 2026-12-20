@@ -1,3 +1,10 @@
+Version 0.21.0 (2026-12-20)
+- The leader ship and the frames can each be turned off in LunaLib (Leader ship, Frames and logistics). A half that is off is hidden and does nothing; turned back on, it carries on where it was.
+- The leader ship grows: 14 steps from the Zero to Alpha Omega, low tech, then two for each research tier up to Omega. Each step is a new layer around the old ship, with more and bigger mounts in that tier's weapon types.
+- Upgrade it on the Leader page while docked: credits, materials and any 3 of 5 feats. It stays the same ship: officer, name, hull mods and S-mods stay; weapons that no longer fit go to your cargo.
+- Each tier past high tech adds a bonus that stays: Remnant a Phase Skimmer on F, Threat self-repairing plating, Shrouded more speed and handling, Omega Hex Shields (hexagon plates over the hull that soak hits for free and recharge, faster at low flux) and Temporal Shell on its own key (Left Alt by default, set in LunaLib).
+- Console: FZLeaderStep puts your leader ship on any step at once.
+
 Version 0.20.1 (2026-12-20)
 - Fleet support has no limits any more: past a point each effect grows more slowly, so more modules always help, but less each time.
 - Sensor range counts in full up to +400, supplies and fuel use cuts up to 25%, thrust up to 25%, salvage up to 50%. Past that, sensor range, thrust and salvage keep growing more and more slowly; supplies and fuel cuts get closer to 100% but never reach it.

@@ -21,6 +21,7 @@ public class FZResearchAll implements BaseCommand {
             Console.showMessage("Campaign only.");
             return CommandResult.WRONG_CONTEXT;
         }
+        if (Off.logistics()) return CommandResult.ERROR;
         State s = State.get();
         ResearchDefs d = ResearchDefs.get();
         for (ResearchDefs.Ring r : d.rings) {

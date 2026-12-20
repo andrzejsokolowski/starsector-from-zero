@@ -28,6 +28,7 @@ public class FZAddCaptain implements BaseCommand {
             Console.showMessage("Campaign only.");
             return CommandResult.WRONG_CONTEXT;
         }
+        if (Off.logistics()) return CommandResult.ERROR;
         String a = args.trim().toUpperCase(java.util.Locale.ROOT);
         CaptainDefs d = CaptainDefs.get();
         int grade = -1;

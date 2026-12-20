@@ -17,6 +17,7 @@ public class FZMaterials implements BaseCommand {
             Console.showMessage("Campaign only.");
             return CommandResult.WRONG_CONTEXT;
         }
+        if (Off.logistics()) return CommandResult.ERROR;
         int amount = 1000;
         if (!args.trim().isEmpty()) {
             try {

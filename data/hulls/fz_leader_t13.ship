@@ -1,0 +1,512 @@
+{
+    "bounds": [
+        266.0,
+        -15.5,
+        252.0,
+        -23.5,
+        238.0,
+        -64.5,
+        224.0,
+        -74.5,
+        210.0,
+        -82.5,
+        196.0,
+        -89.5,
+        182.0,
+        -88.5,
+        168.0,
+        -86.5,
+        154.0,
+        -89.5,
+        140.0,
+        -94.5,
+        126.0,
+        -141.5,
+        112.0,
+        -150.5,
+        98.0,
+        -157.5,
+        84.0,
+        -164.5,
+        70.0,
+        -171.5,
+        56.0,
+        -178.5,
+        42.0,
+        -185.5,
+        28.0,
+        -192.5,
+        14.0,
+        -198.5,
+        0.0,
+        -198.5,
+        -14.0,
+        -203.5,
+        -28.0,
+        -207.5,
+        -42.0,
+        -211.5,
+        -56.0,
+        -215.5,
+        -70.0,
+        -219.5,
+        -84.0,
+        -223.5,
+        -98.0,
+        -217.5,
+        -112.0,
+        -205.5,
+        -126.0,
+        -197.5,
+        -140.0,
+        -192.5,
+        -154.0,
+        -186.5,
+        -168.0,
+        -181.5,
+        -182.0,
+        -175.5,
+        -196.0,
+        -169.5,
+        -210.0,
+        -164.5,
+        -224.0,
+        -158.5,
+        -238.0,
+        -152.5,
+        -252.0,
+        -147.5,
+        -266.0,
+        -141.5,
+        -279.0,
+        -123.5,
+        -279.0,
+        124.5,
+        -266.0,
+        142.5,
+        -252.0,
+        148.5,
+        -238.0,
+        153.5,
+        -224.0,
+        159.5,
+        -210.0,
+        165.5,
+        -196.0,
+        170.5,
+        -182.0,
+        176.5,
+        -168.0,
+        182.5,
+        -154.0,
+        187.5,
+        -140.0,
+        193.5,
+        -126.0,
+        198.5,
+        -112.0,
+        206.5,
+        -98.0,
+        218.5,
+        -84.0,
+        224.5,
+        -70.0,
+        220.5,
+        -56.0,
+        216.5,
+        -42.0,
+        212.5,
+        -28.0,
+        208.5,
+        -14.0,
+        204.5,
+        0.0,
+        199.5,
+        14.0,
+        199.5,
+        28.0,
+        193.5,
+        42.0,
+        186.5,
+        56.0,
+        179.5,
+        70.0,
+        172.5,
+        84.0,
+        165.5,
+        98.0,
+        158.5,
+        112.0,
+        151.5,
+        126.0,
+        142.5,
+        140.0,
+        95.5,
+        154.0,
+        90.5,
+        168.0,
+        87.5,
+        182.0,
+        89.5,
+        196.0,
+        90.5,
+        210.0,
+        83.5,
+        224.0,
+        75.5,
+        238.0,
+        65.5,
+        252.0,
+        24.5,
+        266.0,
+        16.5
+    ],
+    "builtInMods": [
+        "fz_leader",
+        "fz_era_threat",
+        "fz_era_shrouded",
+        "fz_hex_shields",
+        "fz_temporal"
+    ],
+    "center": [
+        225.0,
+        280.0
+    ],
+    "collisionRadius": 307,
+    "coversColor": "",
+    "engineSlots": [
+        {
+            "angle": 180,
+            "contrailSize": 14,
+            "length": 18,
+            "location": [
+                -232.0,
+                61.0
+            ],
+            "style": "OMEGA",
+            "width": 7
+        },
+        {
+            "angle": 180,
+            "contrailSize": 14,
+            "length": 18,
+            "location": [
+                -232.0,
+                43.0
+            ],
+            "style": "OMEGA",
+            "width": 7
+        },
+        {
+            "angle": 180,
+            "contrailSize": 14,
+            "length": 18,
+            "location": [
+                -232.0,
+                28.0
+            ],
+            "style": "OMEGA",
+            "width": 7
+        },
+        {
+            "angle": 180,
+            "contrailSize": 14,
+            "length": 18,
+            "location": [
+                -232.0,
+                -28.0
+            ],
+            "style": "OMEGA",
+            "width": 7
+        },
+        {
+            "angle": 180,
+            "contrailSize": 14,
+            "length": 18,
+            "location": [
+                -232.0,
+                -43.0
+            ],
+            "style": "OMEGA",
+            "width": 7
+        },
+        {
+            "angle": 180,
+            "contrailSize": 14,
+            "length": 18,
+            "location": [
+                -232.0,
+                -61.0
+            ],
+            "style": "OMEGA",
+            "width": 7
+        }
+    ],
+    "height": 560,
+    "hullId": "fz_leader_t13",
+    "hullName": "Alpha Omega",
+    "hullSize": "CAPITAL_SHIP",
+    "shieldCenter": [
+        0,
+        0
+    ],
+    "shieldRadius": 309,
+    "spriteName": "graphics/ships/from_zero/fz_leader_t13.png",
+    "style": "OMEGA",
+    "viewOffset": 0,
+    "weaponSlots": [
+        {
+            "angle": 0,
+            "arc": 300,
+            "id": "WS 001",
+            "locations": [
+                30.0,
+                0.0
+            ],
+            "mount": "TURRET",
+            "size": "LARGE",
+            "type": "UNIVERSAL"
+        },
+        {
+            "angle": 0,
+            "arc": 10,
+            "id": "WS 002",
+            "locations": [
+                160.0,
+                53.0
+            ],
+            "mount": "HARDPOINT",
+            "size": "LARGE",
+            "type": "UNIVERSAL"
+        },
+        {
+            "angle": 0,
+            "arc": 10,
+            "id": "WS 003",
+            "locations": [
+                160.0,
+                -53.0
+            ],
+            "mount": "HARDPOINT",
+            "size": "LARGE",
+            "type": "UNIVERSAL"
+        },
+        {
+            "angle": 30,
+            "arc": 220,
+            "id": "WS 004",
+            "locations": [
+                40.0,
+                115.0
+            ],
+            "mount": "TURRET",
+            "size": "LARGE",
+            "type": "UNIVERSAL"
+        },
+        {
+            "angle": -30,
+            "arc": 220,
+            "id": "WS 005",
+            "locations": [
+                40.0,
+                -115.0
+            ],
+            "mount": "TURRET",
+            "size": "LARGE",
+            "type": "UNIVERSAL"
+        },
+        {
+            "angle": 80,
+            "arc": 220,
+            "id": "WS 006",
+            "locations": [
+                -75.0,
+                145.0
+            ],
+            "mount": "TURRET",
+            "size": "LARGE",
+            "type": "UNIVERSAL"
+        },
+        {
+            "angle": -80,
+            "arc": 220,
+            "id": "WS 007",
+            "locations": [
+                -75.0,
+                -145.0
+            ],
+            "mount": "TURRET",
+            "size": "LARGE",
+            "type": "UNIVERSAL"
+        },
+        {
+            "angle": 0,
+            "arc": 300,
+            "id": "WS 008",
+            "locations": [
+                -80.0,
+                0.0
+            ],
+            "mount": "TURRET",
+            "size": "MEDIUM",
+            "type": "UNIVERSAL"
+        },
+        {
+            "angle": 30,
+            "arc": 240,
+            "id": "WS 009",
+            "locations": [
+                -20.0,
+                47.0
+            ],
+            "mount": "TURRET",
+            "size": "MEDIUM",
+            "type": "UNIVERSAL"
+        },
+        {
+            "angle": -30,
+            "arc": 240,
+            "id": "WS 010",
+            "locations": [
+                -20.0,
+                -47.0
+            ],
+            "mount": "TURRET",
+            "size": "MEDIUM",
+            "type": "UNIVERSAL"
+        },
+        {
+            "angle": 60,
+            "arc": 220,
+            "id": "WS 011",
+            "locations": [
+                -95.0,
+                50.0
+            ],
+            "mount": "TURRET",
+            "size": "MEDIUM",
+            "type": "UNIVERSAL"
+        },
+        {
+            "angle": -60,
+            "arc": 220,
+            "id": "WS 012",
+            "locations": [
+                -95.0,
+                -50.0
+            ],
+            "mount": "TURRET",
+            "size": "MEDIUM",
+            "type": "UNIVERSAL"
+        },
+        {
+            "angle": 120,
+            "arc": 200,
+            "id": "WS 013",
+            "locations": [
+                -180.0,
+                97.0
+            ],
+            "mount": "TURRET",
+            "size": "MEDIUM",
+            "type": "UNIVERSAL"
+        },
+        {
+            "angle": -120,
+            "arc": 200,
+            "id": "WS 014",
+            "locations": [
+                -180.0,
+                -97.0
+            ],
+            "mount": "TURRET",
+            "size": "MEDIUM",
+            "type": "UNIVERSAL"
+        },
+        {
+            "angle": 180,
+            "arc": 240,
+            "id": "WS 015",
+            "locations": [
+                -190.0,
+                0.0
+            ],
+            "mount": "TURRET",
+            "size": "SMALL",
+            "type": "UNIVERSAL"
+        },
+        {
+            "angle": 20,
+            "arc": 200,
+            "id": "WS 016",
+            "locations": [
+                65.0,
+                25.0
+            ],
+            "mount": "TURRET",
+            "size": "SMALL",
+            "type": "UNIVERSAL"
+        },
+        {
+            "angle": -20,
+            "arc": 200,
+            "id": "WS 017",
+            "locations": [
+                65.0,
+                -25.0
+            ],
+            "mount": "TURRET",
+            "size": "SMALL",
+            "type": "UNIVERSAL"
+        },
+        {
+            "angle": 90,
+            "arc": 200,
+            "id": "WS 018",
+            "locations": [
+                -5.0,
+                85.0
+            ],
+            "mount": "TURRET",
+            "size": "SMALL",
+            "type": "UNIVERSAL"
+        },
+        {
+            "angle": -90,
+            "arc": 200,
+            "id": "WS 019",
+            "locations": [
+                -5.0,
+                -85.0
+            ],
+            "mount": "TURRET",
+            "size": "SMALL",
+            "type": "UNIVERSAL"
+        },
+        {
+            "angle": 150,
+            "arc": 200,
+            "id": "WS 020",
+            "locations": [
+                -175.0,
+                60.0
+            ],
+            "mount": "TURRET",
+            "size": "SMALL",
+            "type": "UNIVERSAL"
+        },
+        {
+            "angle": -150,
+            "arc": 200,
+            "id": "WS 021",
+            "locations": [
+                -175.0,
+                -60.0
+            ],
+            "mount": "TURRET",
+            "size": "SMALL",
+            "type": "UNIVERSAL"
+        }
+    ],
+    "width": 450
+}

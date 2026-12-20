@@ -61,9 +61,12 @@ public final class Cabin {
         return id != null && placed().contains(id);
     }
 
-    /** True while the leader ship is in the player's fleet: only then does the cabin do anything. */
+    /**
+     * True while the leader ship is in the player's fleet: only then does the cabin do anything. 0.21.0 (FZ-96): never
+     * while the leader ship is turned off in LunaLib.
+     */
     public static boolean working() {
-        return Leader.inFleet() != null;
+        return fromzero.Settings.shipHalf() && Leader.inFleet() != null;
     }
 
     /** A piece can go in the cabin: it is shared furniture and does something here. */

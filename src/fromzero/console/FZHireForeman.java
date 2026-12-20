@@ -17,6 +17,7 @@ public class FZHireForeman implements BaseCommand {
             Console.showMessage("Campaign only.");
             return CommandResult.WRONG_CONTEXT;
         }
+        if (Off.logistics()) return CommandResult.ERROR;
         String a = args.trim().toLowerCase(java.util.Locale.ROOT);
         List<String> ids = new ArrayList<>();
         for (Foremen.Def d : Foremen.all()) ids.add(d.id);

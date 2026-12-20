@@ -59,10 +59,11 @@ public class FleetRules extends BaseHullMod implements HullModFleetEffect {
     public static volatile String lastSlowestName;
     public static volatile List<String> lastTugLines = new ArrayList<>();
     /**
-     * 0.13.0 (FZ-46): true while the leader ship carries only shielded frames' cargo (and its own), so it should carry
-     * the hidden Shielded Cargo Holds hull mod ({@code Upgrades.watchShield}).
+     * 0.13.0 (FZ-46): the ship that carries only shielded frames' cargo (and its own), so it should carry the hidden
+     * Shielded Cargo Holds hull mod ({@code Upgrades.watchShield}). 0.21.0 (FZ-96): the fleet member id of the frames'
+     * carrier (the leader ship, else the flagship or another combat ship), or null when no ship should have it.
      */
-    public static volatile boolean shieldOnLeader;
+    public static volatile String shieldShipId;
 
     @Override
     public void advanceInCampaign(CampaignFleetAPI fleet) {
@@ -109,22 +110,27 @@ public class FleetRules extends BaseHullMod implements HullModFleetEffect {
     }
 
     private static void apply(CampaignFleetAPI fleet) {
+        // 0.21.0 (FZ-96): with frames and logistics turned off only the cabin's every-ship effects are set here. Ship
+        // stats are built anew before every fleet sync, so the base game's numbers are back; the fleet's own salvage share
+        // is taken off below.
+        boolean logistics = Settings.logisticsHalf();
         boolean civOff = Settings.civilianOff();
         boolean half = Settings.combatHalf();
         boolean modsOff = Settings.logisticsModsOff();
         FleetMemberAPI carrier = carrier(fleet);
         List<FleetMemberAPI> members = fleet.getFleetData().getMembersListCopy();
         // 0.13.0 (FZ-46): cargo scans count a ship's whole cargo as shielded when it has the Shielded Cargo Holds hull
-        // mod. So the leader ship carries the shielded frames' cargo, and another combat ship the rest.
-        Flotilla.Totals totals = Flotilla.totals(Frames.owned());
+        // mod. So the leader ship carries the shielded frames' cargo, and another combat ship the rest. 0.21.0 (FZ-96):
+        // with no leader ship in the fleet, the carrier (the flagship or another combat ship) does it the same way.
+        Flotilla.Totals totals = logistics ? Flotilla.totals(Frames.owned()) : null;
         FleetMemberAPI rest = null;
         boolean shield = false;
-        if (carrier != null && Leader.isLeader(carrier) && totals.shieldedCargo > 0f) {
+        if (totals != null && carrier != null && !isCivilian(carrier) && totals.shieldedCargo > 0f) {
             rest = second(fleet, carrier);
             shield = rest != null || totals.shieldedCargo >= totals.cargo;
         }
-        shieldOnLeader = shield;
-        float carrierCargo = rest != null ? totals.shieldedCargo : totals.cargo;
+        shieldShipId = shield ? carrier.getId() : null;
+        float carrierCargo = totals == null ? 0f : rest != null ? totals.shieldedCargo : totals.cargo;
         // 0.9.0 (FZ-47): the captain's cabin's every-ship effects, for what the fleet is doing now.
         fromzero.cabin.CabinEffects.Situation now = fromzero.cabin.CabinEffects.now(fleet);
         for (FleetMemberAPI m : members) {
@@ -147,6 +153,9 @@ public class FleetRules extends BaseHullMod implements HullModFleetEffect {
             // smaller in the totals, and addFrames divides this multiplier out of it, so it is not taken twice.
             s.getSuppliesPerMonth().unmodify(SUPPORT);
             s.getFuelUseMod().unmodify(SUPPORT);
+            s.getBaseCRRecoveryRatePercentPerDay().unmodify(CAPTAINS);
+            // 0.21.0 (FZ-96): frames and logistics off: nothing of From Zero's own on the ship.
+            if (totals == null) continue;
             if (totals.maintenance > 0f) {
                 s.getSuppliesPerMonth().modifyMult(SUPPORT, 1f - totals.maintenance / 100f, "Maintenance bays (From Zero)");
             }
@@ -154,7 +163,6 @@ public class FleetRules extends BaseHullMod implements HullModFleetEffect {
                 s.getFuelUseMod().modifyMult(SUPPORT, 1f - totals.recycle / 100f, "Fuel recyclers (From Zero)");
             }
             // 0.11.0 (FZ-28): Prepared frame captains.
-            s.getBaseCRRecoveryRatePercentPerDay().unmodify(CAPTAINS);
             float cr = fromzero.captains.Captains.crRecovery();
             if (cr != 0f && !isCivilian(m)) {
                 s.getBaseCRRecoveryRatePercentPerDay().modifyPercent(CAPTAINS, cr * 100f, "Frame captains");
@@ -183,8 +191,8 @@ public class FleetRules extends BaseHullMod implements HullModFleetEffect {
             if (m == carrier) addFrames(s, totals, carrierCargo);
             if (m == rest) addCargo(s, totals.cargo - totals.shieldedCargo);
         }
-        salvage(fleet, totals.salvage);
-        if (Settings.bubbleBurn()) bubble(members);
+        salvage(fleet, totals == null ? 0f : totals.salvage);
+        if (totals != null && Settings.bubbleBurn()) bubble(members);
         else lastBurn = -1f;
     }
 
@@ -236,7 +244,8 @@ public class FleetRules extends BaseHullMod implements HullModFleetEffect {
 
     /**
      * 0.13.0 (FZ-46): the ship that carries the frames' unshielded cargo while the leader ship carries the shielded:
-     * the flagship, else any combat ship but the leader, or null.
+     * the flagship, else any combat ship but the leader, or null. 0.21.0 (FZ-96): {@code leader} is the carrier, the
+     * flagship or a combat ship when there is no leader ship.
      */
     private static FleetMemberAPI second(CampaignFleetAPI fleet, FleetMemberAPI leader) {
         FleetMemberAPI flag = fleet.getFlagship();
@@ -341,11 +350,12 @@ public class FleetRules extends BaseHullMod implements HullModFleetEffect {
 
     /**
      * The leader ship carries the frames' space; while it is gone, the flagship does, or any combat ship. A civilian
-     * hull can't: with the civilian rule on, its space is multiplied by 0.
+     * hull can't: with the civilian rule on, its space is multiplied by 0. 0.21.0 (FZ-96): with the leader ship turned
+     * off in LunaLib, a leader ship left in the fleet is a ship like any other.
      */
-    private static FleetMemberAPI carrier(CampaignFleetAPI fleet) {
+    public static FleetMemberAPI carrier(CampaignFleetAPI fleet) {
         List<FleetMemberAPI> all = fleet.getFleetData().getMembersListCopy();
-        for (FleetMemberAPI m : all) if (Leader.isLeader(m)) return m;
+        if (Settings.shipHalf()) for (FleetMemberAPI m : all) if (Leader.isLeader(m)) return m;
         FleetMemberAPI flag = fleet.getFlagship();
         if (flag != null && !flag.isFighterWing() && !isCivilian(flag)) return flag;
         for (FleetMemberAPI m : all) if (!m.isFighterWing() && !isCivilian(m)) return m;
