@@ -28,13 +28,12 @@ import fromzero.req.GamePlayer;
 
 /**
  * 0.21.0 (FZ-41): the Leader page. Left: the leader ship as it is now (and Bring it back), with what it has. Right: the
- * next step up the line, what it gives and what it costs, and the Upgrade button. Along the bottom: the whole line from
- * the Zero to Alpha Omega, the reached hulls lit.
+ * next step up the line, what it gives and what it costs, and the Upgrade button. Along the bottom: the hulls reached so
+ * far (0.21.6: later ones are hidden).
  */
 final class LeaderBoard {
 
     private static final Color GOLD = new Color(240, 200, 90);
-    private static final Color DIM = new Color(70, 70, 76);
 
     private LeaderBoard() {
     }
@@ -143,21 +142,26 @@ final class LeaderBoard {
         // ---- The line ----
         float lw = width - 2f * m;
         p.panelBox(m - 8f, lineY - 8f, lw + 16f, bottom - lineY + 8f);
-        p.section("The line, from the Zero to Alpha Omega", m, lineY, lw);
+        // 0.21.6 (the author: "is 'the line' at the bottom visible without unlocking the next tier? It shouldn't be."):
+        // only the hulls already reached; the next one shows in the Next panel above, the rest stay hidden.
+        p.section("Your line so far", m, lineY, lw);
         float cy = lineY + Canvas.SECTION_H + 6f;
         float ch = bottom - cy - 4f;
         int n = ladder.steps.size();
         float cw = lw / n;
-        int at = ladder.index(hullId);
-        for (int i = 0; i < n; i++) {
+        int at = Math.max(0, ladder.index(hullId));
+        for (int i = 0; i <= at && i < n; i++) {
             Ladder.Step st = ladder.steps.get(i);
             ShipHullSpecAPI h = Global.getSettings().getHullSpec(st.hullId);
             float bx = m + i * cw;
-            p.picture(sprite(h), bx + 4f, cy + 2f, cw - 8f, ch - 4f, i <= at ? null : DIM);
+            p.picture(sprite(h), bx + 4f, cy + 2f, cw - 8f, ch - 4f, null);
             if (i == at) p.box(bx + 1f, cy, cw - 2f, ch, new Color(0, 0, 0, 0), GOLD);
-            p.tip(bx, cy, cw, ch, h.getHullName() + " (" + ladder.stepName(st.hullId) + ")",
-                    h.getDesignation() + ". " + mounts(h) + ".",
-                    i < at ? "Behind you." : i == at ? "Your leader ship now." : i == at + 1 ? "The next step." : "Ahead.");
+            List<String> tip = new ArrayList<>();
+            tip.add(h.getHullName() + " (" + ladder.stepName(st.hullId) + ")");
+            tip.add(h.getDesignation() + ". " + mounts(h) + ".");
+            if (st.rename != null) tip.add("Ship name: " + st.rename + ".");
+            tip.add(i < at ? "Behind you." : "Your leader ship now.");
+            p.tip(bx, cy, cw, ch, tip.toArray(new String[0]));
         }
     }
 

@@ -1,3 +1,7 @@
+Version 0.21.6 (2026-12-20)
+- The Leader page's line now shows only the hulls you have reached; later ones stay hidden.
+- Every leader step gives the ship its own name: Origin, Ironside, Steadfast, Keystone, Lumen, Corona, Cogito, Ergo Sum, Von Neumann, Great Filter, Dis, Judecca, Higgs and Alpha Omega.
+
 Version 0.21.5 (2026-12-20)
 - Threat, Shrouded and Omega leader steps take only their own items again (Fragment Fabricator, Threat Processing Units, Shrouded Substrate, Fractal Fragments): no colony items, and no AI cores on the Threat steps.
 - Colony items are now only on Remnant I and II. Gamma cores stay on High tech, beta cores on Remnant.

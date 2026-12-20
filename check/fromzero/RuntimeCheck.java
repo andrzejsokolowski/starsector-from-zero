@@ -105,6 +105,13 @@ public final class RuntimeCheck {
         expect("Threat I takes a Fragment Fabricator", true,
                 l.step("fz_leader_t8").cost.list().stream().anyMatch(r -> r instanceof fromzero.req.Requirement.Item
                         && "fragment_fabricator".equals(((fromzero.req.Requirement.Item) r).id)));
+        // 0.21.6 (FZ-41 Changes 5): every step names the ship, each name its own, the last one Alpha Omega.
+        java.util.Set<String> shipNames = new java.util.HashSet<>();
+        for (fromzero.leader.Ladder.Step st : l.steps) {
+            expect(st.hullId + " has a ship name", true, st.rename != null && !st.rename.isEmpty());
+            expect(st.hullId + "'s ship name is its own", true, shipNames.add(st.rename));
+        }
+        expect("Alpha Omega's ship name", "Alpha Omega", l.step("fz_leader_t13").rename);
         // 0.21.4 (FZ-41 Changes 3): a Radiant given up for Remnant II, At the Gates for Alpha Omega, no alpha cores.
         expect("Remnant II takes a Radiant", true,
                 l.step("fz_leader_t7").cost.list().stream().anyMatch(r -> r instanceof fromzero.req.Requirement.Ship

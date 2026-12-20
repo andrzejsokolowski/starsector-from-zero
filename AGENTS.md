@@ -769,3 +769,14 @@ cores from threat ships, leave them only in high tech and remnant ones. You took
   Substrate, Fractal Fragments (RuntimeCheck). Gamma cores on High tech, beta cores on Remnant.
 - An idea he likes ("sub-alpha cores and colony items") is a preference, not an order to put it on every step: where
   an era already has its own item, keep that item.
+
+0.21.6 (FZ-41 Changes 5, the author: "is 'the line' at the bottom visible without unlocking the next tier? It shouldn't
+be. Additionally, each ship should have it's own specific preset name, aside from it's class"):
+
+- `LeaderBoard`: the bottom strip is "Your line so far", only steps 0 to the current one (the next shows in the Next
+  panel); each tooltip names the step's ship.
+- leader.json: every step has a `rename` (RuntimeCheck: all set, all different, the last "Alpha Omega"); `Leader.build`
+  names a new Zero with step 0's (Origin). Names by era: low and midline workmanlike, high tech light, Remnant
+  "Cogito" / "Ergo Sum", Threat "Von Neumann" / "Great Filter", Shrouded Dante's "Dis" / "Judecca" (with the hulls
+  Malebolge and Cocytus), Omega I "Higgs" (his ask: particle physics).
+- Not done: the Codex still lists all 14 leader hulls (no `codex_unlockable` tag or HIDE_IN_CODEX hint).

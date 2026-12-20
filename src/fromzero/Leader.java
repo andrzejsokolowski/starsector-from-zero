@@ -75,7 +75,13 @@ public final class Leader implements ColonyInteractionListener {
         ShipVariantAPI variant = from != null ? from.clone() : Global.getSettings().getVariant(START_VARIANT).clone();
         variant.setSource(VariantSource.REFIT);
         FleetMemberAPI member = Global.getFactory().createFleetMember(FleetMemberType.SHIP, variant);
-        member.setShipName(name != null ? name : Global.getSector().getPlayerFaction().pickRandomShipName());
+        // 0.21.6 (the author: "each ship should have it's own specific preset name, aside from it's class"): the Zero starts
+        // with the first step's name from leader.json.
+        String preset = null;
+        fromzero.leader.Ladder ladder = fromzero.leader.Ladder.get();
+        if (from == null && ladder != null && !ladder.steps.isEmpty()) preset = ladder.steps.get(0).rename;
+        member.setShipName(name != null ? name
+                : preset != null ? preset : Global.getSector().getPlayerFaction().pickRandomShipName());
         return member;
     }
 
