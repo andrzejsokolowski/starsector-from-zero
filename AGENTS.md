@@ -779,4 +779,5 @@ be. Additionally, each ship should have it's own specific preset name, aside fro
   names a new Zero with step 0's (Origin). Names by era: low and midline workmanlike, high tech light, Remnant
   "Cogito" / "Ergo Sum", Threat "Von Neumann" / "Great Filter", Shrouded Dante's "Dis" / "Judecca" (with the hulls
   Malebolge and Cocytus), Omega I "Higgs" (his ask: particle physics).
-- Not done: the Codex still lists all 14 leader hulls (no `codex_unlockable` tag or HIDE_IN_CODEX hint).
+- The Codex lists all 14 leader hulls on purpose (the author, 2026-12-20: "Leave the Codex"): no `codex_unlockable`
+  tag or HIDE_IN_CODEX hint.
