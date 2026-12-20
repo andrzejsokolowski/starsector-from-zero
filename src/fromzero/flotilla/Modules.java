@@ -320,13 +320,39 @@ public final class Modules {
     public float mutinyFrameChance = 0.25f;
     /** 0.20.0 (FZ-84): stability each embarked crew unit takes. */
     public float crewStability = 0.1f;
-    /** 0.20.0 (FZ-34): the most the fleet support modules add up to, by effect (modules.json "support"). */
-    public final Map<String, Float> supportMax = new LinkedHashMap<>();
+    /**
+     * 0.20.1 (FZ-34 Changes, the author: "can we not cap these values for fleet support, but make diminishing returns?"):
+     * up to where a fleet support effect counts in full, by effect (modules.json "supportFull"). Past it, diminishing returns.
+     */
+    public final Map<String, Float> supportFull = new LinkedHashMap<>();
 
-    /** The most a fleet support effect adds up to (no limit when the file names none). */
-    public float supportMax(String effect) {
-        Float v = supportMax.get(effect);
+    /** Up to where a fleet support effect counts in full (always, when the file names none). */
+    public float supportFull(String effect) {
+        Float v = supportFull.get(effect);
         return v == null ? Float.MAX_VALUE : v;
+    }
+
+    /** 0.20.1: what the fleet support modules' sum gives after diminishing returns. */
+    public float diminish(String effect, float raw) {
+        Float full = supportFull.get(effect);
+        if (full == null) return raw;
+        return diminish(MAINTENANCE.equals(effect) || RECYCLE.equals(effect), full, raw);
+    }
+
+    /**
+     * 0.20.1: in full up to {@code full}, smooth past it, never a wall. A bonus (sensor range, thrust, salvage) grows with
+     * the log: full x (1 + ln(raw / full)), each doubling adds about 0.7 x full. A cut in percent (supplies, fuel use)
+     * comes ever closer to 100 and never gets there: 100 - (100 - full)^2 / (100 - 2 full + raw), so what is left
+     * shrinks like 1 / raw. Both meet the straight line at {@code full} with the same slope: no jump, and no module
+     * counts more than the one before it.
+     */
+    public static float diminish(boolean cut, float full, float raw) {
+        if (raw <= full || full <= 0f) return raw;
+        if (cut) {
+            float left = 100f - full;
+            return 100f - left * left / (left + raw - full);
+        }
+        return full * (1f + (float) Math.log(raw / full));
     }
 
     /** 0.12.0 (FZ-67): an AI core a lab or production module can take. */
@@ -611,22 +637,22 @@ public final class Modules {
                 m.mutinyFrameChance = (float) mu.optDouble("frameChance", m.mutinyFrameChance);
             }
         }
-        // 0.20.0 (FZ-34): the fleet support limits.
-        JSONObject sup = o.optJSONObject("support");
+        // 0.20.1 (FZ-34 Changes): where each fleet support effect stops counting in full.
+        JSONObject sup = o.optJSONObject("supportFull");
         if (sup != null) {
             java.util.Iterator<?> keys = sup.keys();
             while (keys.hasNext()) {
                 String k = (String) keys.next();
                 if (!SENSOR.equals(k) && !MAINTENANCE.equals(k) && !RECYCLE.equals(k) && !MIXTURE.equals(k)
                         && !SALVAGE.equals(k)) {
-                    throw new JSONException("support." + k + ": not a fleet support effect");
+                    throw new JSONException("supportFull." + k + ": not a fleet support effect");
                 }
                 float v = (float) sup.getDouble(k);
-                if (v <= 0) throw new JSONException("support." + k + ": above 0");
+                if (v <= 0) throw new JSONException("supportFull." + k + ": above 0");
                 if ((MAINTENANCE.equals(k) || RECYCLE.equals(k)) && v > 90) {
-                    throw new JSONException("support." + k + ": at most 90 (percent less)");
+                    throw new JSONException("supportFull." + k + ": at most 90 (percent less)");
                 }
-                m.supportMax.put(k, v);
+                m.supportFull.put(k, v);
             }
         }
         // 0.17.0 (FZ-32, FZ-75): mining and suction.

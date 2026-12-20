@@ -1,3 +1,8 @@
+Version 0.20.1 (2026-12-20)
+- Fleet support has no limits any more: past a point each effect grows more slowly, so more modules always help, but less each time.
+- Sensor range counts in full up to +400, supplies and fuel use cuts up to 25%, thrust up to 25%, salvage up to 50%. Past that, sensor range, thrust and salvage keep growing more and more slowly; supplies and fuel cuts get closer to 100% but never reach it.
+- The Fleet page tooltips show what your modules add up to and what the fleet gets from it.
+
 Version 0.20.0 (2026-12-19)
 - Embarked crew now cost stability: 0.1 for each embarked crew (100 people by default).
 - New module category, Entertainment: the Entertainment Deck (S, M, L, XL) raises stability, +1 to +15. The small one is known from the start; the others come from research.

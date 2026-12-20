@@ -54,13 +54,13 @@ public final class Flotilla {
         /** 0.20.0 (FZ-84): stability the Entertainment Decks add. */
         public float stability;
         /**
-         * 0.20.0 (FZ-34): fleet support in percent, each within its modules.json "support" limit: fewer supplies a month and
-         * less fuel per light-year for every ship and frame (already taken off {@link #supplies} and {@link #fuelUse}), more
-         * thrust from the frames' engines (already in {@link #thrust}), more salvage.
+         * 0.20.0 (FZ-34): fleet support in percent, after diminishing returns (0.20.1, modules.json "supportFull"): fewer
+         * supplies a month and less fuel per light-year for every ship and frame (already taken off {@link #supplies} and
+         * {@link #fuelUse}), more thrust from the frames' engines (already in {@link #thrust}), more salvage.
          */
         public float maintenance, recycle, mixture, salvage;
-        /** 0.20.0: true when that effect's modules add up to more than its limit. */
-        public boolean sensorCapped, maintenanceCapped, recycleCapped, mixtureCapped, salvageCapped;
+        /** 0.20.1 (FZ-34 Changes): what the modules add up to before diminishing returns. */
+        public float sensorSum, maintenanceSum, recycleSum, mixtureSum, salvageSum;
     }
 
     /** 0.13.0: the share a frame's fittings and decisions give a frame number (0 before they are loaded). */
@@ -401,18 +401,19 @@ public final class Flotilla {
                 else if (Modules.SALVAGE.equals(fam.effect)) t.salvage += e;
             }
         }
-        // 0.20.0 (FZ-34): fleet support, each within its limit, worked into the fleet's numbers.
+        // 0.20.0 (FZ-34): fleet support worked into the fleet's numbers; 0.20.1 (FZ-34 Changes): diminishing returns, no
+        // limits.
         Modules mods = Modules.get();
-        t.sensorCapped = t.sensor > mods.supportMax(Modules.SENSOR);
-        t.sensor = Math.min(t.sensor, mods.supportMax(Modules.SENSOR));
-        t.maintenanceCapped = t.maintenance > mods.supportMax(Modules.MAINTENANCE);
-        t.maintenance = Math.min(t.maintenance, mods.supportMax(Modules.MAINTENANCE));
-        t.recycleCapped = t.recycle > mods.supportMax(Modules.RECYCLE);
-        t.recycle = Math.min(t.recycle, mods.supportMax(Modules.RECYCLE));
-        t.mixtureCapped = t.mixture > mods.supportMax(Modules.MIXTURE);
-        t.mixture = Math.min(t.mixture, mods.supportMax(Modules.MIXTURE));
-        t.salvageCapped = t.salvage > mods.supportMax(Modules.SALVAGE);
-        t.salvage = Math.min(t.salvage, mods.supportMax(Modules.SALVAGE));
+        t.sensorSum = t.sensor;
+        t.sensor = mods.diminish(Modules.SENSOR, t.sensor);
+        t.maintenanceSum = t.maintenance;
+        t.maintenance = mods.diminish(Modules.MAINTENANCE, t.maintenance);
+        t.recycleSum = t.recycle;
+        t.recycle = mods.diminish(Modules.RECYCLE, t.recycle);
+        t.mixtureSum = t.mixture;
+        t.mixture = mods.diminish(Modules.MIXTURE, t.mixture);
+        t.salvageSum = t.salvage;
+        t.salvage = mods.diminish(Modules.SALVAGE, t.salvage);
         t.supplies *= Math.max(0f, 1f - t.maintenance / 100f);
         t.fuelUse *= Math.max(0f, 1f - t.recycle / 100f);
         t.thrust *= 1f + t.mixture / 100f;

@@ -130,8 +130,11 @@ final class FleetView {
                         + (t.profileOf - t.profileCounted) + " add none."
                 : "Sensor profile your frames add, by their size.";
         fromzero.flotilla.Modules mods = fromzero.flotilla.Modules.get();
-        p.tip(x, sy, w, y - sy, "Sensor range your modules add" + (t.sensorCapped ? ": at most "
-                + FrameCard.num(mods.supportMax(fromzero.flotilla.Modules.SENSOR)) + "." : "."), profileLine);
+        float sensorFull = mods.supportFull(fromzero.flotilla.Modules.SENSOR);
+        p.tip(x, sy, w, y - sy, "Sensor range your modules add" + (t.sensorSum > sensorFull
+                ? ": +" + FrameCard.num(t.sensor) + " from +" + FrameCard.num(t.sensorSum) + ". Past +" + FrameCard.num(sensorFull)
+                        + ", more Radar Arrays still help, but less."
+                : "."), profileLine);
         // 0.20.0 (FZ-34): what the fleet support modules do for every ship and frame.
         if (t.maintenance > 0 || t.recycle > 0 || t.mixture > 0 || t.salvage > 0) {
             y += 6f;
@@ -139,26 +142,27 @@ final class FleetView {
             y += Canvas.SECTION_H + 6f;
             sy = y;
             java.util.List<String> tip = new java.util.ArrayList<>();
-            tip.add("What your fleet support modules do for the whole fleet, each up to its limit:");
+            tip.add("What your fleet support modules do for the whole fleet. Each counts in full up to a point; past it,"
+                    + " more modules still help, but less and less:");
             if (t.maintenance > 0) {
                 y = line(p, FrameCard.SUPPLIES_ICON, Canvas.green("-" + FrameCard.short1(t.maintenance) + "% supplies"), x, y, w);
-                tip.add(supportLine("Supplies a month, every ship and frame", "-", t.maintenance, t.maintenanceCapped,
-                        mods.supportMax(fromzero.flotilla.Modules.MAINTENANCE)));
+                tip.add(supportLine("Supplies a month, every ship and frame", "-", t.maintenance, t.maintenanceSum,
+                        mods.supportFull(fromzero.flotilla.Modules.MAINTENANCE)));
             }
             if (t.recycle > 0) {
                 y = line(p, FrameCard.FUEL_ICON, Canvas.green("-" + FrameCard.short1(t.recycle) + "% fuel use"), x, y, w);
-                tip.add(supportLine("Fuel per light-year, every ship and frame", "-", t.recycle, t.recycleCapped,
-                        mods.supportMax(fromzero.flotilla.Modules.RECYCLE)));
+                tip.add(supportLine("Fuel per light-year, every ship and frame", "-", t.recycle, t.recycleSum,
+                        mods.supportFull(fromzero.flotilla.Modules.RECYCLE)));
             }
             if (t.mixture > 0) {
                 y = line(p, FrameCard.THRUST_ICON, Canvas.green("+" + FrameCard.short1(t.mixture) + "% thrust"), x, y, w);
-                tip.add(supportLine("Thrust from your frames' engines", "+", t.mixture, t.mixtureCapped,
-                        mods.supportMax(fromzero.flotilla.Modules.MIXTURE)));
+                tip.add(supportLine("Thrust from your frames' engines", "+", t.mixture, t.mixtureSum,
+                        mods.supportFull(fromzero.flotilla.Modules.MIXTURE)));
             }
             if (t.salvage > 0) {
                 y = line(p, FrameCard.commodityIcon("metals"), Canvas.green("+" + FrameCard.short1(t.salvage) + "% salvage"), x, y, w);
-                tip.add(supportLine("Salvage from derelicts, debris and battles", "+", t.salvage, t.salvageCapped,
-                        mods.supportMax(fromzero.flotilla.Modules.SALVAGE)));
+                tip.add(supportLine("Salvage from derelicts, debris and battles", "+", t.salvage, t.salvageSum,
+                        mods.supportFull(fromzero.flotilla.Modules.SALVAGE)));
             }
             p.tip(x, sy, w, y - sy, tip.toArray(new String[0]));
         }
@@ -486,10 +490,14 @@ final class FleetView {
         for (GridView v : views) v.drawModules(p, alpha, null);
     }
 
-    /** 0.20.0 (FZ-34): "Supplies a month, every ship and frame: -12% (at most -50%)." */
-    private static String supportLine(String what, String sign, float v, boolean capped, float max) {
-        return what + ": " + Canvas.green(sign + FrameCard.short1(v) + "%") + " (at most " + sign + FrameCard.num(max) + "%"
-                + (capped ? ", reached" : "") + ").";
+    /**
+     * 0.20.1 (FZ-34 Changes): "Supplies a month, every ship and frame: -12% (in full up to -25%)." or, past that point,
+     * "...: -35.9% from -37.7% (less past -25%)."
+     */
+    private static String supportLine(String what, String sign, float v, float sum, float full) {
+        String head = what + ": " + Canvas.green(sign + FrameCard.short1(v) + "%");
+        if (sum <= full) return head + " (in full up to " + sign + FrameCard.short1(full) + "%).";
+        return head + " from " + sign + FrameCard.short1(sum) + "% (less past " + sign + FrameCard.short1(full) + "%).";
     }
 
     private static float line(FromZeroPage.Panel p, String icon, String text, float x, float y, float w) {

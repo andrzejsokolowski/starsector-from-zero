@@ -37,8 +37,8 @@
 		{"id": "salvage", "name": "Salvage Bay", "effect": "salvage", "category": "support", "desc": "More salvage from derelicts, debris and battles, worked by embarked crew."},
 		{"id": "mixer", "name": "Fuel Mixer", "effect": "mixture", "category": "support", "desc": "A richer fuel mixture: more thrust from your frames' engines, worked by embarked crew."}
 	],
-	"#support": "0.20.0 (FZ-34): the most the fleet support modules add up to together. sensor: sensor range; maintenance and recycle: percent less supplies a month and fuel per light-year for every ship and frame; mixture: percent more thrust from the frames' engines; salvage: percent more salvage.",
-	"support": {"sensor": 800, "maintenance": 50, "recycle": 50, "mixture": 50, "salvage": 100},
+	"#supportFull": "0.20.1 (FZ-34 Changes): no limits, diminishing returns instead. The fleet support modules' sum counts in full up to this number, then less and less. sensor (sensor range), mixture (percent more thrust from the frames' engines) and salvage (percent more salvage): full x (1 + ln(sum / full)), so each doubling past it adds about 0.7 x full. maintenance and recycle (percent less supplies a month and fuel per light-year for every ship and frame, at most 90 here): 100 - (100 - full)^2 / (100 - 2 full + sum), closer and closer to 100 but never there. Set at half the 0.20.0 limits.",
+	"supportFull": {"sensor": 400, "maintenance": 25, "recycle": 25, "mixture": 25, "salvage": 50},
 	"#nanoforge": "0.18.0 (FZ-82): a Nanoforge's amount is thousands of credits' worth of work a day at full crew; an item takes its base value in work and costs its base value times costMult (paid when a Nanoforge starts it). By size: S builds weapons, fighter wings and frigates; M also destroyers and cruisers; L and XL everything.",
 	"#shape": "Rows of the module's cells as its picture is drawn: # a cell, . none. Every shape is its own mirror image, so turning it covers every way it fits.",
 	"#size": "small, medium, large or xl: a fabricator builds modules up to its own 'builds' size, and the fabricator one size up.",

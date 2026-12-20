@@ -822,16 +822,45 @@ public final class RuntimeCheck {
         expect("30 embarked crew: -3 stability", -3f, fromzero.flotilla.Stores.crewStability(30));
         expect("nobody embarked: no stability lost", 0f, fromzero.flotilla.Stores.crewStability(0));
         expect("the Small Entertainment Deck is a start blueprint", true, mods.startBlueprints.contains("entertainment_s"));
-        // Two XL Maintenance Bays on one Ark: a Tender at level 4 (+50%), 40.5 each, 81 in all, held at 50.
+        // 0.20.1 (FZ-34 Changes): diminishing returns, no limits. In full up to supportFull, then the same slope there.
+        expect("maintenance counts in full up to 25%", 25f, mods.supportFull(fromzero.flotilla.Modules.MAINTENANCE));
+        expect("sensor range counts in full up to 400", 400f, mods.supportFull(fromzero.flotilla.Modules.SENSOR));
+        expect("in full below the point", 20f, fromzero.flotilla.Modules.diminish(true, 25f, 20f));
+        expect("a cut: 50 from 25 gives 43.75", 43.75f, fromzero.flotilla.Modules.diminish(true, 25f, 50f));
+        expect("a bonus: twice the point gives 1 + ln 2 of it", 400f * (1f + (float) Math.log(2)),
+                fromzero.flotilla.Modules.diminish(false, 400f, 800f));
+        float prev = 0f, prevStep = Float.MAX_VALUE;
+        boolean smooth = true;
+        for (int i = 1; i <= 400; i++) {
+            float cut = fromzero.flotilla.Modules.diminish(true, 25f, i);
+            float step = cut - prev;
+            if (step <= 0f || step > prevStep + 1e-3f || cut >= 100f) smooth = false;
+            prev = cut;
+            prevStep = step;
+        }
+        expect("a cut: every percent adds a little less, never 100", true, smooth);
+        prev = 0f;
+        prevStep = Float.MAX_VALUE;
+        smooth = true;
+        for (int i = 10; i <= 4000; i += 10) {
+            float bonus = fromzero.flotilla.Modules.diminish(false, 400f, i);
+            float step = bonus - prev;
+            if (step <= 0f || step > prevStep + 1e-2f) smooth = false;
+            prev = bonus;
+            prevStep = step;
+        }
+        expect("a bonus: every step adds a little less, and always something", true, smooth);
+        // Two XL Maintenance Bays on one Ark: a Tender at level 4 (+50%), 40.5 each, 81 in all: 100 - 75^2 / 131.
         Frame a = frame("sa", "ark");
         put(a, "maintenance_xl", 0, 0, 0, 0);
         put(a, "maintenance_xl", 0, 4, 0, 0);
         fromzero.flotilla.Flotilla.Spec spec = fromzero.flotilla.Flotilla.specialization(a);
         expect("two Maintenance Bays make a Tender", "tender", spec == null ? null : spec.spec.id);
         fromzero.flotilla.Flotilla.Totals ta = fromzero.flotilla.Flotilla.totals(list(a));
-        expect("maintenance held at its limit", 50f, ta.maintenance);
-        expect("the limit is reached", true, ta.maintenanceCapped);
-        expect("the frames' supplies are halved", fromzero.flotilla.Flotilla.supplies(a) * 0.5f, ta.supplies);
+        expect("the bays add up to 81%", 81f, ta.maintenanceSum);
+        expect("81% after diminishing returns", 100f - 75f * 75f / 131f, ta.maintenance);
+        expect("the frames' supplies are cut by that", fromzero.flotilla.Flotilla.supplies(a) * (75f * 75f / 131f / 100f),
+                ta.supplies);
         // One Entertainment Deck (L): +8 stability (one module is no set).
         Frame b = frame("sb", "ark");
         put(b, "entertainment_l", 1, 0, 0, 0);
@@ -855,16 +884,19 @@ public final class RuntimeCheck {
         expect("fleet: stability from decks", 8f, all.stability);
         expect("fleet: salvage", 20f, all.salvage);
         expect("fleet: no fuel recycling", 0f, all.recycle);
-        // Radar: one XL Radar Array alone, +520 sensor range; three are held at 800.
+        // Radar: one XL Radar Array alone, 520 summed: 400 x (1 + ln 1.3) = 505. Three on two frames go past the old
+        // 800 limit.
         Frame e = frame("se", "ark");
         put(e, "radar_xl", 0, 0, 0, 0);
-        expect("a Radar Array (XL): +520 sensor range", 520f, fromzero.flotilla.Flotilla.totals(list(e)).sensor);
+        fromzero.flotilla.Flotilla.Totals t1 = fromzero.flotilla.Flotilla.totals(list(e));
+        expect("a Radar Array (XL) sums to +520", 520f, t1.sensorSum);
+        expect("a Radar Array (XL): +505 sensor range", (float) Math.round(400f * (1f + (float) Math.log(1.3))), t1.sensor);
         Frame e2 = frame("se2", "ark");
         put(e2, "radar_xl", 0, 0, 0, 0);
         put(e2, "radar_xl", 0, 4, 0, 0);
         fromzero.flotilla.Flotilla.Totals te = fromzero.flotilla.Flotilla.totals(list(e, e2));
-        expect("sensor range held at 800", 800f, te.sensor);
-        expect("sensor limit reached", true, te.sensorCapped);
+        expect("three Radar Arrays (XL): past the old 800 limit", true, te.sensor > 800f);
+        expect("three Radar Arrays (XL): less than their sum", true, te.sensor < te.sensorSum);
     }
 
     /** 0.11.0 (FZ-25): people use 12 : 4 : 1, shortages, production with short inputs, supplies into the fleet's cargo. */

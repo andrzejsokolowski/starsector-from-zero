@@ -639,3 +639,11 @@ Threat ships should have an A rating by default, shrouded shps a B"):
   "Whole fleet"; `ModuleBoard.effectLine` / `effectIcon` for the five new effects.
 - Pictures: prompts in `art-source/modules/fz34_prompts.json` (base4 + footprint + look; other sizes with sizePrompt in the
   same Gemini chat), cut by `process_shapes.py` with no tint. Masters `art-source/modules/<art>_fz34_master.jpg`.
+
+0.20.1 (FZ-34 Changes, the author: "can we not cap these values for fleet support, but make diminishing returns?"):
+
+- No limits: modules.json `supportFull` (was `support`) is where each effect stops counting in full, set at half the 0.20.0
+  limits (sensor 400, maintenance 25, recycle 25, mixture 25, salvage 50). `Modules.diminish`: past it a bonus is
+  full x (1 + ln(sum / full)) and a cut is 100 - (100 - full)^2 / (100 - 2 full + sum), never 100%; both keep the slope at
+  the point, so no module counts more than the one before. `Totals.*Sum` keep the sums (`*Capped` are gone); the Fleet
+  page tooltips show "-35.9% from -37.7% (less past -25%)".

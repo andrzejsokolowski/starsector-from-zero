@@ -631,7 +631,8 @@ final class ModuleBoard {
                         x, y, w);
             }
             p.tip(x, ly, w, y - ly, "What this frame's modules do for the whole fleet.",
-                    "The Fleet page adds up every frame's share, each within its limit.");
+                    "The Fleet page adds up every frame's share. Past a point, more of the same counts for less: the"
+                            + " Fleet page shows what the whole fleet gets.");
         }
         y += 4f;
         p.section("Crew", x, y, w);
