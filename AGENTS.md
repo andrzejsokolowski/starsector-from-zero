@@ -716,3 +716,15 @@ selection. Check how exotica tech does it. Display it like that."):
   groups. `TemporalKey` (the hull mod) holds the numbers and the key and adds the subsystem once per ship in combat. The key is
   ours (LunaLib `fz_temporalKey`), set as the subsystem's own key, so MagicLib gives other subsystems the next free keys.
 - MagicLib is a dependency (mod_info by id and name, compileOnly from the game's mods folder).
+
+0.21.2 (FZ-97, the author: "put some more detailing work into the omega ships. Take a look at the tesseract"; "make a small sprite
+for the energy hexshields, showing orange hexes"):
+
+- Omega I and Alpha Omega masters got a Gemini detail pass with the base game's Tesseract (`omega/omega_cruiser.png`) as the
+  reference: panel lines, dark inserts, pastel sheen. A detail pass can move sockets: check the slots against the sprite
+  (every hull's slots drawn from its .ship) and move a slot onto its socket in `mounts.py` when it drifts.
+- Hex Shields icons from `art-source/leader/hex_icon.py`: `graphics/hullmods/fz_hex_shields.png` (32x32, like the base game's
+  hull mod icons) and `graphics/icons/hullsys/fz_hex_shields.png` (64x64 white glyph the HUD tints), the HUD one loaded in
+  `onApplicationLoad` (GAME_ICONS).
+- `Upgrade.swap` removes the old hull's built-in mods the new hull lacks (only reachable going down with FZLeaderStep). D-mods
+  stay through a swap and the game draws its own damage decals on the new hull.

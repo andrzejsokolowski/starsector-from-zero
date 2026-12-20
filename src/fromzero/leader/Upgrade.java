@@ -122,7 +122,13 @@ public final class Upgrade {
                 }
             }
         }
+        // The old hull's built-in mods (era bonuses) that the new hull does not have would stay on as plain hull mods: going
+        // down the line with FZLeaderStep left Hex Shields and Temporal Shell on Threat I (FZ-97). Take them off.
+        List<String> oldBuiltIns = new ArrayList<>(v.getHullSpec().getBuiltInMods());
         v.setHullSpecAPI(spec);
+        for (String mod : oldBuiltIns) {
+            if (!spec.getBuiltInMods().contains(mod)) v.removeMod(mod);
+        }
         // Weapon groups: drop the cleared slots, give new weapons a group.
         v.autoGenerateWeaponGroups();
         // Over the new hull's ordnance points (never expected: every step has more): the cheapest weapons go first.

@@ -120,7 +120,9 @@ public class FromZeroModPlugin extends BaseModPlugin {
             "graphics/icons/abilities/travel_drive.png",
             "graphics/ui/icons/fleettab/supplies16x.png",
             "graphics/icons/campaign/sensor_strength.png",
-            "graphics/icons/hullsys/burn_drive.png"};
+            "graphics/icons/hullsys/burn_drive.png",
+            // 0.21.2 (FZ-97): Hex Shields' own HUD icon, a honeycomb glyph (the hull mod icon loads from hull_mods.csv).
+            "graphics/icons/hullsys/fz_hex_shields.png"};
 
     @Override
     public void onGameLoad(boolean newGame) {

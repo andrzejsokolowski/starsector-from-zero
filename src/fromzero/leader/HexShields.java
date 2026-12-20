@@ -83,7 +83,7 @@ public class HexShields extends BaseHullMod {
         skin.advance(amount);
         if (ship == engine.getPlayerShip()) {
             float share = skin.share();
-            engine.maintainStatusForPlayerShip(KEY, "graphics/icons/hullsys/fortress_shield.png", "Hex Shields",
+            engine.maintainStatusForPlayerShip(KEY, "graphics/icons/hullsys/fz_hex_shields.png", "Hex Shields",
                     Math.round(share * 100f) + "% strength", share < 0.4f);
         }
     }

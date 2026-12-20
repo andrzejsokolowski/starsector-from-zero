@@ -1,3 +1,9 @@
+Version 0.21.2 (2026-12-20)
+- Omega I and Alpha Omega have more surface detail: panel lines, dark inserts and a pastel sheen on the silver blades.
+- Hex Shields have their own icon, in the refit screen and on the combat HUD.
+- Alpha Omega's two lower-blade medium mounts sit on their painted sockets.
+- FZLeaderStep: moving the leader ship down the line no longer leaves the higher hull's bonuses on it.
+
 Version 0.21.1 (2026-12-20)
 - Temporal Shell now shows with the other subsystems next to the weapon groups, as Exotica Technologies' systems do, instead of in the status list on the left.
 - From Zero now needs MagicLib.
