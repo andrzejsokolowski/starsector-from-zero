@@ -10,3 +10,4 @@ FZAddCaptain,fromzero.console.FZAddCaptain,"fromzero,cheat,campaign",fzaddcaptai
 FZChangeGrade,fromzero.console.FZChangeGrade,"fromzero,cheat,campaign",fzchangegrade <weight|fuel|stealth|maintenance|engines|all> <grade>,"From Zero: sets a grade (F to S+) of the frame shown on the Frames or Modules page."
 FZResearchAll,fromzero.console.FZResearchAll,"fromzero,cheat,campaign",fzresearchall,"From Zero: finishes every research node and opens every research tier."
 FZLeaderStep,fromzero.console.FZLeaderStep,"fromzero,cheat,campaign","fzleaderstep [number]","From Zero: puts your leader ship on that step of its line at once (8 is Threat I); with no number, lists the steps."
+FZFulfilNextShipFeats,fromzero.console.FZFulfilNextShipFeats,"fromzero,cheat,campaign",fzfulfilnextshipfeats,"From Zero: meets every feat the leader ship's next step asks for (credits and materials not included)."

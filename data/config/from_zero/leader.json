@@ -1,45 +1,47 @@
 {
-	"#": "0.21.0 (FZ-40, FZ-41): the leader ship's upgrade line, the author's onion: every research tier past low tech wraps a new shell around the ship before it, two steps a tier (low tech one). hulls in order; each step past the first has a cost: what is paid (credits, commodities, items) and an anyOf group of feats and level (any 3 of 5, like the drive bubble). The upgrade happens docked at a market with a spaceport or station. era: low, mid, high, remnant, threat, shrouded, omega. rename: the ship's own name after this step.",
+	"#": "0.21.0 (FZ-40, FZ-41): the leader ship's upgrade line, the author's onion: every research tier past low tech wraps a new shell around the ship before it, two steps a tier (low tech one). hulls in order; each step past the first has a cost: what is paid (credits, commodities, items) and feats. The upgrade happens docked at a market with a spaceport or station. era: low, mid, high, remnant, threat, shrouded, omega. rename: the ship's own name after this step. 0.21.3 (FZ-41 Changes 2): no player level; the special kills are always required; star systems stop at 40; from Remnant I the feats left over are any 2 of 3, from Threat I all of them.",
 	"hulls": [
 		{"id": "fz_leader_t0", "era": "low"},
 		{"id": "fz_leader_t1", "era": "low", "cost": [
 			{"credits": 15000}, {"commodity": "metals", "amount": 100}, {"commodity": "heavy_machinery", "amount": 10},
-			{"anyOf": 3, "of": [{"feat": "systems", "atLeast": 3}, {"feat": "surveys", "atLeast": 2}, {"feat": "battles", "atLeast": 1}, {"feat": "kills", "atLeast": 4}, {"level": 2}]}]},
+			{"anyOf": 3, "of": [{"feat": "systems", "atLeast": 3}, {"feat": "surveys", "atLeast": 2}, {"feat": "battles", "atLeast": 1}, {"feat": "kills", "atLeast": 4}]}]},
 		{"id": "fz_leader_t2", "era": "mid", "cost": [
 			{"credits": 40000}, {"commodity": "metals", "amount": 250}, {"commodity": "heavy_machinery", "amount": 30}, {"commodity": "supplies", "amount": 50},
-			{"anyOf": 3, "of": [{"feat": "systems", "atLeast": 6}, {"feat": "surveys", "atLeast": 4}, {"feat": "battles", "atLeast": 3}, {"feat": "kills", "atLeast": 12}, {"level": 4}]}]},
+			{"anyOf": 3, "of": [{"feat": "systems", "atLeast": 6}, {"feat": "surveys", "atLeast": 4}, {"feat": "battles", "atLeast": 3}, {"feat": "kills", "atLeast": 12}]}]},
 		{"id": "fz_leader_t3", "era": "mid", "cost": [
 			{"credits": 80000}, {"commodity": "metals", "amount": 400}, {"commodity": "heavy_machinery", "amount": 50}, {"commodity": "rare_metals", "amount": 20},
-			{"anyOf": 3, "of": [{"feat": "systems", "atLeast": 10}, {"feat": "surveys", "atLeast": 8}, {"feat": "battles", "atLeast": 6}, {"feat": "kills", "atLeast": 25}, {"level": 6}]}]},
+			{"anyOf": 3, "of": [{"feat": "systems", "atLeast": 10}, {"feat": "surveys", "atLeast": 8}, {"feat": "battles", "atLeast": 6}, {"feat": "kills", "atLeast": 25}]}]},
 		{"id": "fz_leader_t4", "era": "high", "cost": [
 			{"credits": 150000}, {"commodity": "metals", "amount": 600}, {"commodity": "heavy_machinery", "amount": 80}, {"commodity": "rare_metals", "amount": 60},
-			{"anyOf": 3, "of": [{"feat": "systems", "atLeast": 15}, {"feat": "surveys", "atLeast": 12}, {"feat": "battles", "atLeast": 10}, {"feat": "kills", "atLeast": 40}, {"level": 8}]}]},
+			{"anyOf": 3, "of": [{"feat": "systems", "atLeast": 15}, {"feat": "surveys", "atLeast": 12}, {"feat": "battles", "atLeast": 10}, {"feat": "kills", "atLeast": 40}]}]},
 		{"id": "fz_leader_t5", "era": "high", "cost": [
 			{"credits": 250000}, {"commodity": "metals", "amount": 900}, {"commodity": "heavy_machinery", "amount": 120}, {"commodity": "rare_metals", "amount": 120}, {"commodity": "volatiles", "amount": 100},
-			{"anyOf": 3, "of": [{"feat": "systems", "atLeast": 22}, {"feat": "surveys", "atLeast": 18}, {"feat": "battles", "atLeast": 15}, {"feat": "kills", "atLeast": 70}, {"level": 10}]}]},
+			{"anyOf": 3, "of": [{"feat": "systems", "atLeast": 22}, {"feat": "surveys", "atLeast": 18}, {"feat": "battles", "atLeast": 15}, {"feat": "kills", "atLeast": 70}]}]},
 		{"id": "fz_leader_t6", "era": "remnant", "cost": [
 			{"credits": 450000}, {"commodity": "metals", "amount": 1500}, {"commodity": "heavy_machinery", "amount": 200}, {"commodity": "rare_metals", "amount": 250}, {"commodity": "gamma_core", "amount": 2},
-			{"anyOf": 3, "of": [{"feat": "remnant_capitals", "atLeast": 1}, {"feat": "systems", "atLeast": 30}, {"feat": "battles", "atLeast": 20}, {"feat": "kills", "atLeast": 100}, {"level": 11}]}]},
+			{"feat": "remnant_capitals", "atLeast": 1},
+			{"anyOf": 2, "of": [{"feat": "systems", "atLeast": 30}, {"feat": "battles", "atLeast": 20}, {"feat": "kills", "atLeast": 100}]}]},
 		{"id": "fz_leader_t7", "era": "remnant", "cost": [
 			{"credits": 700000}, {"commodity": "metals", "amount": 2000}, {"commodity": "heavy_machinery", "amount": 300}, {"commodity": "rare_metals", "amount": 400}, {"commodity": "beta_core", "amount": 2},
-			{"anyOf": 3, "of": [{"feat": "remnant_capitals", "atLeast": 2}, {"feat": "systems", "atLeast": 40}, {"feat": "battles", "atLeast": 28}, {"feat": "kills", "atLeast": 150}, {"level": 12}]}]},
+			{"feat": "remnant_capitals", "atLeast": 5}, {"feat": "remnant_nexus", "atLeast": 1},
+			{"anyOf": 2, "of": [{"feat": "systems", "atLeast": 40}, {"feat": "battles", "atLeast": 28}, {"feat": "kills", "atLeast": 150}]}]},
 		{"id": "fz_leader_t8", "era": "threat", "cost": [
-			{"credits": 1000000}, {"commodity": "metals", "amount": 3000}, {"commodity": "heavy_machinery", "amount": 400}, {"commodity": "rare_metals", "amount": 600}, {"commodity": "alpha_core", "amount": 1}, {"item": "threat_processing_unit", "count": 2},
-			{"anyOf": 3, "of": [{"feat": "threat", "atLeast": 5}, {"feat": "systems", "atLeast": 50}, {"feat": "battles", "atLeast": 35}, {"feat": "kills", "atLeast": 200}, {"level": 13}]}]},
+			{"credits": 1000000}, {"commodity": "metals", "amount": 3000}, {"commodity": "heavy_machinery", "amount": 400}, {"commodity": "rare_metals", "amount": 600}, {"commodity": "alpha_core", "amount": 1}, {"item": "fragment_fabricator", "count": 1},
+			{"feat": "threat", "atLeast": 5}, {"feat": "battles", "atLeast": 35}, {"feat": "kills", "atLeast": 200}]},
 		{"id": "fz_leader_t9", "era": "threat", "cost": [
 			{"credits": 1500000}, {"commodity": "metals", "amount": 4000}, {"commodity": "heavy_machinery", "amount": 600}, {"commodity": "rare_metals", "amount": 800}, {"commodity": "alpha_core", "amount": 2}, {"item": "threat_processing_unit", "count": 4},
-			{"anyOf": 3, "of": [{"feat": "threat", "atLeast": 15}, {"feat": "systems", "atLeast": 60}, {"feat": "battles", "atLeast": 45}, {"feat": "kills", "atLeast": 260}, {"level": 14}]}]},
+			{"feat": "threat_fabricators", "atLeast": 5}, {"feat": "battles", "atLeast": 45}, {"feat": "kills", "atLeast": 260}]},
 		{"id": "fz_leader_t10", "era": "shrouded", "cost": [
 			{"credits": 2200000}, {"commodity": "metals", "amount": 5000}, {"commodity": "heavy_machinery", "amount": 800}, {"commodity": "rare_metals", "amount": 1000}, {"item": "shrouded_substrate", "count": 3},
-			{"anyOf": 3, "of": [{"feat": "dweller", "atLeast": 5}, {"feat": "systems", "atLeast": 70}, {"feat": "battles", "atLeast": 55}, {"feat": "kills", "atLeast": 320}, {"level": 15}]}]},
+			{"feat": "dweller", "atLeast": 5}, {"feat": "battles", "atLeast": 55}, {"feat": "kills", "atLeast": 320}]},
 		{"id": "fz_leader_t11", "era": "shrouded", "cost": [
 			{"credits": 3000000}, {"commodity": "metals", "amount": 6666}, {"commodity": "heavy_machinery", "amount": 666}, {"commodity": "rare_metals", "amount": 1666}, {"item": "shrouded_substrate", "count": 6},
-			{"anyOf": 3, "of": [{"feat": "dweller", "atLeast": 15}, {"feat": "systems", "atLeast": 80}, {"feat": "battles", "atLeast": 65}, {"feat": "kills", "atLeast": 400}, {"level": 15}]}]},
+			{"feat": "dweller_maws", "atLeast": 3}, {"feat": "battles", "atLeast": 65}, {"feat": "kills", "atLeast": 400}]},
 		{"id": "fz_leader_t12", "era": "omega", "cost": [
 			{"credits": 4000000}, {"commodity": "metals", "amount": 7000}, {"commodity": "heavy_machinery", "amount": 1000}, {"commodity": "rare_metals", "amount": 2000}, {"commodity": "fz_fractal_fragment", "amount": 40},
-			{"anyOf": 3, "of": [{"feat": "omega", "atLeast": 10}, {"feat": "tesseract", "atLeast": 1}, {"feat": "systems", "atLeast": 90}, {"feat": "battles", "atLeast": 75}, {"feat": "kills", "atLeast": 500}]}]},
+			{"feat": "tesseract", "atLeast": 1}, {"feat": "omega", "atLeast": 10}, {"feat": "battles", "atLeast": 75}, {"feat": "kills", "atLeast": 500}]},
 		{"id": "fz_leader_t13", "era": "omega", "rename": "Alpha Omega", "cost": [
 			{"credits": 7777777}, {"commodity": "metals", "amount": 7777}, {"commodity": "heavy_machinery", "amount": 777}, {"commodity": "rare_metals", "amount": 2777}, {"commodity": "fz_fractal_fragment", "amount": 77},
-			{"anyOf": 3, "of": [{"feat": "tesseract", "atLeast": 4}, {"feat": "omega", "atLeast": 30}, {"feat": "systems", "atLeast": 100}, {"feat": "battles", "atLeast": 90}, {"feat": "kills", "atLeast": 700}]}]}
+			{"feat": "tesseract", "atLeast": 4}, {"feat": "omega", "atLeast": 30}, {"feat": "battles", "atLeast": 90}, {"feat": "kills", "atLeast": 700}]}
 	]
 }

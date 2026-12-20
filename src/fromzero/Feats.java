@@ -32,6 +32,10 @@ public final class Feats {
     public static final String OMEGA = "omega";
     public static final String TESSERACT = "tesseract";
     public static final String DWELLER = "dweller";
+    /** 0.21.3 (FZ-41 Changes 2): single hulls the leader line asks for by name. */
+    public static final String REMNANT_NEXUS = "remnant_nexus";
+    public static final String THREAT_FABRICATORS = "threat_fabricators";
+    public static final String DWELLER_MAWS = "dweller_maws";
 
     private static final Map<String, String> NAMES = new LinkedHashMap<>();
 
@@ -45,6 +49,9 @@ public final class Feats {
         NAMES.put(OMEGA, "Omega ships destroyed");
         NAMES.put(TESSERACT, "Tesseracts destroyed");
         NAMES.put(DWELLER, "Shrouded Dweller ships destroyed");
+        NAMES.put(REMNANT_NEXUS, "Remnant Nexuses destroyed");
+        NAMES.put(THREAT_FABRICATORS, "Threat Fabricator Units destroyed");
+        NAMES.put(DWELLER_MAWS, "Dweller Maws destroyed");
     }
 
     /** Plain log4j, so the runtime check can load this class without a game. */
@@ -129,11 +136,22 @@ public final class Feats {
 
         private static void count(java.util.List<FleetMemberAPI> ships, String faction) {
             if (ships == null) return;
-            for (FleetMemberAPI m : ships) {
+            for (FleetMemberAPI m : ships) countShip(m, faction);
+        }
+
+        /** One enemy ship destroyed or disabled, flown by {@code faction}. Public for the test game. */
+        public static void countShip(FleetMemberAPI m, String faction) {
+            {
                 add(KILLS, 1);
                 String hull = m.getHullSpec() == null ? "" : m.getHullSpec().getBaseHullId();
                 if (hull == null) hull = m.getHullId();
-                if ("remnant".equals(faction) && m.isCapital()) add(REMNANT_CAPITALS, 1);
+                // Counted per fleet ship: an Omega ship that breaks into shards counts once, because the game ties every
+                // shard back to the ship it came from (ShardSpawner, getShardToOriginalShipMap) and battle results list
+                // only the fleet's own ships. Stations are not Remnant capitals; the Nexus has its own count.
+                if ("remnant".equals(faction) && m.isCapital() && !m.isStation()) add(REMNANT_CAPITALS, 1);
+                if ("remnant_station2".equals(hull)) add(REMNANT_NEXUS, 1);
+                if ("fabricator_unit".equals(hull)) add(THREAT_FABRICATORS, 1);
+                if ("shrouded_maw".equals(hull)) add(DWELLER_MAWS, 1);
                 if ("threat".equals(faction)) add(THREAT, 1);
                 if ("omega".equals(faction)) add(OMEGA, 1);
                 // 0.19.1 (FZ-91 Changes): every Omega-type ship, modded ones and whoever flies them.

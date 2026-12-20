@@ -728,3 +728,18 @@ for the energy hexshields, showing orange hexes"):
   `onApplicationLoad` (GAME_ICONS).
 - `Upgrade.swap` removes the old hull's built-in mods the new hull lacks (only reachable going down with FZLeaderStep). D-mods
   stay through a swap and the game draws its own damage decals on the new hull.
+
+0.21.3 (FZ-41 Changes 2, the author's notes on the feats and cost table of 2026-12-20):
+
+- No player level in any cost list (leader.json, the drive bubble in frames.json); Requirement.Level stays in the code,
+  unused. Star systems only up to 40 (RuntimeCheck). Leader steps 1 to 5: any 3 of 4 (systems, surveys, battles, kills).
+  From Remnant I the special kills are top-level lines (always required), plus any 2 of 3 on the Remnant steps; from
+  Threat I battles and kills are required too. Drive bubble: tiers II to IV any 3 of 4, V to VII any 2 of surveys,
+  battles, kills.
+- New feats (Feats.countShip, per fleet member destroyed or disabled): emnant_nexus (hull emnant_station2),
+  	hreat_fabricators (abricator_unit), dweller_maws (shrouded_maw). Remnant capitals leave stations out. Omega
+  shards (ShardSpawner) are spawned into combat and tied back to their parent with getShardToOriginalShipMap, so a
+  Tesseract counts once, not per shard.
+- Threat I costs 1 ragment_fabricator (the base game's Fragment Fabricator) instead of 2 Threat Processing Units.
+- Renames (in rt-source/leader/hulls.py, then python hulls.py csv and ship <id>): t8 Crucible, t9 Behemoth, t11
+  Cocytus. Test command FZFulfilNextShipFeats raises every feat of the next step (groups included) to what it asks.

@@ -1,3 +1,13 @@
+Version 0.21.3 (2026-12-20)
+- The leader ship's upgrades no longer ask for a player level, and the drive bubble's upgrades no longer do either.
+- Each step's special kills (Remnant, Threat, Shrouded, Omega) are now always required instead of one choice among several.
+- Star systems visited is asked for only up to 40; later steps ask for battles won and ships destroyed instead.
+- Remnant II asks for 5 Remnant capital ships and 1 Remnant Nexus. A Remnant station no longer counts as a Remnant capital.
+- Threat I costs 1 Fragment Fabricator instead of 2 Threat Processing Units. Threat II asks for 5 Threat Fabricator Units destroyed.
+- Shrouded II asks for 3 Dweller Maws destroyed.
+- Leader hulls renamed: Swarmbane is Crucible, Swarmbane Mk. II is Behemoth, Malebolge Mk. II is Cocytus.
+- New console command FZFulfilNextShipFeats: meets every feat the leader ship's next step asks for.
+
 Version 0.21.2 (2026-12-20)
 - Omega I and Alpha Omega have more surface detail: panel lines, dark inserts and a pastel sheen on the silver blades.
 - Hex Shields have their own icon, in the refit screen and on the combat HUD.

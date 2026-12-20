@@ -81,7 +81,30 @@ public final class RuntimeCheck {
         expect("nothing after Alpha Omega", true, l.next("fz_leader_t13") == null);
         for (int i = 1; i < l.steps.size(); i++) {
             expect(l.steps.get(i).hullId + " costs credits", true, l.steps.get(i).cost.credits() > 0f);
+            // 0.21.3 (FZ-41 Changes 2): no player level anywhere; from Remnant I a special kill is always required;
+            // star systems at most 40.
+            boolean special = false;
+            for (fromzero.req.Requirement r : l.steps.get(i).cost.list()) {
+                java.util.List<fromzero.req.Requirement> parts = r instanceof fromzero.req.Requirement.Group
+                        ? ((fromzero.req.Requirement.Group) r).parts() : java.util.Collections.singletonList(r);
+                for (fromzero.req.Requirement p : parts) {
+                    expect(l.steps.get(i).hullId + " asks no level", false, p instanceof fromzero.req.Requirement.Level);
+                    if (p instanceof fromzero.req.Requirement.Feat) {
+                        fromzero.req.Requirement.Feat f = (fromzero.req.Requirement.Feat) p;
+                        if (fromzero.Feats.SYSTEMS.equals(f.key)) {
+                            expect(l.steps.get(i).hullId + " star systems at most 40", true, f.atLeast <= 40);
+                        }
+                        boolean general = fromzero.Feats.SYSTEMS.equals(f.key) || fromzero.Feats.SURVEYS.equals(f.key)
+                                || fromzero.Feats.BATTLES.equals(f.key) || fromzero.Feats.KILLS.equals(f.key);
+                        if (!general && r == p) special = true;
+                    }
+                }
+            }
+            expect(l.steps.get(i).hullId + " has a required special kill", i >= 6, special);
         }
+        expect("Threat I takes a Fragment Fabricator", true,
+                l.step("fz_leader_t8").cost.list().stream().anyMatch(r -> r instanceof fromzero.req.Requirement.Item
+                        && "fragment_fabricator".equals(((fromzero.req.Requirement.Item) r).id)));
         int[] points = {1, 2, 3, 5, 6, 8, 13, 26, 48, 52, 65, 78, 85, 91};
         String csv = new String(Files.readAllBytes(Paths.get("data/hulls/ship_data.csv")), StandardCharsets.UTF_8);
         for (int i = 0; i < l.steps.size(); i++) {
@@ -818,7 +841,15 @@ public final class RuntimeCheck {
             for (fromzero.req.Requirement r : b.cost(c).list()) {
                 if (r instanceof fromzero.req.Requirement.Group) g = (fromzero.req.Requirement.Group) r;
             }
-            expect("class " + c + ": any 3 of 5", "3 of 5", g == null ? "none" : g.need + " of " + g.parts().size());
+            // 0.21.3 (FZ-41 Changes 2): no level; star systems only up to 40, so the top three steps ask 2 of 3.
+            expect("class " + c + ": any 3 of 4, then 2 of 3", c <= 4 ? "3 of 4" : "2 of 3",
+                    g == null ? "none" : g.need + " of " + g.parts().size());
+            for (fromzero.req.Requirement p : g == null ? java.util.Collections.<fromzero.req.Requirement>emptyList() : g.parts()) {
+                expect("class " + c + " asks no level", false, p instanceof fromzero.req.Requirement.Level);
+                if (p instanceof fromzero.req.Requirement.Feat && fromzero.Feats.SYSTEMS.equals(((fromzero.req.Requirement.Feat) p).key)) {
+                    expect("class " + c + " star systems at most 40", true, ((fromzero.req.Requirement.Feat) p).atLeast <= 40);
+                }
+            }
             if (c > 2) expect("class " + c + " costs more", true, b.cost(c).credits() > b.cost(c - 1).credits());
         }
         // Trade research: Trading Posts' amount, the tariff the stores pay, the sale share.
