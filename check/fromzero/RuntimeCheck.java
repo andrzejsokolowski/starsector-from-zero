@@ -112,10 +112,23 @@ public final class RuntimeCheck {
         expect("Alpha Omega needs At the Gates", true,
                 l.step("fz_leader_t13").cost.list().stream().anyMatch(r -> r instanceof fromzero.req.Requirement.Flag
                         && "$gaATG_missionCompleted".equals(((fromzero.req.Requirement.Flag) r).key)));
+        // 0.21.5 (FZ-41 Changes 4, the author: "The threat needed its own item ... remove cores from threat ships"): from
+        // Threat I on, no AI cores and no colony items, only the era's own items.
+        java.util.Set<String> eraItems = new java.util.HashSet<>(Arrays.asList("fragment_fabricator", "threat_processing_unit",
+                "shrouded_substrate"));
         for (int i = 1; i < l.steps.size(); i++) {
             for (fromzero.req.Requirement r : l.steps.get(i).cost.list()) {
+                boolean core = r instanceof fromzero.req.Requirement.Commodity
+                        && ((fromzero.req.Requirement.Commodity) r).id.endsWith("_core");
                 expect(l.steps.get(i).hullId + " takes no alpha cores", false, r instanceof fromzero.req.Requirement.Commodity
                         && "alpha_core".equals(((fromzero.req.Requirement.Commodity) r).id));
+                if (i >= 8) {
+                    expect(l.steps.get(i).hullId + " takes no AI cores", false, core);
+                    if (r instanceof fromzero.req.Requirement.Item) {
+                        expect(l.steps.get(i).hullId + " takes only its era's items", true,
+                                eraItems.contains(((fromzero.req.Requirement.Item) r).id));
+                    }
+                }
             }
         }
         int[] points = {1, 2, 3, 5, 6, 8, 13, 26, 48, 52, 65, 78, 85, 91};

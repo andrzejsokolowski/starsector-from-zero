@@ -1,3 +1,7 @@
+Version 0.21.5 (2026-12-20)
+- Threat, Shrouded and Omega leader steps take only their own items again (Fragment Fabricator, Threat Processing Units, Shrouded Substrate, Fractal Fragments): no colony items, and no AI cores on the Threat steps.
+- Colony items are now only on Remnant I and II. Gamma cores stay on High tech, beta cores on Remnant.
+
 Version 0.21.4 (2026-12-20)
 - Leader ship upgrades take gamma cores from High tech I and beta cores from Remnant I, and no alpha cores.
 - Every leader step from Remnant I also takes a colony item: Combat Drone Replicator, Cryoarithmetic Engine, Corrupted Nanoforge, Pristine Nanoforge, Plasma Dynamo, Autonomous Mantle Bore, Synchrotron Core, then a Hypershunt Tap for Alpha Omega.

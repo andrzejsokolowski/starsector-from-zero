@@ -1,5 +1,5 @@
 {
-	"#": "0.21.0 (FZ-40, FZ-41): the leader ship's upgrade line, the author's onion: every research tier past low tech wraps a new shell around the ship before it, two steps a tier (low tech one). hulls in order; each step past the first has a cost: what is paid (credits, commodities, items) and feats. The upgrade happens docked at a market with a spaceport or station. era: low, mid, high, remnant, threat, shrouded, omega. rename: the ship's own name after this step. 0.21.3 (FZ-41 Changes 2): no player level; the special kills are always required; star systems stop at 40; from Remnant I the feats left over are any 2 of 3, from Threat I all of them. 0.21.4 (FZ-41 Changes 3, the author: 'i like paying with sub-alpha cores and colony items / never story points / a radiant for remnant II / At the gates completed for a big tier ship'): gamma cores from High tech I, beta cores from Remnant I (no alpha cores), a colony item a step from Remnant I, a Radiant given up for Remnant II, At the Gates for Alpha Omega.",
+	"#": "0.21.0 (FZ-40, FZ-41): the leader ship's upgrade line, the author's onion: every research tier past low tech wraps a new shell around the ship before it, two steps a tier (low tech one). hulls in order; each step past the first has a cost: what is paid (credits, commodities, items) and feats. The upgrade happens docked at a market with a spaceport or station. era: low, mid, high, remnant, threat, shrouded, omega. rename: the ship's own name after this step. 0.21.3 (FZ-41 Changes 2): no player level; the special kills are always required; star systems stop at 40; from Remnant I the feats left over are any 2 of 3, from Threat I all of them. 0.21.4 (FZ-41 Changes 3, the author: 'i like paying with sub-alpha cores and colony items / never story points / a radiant for remnant II / At the gates completed for a big tier ship'): gamma cores from High tech I, beta cores from Remnant I (no alpha cores), a colony item a step from Remnant I, a Radiant given up for Remnant II, At the Gates for Alpha Omega. 0.21.5 (FZ-41 Changes 4, the author: 'Why make colony items everywhere? The threat needed its own item. Also, please remove cores from threat ships, leave them only in high tech and remnant ones'): colony items on Remnant I and II only; Threat, Shrouded and Omega pay with their own items and no cores.",
 	"hulls": [
 		{"id": "fz_leader_t0", "era": "low"},
 		{"id": "fz_leader_t1", "era": "low", "cost": [
@@ -26,22 +26,22 @@
 			{"feat": "remnant_capitals", "atLeast": 5}, {"feat": "remnant_nexus", "atLeast": 1},
 			{"anyOf": 2, "of": [{"feat": "systems", "atLeast": 40}, {"feat": "battles", "atLeast": 28}, {"feat": "kills", "atLeast": 150}]}]},
 		{"id": "fz_leader_t8", "era": "threat", "cost": [
-			{"credits": 1000000}, {"commodity": "metals", "amount": 3000}, {"commodity": "heavy_machinery", "amount": 400}, {"commodity": "rare_metals", "amount": 600}, {"commodity": "beta_core", "amount": 6}, {"item": "fragment_fabricator", "count": 1}, {"item": "corrupted_nanoforge", "count": 1},
+			{"credits": 1000000}, {"commodity": "metals", "amount": 3000}, {"commodity": "heavy_machinery", "amount": 400}, {"commodity": "rare_metals", "amount": 600}, {"item": "fragment_fabricator", "count": 1},
 			{"feat": "threat", "atLeast": 5}, {"feat": "battles", "atLeast": 35}, {"feat": "kills", "atLeast": 200}]},
 		{"id": "fz_leader_t9", "era": "threat", "cost": [
-			{"credits": 1500000}, {"commodity": "metals", "amount": 4000}, {"commodity": "heavy_machinery", "amount": 600}, {"commodity": "rare_metals", "amount": 800}, {"commodity": "beta_core", "amount": 8}, {"item": "threat_processing_unit", "count": 4}, {"item": "pristine_nanoforge", "count": 1},
+			{"credits": 1500000}, {"commodity": "metals", "amount": 4000}, {"commodity": "heavy_machinery", "amount": 600}, {"commodity": "rare_metals", "amount": 800}, {"item": "threat_processing_unit", "count": 4},
 			{"feat": "threat_fabricators", "atLeast": 5}, {"feat": "battles", "atLeast": 45}, {"feat": "kills", "atLeast": 260}]},
 		{"id": "fz_leader_t10", "era": "shrouded", "cost": [
-			{"credits": 2200000}, {"commodity": "metals", "amount": 5000}, {"commodity": "heavy_machinery", "amount": 800}, {"commodity": "rare_metals", "amount": 1000}, {"item": "shrouded_substrate", "count": 3}, {"item": "plasma_dynamo", "count": 1},
+			{"credits": 2200000}, {"commodity": "metals", "amount": 5000}, {"commodity": "heavy_machinery", "amount": 800}, {"commodity": "rare_metals", "amount": 1000}, {"item": "shrouded_substrate", "count": 3},
 			{"feat": "dweller", "atLeast": 5}, {"feat": "battles", "atLeast": 55}, {"feat": "kills", "atLeast": 320}]},
 		{"id": "fz_leader_t11", "era": "shrouded", "cost": [
-			{"credits": 3000000}, {"commodity": "metals", "amount": 6666}, {"commodity": "heavy_machinery", "amount": 666}, {"commodity": "rare_metals", "amount": 1666}, {"item": "shrouded_substrate", "count": 6}, {"item": "mantle_bore", "count": 1},
+			{"credits": 3000000}, {"commodity": "metals", "amount": 6666}, {"commodity": "heavy_machinery", "amount": 666}, {"commodity": "rare_metals", "amount": 1666}, {"item": "shrouded_substrate", "count": 6},
 			{"feat": "dweller_maws", "atLeast": 3}, {"feat": "battles", "atLeast": 65}, {"feat": "kills", "atLeast": 400}]},
 		{"id": "fz_leader_t12", "era": "omega", "cost": [
-			{"credits": 4000000}, {"commodity": "metals", "amount": 7000}, {"commodity": "heavy_machinery", "amount": 1000}, {"commodity": "rare_metals", "amount": 2000}, {"commodity": "fz_fractal_fragment", "amount": 40}, {"item": "synchrotron", "count": 1},
+			{"credits": 4000000}, {"commodity": "metals", "amount": 7000}, {"commodity": "heavy_machinery", "amount": 1000}, {"commodity": "rare_metals", "amount": 2000}, {"commodity": "fz_fractal_fragment", "amount": 40},
 			{"feat": "tesseract", "atLeast": 1}, {"feat": "omega", "atLeast": 10}, {"feat": "battles", "atLeast": 75}, {"feat": "kills", "atLeast": 500}]},
 		{"id": "fz_leader_t13", "era": "omega", "rename": "Alpha Omega", "cost": [
-			{"credits": 7777777}, {"commodity": "metals", "amount": 7777}, {"commodity": "heavy_machinery", "amount": 777}, {"commodity": "rare_metals", "amount": 2777}, {"commodity": "fz_fractal_fragment", "amount": 77}, {"item": "coronal_portal", "count": 1},
+			{"credits": 7777777}, {"commodity": "metals", "amount": 7777}, {"commodity": "heavy_machinery", "amount": 777}, {"commodity": "rare_metals", "amount": 2777}, {"commodity": "fz_fractal_fragment", "amount": 77},
 			{"flag": "$gaATG_missionCompleted", "text": "At the Gates completed"},
 			{"feat": "tesseract", "atLeast": 4}, {"feat": "omega", "atLeast": 30}, {"feat": "battles", "atLeast": 90}, {"feat": "kills", "atLeast": 700}]}
 	]

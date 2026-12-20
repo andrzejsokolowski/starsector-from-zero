@@ -760,3 +760,12 @@ for remnant II is cool / At the gates completed for a big tier ship"):
   harness (console nuke, or applyDamage then endcombat) never count: the enemy fleet keeps the ships.
 - Writing this file from PowerShell: a backtick before a letter inside double quotes is an escape (`a` bell, `b`
   backspace, `f` form feed), which ate code quotes in the 0.21.0 and 0.21.3 sections. Write from Python or a file.
+
+0.21.5 (FZ-41 Changes 4, the author: "Why make colony items everywhere? The threat needed its own item. Also, please remove
+cores from threat ships, leave them only in high tech and remnant ones. You took what I said too literally."):
+
+- leader.json: colony items only on Remnant I (Combat Drone Replicator) and Remnant II (Cryoarithmetic Engine). From
+  Threat I on, no AI cores and only the era's own items: Fragment Fabricator, Threat Processing Units, Shrouded
+  Substrate, Fractal Fragments (RuntimeCheck). Gamma cores on High tech, beta cores on Remnant.
+- An idea he likes ("sub-alpha cores and colony items") is a preference, not an order to put it on every step: where
+  an era already has its own item, keep that item.
