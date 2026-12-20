@@ -6,7 +6,7 @@ import java.util.List;
 import fromzero.Feats;
 
 /**
- * One line of a cost or requirement list. Kinds that take something (credits, goods, items, story points) are paid
+ * One line of a cost or requirement list. Kinds that take something (credits, goods, items, ships) are paid
  * when the whole list is paid; the rest are only checked.
  */
 public abstract class Requirement {
@@ -167,21 +167,27 @@ public abstract class Requirement {
         }
     }
 
-    public static final class StoryPoints extends Requirement {
-        public final int points;
+    /**
+     * 0.21.4 (FZ-41 Changes 3, the author: "giving up a ship of that era is pretty cool for some - Yes, a radiant for
+     * remnant II is cool"): ships of one base hull in the fleet, given up when paid.
+     */
+    public static final class Ship extends Requirement {
+        public final String hullId;
+        public final int count;
 
-        public StoryPoints(int points) {
-            this.points = points;
+        public Ship(String hullId, int count) {
+            this.hullId = hullId;
+            this.count = count;
         }
 
         @Override
         public boolean met(Player p) {
-            return p.storyPoints() >= points;
+            return p.ships(hullId) >= count;
         }
 
         @Override
         public String text(Player p) {
-            return "Story points: " + ratio(p.storyPoints(), points);
+            return p.hullName(hullId) + " in your fleet: " + ratio(p.ships(hullId), count) + ", given up";
         }
 
         @Override
@@ -191,7 +197,12 @@ public abstract class Requirement {
 
         @Override
         public void pay(Player p) {
-            p.spendStoryPoints(points, "From Zero");
+            p.giveUpShips(hullId, count);
+        }
+
+        @Override
+        public void refund(Player p) {
+            p.addShips(hullId, count);
         }
     }
 

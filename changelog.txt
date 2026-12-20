@@ -1,3 +1,10 @@
+Version 0.21.4 (2026-12-20)
+- Leader ship upgrades take gamma cores from High tech I and beta cores from Remnant I, and no alpha cores.
+- Every leader step from Remnant I also takes a colony item: Combat Drone Replicator, Cryoarithmetic Engine, Corrupted Nanoforge, Pristine Nanoforge, Plasma Dynamo, Autonomous Mantle Bore, Synchrotron Core, then a Hypershunt Tap for Alpha Omega.
+- Remnant II takes a Radiant from your fleet (never your flagship). Its weapons, fighters and AI core go to your cargo.
+- Alpha Omega needs At the Gates completed.
+- FZFulfilNextShipFeats also marks story conditions such as At the Gates as done.
+
 Version 0.21.3 (2026-12-20)
 - The leader ship's upgrades no longer ask for a player level, and the drive bubble's upgrades no longer do either.
 - Each step's special kills (Remnant, Threat, Shrouded, Omega) are now always required instead of one choice among several.

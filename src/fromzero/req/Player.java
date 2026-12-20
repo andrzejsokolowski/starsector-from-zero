@@ -24,10 +24,16 @@ public interface Player {
 
     String itemName(String id);
 
-    int storyPoints();
+    /** 0.21.4: ships of this base hull in the fleet that could be given up (not the flagship, not the leader ship). */
+    int ships(String hullId);
 
-    /** Spends story points the way the game's story options do, with bonus experience. */
-    void spendStoryPoints(int points, String why);
+    /** Gives up that many of them (their weapons, wings and AI core go to cargo first). */
+    void giveUpShips(String hullId, int count);
+
+    /** Adds bare hulls back (a cancelled payment). */
+    void addShips(String hullId, int count);
+
+    String hullName(String hullId);
 
     /** A count kept by {@code fromzero.Feats}. */
     long feat(String key);

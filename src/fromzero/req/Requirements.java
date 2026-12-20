@@ -14,9 +14,10 @@ import org.json.JSONObject;
  *
  * <p>JSON: a list of objects, one per line:
  * {@code {"credits": 15000}}, {@code {"commodity": "metals", "amount": 200}}, {@code {"item": "corrupted_nanoforge",
- * "count": 1}}, {@code {"storyPoints": 1}}, {@code {"feat": "systems", "atLeast": 25}},
+ * "count": 1}}, {@code {"ship": "radiant", "count": 1}} (base hull id, given up), {@code {"feat": "systems", "atLeast": 25}},
  * {@code {"flag": "$some_flag", "text": "Finish the Galatia Academy missions"}}, {@code {"level": 10}},
- * {@code {"anyOf": 2, "of": [ ... ]}}. A group holds only kinds that take nothing (feat, flag, level).
+ * {@code {"anyOf": 2, "of": [ ... ]}}. A group holds only kinds that take nothing (feat, flag, level). Story points are
+ * refused (0.21.4, the author: "never story points").
  */
 public final class Requirements {
 
@@ -124,7 +125,9 @@ public final class Requirements {
         } else if (o.has("item")) {
             r = new Requirement.Item(o.getString("item"), o.has("count") ? o.getInt("count") : 1);
         } else if (o.has("storyPoints")) {
-            r = new Requirement.StoryPoints(o.getInt("storyPoints"));
+            throw new JSONException(where + ": From Zero never costs story points");
+        } else if (o.has("ship")) {
+            r = new Requirement.Ship(o.getString("ship"), o.has("count") ? o.getInt("count") : 1);
         } else if (o.has("feat")) {
             String key = o.getString("feat");
             if (!fromzero.Feats.isKey(key)) throw new JSONException(where + ": unknown feat \"" + key + "\"");

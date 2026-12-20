@@ -2,7 +2,7 @@
   "id": "from_zero",
   "name": "From Zero",
   "author": "Oddisz",
-  "version": "0.21.3",
+  "version": "0.21.4",
   "description": "Start every game with your own tier 0 leader ship, with a captain's cabin you furnish, and a fleet of civilian frames that carries your cargo, fuel and crew instead of freighters, tankers and liners.",
   "gameVersion": "0.98.5a-RC10",
   "jars": ["jars/FromZero.jar"],

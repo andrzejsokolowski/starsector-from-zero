@@ -12,7 +12,7 @@ import fromzero.req.Requirement;
 /**
  * Test command (0.21.3, the author: "can you give me debug options to fulfil these conditions ingame with
  * FZFulfilNextShipFeats command?"): raises every feat the leader ship's next step asks for to what it asks, the ones in
- * "any N of these" groups included. Materials and credits are not given.
+ * "any N of these" groups included, and sets the story flags it asks for. Materials, credits and ships are not given.
  */
 public class FZFulfilNextShipFeats implements BaseCommand {
 
@@ -45,6 +45,13 @@ public class FZFulfilNextShipFeats implements BaseCommand {
     }
 
     private static void fulfil(Requirement r, StringBuilder done) {
+        // 0.21.4: story conditions too (At the Gates on Alpha Omega). This marks them done in this save.
+        if (r instanceof Requirement.Flag) {
+            Requirement.Flag f = (Requirement.Flag) r;
+            com.fs.starfarer.api.Global.getSector().getMemoryWithoutUpdate().set(f.key, true);
+            done.append("\n  ").append(f.label).append(": set");
+            return;
+        }
         if (!(r instanceof Requirement.Feat)) return;
         Requirement.Feat f = (Requirement.Feat) r;
         Feats.atLeast(f.key, f.atLeast);

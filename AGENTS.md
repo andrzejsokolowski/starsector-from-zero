@@ -675,9 +675,9 @@ Threat ships should have an A rating by default, shrouded shps a B"):
 0.21.0 (FZ-40 to FZ-42, the leader ship's line; the author's onion, 2026-12-20: "I want to keep adding "Layers" on top of
 the low-tech hound-like leader ... It's like an onion in layers", then "Build"):
 
-- data/config/from_zero/leader.json: 14 hulls z_leader_t0 (Zero) to z_leader_t13 (Alpha Omega), era per hull (low
+- data/config/from_zero/leader.json: 14 hulls fz_leader_t0 (Zero) to fz_leader_t13 (Alpha Omega), era per hull (low
   tech one step, every later research tier two), a cost list per step (credits, commodities, items and an anyOf 3 of 5 group
-  of feats and level, like the drive bubble; no research), ename (Alpha Omega). leader/Ladder parses it at startup
+  of feats and level, like the drive bubble; no research), rename (Alpha Omega). leader/Ladder parses it at startup
   (every hull must exist), stepName writes "Midline II". leader/Upgrade: docked, the hull is swapped under the same
   fleet member (setHullSpecAPI on a REFIT clone of the variant); weapons that do not fit the new hull's slot of the same
   id go to cargo first (a weapon in a slot the hull lacks crashes the game); officer, name, CR, hull mods and S-mods stay.
@@ -685,9 +685,9 @@ the low-tech hound-like leader ... It's like an onion in layers", then "Build"):
   (Alpha Omega 7/7/7); RuntimeCheck checkLeaderLine reads them from the .ship files. Slot types follow the era: low and
   midline ballistic (one midline missile), high tech energy, Remnant energy and synergy, Threat composite, Shrouded synergy,
   Omega universal. Sizes: frigate to Midline II, destroyer High tech, cruiser Remnant and Threat I, capital from Threat II.
-- Era bonuses stack: Remnant z_phase_skimmer on F (data/shipsystems, the base game's DISPLACER with 5 charges, one every
-  5 s, range 500); Threat z_era_threat (leader/EraThreat: after 3 s without damage, 1% hull and 3% armor a second);
-  Shrouded z_era_shrouded (+25% top speed, +50% handling); Omega z_hex_shields and z_temporal.
+- Era bonuses stack: Remnant fz_phase_skimmer on F (data/shipsystems, the base game's DISPLACER with 5 charges, one every
+  5 s, range 500); Threat fz_era_threat (leader/EraThreat: after 3 s without damage, 1% hull and 3% armor a second);
+  Shrouded fz_era_shrouded (+25% top speed, +50% handling); Omega fz_hex_shields and fz_temporal.
 - Hex Shields (leader/HexShields, the author: like Triad Shields, always on, drawn like Halo's MJOLNIR shielding): a hex
   grid of plates over the hull (getExactBounds orig segments), a DamageTakenModifier on hull hits only (the normal
   shield still takes what it blocks): the plate under the hit takes it at shield rates by type, the hull none; a broken
@@ -695,15 +695,15 @@ the low-tech hound-like leader ... It's like an onion in layers", then "Build"):
   Drawn by a layered rendering plugin (additive orange outlines, a flash and sparks where hit, red as it weakens). Studied
   from Triad Shields' behaviour, none of its code.
 - Temporal Shell on its own key (leader/TemporalKey): right click is the shield, F the Phase Skimmer, LunaLib
-  z_temporalKey (Keycode, Left Alt 56, the key MagicLib subsystems use too). Read with Keyboard.isKeyDown only while
+  fz_temporalKey (Keycode, Left Alt 56, the key MagicLib subsystems use too). Read with Keyboard.isKeyDown only while
   the player pilots the ship (engine.isUIAutopilotOn() is true then); states in, active, out, cooldown (1, 8, 2, 12 s);
   time x3 at full effect (ship time mult, and the engine's 1/x for the player ship), 15% of base flux as soft flux; a small
   AI otherwise; the HUD line through maintainStatusForPlayerShip.
 - Leader page: ui/LeaderBoard (the ship now, the next step with its cost and Upgrade, the whole line along the bottom).
   Cabin slots by tier: 14 entries in cabin.json.
-- Sprites: rt-source/leader/onion.py (style sheets of base game sprites by era, a canvas with the previous hull's Gemini
+- Sprites: art-source/leader/onion.py (style sheets of base game sprites by era, a canvas with the previous hull's Gemini
   master scaled smoothly at the new hull's scale, the cut: green away, mirrored left half, scaled to the hull's height),
-  prompts in prompts.py, masters in rt-source/leader/masters. hulls.py writes ship_data.csv rows, descriptions, codex
+  prompts in prompts.py, masters in art-source/leader/masters. hulls.py writes ship_data.csv rows, descriptions, codex
   variants and the .ship files (slots from `mounts.py` LAYOUTS: the author's mount rules of 2026-12-20, turrets inside the casing, hardpoints on edges and at the front, big guns in the open middle, point defense at the back and sides; engines on the painted nozzles where `ENGINE_SPOTS` has them, else along the back edge; bounds from the outline). Mounts are painted into the sprite: magenta marks at the layout spots on the master, then a Gemini edit turns them into solid dark sockets; masters are cut with soft edges (`onion.soft_resize`, premultiplied alpha); `onion.cut_green` keys only green joined to the border or nearly pure green, so a pale green sheen on Omega plates stays solid. Test command `FZLeaderStep [n]` puts the leader ship on any step (`Upgrade.jumpTo`). Never paste
   the small game sprite into a canvas: blown up it comes back blocky next to the new shell (the author: "why is there such
   a big difference in pixelation?").
@@ -736,10 +736,27 @@ for the energy hexshields, showing orange hexes"):
   From Remnant I the special kills are top-level lines (always required), plus any 2 of 3 on the Remnant steps; from
   Threat I battles and kills are required too. Drive bubble: tiers II to IV any 3 of 4, V to VII any 2 of surveys,
   battles, kills.
-- New feats (Feats.countShip, per fleet member destroyed or disabled): emnant_nexus (hull emnant_station2),
-  	hreat_fabricators (abricator_unit), dweller_maws (shrouded_maw). Remnant capitals leave stations out. Omega
+- New feats (Feats.countShip, per fleet member destroyed or disabled): remnant_nexus (hull remnant_station2),
+  threat_fabricators (fabricator_unit), dweller_maws (shrouded_maw). Remnant capitals leave stations out. Omega
   shards (ShardSpawner) are spawned into combat and tied back to their parent with getShardToOriginalShipMap, so a
   Tesseract counts once, not per shard.
-- Threat I costs 1 ragment_fabricator (the base game's Fragment Fabricator) instead of 2 Threat Processing Units.
-- Renames (in rt-source/leader/hulls.py, then python hulls.py csv and ship <id>): t8 Crucible, t9 Behemoth, t11
+- Threat I costs 1 fragment_fabricator (the base game's Fragment Fabricator) instead of 2 Threat Processing Units.
+- Renames (in art-source/leader/hulls.py, then python hulls.py csv and ship <id>): t8 Crucible, t9 Behemoth, t11
   Cocytus. Test command FZFulfilNextShipFeats raises every feat of the next step (groups included) to what it asks.
+
+0.21.4 (FZ-41 Changes 3, the author: "i like paying with sub-alpha cores and colony items / never story points / a radiant
+for remnant II is cool / At the gates completed for a big tier ship"):
+
+- Cost kind `ship` (`Requirement.Ship`, `{"ship": "radiant", "count": 1}`, base hull id): `Player.ships` counts fleet ships
+  of that base hull, never the flagship or the leader ship; paying gives up the most damaged first, and their weapons,
+  wings and an AI core captain go to cargo (`GamePlayer.giveUpShips`). Not allowed inside a group (it pays).
+- Story points are refused by the parser ("From Zero never costs story points"); `Requirement.StoryPoints`, the `Player`
+  story point methods and settings.json `bonusXP.fz_upgrade` are gone.
+- leader.json: gamma cores 2 / 4 on High tech I / II, beta cores 2 / 4 / 6 / 8 on Remnant I to Threat II (no alpha cores,
+  RuntimeCheck), a colony item a step from Remnant I, a Radiant on Remnant II, `$gaATG_missionCompleted` (set by the base
+  game's At the Gates, `GAAtTheGates`) on Alpha Omega. `FZFulfilNextShipFeats` sets flags too.
+- Omega kills: `CombatEngine.doEndOfCombatProcessing` puts a split Omega ship back into the surviving fleet while any of
+  its shards is still deployed, so a parent counts once, and only when none of its shards survive. Kills made in the
+  harness (console nuke, or applyDamage then endcombat) never count: the enemy fleet keeps the ships.
+- Writing this file from PowerShell: a backtick before a letter inside double quotes is an escape (`a` bell, `b`
+  backspace, `f` form feed), which ate code quotes in the 0.21.0 and 0.21.3 sections. Write from Python or a file.

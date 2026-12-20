@@ -1,7 +1,4 @@
 {
-	"bonusXP": {
-		"fz_upgrade": 1
-	},
 	"graphics": {
 		"fz_frames": {
 			"raft": "graphics/from_zero/frames/raft.png",

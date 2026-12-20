@@ -105,6 +105,19 @@ public final class RuntimeCheck {
         expect("Threat I takes a Fragment Fabricator", true,
                 l.step("fz_leader_t8").cost.list().stream().anyMatch(r -> r instanceof fromzero.req.Requirement.Item
                         && "fragment_fabricator".equals(((fromzero.req.Requirement.Item) r).id)));
+        // 0.21.4 (FZ-41 Changes 3): a Radiant given up for Remnant II, At the Gates for Alpha Omega, no alpha cores.
+        expect("Remnant II takes a Radiant", true,
+                l.step("fz_leader_t7").cost.list().stream().anyMatch(r -> r instanceof fromzero.req.Requirement.Ship
+                        && "radiant".equals(((fromzero.req.Requirement.Ship) r).hullId)));
+        expect("Alpha Omega needs At the Gates", true,
+                l.step("fz_leader_t13").cost.list().stream().anyMatch(r -> r instanceof fromzero.req.Requirement.Flag
+                        && "$gaATG_missionCompleted".equals(((fromzero.req.Requirement.Flag) r).key)));
+        for (int i = 1; i < l.steps.size(); i++) {
+            for (fromzero.req.Requirement r : l.steps.get(i).cost.list()) {
+                expect(l.steps.get(i).hullId + " takes no alpha cores", false, r instanceof fromzero.req.Requirement.Commodity
+                        && "alpha_core".equals(((fromzero.req.Requirement.Commodity) r).id));
+            }
+        }
         int[] points = {1, 2, 3, 5, 6, 8, 13, 26, 48, 52, 65, 78, 85, 91};
         String csv = new String(Files.readAllBytes(Paths.get("data/hulls/ship_data.csv")), StandardCharsets.UTF_8);
         for (int i = 0; i < l.steps.size(); i++) {
@@ -272,7 +285,7 @@ public final class RuntimeCheck {
                 + "{\"credits\": 1000},"
                 + "{\"commodity\": \"metals\", \"amount\": 50},"
                 + "{\"item\": \"corrupted_nanoforge\"},"
-                + "{\"storyPoints\": 1},"
+                + "{\"ship\": \"radiant\"},"
                 + "{\"feat\": \"systems\", \"atLeast\": 10},"
                 + "{\"flag\": \"$done\", \"text\": \"Done the thing\"},"
                 + "{\"level\": 5},"
@@ -285,12 +298,18 @@ public final class RuntimeCheck {
         expect("credits taken", 4000f, rich.credits);
         expect("metals taken", 50f, rich.goods.get("metals"));
         expect("item taken", 0, rich.items("corrupted_nanoforge"));
-        expect("story point spent", 1, rich.story);
+        expect("ship given up", 0, rich.ships("radiant"));
         expect("feats are not taken", 20L, rich.feat("systems"));
         r.refund(rich);
         expect("credits back", 5000f, rich.credits);
         expect("metals back", 100f, rich.goods.get("metals"));
         expect("item back", 1, rich.items("corrupted_nanoforge"));
+        expect("ship back", 1, rich.ships("radiant"));
+        // 0.21.4 (the author: "never story points").
+        expectThrows("story points are refused", () -> Requirements.parse(new JSONArray(
+                "[{\"storyPoints\":1}]"), "test"));
+        expectThrows("a ship inside a group", () -> Requirements.parse(new JSONArray(
+                "[{\"anyOf\":1,\"of\":[{\"ship\":\"radiant\"}]}]"), "test"));
 
         FakePlayer poor = FakePlayer.rich();
         poor.kills = 0;
@@ -1884,7 +1903,7 @@ public final class RuntimeCheck {
         float credits;
         final Map<String, Float> goods = new HashMap<>();
         final Map<String, Integer> itemCounts = new HashMap<>();
-        int story;
+        final Map<String, Integer> shipCounts = new HashMap<>();
         long systems;
         long battles;
         long kills;
@@ -1896,7 +1915,7 @@ public final class RuntimeCheck {
             p.credits = 5000f;
             p.goods.put("metals", 100f);
             p.itemCounts.put("corrupted_nanoforge", 1);
-            p.story = 2;
+            p.shipCounts.put("radiant", 1);
             p.systems = 20;
             p.battles = 5;
             p.kills = 20;
@@ -1948,13 +1967,24 @@ public final class RuntimeCheck {
         }
 
         @Override
-        public int storyPoints() {
-            return story;
+        public int ships(String hullId) {
+            Integer i = shipCounts.get(hullId);
+            return i == null ? 0 : i;
         }
 
         @Override
-        public void spendStoryPoints(int points, String why) {
-            story -= points;
+        public void giveUpShips(String hullId, int count) {
+            shipCounts.put(hullId, ships(hullId) - count);
+        }
+
+        @Override
+        public void addShips(String hullId, int count) {
+            shipCounts.put(hullId, ships(hullId) + count);
+        }
+
+        @Override
+        public String hullName(String hullId) {
+            return hullId;
         }
 
         @Override

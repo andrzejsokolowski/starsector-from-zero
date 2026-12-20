@@ -1,20 +1,26 @@
 package fromzero.req;
 
+import java.util.ArrayList;
+import java.util.List;
+
 import com.fs.starfarer.api.Global;
 import com.fs.starfarer.api.campaign.CargoAPI;
 import com.fs.starfarer.api.campaign.CargoAPI.CargoItemType;
 import com.fs.starfarer.api.campaign.SpecialItemData;
 import com.fs.starfarer.api.campaign.econ.CommoditySpecAPI;
 import com.fs.starfarer.api.campaign.SpecialItemSpecAPI;
+import com.fs.starfarer.api.characters.PersonAPI;
+import com.fs.starfarer.api.combat.ShipVariantAPI;
+import com.fs.starfarer.api.fleet.FleetMemberAPI;
+import com.fs.starfarer.api.fleet.FleetMemberType;
+import com.fs.starfarer.api.impl.campaign.DModManager;
 
 import fromzero.Feats;
 
-/** The real player: the fleet's cargo, credits, story points and level. */
+/** The real player: the fleet's cargo, credits, ships and level. */
 public final class GamePlayer implements Player {
 
     public static final GamePlayer INSTANCE = new GamePlayer();
-    /** Bonus experience for story points spent here, from data/config/settings.json. */
-    private static final String BONUS_XP = "fz_upgrade";
 
     private GamePlayer() {
     }
@@ -68,20 +74,62 @@ public final class GamePlayer implements Player {
         return spec == null ? id : spec.getName();
     }
 
-    @Override
-    public int storyPoints() {
-        return Global.getSector().getPlayerStats().getStoryPoints();
+    /** Fleet ships of this base hull that may be given up: never the flagship or the leader ship. */
+    private static List<FleetMemberAPI> givable(String hullId) {
+        List<FleetMemberAPI> out = new ArrayList<>();
+        FleetMemberAPI leader = fromzero.Leader.inFleet();
+        for (FleetMemberAPI m : Global.getSector().getPlayerFleet().getFleetData().getMembersListCopy()) {
+            if (m == leader || m.isFlagship() || m.getHullSpec() == null) continue;
+            if (hullId.equals(m.getHullSpec().getBaseHullId())) out.add(m);
+        }
+        return out;
     }
 
     @Override
-    public void spendStoryPoints(int points, String why) {
-        float bonus = 0f;
-        try {
-            bonus = Global.getSettings().getBonusXP(BONUS_XP);
-        } catch (RuntimeException ignored) {
-            // A missing setting means no bonus experience, not a failed payment.
+    public int ships(String hullId) {
+        return givable(hullId).size();
+    }
+
+    @Override
+    public void giveUpShips(String hullId, int count) {
+        List<FleetMemberAPI> ships = givable(hullId);
+        // The most damaged go first.
+        ships.sort((a, b) -> DModManager.getNumDMods(b.getVariant()) - DModManager.getNumDMods(a.getVariant()));
+        CargoAPI cargo = cargo();
+        for (int i = 0; i < count && i < ships.size(); i++) {
+            FleetMemberAPI m = ships.get(i);
+            ShipVariantAPI v = m.getVariant();
+            for (String slot : v.getNonBuiltInWeaponSlots()) {
+                String weapon = v.getWeaponId(slot);
+                if (weapon != null) cargo.addWeapons(weapon, 1);
+            }
+            for (String wing : v.getNonBuiltInWings()) {
+                if (wing != null) cargo.addFighters(wing, 1);
+            }
+            PersonAPI captain = m.getCaptain();
+            if (captain != null && !captain.isDefault()) {
+                if (captain.isAICore() && captain.getAICoreId() != null) cargo.addCommodity(captain.getAICoreId(), 1);
+                m.setCaptain(null);
+            }
+            Global.getSector().getPlayerFleet().getFleetData().removeFleetMember(m);
         }
-        Global.getSector().getPlayerStats().spendStoryPoints(points, true, null, true, bonus, why);
+    }
+
+    @Override
+    public void addShips(String hullId, int count) {
+        for (int i = 0; i < count; i++) {
+            FleetMemberAPI m = Global.getFactory().createFleetMember(FleetMemberType.SHIP, hullId + "_Hull");
+            Global.getSector().getPlayerFleet().getFleetData().addFleetMember(m);
+        }
+    }
+
+    @Override
+    public String hullName(String hullId) {
+        try {
+            return Global.getSettings().getHullSpec(hullId).getHullName();
+        } catch (RuntimeException e) {
+            return hullId;
+        }
     }
 
     @Override
