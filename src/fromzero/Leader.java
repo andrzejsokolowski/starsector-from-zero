@@ -4,6 +4,7 @@ import com.fs.starfarer.api.Global;
 import com.fs.starfarer.api.campaign.CampaignFleetAPI;
 import com.fs.starfarer.api.campaign.CargoAPI;
 import com.fs.starfarer.api.campaign.InteractionDialogAPI;
+import com.fs.starfarer.api.campaign.LocationAPI;
 import com.fs.starfarer.api.campaign.PlayerMarketTransaction;
 import com.fs.starfarer.api.campaign.SectorEntityToken;
 import com.fs.starfarer.api.campaign.SubmarketPlugin;
@@ -14,16 +15,17 @@ import com.fs.starfarer.api.combat.ShipVariantAPI;
 import com.fs.starfarer.api.fleet.FleetMemberAPI;
 import com.fs.starfarer.api.fleet.FleetMemberType;
 import com.fs.starfarer.api.impl.campaign.ids.Tags;
-import com.fs.starfarer.api.loading.FighterWingSpecAPI;
-import com.fs.starfarer.api.loading.WeaponSpecAPI;
+import com.fs.starfarer.api.loading.HullModSpecAPI;
 import com.fs.starfarer.api.loading.VariantSource;
 import com.fs.starfarer.api.util.Misc;
+import java.util.ArrayList;
 import org.apache.log4j.Logger;
 
 /**
  * The leader ship: given once at the start of every game, one of a kind, never gone for good.
- * Sold or lost, it can be brought back as it was from the From Zero tab, docked at any market
- * with a spaceport or station, for a fee.
+ * Sold or lost, it can be brought back from the From Zero tab, docked at any market with a
+ * spaceport or station, for a fee. 0.25.1 (FZ-103): the hull with its hull mods, never copies of its
+ * weapons and fighters: the game already gave those back or sold them with the ship.
  */
 public final class Leader implements ColonyInteractionListener {
 
@@ -110,16 +112,31 @@ public final class Leader implements ColonyInteractionListener {
         return null;
     }
 
-    /** The market whose storage holds the leader ship, or null. */
+    /**
+     * The market whose storage holds the leader ship, or null. 0.25.1 (FZ-103): also storages outside the economy. An
+     * abandoned station's market is only on the station itself, so a leader ship left there counted as gone and Bring
+     * it back made a second one.
+     */
     public static MarketAPI inStorage() {
         for (MarketAPI market : Global.getSector().getEconomy().getMarketsCopy()) {
-            CargoAPI storage = Misc.getStorageCargo(market);
-            if (storage == null || storage.getMothballedShips() == null) continue;
-            for (FleetMemberAPI m : storage.getMothballedShips().getMembersListCopy()) {
-                if (isLeader(m)) return market;
+            if (stores(market)) return market;
+        }
+        for (LocationAPI place : Global.getSector().getAllLocations()) {
+            for (SectorEntityToken e : place.getAllEntities()) {
+                MarketAPI market = e.getMarket();
+                if (market != null && !market.isInEconomy() && stores(market)) return market;
             }
         }
         return null;
+    }
+
+    private static boolean stores(MarketAPI market) {
+        CargoAPI storage = Misc.getStorageCargo(market);
+        if (storage == null || storage.getMothballedShips() == null) return false;
+        for (FleetMemberAPI m : storage.getMothballedShips().getMembersListCopy()) {
+            if (isLeader(m)) return true;
+        }
+        return false;
     }
 
     /** 0.9.0: the leader ship's tier, the number after "_t" in its hull id (0 for fz_leader_t0). */
@@ -146,20 +163,33 @@ public final class Leader implements ColonyInteractionListener {
         return Where.GONE;
     }
 
-    /** What Bring it back costs: the hull, its weapons and its fighters at their base value. */
+    /** What Bring it back costs: the hull at its base value (0.25.1: it comes without weapons and fighters). */
     public static float fee() {
         ShipVariantAPI v = State.get().getLeaderSnapshot();
         if (v == null) v = Global.getSettings().getVariant(START_VARIANT);
-        float value = v.getHullSpec().getBaseValue();
-        for (String slot : v.getFittedWeaponSlots()) {
-            WeaponSpecAPI w = v.getWeaponSpec(slot);
-            if (w != null && !v.getHullSpec().isBuiltIn(slot)) value += w.getBaseValue();
+        return Math.max(MIN_FEE, Math.round(v.getHullSpec().getBaseValue() / 100f) * 100f);
+    }
+
+    /**
+     * 0.25.1 (FZ-103): the saved copy without what the game gives back or sells with a lost ship: its weapons, its fighters
+     * and the hull mods that use up an item. Bring it back returned copies of them, so scuttling the ship again and again
+     * made more. Vents, capacitors, other hull mods and S-mods stay.
+     */
+    static ShipVariantAPI bare(ShipVariantAPI from) {
+        if (from == null) return null;
+        ShipVariantAPI v = from.clone();
+        for (String slot : new ArrayList<>(v.getNonBuiltInWeaponSlots())) v.clearSlot(slot);
+        for (int i = 0; i < v.getWings().size(); i++) v.setWingId(i, null);
+        for (String id : new ArrayList<>(v.getHullMods())) {
+            if (v.getHullSpec().isBuiltInMod(id)) continue;
+            HullModSpecAPI mod = Global.getSettings().getHullModSpec(id);
+            if (mod == null || mod.getEffect() == null || mod.getEffect().getRequiredItem() == null) continue;
+            v.removePermaMod(id);
+            v.getSMods().remove(id);
+            v.removeMod(id);
         }
-        for (String wing : v.getNonBuiltInWings()) {
-            FighterWingSpecAPI spec = Global.getSettings().getFighterWingSpec(wing);
-            if (spec != null) value += spec.getBaseValue();
-        }
-        return Math.max(MIN_FEE, Math.round(value / 100f) * 100f);
+        v.autoGenerateWeaponGroups();
+        return v;
     }
 
     /** The market the player is docked at, if it has a spaceport or is a station; else null. */
@@ -176,17 +206,17 @@ public final class Leader implements ColonyInteractionListener {
         return Global.getSector().getPlayerFleet().getCargo().getCredits().get();
     }
 
-    /** Pays the fee and puts the leader ship back in the fleet as it was. False if it cannot be done now. */
+    /** Pays the fee and puts the leader ship back in the fleet, without weapons. False if it cannot be done now. */
     public static boolean bringBack() {
         if (where() != Where.GONE || dock() == null) return false;
         float fee = fee();
         if (credits() < fee) return false;
         State state = State.get();
-        FleetMemberAPI member = build(state.getLeaderSnapshot(), state.getLeaderName());
+        FleetMemberAPI member = build(bare(state.getLeaderSnapshot()), state.getLeaderName());
         Global.getSector().getPlayerFleet().getCargo().getCredits().subtract(fee);
         Global.getSector().getPlayerFleet().getFleetData().addFleetMember(member);
         fill(member);
-        state.setLeaderMemberId(member.getId());
+        snapshot();
         return true;
     }
 

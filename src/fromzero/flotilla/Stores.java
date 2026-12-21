@@ -292,11 +292,13 @@ public final class Stores {
         @SuppressWarnings("unchecked")
         Map<String, Float>[] out = new Map[] {new LinkedHashMap<String, Float>(), new LinkedHashMap<String, Float>()};
         List<Frame> frames = Frames.owned();
+        // 0.25.1 (FZ-103): counted once, not once a module: it goes over the whole fleet.
+        float work = work();
         for (Frame f : frames) {
             for (Module m : f.modules()) {
                 Modules.Type t = m.type();
                 if (t == null) continue;
-                float scale = t.makes.isEmpty() && t.uses.isEmpty() ? 0f : scale(f, m, frames) * work();
+                float scale = t.makes.isEmpty() && t.uses.isEmpty() ? 0f : scale(f, m, frames) * work;
                 for (Map.Entry<String, Float> u : t.uses.entrySet()) {
                     add(out[0], u.getKey(), u.getValue() * scale * Flotilla.coreUses(m));
                 }
@@ -390,8 +392,8 @@ public final class Stores {
     }
 
     /**
-     * Docked at a market: below a good's minimum it is bought (any market, no module needed); above its maximum the
-     * Trading Posts sell it. One message lists both.
+     * Docked at a market: above a good's maximum the Trading Posts sell it; below its minimum it is bought (any market,
+     * no module needed). 0.25.1 (FZ-103): sold first, so full stores have room for what is bought.
      */
     public static void docked(MarketAPI market) {
         if (market == null || market.isPlanetConditionMarketOnly()) return;
@@ -405,6 +407,8 @@ public final class Stores {
         CargoAPI cargo = Global.getSector().getPlayerFleet().getCargo();
         State s = State.get();
         Map<String, Float> stock = s.stores();
+        List<String> sold = new ArrayList<>();
+        float earned = sell(market, marketCargo, sold);
         float room = Math.max(0f, capacity() - used(stock));
         // 0.14.0 (FZ-26): Bulk buying and Customs clearance cut the tariff the stores pay.
         float tariff = (market.getTariff() == null ? 0f : market.getTariff().getModifiedValue()) * buyTariffMult();
@@ -433,7 +437,7 @@ public final class Stores {
             spent += price;
             bought.add(Requirement.num(units) + " " + name(id));
         }
-        sellAndLog(market, marketCargo, bought, spent, false);
+        logTrade(market, bought, spent, sold, earned, false);
     }
 
     /**
@@ -444,16 +448,16 @@ public final class Stores {
         if (market == null) return;
         SubmarketAPI open = market.getSubmarket(Submarkets.SUBMARKET_OPEN);
         if (open == null || open.getCargo() == null) return;
-        sellAndLog(market, open.getCargo(), new ArrayList<>(), 0f, true);
+        List<String> sold = new ArrayList<>();
+        float earned = sell(market, open.getCargo(), sold);
+        logTrade(market, new ArrayList<>(), 0f, sold, earned, true);
     }
 
-    /** Above each good's maximum the Trading Posts sell (this month's room); then the log and one message each. */
-    private static void sellAndLog(MarketAPI market, CargoAPI marketCargo, List<String> bought, float spent,
-            boolean courier) {
+    /** Above each good's maximum the Trading Posts sell (this month's room). Lists what went; returns the credits. */
+    private static float sell(MarketAPI market, CargoAPI marketCargo, List<String> sold) {
         CargoAPI cargo = Global.getSector().getPlayerFleet().getCargo();
         State s = State.get();
         Map<String, Float> stock = s.stores();
-        List<String> sold = new ArrayList<>();
         float earned = 0f;
         float left = sellLeft();
         for (String id : goods()) {
@@ -470,6 +474,13 @@ public final class Stores {
             earned += price;
             sold.add(Requirement.num(units) + " " + name(id));
         }
+        return earned;
+    }
+
+    /** The trade log's line and one message each for what was bought and sold. */
+    private static void logTrade(MarketAPI market, List<String> bought, float spent, List<String> sold, float earned,
+            boolean courier) {
+        State s = State.get();
         // 0.14.0 (FZ-26): the trade log, newest first.
         if (!bought.isEmpty() || !sold.isEmpty()) {
             TradeEntry e = new TradeEntry();

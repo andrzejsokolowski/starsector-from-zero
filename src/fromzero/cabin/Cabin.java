@@ -24,9 +24,13 @@ public final class Cabin {
     private Cabin() {
     }
 
-    /** 0.9.2: 3 at leader tier 0, one more per leader tier, plus what research adds. */
+    /**
+     * 0.9.2: 3 at leader tier 0, one more per leader tier, plus what research adds. 0.25.1 (FZ-103): by the highest design
+     * reached, so flying a smaller one again does not hide the pieces in the last slots.
+     */
     public static int slots() {
-        return CabinDefs.get().slots(Leader.tier()) + State.get().cabinExtraSlots();
+        int tier = Math.max(Leader.tier(), fromzero.leader.Upgrade.top());
+        return CabinDefs.get().slots(tier) + State.get().cabinExtraSlots();
     }
 
     /** The cabin's slots, "" for an empty one, sized to the slots there are now. */

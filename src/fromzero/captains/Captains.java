@@ -307,6 +307,29 @@ public final class Captains {
         refresh();
     }
 
+    /**
+     * 0.25.1 (FZ-103): one press of a captain's arrows: they swap frames with whoever commands the next one.
+     * {@code before} is every captain's frame before the first press, so passing over a frame changes nothing for good.
+     */
+    public static void step(List<Captain> all, java.util.Map<String, String> before, Captain c, String to) {
+        for (Captain o : all) if (before.containsKey(o.id)) o.frameId = before.get(o.id);
+        String home = c.frameId;
+        if (to != null) for (Captain o : all) if (o != c && to.equals(o.frameId)) o.frameId = home;
+        c.frameId = to;
+    }
+
+    public static void step(java.util.Map<String, String> before, Captain c, String to) {
+        step(hired(), before, c, to);
+        refresh();
+    }
+
+    /** Every hired captain's frame, by captain. */
+    public static java.util.Map<String, String> frames() {
+        java.util.Map<String, String> out = new java.util.HashMap<>();
+        for (Captain o : hired()) out.put(o.id, o.frameId);
+        return out;
+    }
+
     public static void dismiss(Captain c) {
         State.get().captains().remove(c);
         refresh();

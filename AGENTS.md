@@ -50,7 +50,7 @@ game's own Java: the save state survives an XStream round trip, the clock's day 
   art-source is gitignored). Every leader hull id starts with `fz_leader_`.
 - `Leader` - given once per campaign on the first game load (`State.leaderGiven`), a daily copy of its
   variant and name (`State.leaderSnapshot`), where it is (fleet, storage, gone), Bring it back (docked at a
-  market with a spaceport or station, fee = hull, weapons and wings at base value, at least 1,000). As a
+  market with a spaceport or station, fee = the hull at base value, at least 1,000; 0.25.1). As a
   `ColonyInteractionListener` it takes a sold leader ship off the market so only one ever exists (storage
   keeps it).
 - `hullmods/LeaderCore` - hidden hull mod `fz_leader` built into every leader hull: always recoverable (as
@@ -910,7 +910,7 @@ the shape to be more circular too"):
 - Harness note: the test game runs between tool calls, so a fleet moved into the abyss by code drifts or dies to storms;
   move it and check in the same call.
 
-0.25.0 (FZ-101, the author's pick of 15 midgame nodes, 2026-12-21: "DO NOT DO PICKET DRONES - that's a pain in the ass!", so 14):
+0.25.0 (FZ-101, the author's pick of 14 midgame nodes, 2026-12-21: "DO NOT DO PICKET DRONES - that's a pain in the ass!"):
 
 - Bonus stats (`ResearchDefs.STATS`): fieldRefits (`Upgrades.cannotFit` / `cannotRemove` skip "Requires dock."), droneCrews
   (`Perks.crewNeeded(type)`: crew - 1, never under 1, used by `Flotilla.strength`, totals, fill, `Workshop.assign`, the
@@ -932,3 +932,28 @@ the shape to be more circular too"):
 - Scrap converters was proposed as "metals instead of 25% of the credits back on removal", but modules taken off a frame go
   to Your modules whole, nothing is refunded; so it is a scrap action on Your modules.
 - Not built: Picket drones (the author's no), Survey drones, Price watch, Vat crews (not picked).
+
+0.25.1 (FZ-103: faults 1 to 13 of the review on FZ-102; 14 to 31 there are balance and ideas the author has not picked):
+
+- `Leader.inStorage()` also looks at markets outside the economy (an abandoned station's market is only on its entity).
+  `Leader.bare` is what Bring it back builds from: no weapons, wings or hull mods with a required item, because scuttling and
+  losing a ship already give those back. The fee is the hull's base value.
+- `Upgrade.swap` returns what it took off as text. Order over the ordnance points: capacitors, vents, hull mods (not built-in,
+  permanent or S-mods), wings without a bay, the cheapest weapons, the last wings. Vent and capacitor limits come from
+  `characters.SkillsChangeRemoveVentsCapsEffect`; items of removed hull mods through `HullModItemManager`.
+- `Cabin.slots()` counts from the best design reached (`Upgrade.top`). `FleetRules.carrier` never puts the frames' numbers on a
+  mothballed ship while there is another one: the game counts a mothballed ship's space as 0.
+- `Workshop.handOut(builds, able, room)` is the whole rule for who builds what; only Module Fabs with a work rate above 0 are
+  able. `Workshop.overflow` / `whereTo` are shared by scrap and the Recursive fabs refund. `Workshop.place` refuses a module
+  that is neither in a frame nor in the stock (one scrapped while held).
+- `Stores.docked` sells, then buys, then logs once (`sell`, `logTrade`).
+- `Yards.stopped(job)`: the colony is gone, not the player's or without Heavy Industry. Only then can a started order be
+  cancelled.
+- `Captains.step(all, before, c, to)`: every press starts again from the frames before the first press (`CaptainBoard.movedFrom`),
+  then the two swap.
+- `Flotilla.frameHousing` may be negative (Cramped); `totals` floors the fleet's sum at 0.
+- Lists that can outgrow the page show "1 to 5 of 9: scroll" and move with the wheel (`ModuleBoard`: AI cores, queue;
+  `FromZeroPage`: colonies, orders).
+- Cleared on every load: `Perks.clear`, `Production.clear`, `Extraction.clear` (statics that belong to one save).
+- Halves: Core recovery needs Frames and logistics; Fractal Fragments either half, since the leader line costs them too;
+  `Research.shown("cabin")` hides the Cabin branch without the leader ship.

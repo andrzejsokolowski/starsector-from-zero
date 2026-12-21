@@ -119,6 +119,14 @@ public final class Extraction {
         }
     }
 
+    /** 0.25.1 (FZ-103): the places the "stores are full" message was shown for since something last fitted there. */
+    private static final Set<String> toldFull = new HashSet<>();
+
+    /** On every load. */
+    public static void clear() {
+        toldFull.clear();
+    }
+
     public static void daily() {
         try {
             run();
@@ -197,10 +205,12 @@ public final class Extraction {
             if (last != null && Global.getSector().getClock().getElapsedDaysSince(last) < days) continue;
             Map<String, Float> took = Stores.receive(s.goods);
             if (took.isEmpty()) {
+                if (!toldFull.add(s.key)) continue;
                 Global.getSector().getCampaignUI().addMessage((s.mine ? "Your mining drones" : "Your suction devices")
                         + " found " + list(s.goods) + " at " + s.name + ", but the stores are full.");
                 continue;
             }
+            toldFull.remove(s.key);
             rested.put(s.key, Global.getSector().getClock().getTimestamp());
             boolean full = took.size() < s.goods.size() || sum(took) < sum(s.goods) - 0.5f;
             Global.getSector().getCampaignUI().addMessage((s.mine ? "Your mining drones" : "Your suction devices")

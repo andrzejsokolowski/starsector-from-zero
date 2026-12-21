@@ -146,14 +146,18 @@ public final class Perks {
         return on("droneCrews") ? t.crew - 1 : t.crew;
     }
 
-    /** Autonomous decks: the module of this frame that works with no crew (the one needing the most), or null. */
+    /**
+     * Autonomous decks: the module of this frame that works with no crew (the one needing the most), or null. 0.25.1
+     * (FZ-103): between two that need the same, the one with fewer crew aboard, so adding a module strands nobody.
+     */
     public static Module autonomousIn(Frame f) {
         if (f == null || !on("autonomous")) return null;
         Module best = null;
         for (Module m : f.modules()) {
             fromzero.flotilla.Modules.Type t = m.type();
             if (t == null || t.crew <= 0) continue;
-            if (best == null || t.crew > best.type().crew) best = m;
+            if (best == null || t.crew > best.type().crew
+                    || (t.crew == best.type().crew && m.assigned < best.assigned)) best = m;
         }
         return best;
     }
@@ -165,12 +169,14 @@ public final class Perks {
         return false;
     }
 
-    /** Machine discipline: no mutinies while a lab or production module holds an AI core. */
+    /** Machine discipline: no mutinies while a lab or production module (not a storage one) holds an AI core. */
     public static boolean disciplined(java.util.List<Frame> frames) {
         if (!on("discipline")) return false;
         fromzero.flotilla.Modules mods = fromzero.flotilla.Modules.get();
         for (Frame f : frames) {
-            for (Module m : f.modules()) if (m.core != null && m.type() != null && mods.takesCore(m.type())) return true;
+            for (Module m : f.modules()) {
+                if (m.core != null && m.type() != null && mods.takesCore(m.type()) && !mods.isStorage(m.type())) return true;
+            }
         }
         return false;
     }
@@ -180,6 +186,14 @@ public final class Perks {
     public static final float CORE_BETA = 0.06f;
     public static final float CORE_ALPHA = 0.015f;
     private static final java.util.Map<String, Integer> pendingCores = new java.util.LinkedHashMap<>();
+
+    /** 0.25.1 (FZ-103): on every load, so nothing from another save's last battle is left over. */
+    public static void clear() {
+        pendingCores.clear();
+        lastDark = null;
+        lastHyper = null;
+        lastStill = null;
+    }
 
     public static float sizeFactor(com.fs.starfarer.api.combat.ShipAPI.HullSize size) {
         if (size == null) return 1f;
@@ -204,6 +218,8 @@ public final class Perks {
     /** A ship destroyed or disabled in a battle the player fought (Feats): Remnant ones may leave an AI core. */
     public static void killed(com.fs.starfarer.api.fleet.FleetMemberAPI m, String faction) {
         if (m == null || m.getHullSpec() == null || !"remnant".equals(faction) || !on("coreRecovery")) return;
+        // 0.25.1 (FZ-103): the Salvage Bays do nothing while Frames and logistics is off.
+        if (!fromzero.Settings.logisticsHalf()) return;
         if (fromzero.flotilla.Flotilla.totals(Frames.owned()).salvage <= 0f) return;
         String core = recoveredCore(new java.util.Random().nextFloat(), sizeFactor(m.getHullSpec().getHullSize()));
         if (core != null) pendingCores.merge(core, 1, Integer::sum);

@@ -139,6 +139,9 @@ public class FromZeroModPlugin extends BaseModPlugin {
         Leader.install();
         Feats.install();
         fromzero.frames.Fragments.clear();
+        fromzero.research.Perks.clear();
+        fromzero.production.Production.clear();
+        fromzero.flotilla.Extraction.clear();
         if (logistics) {
             Merchants.update(new Random());
             fromzero.yard.Foremen.place(new Random());

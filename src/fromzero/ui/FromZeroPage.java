@@ -112,6 +112,10 @@ public final class FromZeroPage implements ManagePage {
         private int yardIndex;
         private String selectedModel;
         private int modelsFirst;
+        /** 0.25.1 (FZ-103): the first colony and the first order shown, and where the two lists are (the wheel). */
+        private int yardsFirst, jobsFirst;
+        private float yardsBottom = -1f, jobsX, jobsTop = -1f;
+        private static final int YARDS_SHOWN = 4;
         private final ModuleBoard board = new ModuleBoard(this);
         /** 0.9.0 (FZ-47): the Quarters page. */
         private final CabinBoard cabin = new CabinBoard(this);
@@ -456,8 +460,14 @@ public final class FromZeroPage implements ManagePage {
                 rebuild();
                 return true;
             }
+            if (mode == Mode.FRAMES && ordering && jobsTop >= 0f && x >= jobsX && y >= jobsTop) {
+                jobsFirst = Math.max(0, jobsFirst - dir);
+                rebuild();
+                return true;
+            }
             if (x > M + LIST_W || y < TOP) return false;
-            if (mode == Mode.FRAMES && !ordering) framesFirst = Math.max(0, framesFirst - dir);
+            if (mode == Mode.FRAMES && ordering && y < yardsBottom) yardsFirst = Math.max(0, yardsFirst - dir);
+            else if (mode == Mode.FRAMES && !ordering) framesFirst = Math.max(0, framesFirst - dir);
             else if (mode == Mode.FRAMES) modelsFirst = Math.max(0, modelsFirst - dir);
             else return false;
             rebuild();
@@ -651,7 +661,12 @@ public final class FromZeroPage implements ManagePage {
             float bottom = height - 60f;
             List<MarketAPI> yards = Yards.yards();
             MarketAPI yard = yard(yards);
-            for (int i = 0; i < yards.size() && i < 4; i++) {
+            // 0.25.1 (FZ-103): four colonies at a time; the wheel shows the others.
+            yardsFirst = Math.max(0, Math.min(yardsFirst, yards.size() - YARDS_SHOWN));
+            int lastYard = Math.min(yards.size(), yardsFirst + YARDS_SHOWN);
+            yardsBottom = -1f;
+            jobsTop = -1f;
+            for (int i = yardsFirst; i < lastYard; i++) {
                 MarketAPI m = yards.get(i);
                 toggle("yard:" + i, m.getName(), M, y, LIST_W, 28f, i == yardIndex);
                 Catalog.YardBonus b = Yards.bonus(m);
@@ -663,6 +678,12 @@ public final class FromZeroPage implements ManagePage {
                             + Canvas.green(b.goodTraits + " good trait" + (b.goodTraits > 1 ? "s" : "")) : "") + ".");
                 }
                 y += 32f;
+            }
+            if (yards.size() > YARDS_SHOWN) {
+                text((yardsFirst + 1) + " to " + lastYard + " of " + yards.size() + " colonies: scroll", Misc.getGrayColor(),
+                        M, y, LIST_W);
+                y += 20f;
+                yardsBottom = y;
             }
             if (yard == null) {
                 // 0.7.0 (the author: "this text is clipping tier 1 crate"): it wraps, so the list goes under it.
@@ -742,18 +763,33 @@ public final class FromZeroPage implements ManagePage {
             if (why != null) tip(sx, sy, sheetW, 30f, why);
             sy += 42f;
 
-            List<Job> jobs = State.get().jobs();
+            List<Job> jobs = new java.util.ArrayList<>(State.get().jobs());
+            jobs.removeIf(j -> !j.isOrder());
             if (jobs.isEmpty()) return;
             heading("Orders", sx, sy, sheetW);
             sy += 28f;
-            for (Job j : jobs) {
-                if (!j.isOrder() || sy + 46f > bottom) continue;
+            // 0.25.1 (FZ-103): more orders than fit scroll.
+            int rows = Math.max(1, (int) ((bottom - sy) / 46f));
+            if (jobs.size() > rows) rows = Math.max(1, (int) ((bottom - sy - 18f) / 46f));
+            jobsFirst = Math.max(0, Math.min(jobsFirst, jobs.size() - rows));
+            int lastJob = Math.min(jobs.size(), jobsFirst + rows);
+            if (jobs.size() > rows) {
+                jobsX = sx;
+                jobsTop = sy;
+                text((jobsFirst + 1) + " to " + lastJob + " of " + jobs.size() + ": scroll", Misc.getGrayColor(), sx,
+                        sy + rows * 46f, sheetW);
+            }
+            for (Job j : jobs.subList(jobsFirst, lastJob)) {
                 box(sx, sy, sheetW, 42f, ROW, CARD_EDGE);
                 text(Yards.describe(j), sx + 8f, sy + 3f, sheetW - 100f);
-                String status = Yards.working(j) ? "Day " + j.done + " of " + j.days
+                // 0.25.1 (FZ-103): an order nobody works on says so and can be cancelled.
+                boolean stopped = Yards.stopped(j);
+                String status = stopped ? "Stopped on day " + j.done + " of " + j.days
+                        : Yards.working(j) ? "Day " + j.done + " of " + j.days
                         : "Waiting, done in " + Yards.daysLeft(j) + " days";
-                text(status, Misc.getGrayColor(), sx + 8f, sy + 21f, sheetW - 100f);
-                if (j.done == 0) {
+                text(status, stopped ? Misc.getNegativeHighlightColor() : Misc.getGrayColor(), sx + 8f, sy + 21f, sheetW - 100f);
+                if (stopped) tip(sx, sy, sheetW - 96f, 42f, "Its colony is gone or has no Heavy Industry.");
+                if (j.done == 0 || stopped) {
                     button("cancel:" + j.id, "Cancel", sx + sheetW - 88f, sy + 7f, 80f, 28f, true);
                     tip(sx + sheetW - 88f, sy + 7f, 80f, 28f, "Everything paid comes back.");
                 }
@@ -815,7 +851,7 @@ public final class FromZeroPage implements ManagePage {
                 Job j = Foremen.workingOn(d.id);
                 int queued = Foremen.queued(d.id);
                 status = j == null ? "Free" : "Building: " + Yards.describe(j).replace(", " + d.name(), "") + ", "
-                        + Yards.daysLeft(j) + " days" + (queued > 1 ? ", " + (queued - 1) + " more waiting" : "");
+                        + (Yards.stopped(j) ? "stopped" : Yards.daysLeft(j) + " days") + (queued > 1 ? ", " + (queued - 1) + " more waiting" : "");
             } else {
                 status = "";
             }

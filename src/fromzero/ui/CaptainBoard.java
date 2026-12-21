@@ -229,6 +229,10 @@ final class CaptainBoard {
         return null;
     }
 
+    /** The captain whose arrows were pressed last, and every captain's frame before and after those presses. */
+    private String moving;
+    private java.util.Map<String, String> movedFrom, movedTo;
+
     /** This page's actions. False when the action is not one of them. */
     boolean act(String a) {
         if (!a.startsWith("cap_")) return false;
@@ -244,7 +248,13 @@ final class CaptainBoard {
         } else if (a.startsWith("cap_frame:")) {
             String[] parts = a.split(":");
             Captain c = find(Captains.hired(), parts[1]);
-            if (c != null) Captains.assign(c, Captains.nextFrame(c, Integer.parseInt(parts[2])));
+            if (c != null) {
+                // 0.25.1 (FZ-103): a run of presses on one captain starts from where everybody was before it.
+                if (!c.id.equals(moving) || !Captains.frames().equals(movedTo)) movedFrom = Captains.frames();
+                Captains.step(movedFrom, c, Captains.nextFrame(c, Integer.parseInt(parts[2])));
+                moving = c.id;
+                movedTo = Captains.frames();
+            }
         } else if (a.startsWith("cap_dismiss:")) {
             String id = a.substring(12);
             Captain c = find(Captains.hired(), id);

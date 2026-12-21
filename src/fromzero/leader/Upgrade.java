@@ -9,7 +9,12 @@ import com.fs.starfarer.api.campaign.CargoAPI;
 import com.fs.starfarer.api.combat.ShipHullSpecAPI;
 import com.fs.starfarer.api.combat.ShipVariantAPI;
 import com.fs.starfarer.api.combat.WeaponAPI.WeaponSize;
+import com.fs.starfarer.api.characters.MutableCharacterStatsAPI;
+import com.fs.starfarer.api.characters.SkillsChangeRemoveVentsCapsEffect;
 import com.fs.starfarer.api.fleet.FleetMemberAPI;
+import com.fs.starfarer.api.impl.campaign.HullModItemManager;
+import com.fs.starfarer.api.loading.FighterWingSpecAPI;
+import com.fs.starfarer.api.loading.HullModSpecAPI;
 import com.fs.starfarer.api.loading.VariantSource;
 import com.fs.starfarer.api.loading.WeaponSlotAPI;
 import com.fs.starfarer.api.loading.WeaponSpecAPI;
@@ -80,12 +85,11 @@ public final class Upgrade {
         ShipHullSpecAPI spec = Global.getSettings().getHullSpec(step.hullId);
         if (spec == null) return "The hull " + step.hullId + " is missing.";
         FleetMemberAPI member = Leader.inFleet();
-        List<String> moved = swap(member, spec);
+        String changed = swap(member, spec);
         if (step.rename != null) member.setShipName(step.rename);
         Leader.snapshot();
         fromzero.flotilla.Workshop.refreshFleet();
-        return "Your leader ship is now " + Misc.getAOrAnFor(spec.getHullName()) + " " + spec.getHullName()
-                + (moved.isEmpty() ? "." : ". Weapons that no longer fit went to your cargo: " + Misc.getJoined("and", moved) + ".");
+        return "Your leader ship is now " + Misc.getAOrAnFor(spec.getHullName()) + " " + spec.getHullName() + "." + changed;
     }
 
     /** Why the leader ship can't be upgraded now, or null when it can. */
@@ -104,7 +108,7 @@ public final class Upgrade {
         Ladder.Step next = next();
         FleetMemberAPI member = Leader.inFleet();
         if (!next.cost.pay(GamePlayer.INSTANCE)) return false;
-        List<String> moved = swap(member, Global.getSettings().getHullSpec(next.hullId));
+        String changed = swap(member, Global.getSettings().getHullSpec(next.hullId));
         if (next.rename != null) member.setShipName(next.rename);
         fromzero.State.get().setLeaderTop(Ladder.get().index(next.hullId));
         Leader.snapshot();
@@ -112,9 +116,7 @@ public final class Upgrade {
         if (Global.getSector().getCampaignUI() != null) {
             String name = Global.getSettings().getHullSpec(next.hullId).getHullName();
             Global.getSector().getCampaignUI().addMessage("Your leader ship is now " + Misc.getAOrAnFor(name) + " " + name
-                    + " (" + Ladder.get().stepName(next.hullId) + ")" + (moved.isEmpty() ? "."
-                    : ". Weapons that no longer fit went to your cargo: " + Misc.getJoined("and", moved) + "."),
-                    Misc.getPositiveHighlightColor());
+                    + " (" + Ladder.get().stepName(next.hullId) + ")." + changed, Misc.getPositiveHighlightColor());
         }
         return true;
     }
@@ -132,18 +134,19 @@ public final class Upgrade {
         Ladder.Step step = l.steps.get(index);
         ShipHullSpecAPI spec = Global.getSettings().getHullSpec(step.hullId);
         if (spec == null) return "The hull " + step.hullId + " is missing.";
-        List<String> moved = swap(member, spec);
+        String changed = swap(member, spec);
         if (step.rename != null) member.setShipName(step.rename);
         fromzero.State.get().setLeaderTop(index);
         Leader.snapshot();
         fromzero.flotilla.Workshop.refreshFleet();
         return "Your leader ship is now " + Misc.getAOrAnFor(spec.getHullName()) + " " + spec.getHullName() + " ("
-                + l.stepName(step.hullId) + ")" + (moved.isEmpty() ? "." : ". To cargo: " + Misc.getJoined("and", moved) + ".");
+                + l.stepName(step.hullId) + ")." + changed;
     }
 
-    /** Swaps the hull in place; returns the names of the weapons sent to cargo. */
-    static List<String> swap(FleetMemberAPI member, ShipHullSpecAPI spec) {
+    /** Swaps the hull in place; returns what was taken off the ship, as sentences with a space in front, or "". */
+    static String swap(FleetMemberAPI member, ShipHullSpecAPI spec) {
         CampaignFleetAPI fleet = Global.getSector().getPlayerFleet();
+        MutableCharacterStatsAPI stats = Global.getSector().getPlayerStats();
         CargoAPI cargo = fleet.getCargo();
         ShipVariantAPI v = member.getVariant().clone();
         v.setSource(VariantSource.REFIT);
@@ -170,16 +173,38 @@ public final class Upgrade {
         for (String mod : oldBuiltIns) {
             if (!spec.getBuiltInMods().contains(mod)) v.removeMod(mod);
         }
+        // 0.25.1 (FZ-103): a smaller design picked again has a lower limit on vents and capacitors and fewer ordnance
+        // points. Over them, capacitors and vents go first, then hull mods, then the cheapest weapons.
+        int vents = v.getNumFluxVents();
+        int caps = v.getNumFluxCapacitors();
+        v.setNumFluxVents(Math.min(vents, SkillsChangeRemoveVentsCapsEffect.getMaxVents(spec.getHullSize(), stats)));
+        v.setNumFluxCapacitors(Math.min(caps, SkillsChangeRemoveVentsCapsEffect.getMaxCaps(spec.getHullSize(), stats)));
+        int over = -v.getUnusedOP(stats);
+        if (over > 0) {
+            int c = Math.min(over, v.getNumFluxCapacitors());
+            v.setNumFluxCapacitors(v.getNumFluxCapacitors() - c);
+            v.setNumFluxVents(Math.max(0, v.getNumFluxVents() - (over - c)));
+        }
+        List<String> off = new ArrayList<>();
+        while (v.getUnusedOP(stats) < 0) {
+            String mod = modToDrop(v, -v.getUnusedOP(stats));
+            if (mod == null) break;
+            off.add(Global.getSettings().getHullModSpec(mod).getDisplayName());
+            v.removeMod(mod);
+        }
+        // A fighter bay that came with a hull mod is gone with it; its wing goes to cargo.
+        int bays = v.getStatsForOpCosts() == null ? spec.getFighterBays()
+                : Math.round(v.getStatsForOpCosts().getNumFighterBays().getModifiedValue());
+        dropWings(v, bays, cargo, moved);
         // Weapon groups: drop the cleared slots, give new weapons a group.
         v.autoGenerateWeaponGroups();
-        // Over the new hull's ordnance points (never expected: every step has more): the cheapest weapons go first.
-        while (v.getUnusedOP(Global.getSector().getPlayerStats()) < 0 && !v.getFittedWeaponSlots().isEmpty()) {
+        while (v.getUnusedOP(stats) < 0 && !v.getFittedWeaponSlots().isEmpty()) {
             String cheapest = null;
             float least = Float.MAX_VALUE;
             for (String slotId : v.getFittedWeaponSlots()) {
                 if (spec.isBuiltIn(slotId)) continue;
                 WeaponSpecAPI w = v.getWeaponSpec(slotId);
-                float op = w == null ? 0f : w.getOrdnancePointCost(Global.getSector().getPlayerStats());
+                float op = w == null ? 0f : w.getOrdnancePointCost(stats);
                 if (op < least) {
                     least = op;
                     cheapest = slotId;
@@ -190,11 +215,60 @@ public final class Upgrade {
             moved.add(v.getWeaponSpec(cheapest).getWeaponName());
             v.clearSlot(cheapest);
         }
+        if (v.getUnusedOP(stats) < 0) dropWings(v, 0, cargo, moved);
         member.setVariant(v, false, true);
+        // An item a removed hull mod used goes back to cargo, as when the refit screen takes the hull mod off.
+        HullModItemManager.getInstance().reportFleetMemberVariantSaved(member, Leader.dock());
         member.updateStats();
         member.getRepairTracker().setCR(Math.max(member.getRepairTracker().getCR(), member.getRepairTracker().getMaxCR()));
         member.getStatus().repairFully();
-        return moved;
+        StringBuilder said = new StringBuilder();
+        if (!moved.isEmpty()) {
+            said.append(" Weapons that no longer fit went to your cargo: ").append(Misc.getJoined("and", moved)).append(".");
+        }
+        List<String> less = new ArrayList<>(off);
+        if (vents > v.getNumFluxVents()) less.add(counted(vents - v.getNumFluxVents(), "vent"));
+        if (caps > v.getNumFluxCapacitors()) less.add(counted(caps - v.getNumFluxCapacitors(), "capacitor"));
+        if (!less.isEmpty()) said.append(" Taken off to fit the hull: ").append(Misc.getJoined("and", less)).append(".");
+        return said.toString();
+    }
+
+    private static String counted(int n, String what) {
+        return n + " " + what + (n == 1 ? "" : "s");
+    }
+
+    /** The hull mod to take off when the ship is {@code over} points over: the cheapest that is enough, else the dearest. */
+    private static String modToDrop(ShipVariantAPI v, int over) {
+        String enough = null;
+        String dearest = null;
+        int enoughCost = Integer.MAX_VALUE;
+        int most = 0;
+        for (String id : v.getHullMods()) {
+            if (v.getHullSpec().isBuiltInMod(id) || v.getPermaMods().contains(id) || v.getSMods().contains(id)) continue;
+            HullModSpecAPI mod = Global.getSettings().getHullModSpec(id);
+            int cost = mod == null ? 0 : mod.getCostFor(v.getHullSpec().getHullSize());
+            if (cost > most) {
+                most = cost;
+                dearest = id;
+            }
+            if (cost >= over && cost < enoughCost) {
+                enoughCost = cost;
+                enough = id;
+            }
+        }
+        return enough != null ? enough : dearest;
+    }
+
+    /** Fighters in bays past the first {@code keep} go to cargo. */
+    private static void dropWings(ShipVariantAPI v, int keep, CargoAPI cargo, List<String> moved) {
+        for (int i = Math.max(0, keep); i < v.getWings().size(); i++) {
+            String id = v.getWingId(i);
+            if (id == null || id.isEmpty() || !v.getNonBuiltInWings().contains(id)) continue;
+            FighterWingSpecAPI wing = Global.getSettings().getFighterWingSpec(id);
+            cargo.addFighters(id, 1);
+            moved.add(wing == null ? id : wing.getWingName());
+            v.setWingId(i, null);
+        }
     }
 
     private static int sizeRank(WeaponSize s) {

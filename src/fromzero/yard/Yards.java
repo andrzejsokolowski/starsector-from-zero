@@ -247,9 +247,21 @@ public final class Yards {
         return days;
     }
 
-    /** Only an order not started yet can be cancelled; it gives back everything paid. */
+    /**
+     * 0.25.1 (FZ-103): nobody works on this order: its colony is gone, not yours any more, or has no Heavy Industry. It
+     * goes on when the colony has it again.
+     */
+    public static boolean stopped(Job j) {
+        MarketAPI m = Global.getSector().getEconomy().getMarket(j.marketId);
+        return m == null || !m.isPlayerOwned() || !Merchants.hasHeavyIndustry(m);
+    }
+
+    /**
+     * Only an order not started yet can be cancelled; it gives back everything paid. 0.25.1 (FZ-103): a stopped one can
+     * be too, or it would hold its place in the frame limit for good.
+     */
     public static boolean cancel(Job j) {
-        if (j.done > 0 || !State.get().jobs().remove(j)) return false;
+        if ((j.done > 0 && !stopped(j)) || !State.get().jobs().remove(j)) return false;
         GamePlayer p = GamePlayer.INSTANCE;
         p.addCredits(j.paidCredits);
         for (Map.Entry<String, Float> e : j.paidGoods().entrySet()) p.addCommodity(e.getKey(), e.getValue());
@@ -261,9 +273,8 @@ public final class Yards {
     public static void daily() {
         List<Job> done = new ArrayList<>();
         for (Job j : working()) {
-            MarketAPI m = Global.getSector().getEconomy().getMarket(j.marketId);
             // A colony that lost its Heavy Industry stops until it has it again.
-            if (m == null || !m.isPlayerOwned() || !Merchants.hasHeavyIndustry(m)) continue;
+            if (stopped(j)) continue;
             j.done++;
             if (j.done >= j.days) done.add(j);
         }
@@ -287,7 +298,11 @@ public final class Yards {
         if (fd != null) traits = foremanTraits(fd, traits, random);
         Frame f = Frames.add(model, traits, j.paidCredits, "Built at " + where);
         Map<String, Integer> steps = steps(b, fd);
-        if (!steps.isEmpty()) f.steps = steps;
+        if (!steps.isEmpty()) {
+            f.steps = steps;
+            // 0.25.1 (FZ-103): Frames.add counted the fleet before the better grades.
+            fromzero.flotilla.Workshop.refreshFleet();
+        }
         if (fd != null && fd.module != null && fromzero.flotilla.Modules.get().type(fd.module) != null) {
             fromzero.flotilla.Module mod = new fromzero.flotilla.Module();
             mod.id = State.get().newId("module");

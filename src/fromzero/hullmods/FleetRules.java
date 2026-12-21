@@ -251,7 +251,7 @@ public class FleetRules extends BaseHullMod implements HullModFleetEffect {
      */
     private static FleetMemberAPI second(CampaignFleetAPI fleet, FleetMemberAPI leader) {
         FleetMemberAPI flag = fleet.getFlagship();
-        if (flag != null && flag != leader && !flag.isFighterWing() && !isCivilian(flag)) return flag;
+        if (flag != null && flag != leader && !flag.isFighterWing() && !isCivilian(flag) && !flag.isMothballed()) return flag;
         for (FleetMemberAPI m : fleet.getFleetData().getMembersListCopy()) {
             if (m != leader && !m.isFighterWing() && !isCivilian(m) && !m.isMothballed()) return m;
         }
@@ -347,16 +347,21 @@ public class FleetRules extends BaseHullMod implements HullModFleetEffect {
     /**
      * The leader ship carries the frames' space; while it is gone, the flagship does, or any combat ship. A civilian
      * hull can't: with the civilian rule on, its space is multiplied by 0. 0.21.0 (FZ-96): with the leader ship turned
-     * off in LunaLib, a leader ship left in the fleet is a ship like any other.
+     * off in LunaLib, a leader ship left in the fleet is a ship like any other. 0.25.1 (FZ-103): never a mothballed
+     * ship while there is another: the game counts no cargo, fuel or crew space on one.
      */
     public static FleetMemberAPI carrier(CampaignFleetAPI fleet) {
-        List<FleetMemberAPI> all = fleet.getFleetData().getMembersListCopy();
+        List<FleetMemberAPI> all = new ArrayList<>();
+        List<FleetMemberAPI> mothballed = new ArrayList<>();
+        for (FleetMemberAPI m : fleet.getFleetData().getMembersListCopy()) {
+            if (!m.isFighterWing()) (m.isMothballed() ? mothballed : all).add(m);
+        }
         if (Settings.shipHalf()) for (FleetMemberAPI m : all) if (Leader.isLeader(m)) return m;
         FleetMemberAPI flag = fleet.getFlagship();
-        if (flag != null && !flag.isFighterWing() && !isCivilian(flag)) return flag;
-        for (FleetMemberAPI m : all) if (!m.isFighterWing() && !isCivilian(m)) return m;
-        for (FleetMemberAPI m : all) if (!m.isFighterWing()) return m;
-        return null;
+        if (flag != null && all.contains(flag) && !isCivilian(flag)) return flag;
+        for (FleetMemberAPI m : all) if (!isCivilian(m)) return m;
+        if (!all.isEmpty()) return all.get(0);
+        return mothballed.isEmpty() ? null : mothballed.get(0);
     }
 
     private static boolean isCivilian(FleetMemberAPI m) {

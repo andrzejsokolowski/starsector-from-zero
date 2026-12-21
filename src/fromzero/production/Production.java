@@ -106,6 +106,12 @@ public final class Production {
     private static List<Item> cached;
     private static int cachedSig = -1;
 
+    /** 0.25.1 (FZ-103): on every load: another save may know as many blueprints, but others. */
+    public static void clear() {
+        cached = null;
+        cachedSig = -1;
+    }
+
     /** Every ship hull, weapon and fighter wing the player's faction knows, as the game's own production lists them. */
     public static List<Item> items() {
         FactionAPI pf = Global.getSector().getPlayerFaction();

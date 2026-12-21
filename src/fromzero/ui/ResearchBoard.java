@@ -240,12 +240,15 @@ final class ResearchBoard {
         // Each branch row has one line per research line (0.17.0, FZ-79: a node sits on its own line in every ring).
         int[] most = new int[defs.branches.size()];
         int total = 0;
-        for (ResearchDefs.Branch b : defs.branches) {
+        // 0.25.1 (FZ-103): no Cabin branch while the leader ship is off.
+        List<ResearchDefs.Branch> rows = new ArrayList<>(defs.branches);
+        rows.removeIf(b -> !Research.shown(b.id));
+        for (ResearchDefs.Branch b : rows) {
             int m = defs.lines(b.id);
             most[b.index] = m;
             total += m;
         }
-        int branches = defs.branches.size();
+        int branches = rows.size();
         // 0.17.2 (FZ-79, the author: "Instead of fitting everything into one screen, you can just make the screen
         // scrollable"): nodes always keep their full height, so two-line names fit; when the lines do not all fit, the
         // tree scrolls by lines (the wheel over the tree, or the scroll bar on its right edge: click or drag).
@@ -275,7 +278,7 @@ final class ResearchBoard {
             p.box(barX + 1f, thumbY, BAR_W - 2f, thumbH, Misc.getDarkPlayerColor(), Misc.getBasePlayerColor());
         }
         float bottom = height;
-        for (ResearchDefs.Branch b : defs.branches) {
+        for (ResearchDefs.Branch b : rows) {
             int from = Math.min(most[b.index], skipLeft);
             skipLeft -= from;
             int lines = most[b.index] - from;

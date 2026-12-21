@@ -331,6 +331,7 @@ public final class Research {
     public static String cannotStart(ResearchDefs.Node n) {
         if (isDone(n.id)) return "Done.";
         if (queued(ResearchJob.NODE, n.id) != null) return "Already in the queue.";
+        if (!shown(n.branch)) return "The leader ship is off in LunaLib.";
         ResearchDefs.Ring r = ResearchDefs.get().ring(n.ring);
         if (!ringOpen(r)) return r.name + " is not open yet.";
         for (String need : n.needs) {
@@ -340,6 +341,11 @@ public final class Research {
         }
         if (!n.cost.met(GamePlayer.INSTANCE)) return "You are missing something on the list.";
         return null;
+    }
+
+    /** 0.25.1 (FZ-103): the Cabin branch does nothing, and is hidden, while the leader ship is off in LunaLib. */
+    public static boolean shown(String branch) {
+        return !"cabin".equals(branch) || fromzero.Settings.shipHalf();
     }
 
     public static boolean start(ResearchDefs.Node n) {

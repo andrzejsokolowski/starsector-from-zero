@@ -1,3 +1,25 @@
+Version 0.25.1 (2026-12-22)
+- Fixed: a leader ship stored at an abandoned station counted as lost, so Bring it back made a second one.
+- Fixed: Bring it back returned copies of weapons and fighters you already had back. The leader ship now returns with its hull mods and S-mods, without weapons, fighters and hull mods that use up an item, and the fee is the hull's price only.
+- Fixed: picking a smaller leader design kept the bigger one's vents and capacitors. What does not fit comes off: capacitors and vents, then hull mods, then weapons and fighters, which go to your cargo.
+- Fixed: picking a smaller leader design closed cabin slots. The cabin keeps the slots of the best design you have reached.
+- Fixed: scrapping a module destroyed the AI core in it. The core goes back to your cargo, and the tooltip of a module in Your modules names its core.
+- Fixed: metals and heavy machinery from Recursive fabs were lost when the stores were full. They go to your cargo.
+- Fixed: with Twin assembly one Module Fab took two builds while another stood idle. Every Module Fab with crew gets a build first, and a Module Fab without crew no longer holds one.
+- Fixed: docking with full stores bought nothing. Goods over their maximum are sold first.
+- Fixed: Module Fabs did not get the bonuses of Tetris Champion, Remnant lattice, Unbound holds and Grown modules.
+- Fixed: the AI cores list on the Modules page could be cut off or missing. It scrolls, and so do the build queue, the colonies and the orders on Order frames.
+- Fixed: a frame order at a colony that was lost or has no Heavy Industry could never be cancelled and kept its place in the frame limit. It shows as stopped and can be cancelled for everything paid.
+- Fixed: the arrows on Captains took other captains off their frames. The two captains now swap frames.
+- Fixed: mothballing your flagship took the frames' cargo, fuel and crew space away.
+- Fixed: Autonomous decks could pick a Module Fab that already had crew over an equal one without.
+- Fixed: an AI core in a storage module counted for Machine discipline.
+- Fixed: Cramped did nothing on a frame without quarters. It takes one place from the whole fleet.
+- Fixed: the weight tooltip on Fleet did not add up in hyperspace with Phase holds.
+- Fixed: a frame built with better grades changed the fleet's numbers only later.
+- "The stores are full" from mining and suction is shown once for each place, not every day.
+- With the leader ship turned off in LunaLib, the Cabin research is hidden. With frames and logistics turned off, Core recovery leaves no AI cores.
+
 Version 0.25.0 (2026-12-21)
 - 14 new research nodes in the high tech, Remnant and Threat research tiers.
 - High tech: Field refits (fittings can be fitted and removed anywhere), Drone-assisted crews (every module needs one crew less, at least 1), Overflow holds (cargo up to 20% over capacity does not slow the fleet), Officer school (every 6 months each captain's lowest skill goes up one grade, up to C).

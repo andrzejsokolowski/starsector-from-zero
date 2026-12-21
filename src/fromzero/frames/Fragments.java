@@ -41,6 +41,8 @@ public final class Fragments {
     /** A ship destroyed or disabled in a battle the player fought, of a fleet of this faction. */
     public static void killed(FleetMemberAPI m, String faction) {
         if (m == null || m.getHullSpec() == null) return;
+        // 0.25.1 (FZ-103): the leader ship's line and the frames both cost them; with both halves off nothing does.
+        if (!fromzero.Settings.shipHalf() && !fromzero.Settings.logisticsHalf()) return;
         if (!omegaType(m.getHullSpec().getTags(), m.getHullSpec().getBaseHullId(), faction)) return;
         pending += amount(m.getHullSpec().getFleetPoints());
     }

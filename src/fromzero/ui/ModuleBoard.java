@@ -74,6 +74,9 @@ final class ModuleBoard {
     private static float zoom = 1f;
     private static float panX, panY;
     private static String zoomFrame;
+    /** 0.25.1 (FZ-103): the first line shown of the AI cores and of the queue, and where the AI cores are (the wheel). */
+    private int coresFirst, queueFirst;
+    private float coresX, coresTop = -1f;
     private static final float ZOOM_MAX = 5f;
     private float boxX, boxY, boxW, boxH;
     private boolean panning;
@@ -145,6 +148,7 @@ final class ModuleBoard {
         boxH = bottom - gridTop;
         if (f != null && !f.id.equals(zoomFrame)) {
             zoomFrame = f.id;
+            coresFirst = 0;
             zoom = 1f;
             panX = 0f;
             panY = 0f;
@@ -159,6 +163,7 @@ final class ModuleBoard {
         p.toggle("mtab_queue", "Queue" + (queued == 0 ? "" : " (" + queued + ")"), leftX + 2 * (tw + 4f), top, tw, 30f,
                 tab == Tab.QUEUE);
         stockShown.clear();
+        coresTop = -1f;
         shapeBox = null;
         shapeType = null;
         if (tab == Tab.BUILD) buildList(top + 40f);
@@ -522,15 +527,23 @@ final class ModuleBoard {
     }
 
     private void queueList(float y) {
-        List<Build> builds = State.get().builds();
+        List<Build> builds = new ArrayList<>(State.get().builds());
+        builds.removeIf(b -> b.type() == null);
         if (builds.isEmpty()) {
             p.text("Nothing to build.", Misc.getGrayColor(), leftX, y + 4f, leftW);
             return;
         }
-        for (Build b : builds) {
+        // 0.25.1 (FZ-103): a queue longer than the page scrolls.
+        int fit = Math.max(1, (int) ((bottom - y) / QUEUE_H));
+        if (builds.size() > fit) fit = Math.max(1, (int) ((bottom - y - 18f) / QUEUE_H));
+        queueFirst = Math.max(0, Math.min(queueFirst, builds.size() - fit));
+        int last = Math.min(builds.size(), queueFirst + fit);
+        if (builds.size() > fit) {
+            p.text((queueFirst + 1) + " to " + last + " of " + builds.size() + ": scroll", Misc.getGrayColor(), leftX,
+                    y + fit * QUEUE_H, leftW);
+        }
+        for (Build b : builds.subList(queueFirst, last)) {
             Modules.Type t = b.type();
-            if (t == null) continue;
-            if (y + QUEUE_H > bottom) break;
             Module fab = Workshop.fabricatorOf(b);
             Frame on = fab == null ? null : Workshop.frameOf(fab);
             p.box(leftX, y, leftW, QUEUE_H - 4f, Canvas.ROW, fab != null ? Canvas.GOLD : Canvas.CARD_EDGE);
@@ -546,7 +559,7 @@ final class ModuleBoard {
                     + FrameCard.one(Flotilla.workRate(on, fab) * Workshop.share(b)) + " crew-days a day";
             p.text(status, Misc.getGrayColor(), tx, y + 24f, tw);
             p.tip(leftX, y, leftW - 86f, QUEUE_H - 4f, FrameCard.num(b.done) + " of " + FrameCard.num(t.work)
-                    + " crew-days done.", on == null ? "Waits for a free Module Fab that builds its size."
+                    + " crew-days done.", on == null ? "Waits for a free Module Fab with crew that builds its size."
                     : "At the " + fab.type().name + " on " + on.name + ". Each of its crew does a crew-day of work a day.");
             if (b.done <= 0f) {
                 p.button("mod_cancel:" + b.id, "Cancel", leftX + leftW - 80f, y + 10f, 74f, QUEUE_H - 24f, true);
@@ -620,7 +633,17 @@ final class ModuleBoard {
         }
         y = FrameCard.statLine(p, FrameCard.PROFILE_ICON, FrameCard.num(Flotilla.profile(f)), x, y, w);
         p.tip(x, ly, w, y - ly, "Sensor profile this frame adds (by its size)" + (sensor > 0 ? ", and sensor range." : "."));
-        if (fun > 0 || maint > 0 || recycle > 0 || mix > 0 || salvage > 0) {
+        // 0.12.0 (FZ-67): the frame's labs and production modules, each with its AI core.
+        List<Module> takers = new ArrayList<>();
+        for (Module mod : f.modules()) if (Modules.get().takesCore(mod.type())) takers.add(mod);
+        // 0.15.0 (FZ-71): the previous and next frame buttons are at the panel's foot.
+        float end = all.size() > 1 ? bottom - 34f : bottom;
+        // 0.25.1 (FZ-103): the AI cores always have room for one line; the whole fleet's block gives way.
+        int lines = (fun > 0 ? 1 : 0) + (maint > 0 ? 1 : 0) + (recycle > 0 ? 1 : 0) + (mix > 0 ? 1 : 0) + (salvage > 0 ? 1 : 0);
+        float crewBlock = 4f + Canvas.SECTION_H + 4f + 22f + 4f + 34f;
+        boolean room = takers.isEmpty() || y + 4f + Canvas.SECTION_H + 4f + lines * 22f + crewBlock + Canvas.SECTION_H + 4f
+                + 30f + 18f <= end;
+        if (lines > 0 && room) {
             y += 4f;
             p.section("Whole fleet", x, y, w);
             y += Canvas.SECTION_H + 4f;
@@ -663,21 +686,26 @@ final class ModuleBoard {
         y += 34f;
         // 0.15.0 (FZ-71, the author: "bring back the arrows to switch ships in the modules screen ... on the bottom right,
         // on the stats panel with 2 buttons"): previous and next frame at the panel's foot.
-        float end = bottom;
         if (all.size() > 1) {
-            end = bottom - 34f;
             float bw = (w - 6f) / 2f;
             p.button("mframe_prev", "<  Previous frame", x, end + 4f, bw, 26f, true);
             p.button("mframe_next", "Next frame  >", x + bw + 6f, end + 4f, bw, 26f, true);
         }
-        // 0.12.0 (FZ-67): the frame's labs and production modules, each with its AI core; a click puts in the next one.
-        List<Module> takers = new ArrayList<>();
-        for (Module mod : f.modules()) if (Modules.get().takesCore(mod.type())) takers.add(mod);
-        if (takers.isEmpty() || y + Canvas.SECTION_H + 30f > end) return;
+        // A click puts in the next AI core. 0.25.1 (FZ-103): more modules than fit scroll.
+        if (takers.isEmpty()) return;
         p.section("AI cores", x, y, w);
         y += Canvas.SECTION_H + 4f;
-        for (Module mod : takers) {
-            if (y + 28f > end) break;
+        int fit = Math.max(1, (int) ((end - y + 4f) / 30f));
+        if (takers.size() > fit) fit = Math.max(1, (int) ((end - y - 14f) / 30f));
+        coresFirst = Math.max(0, Math.min(coresFirst, takers.size() - fit));
+        int last = Math.min(takers.size(), coresFirst + fit);
+        if (takers.size() > fit) {
+            coresX = x;
+            coresTop = y;
+            p.text((coresFirst + 1) + " to " + last + " of " + takers.size() + ": scroll", Misc.getGrayColor(), x,
+                    y + fit * 30f - 2f, w);
+        }
+        for (Module mod : takers.subList(coresFirst, last)) {
             String why = fromzero.flotilla.Cores.cannotChange(mod);
             p.button("mcore:" + mod.id, "", x, y, w, 26f, why == null);
             if (mod.core != null) p.picture(FrameCard.commodityIcon(mod.core), x + 4f, y + 3f, 20f, 20f);
@@ -813,20 +841,23 @@ final class ModuleBoard {
                     if (scrapArmed != s.m) {
                         scrapArmed = s.m;
                         p.say("Right click it again to scrap " + s.m.type().name + " for "
-                                + Extraction.list(Workshop.scrapValue(s.m.type())) + ".", Misc.getHighlightColor());
+                                + Extraction.list(Workshop.scrapValue(s.m.type())) + "."
+                                + (s.m.core == null ? "" : " Its " + fromzero.flotilla.Cores.name(s.m.core)
+                                        + " goes back to your cargo."), Misc.getHighlightColor());
                     } else {
                         Map<String, Float> value = Workshop.scrapValue(s.m.type());
+                        String core = s.m.core;
                         Map<String, Float> stores = Workshop.scrap(s.m);
                         scrapArmed = null;
+                        // 0.25.1 (FZ-103): it may be held with the left button; it is gone now.
+                        if (pressed == s.m) pressed = null;
+                        hover = null;
                         if (stores != null) {
-                            Map<String, Float> cargo = new java.util.LinkedHashMap<>();
-                            for (Map.Entry<String, Float> e : value.entrySet()) {
-                                float rest = e.getValue() - (stores.containsKey(e.getKey()) ? stores.get(e.getKey()) : 0f);
-                                if (rest >= 1f) cargo.put(e.getKey(), (float) Math.floor(rest));
+                            String where = Workshop.whereTo(stores, Workshop.overflow(value, stores));
+                            if (core != null) {
+                                where += (where.isEmpty() ? "" : ", ") + "its " + fromzero.flotilla.Cores.name(core)
+                                        + " into your cargo";
                             }
-                            String where = (stores.isEmpty() ? "" : Extraction.list(stores) + " into the stores")
-                                    + (stores.isEmpty() || cargo.isEmpty() ? "" : ", ")
-                                    + (cargo.isEmpty() ? "" : Extraction.list(cargo) + " into your cargo");
                             Global.getSoundPlayer().playUISound("ui_cargo_metals_drop", 1f, 1f);
                             p.say("Scrapped " + s.m.type().name + ": " + where + ".", Misc.getPositiveHighlightColor());
                         }
@@ -984,9 +1015,16 @@ final class ModuleBoard {
             p.rebuild();
             return true;
         }
+        if (coresTop >= 0f && x >= coresX && y >= coresTop) {
+            coresFirst = Math.max(0, coresFirst - dir);
+            p.rebuild();
+            return true;
+        }
         if (!inLeft(x, y)) return false;
         if (tab == Tab.BUILD) {
             page = Math.max(0, page - dir);
+        } else if (tab == Tab.QUEUE) {
+            queueFirst = Math.max(0, queueFirst - dir);
         } else if (tab == Tab.STOCK) {
             float max = Math.max(0f, stockContent - (bottom - stockTop) + 8f);
             stockScroll = Math.max(0f, Math.min(max, stockScroll - dir * 40f));
@@ -1028,6 +1066,8 @@ final class ModuleBoard {
             for (String[] line : produceLines(t, 1f)) out.add(Canvas.iconLine(line[0], line[1]));
             out.add(Canvas.iconLine(FrameCard.WEIGHT_ICON, Canvas.red(FrameCard.num(t.weight))));
             if (t.crew > 0) out.add(Canvas.iconLine(FrameCard.EMBARKED_ICON, crewLine(t)));
+            // 0.25.1 (FZ-103): a module in Your modules keeps its AI core.
+            if (m.core != null) out.add("AI core: " + fromzero.flotilla.Cores.name(m.core) + ".");
             // 0.25.0 (FZ-101, Scrap converters).
             if (fromzero.research.Perks.on("scrapConvert") && State.get().stock().contains(m)) {
                 out.add("Right click twice: scrap it for " + Extraction.list(Workshop.scrapValue(t)) + ".");

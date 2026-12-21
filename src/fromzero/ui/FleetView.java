@@ -438,13 +438,20 @@ final class FleetView {
     private static String[] weightLines(float weight) {
         List<String> out = new ArrayList<>();
         out.add("Weight " + Canvas.red(FrameCard.num(weight)) + ":");
+        // 0.25.1 (FZ-103, Phase holds): in hyperspace the modules are not in the sum, so they are not in the lines.
+        boolean phase = fromzero.research.Perks.phaseNow();
         for (Frame f : Frames.owned()) {
             float own = Flotilla.frameWeight(f);
             float all = Flotilla.weight(f);
+            if (phase) {
+                out.add("    " + f.name + ": frame " + Canvas.red(FrameCard.num(own)));
+                continue;
+            }
             out.add("    " + f.name + ": frame " + FrameCard.num(own) + " + modules " + FrameCard.num(all - own) + " = "
                     + Canvas.red(FrameCard.num(all)));
         }
         if (Frames.owned().isEmpty()) out.add("    No frames.");
+        else if (phase) out.add("    Phase holds: modules weigh nothing in hyperspace.");
         return out.toArray(new String[0]);
     }
 

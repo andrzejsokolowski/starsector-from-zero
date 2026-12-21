@@ -686,6 +686,102 @@ public final class RuntimeCheck {
                 fromzero.flotilla.Flotilla.workRate(fab, mf));
         fromzero.research.Research.testDone = new ArrayList<>();
         checkMidgame(d, mods);
+        checkFixes();
+    }
+
+    private static fromzero.flotilla.Build build(String type) {
+        fromzero.flotilla.Build b = new fromzero.flotilla.Build();
+        b.type = type;
+        return b;
+    }
+
+    private static fromzero.captains.Captain captain(String id, String frame) {
+        fromzero.captains.Captain c = new fromzero.captains.Captain();
+        c.id = id;
+        c.frameId = frame;
+        return c;
+    }
+
+    private static String where(List<fromzero.captains.Captain> all) {
+        StringBuilder sb = new StringBuilder();
+        for (fromzero.captains.Captain c : all) sb.append(c.id).append('=').append(c.frameId).append(' ');
+        return sb.toString().trim();
+    }
+
+    /** 0.25.1 (FZ-103): the review's faults that need no running game. */
+    private static void checkFixes() {
+        // 9: every Module Fab gets a build before any gets a second one.
+        Frame fabs = frame("fx", "hulk");
+        fromzero.flotilla.Module one = put(fabs, "small_fabricator", 0, 0, 0, 0);
+        fromzero.flotilla.Module two = put(fabs, "small_fabricator", 0, 3, 0, 0);
+        List<fromzero.flotilla.Module> both = Arrays.asList(one, two);
+        fromzero.flotilla.Build a = build("small_hauler"), b = build("small_hauler"), c = build("small_hauler");
+        fromzero.flotilla.Workshop.handOut(Arrays.asList(a, b), both, 2);
+        expect("Twin assembly: two builds, two Module Fabs, one each", one.id + " " + two.id, a.fab + " " + b.fab);
+        fromzero.flotilla.Workshop.handOut(Arrays.asList(a, b, c), both, 2);
+        expect("Twin assembly: the third is the first one's second", one.id, c.fab);
+        a.done = 2f;
+        fromzero.flotilla.Workshop.handOut(Arrays.asList(a, b, c), Arrays.asList(two), 2);
+        expect("a Module Fab that stopped gives its builds up", two.id + " " + two.id + " null", a.fab + " " + b.fab + " " + c.fab);
+        expect("and their progress stays", 2f, a.done);
+        fromzero.flotilla.Workshop.handOut(Arrays.asList(a, b), both, 2);
+        expect("an idle Module Fab takes the other's second build", two.id + " " + one.id, a.fab + " " + b.fab);
+        fromzero.flotilla.Build x = build("small_hauler"), y = build("small_hauler");
+        fromzero.flotilla.Workshop.handOut(Arrays.asList(x, y), Arrays.asList(one), 1);
+        expect("without Twin assembly one build each", one.id + " null", x.fab + " " + y.fab);
+        // 6: what the stores do not take.
+        Map<String, Float> goods = new java.util.LinkedHashMap<>(), took = new java.util.LinkedHashMap<>();
+        goods.put("metals", 100f);
+        goods.put("heavy_machinery", 25f);
+        took.put("metals", 30f);
+        took.put("heavy_machinery", 25f);
+        expect("the rest of a refund goes to the cargo", "{metals=70.0}",
+                fromzero.flotilla.Workshop.overflow(goods, took).toString());
+        // 11: Module Fabs follow research's module nodes and Grown modules.
+        fromzero.research.Research.testDone = new ArrayList<>();
+        Frame lone = frame("fxl", "hulk");
+        fromzero.flotilla.Module fab = put(lone, "small_fabricator", 0, 0, 0, 0);
+        float rate = fromzero.flotilla.Flotilla.workRate(lone, fab);
+        fromzero.research.Research.testDone = new ArrayList<>(Arrays.asList("m_dense", "m_lattice"));
+        expect("Module Fabs: 15% faster from Tetris Champion and Remnant lattice", rate * 1.15f,
+                fromzero.flotilla.Flotilla.workRate(lone, fab));
+        fromzero.research.Research.testDone = new ArrayList<>(Arrays.asList("m_grown"));
+        fab.months = 10;
+        expect("Module Fabs: 10% faster after 10 months of Grown modules", rate * 1.1f,
+                fromzero.flotilla.Flotilla.workRate(lone, fab));
+        // 12: a captain's arrows swap two captains; passing over a frame changes nobody for good.
+        List<fromzero.captains.Captain> all = Arrays.asList(captain("p", "f1"), captain("q", "f2"), captain("r", "f3"));
+        Map<String, String> before = new HashMap<>();
+        for (fromzero.captains.Captain o : all) before.put(o.id, o.frameId);
+        fromzero.captains.Captains.step(all, before, all.get(0), "f2");
+        expect("one press: the two swap", "p=f2 q=f1 r=f3", where(all));
+        fromzero.captains.Captains.step(all, before, all.get(0), "f3");
+        expect("two presses: the one passed over is back", "p=f3 q=f2 r=f1", where(all));
+        fromzero.captains.Captains.step(all, before, all.get(0), null);
+        expect("on to no frame: the others keep theirs", "p=null q=f2 r=f3", where(all));
+        // 13: Cramped takes a place from the fleet, never under 0.
+        fromzero.research.Research.testDone = new ArrayList<>();
+        Frame cramped = frame("fxc", "raft");
+        cramped.traits().add("cramped");
+        expect("a Cramped frame alone: 0 housing", 0, fromzero.flotilla.Flotilla.totals(list(cramped)).housing);
+        Frame quarters = frame("fxq", "raft");
+        put(quarters, "small_quarters", 0, 0, 0, 0);
+        int alone = fromzero.flotilla.Flotilla.totals(list(quarters)).housing;
+        expect("with quarters on another frame: 1 less", alone - 1,
+                fromzero.flotilla.Flotilla.totals(list(cramped, quarters)).housing);
+        // 13: Autonomous decks between two alike: the one with fewer crew.
+        fromzero.research.Research.testDone = new ArrayList<>(Arrays.asList("f_autodeck"));
+        two.assigned = 0;
+        expect("Autonomous decks: the one without crew", two, fromzero.research.Perks.autonomousIn(fabs));
+        one.assigned = 0;
+        two.assigned = 3;
+        expect("Autonomous decks: the other way round", one, fromzero.research.Perks.autonomousIn(fabs));
+        // 13: an AI core in a storage module does not stop mutinies.
+        fromzero.research.Research.testDone = new ArrayList<>(Arrays.asList("m_discipline", "m_compress"));
+        Frame store = frame("fxs", "raft");
+        put(store, "small_hauler", 0, 0, 0, 0).core = "gamma_core";
+        expect("Machine discipline: not for a core in a Hauler", false, fromzero.research.Perks.disciplined(list(store)));
+        fromzero.research.Research.testDone = new ArrayList<>();
     }
 
     /** 0.25.0 (FZ-101, the author's midgame pick of 2026-12-21): the pure parts of the 15 nodes. */

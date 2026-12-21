@@ -230,12 +230,15 @@ final class GridView {
 
     /**
      * 0.7.0 (the author: "I have no idea what adding crews to the small fabricator does"): a working fabricator shows
-     * its build's progress along the top of its top row; it fills faster with more crew. Gray while it has no crew.
+     * its build's progress along the top of its top row; it fills faster with more crew. 0.25.1 (FZ-103): gray while it
+     * does not work (Autonomous decks works with no crew), and a second bar for a second build (Twin assembly).
      */
     void drawWork(Canvas c, Module m, float alpha) {
-        fromzero.flotilla.Build work = null;
-        for (fromzero.flotilla.Build b : fromzero.State.get().builds()) if (m.id.equals(b.fab)) work = b;
-        if (work == null || work.type() == null) return;
+        java.util.List<fromzero.flotilla.Build> works = new java.util.ArrayList<>();
+        for (fromzero.flotilla.Build b : fromzero.State.get().builds()) {
+            if (m.id.equals(b.fab) && b.type() != null) works.add(b);
+        }
+        if (works.isEmpty()) return;
         int[][] cells = m.cells();
         int topRow = Integer.MAX_VALUE;
         for (int[] p : cells) topRow = Math.min(topRow, p[1]);
@@ -250,9 +253,13 @@ final class GridView {
         float bw = cellX(m.bay, right) + cw(m.bay) - 4f - bx;
         float by = cellY(m.bay, topRow) + 4f;
         float bh = Math.max(4f, Math.min(8f, ch(m.bay) * 0.12f));
-        float done = Math.max(0f, Math.min(1f, work.done / work.type().work));
-        c.quad(bx - 1f, by - 1f, bw + 2f, bh + 2f, WORK_BG, alpha);
-        c.quad(bx, by, bw * done, bh, m.assigned > 0 ? WORK : WORK_IDLE, alpha);
+        Color bar = fromzero.flotilla.Flotilla.strength(m) > 0f ? WORK : WORK_IDLE;
+        for (fromzero.flotilla.Build work : works) {
+            float done = Math.max(0f, Math.min(1f, work.done / work.type().work));
+            c.quad(bx - 1f, by - 1f, bw + 2f, bh + 2f, WORK_BG, alpha);
+            c.quad(bx, by, bw * done, bh, bar, alpha);
+            by += bh + 3f;
+        }
     }
 
     static SpriteAPI art(Modules.Type t) {

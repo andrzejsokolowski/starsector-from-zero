@@ -78,6 +78,8 @@ final class LeaderBoard {
                     dock != null && rich);
             if (dock == null) p.tip(x, y + 76f, Math.min(260f, w), 30f, "Dock at a market with a spaceport or station.");
             else if (!rich) p.tip(x, y + 76f, Math.min(260f, w), 30f, "You have " + Misc.getDGSCredits(Leader.credits()) + ".");
+            else p.tip(x, y + 76f, Math.min(260f, w), 30f,
+                    "Your ship with its hull mods and S-mods. Weapons, fighters and hull mods that use up an item are not included.");
         }
         float ly = y + (where == Leader.Where.GONE ? 116f : 80f);
         for (String line : facts(hull)) {

@@ -91,23 +91,50 @@ public final class Workshop {
         return b;
     }
 
-    /** Every fabricator without work takes the first waiting build of a size it builds. */
+    /** Every fabricator that works and has room takes the first waiting build of a size it builds. */
     private static void takeWaiting() {
-        List<Build> builds = State.get().builds();
-        for (Build b : builds) if (b.fab != null && fabricatorOf(b) == null) b.fab = null;
+        List<Module> able = new ArrayList<>();
+        for (Module fab : fabricators()) if (Flotilla.workRate(frameOf(fab), fab) > 0f) able.add(fab);
         // 0.25.0 (FZ-101, Twin assembly): a Module Fab works two builds at once.
-        int room = fromzero.research.Perks.on("twinAssembly") ? 2 : 1;
-        for (Module fab : fabricators()) {
-            int busy = 0;
-            for (Build b : builds) if (fab.id.equals(b.fab)) busy++;
-            for (Build b : builds) {
-                if (busy >= room) break;
-                if (b.fab == null && b.type() != null && builds(fab, b.type())) {
-                    b.fab = fab.id;
-                    busy++;
+        handOut(State.get().builds(), able, fromzero.research.Perks.on("twinAssembly") ? 2 : 1);
+    }
+
+    /**
+     * 0.25.1 (FZ-103): which Module Fab builds what. {@code able} are the Module Fabs that work now: a build at any other
+     * one (no crew, or off its frame) waits again and keeps its progress. Each takes one build first; second places
+     * (Twin assembly) are only filled after that, and a Module Fab left with nothing takes the second build of another.
+     * Before, the first Module Fab took two builds at 60% while the next one stood idle.
+     */
+    public static void handOut(List<Build> builds, List<Module> able, int room) {
+        for (Build b : builds) {
+            boolean there = false;
+            for (Module fab : able) if (fab.id.equals(b.fab)) there = true;
+            if (!there) b.fab = null;
+        }
+        for (int places = 1; places <= room; places++) {
+            for (Module fab : able) {
+                if (at(builds, fab.id) >= places) continue;
+                Build next = null;
+                for (Build b : builds) {
+                    if (b.fab == null && b.type() != null && builds(fab, b.type())) {
+                        next = b;
+                        break;
+                    }
                 }
+                for (int i = builds.size() - 1; i >= 0 && next == null && places == 1; i--) {
+                    Build b = builds.get(i);
+                    if (b.fab != null && b.type() != null && at(builds, b.fab) > 1 && builds(fab, b.type())) next = b;
+                }
+                if (next != null) next.fab = fab.id;
             }
         }
+    }
+
+    /** How many builds this Module Fab has. */
+    private static int at(List<Build> builds, String fab) {
+        int n = 0;
+        for (Build b : builds) if (fab.equals(b.fab)) n++;
+        return n;
     }
 
     /** Twin assembly: each of two builds on one Module Fab goes at this share of its speed. */
@@ -124,18 +151,36 @@ public final class Workshop {
     /**
      * 0.25.0 (FZ-101, Scrap converters): a module in Your modules taken apart: its metals and heavy machinery go to the
      * stores (what does not fit, to the cargo). Returns what went into the stores, or null when it can't be scrapped.
+     * 0.25.1 (FZ-103): its AI core goes back to the cargo first.
      */
     public static Map<String, Float> scrap(Module m) {
         if (m == null || !fromzero.research.Perks.on("scrapConvert") || !State.get().stock().contains(m)) return null;
+        if (m.core != null) Cores.set(m, null);
         Map<String, Float> back = scrapValue(m.type());
         State.get().stock().remove(m);
         Map<String, Float> took = back.isEmpty() ? back : Stores.receive(back);
-        for (Map.Entry<String, Float> e : back.entrySet()) {
-            float rest = e.getValue() - (took.containsKey(e.getKey()) ? took.get(e.getKey()) : 0f);
-            if (rest >= 1f) GamePlayer.INSTANCE.addCommodity(e.getKey(), (float) Math.floor(rest));
+        for (Map.Entry<String, Float> e : overflow(back, took).entrySet()) {
+            GamePlayer.INSTANCE.addCommodity(e.getKey(), e.getValue());
         }
         refreshFleet();
         return took;
+    }
+
+    /** 0.25.1 (FZ-103): the whole units of {@code goods} the stores did not take. */
+    public static Map<String, Float> overflow(Map<String, Float> goods, Map<String, Float> took) {
+        Map<String, Float> out = new java.util.LinkedHashMap<>();
+        for (Map.Entry<String, Float> e : goods.entrySet()) {
+            float rest = e.getValue() - (took.containsKey(e.getKey()) ? took.get(e.getKey()) : 0f);
+            if (rest >= 1f) out.put(e.getKey(), (float) Math.floor(rest));
+        }
+        return out;
+    }
+
+    /** "20 metals into the stores, 10 metals into your cargo", or "" for nothing. */
+    public static String whereTo(Map<String, Float> stores, Map<String, Float> cargo) {
+        return (stores.isEmpty() ? "" : Extraction.list(stores) + " into the stores")
+                + (stores.isEmpty() || cargo.isEmpty() ? "" : ", ")
+                + (cargo.isEmpty() ? "" : Extraction.list(cargo) + " into your cargo");
     }
 
     /** Scrap converters: the metals and heavy machinery a module of this type gives back (its build cost's). */
@@ -184,6 +229,8 @@ public final class Workshop {
         Modules.Type t = m.type();
         if (t == null || to == null || !Grid.fits(to, t, bay, x, y, rot, m)) return false;
         Frame from = frameOf(m);
+        // 0.25.1 (FZ-103): a module scrapped while it was held is gone.
+        if (from == null && !State.get().stock().contains(m)) return false;
         if (from != null) from.modules().remove(m);
         else State.get().stock().remove(m);
         m.bay = bay;
@@ -204,6 +251,7 @@ public final class Workshop {
     public static boolean placeOver(Module m, Frame to, int bay, int x, int y, int rot) {
         Modules.Type t = m.type();
         if (t == null || to == null || !Grid.inBay(to, t, bay, x, y, rot)) return false;
+        if (frameOf(m) == null && !State.get().stock().contains(m)) return false;
         for (Module under : Grid.under(to, t, bay, x, y, rot, m)) {
             to.modules().remove(under);
             under.assigned = 0;
@@ -299,9 +347,13 @@ public final class Workshop {
                 Color hl = Misc.getHighlightColor();
                 Global.getSoundPlayer().playUISound("ui_cargo_special_industrial_drop", 1f, 1f);
                 // 0.24.0 (FZ-100, Recursive fabs): part of the metals and heavy machinery comes back into the stores.
+                // 0.25.1 (FZ-103): what does not fit goes to the cargo.
                 Map<String, Float> back = refund(work);
                 Map<String, Float> took = back.isEmpty() ? back : Stores.receive(back);
-                String plus = took.isEmpty() ? "" : " " + Extraction.list(took) + " went back into the stores.";
+                Map<String, Float> rest = overflow(back, took);
+                for (Map.Entry<String, Float> e : rest.entrySet()) GamePlayer.INSTANCE.addCommodity(e.getKey(), e.getValue());
+                String where = whereTo(took, rest);
+                String plus = where.isEmpty() ? "" : " Back from the build: " + where + ".";
                 Global.getSector().getCampaignUI().addMessage("Your crew built a " + t.name + "." + plus,
                         Misc.getTextColor(), t.name, t.name, hl, hl);
             }

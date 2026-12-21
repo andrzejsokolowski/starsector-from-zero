@@ -80,7 +80,8 @@ public final class Flotilla {
     /**
      * Embarked crew units a frame houses by itself, before quarters. 0.21.8 (the author: "I have 9 possible embarked crew,
      * while having only 1 quarters (S) module. Wtf? I should have 3."): modules.json cellsPerHousing is 0, so only
-     * Quarters and the frame's traits house crew; above 0 it is one unit per that many cells.
+     * Quarters and the frame's traits house crew; above 0 it is one unit per that many cells. 0.25.1 (FZ-103): below 0
+     * on a Cramped frame, so it takes a place from the fleet's quarters; {@link #totals} never goes under 0.
      */
     public static int frameHousing(Frame f) {
         float per = Modules.get().cellsPerHousing;
@@ -90,7 +91,7 @@ public final class Flotilla {
             Catalog.Trait t = Catalog.get().traits.get(id);
             if (t != null) h += t.housing;
         }
-        return Math.max(0, h);
+        return h;
     }
 
     /** 0.9.2 (FZ-60): the share more (or less) the frame's traits give this module, by its family. */
@@ -216,8 +217,10 @@ public final class Flotilla {
         float s = fab == null ? 0f : strength(fab);
         if (s <= 0f) return 0f;
         // 0.24.0 (FZ-100, Time-folded workshops): builds take a third of the time (buildSpeed 2: three times the work).
+        // 0.25.1 (FZ-103): research's "every module" nodes and Grown modules count here too, as in effect().
         return fab.type().crew * s * Math.max(0f, 1f + (f == null ? 0f : specBonus(f, fab) + traitBonus(f, fab))
-                + fromzero.research.Research.bonus("fabricate"))
+                + fromzero.research.Research.bonus("fabricate") + fromzero.research.Research.bonus("modules")
+                + fromzero.research.Perks.grown(fab))
                 * Math.max(1f, 1f + fromzero.research.Research.bonus("buildSpeed"));
     }
 
@@ -427,6 +430,7 @@ public final class Flotilla {
                 else if (Modules.SALVAGE.equals(fam.effect)) t.salvage += e;
             }
         }
+        t.housing = Math.max(0, t.housing);
         // 0.20.0 (FZ-34): fleet support worked into the fleet's numbers; 0.20.1 (FZ-34 Changes): diminishing returns, no
         // limits.
         Modules mods = Modules.get();
