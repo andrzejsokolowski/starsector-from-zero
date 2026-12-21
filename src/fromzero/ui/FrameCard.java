@@ -25,7 +25,10 @@ final class FrameCard {
     static final float BADGE_GAP = 10f;
 
     /** 0.5.0 (FZ-44): the game's own icons, as in the cargo screen's corner, and From Zero's weight icon. */
-    static final String CARGO_ICON = "graphics/ui/icons/fleettab/cargo_24x16.png";
+    /** 0.21.8 (the author: "use self-made icons ... for the fleet space (cargo, not hauler)"): our crates. */
+    static final String CARGO_ICON = "graphics/from_zero/ui/cargo.png";
+    /** 0.21.8 (the author: "use self-made icons for stability"): a balance, in place of the Domestic Goods icon. */
+    static final String STABILITY_ICON = "graphics/from_zero/ui/stability.png";
     static final String FUEL_ICON = "graphics/ui/icons/fleettab/fuel_24x16.png";
     static final String CREW_ICON = "graphics/ui/icons/fleettab/personnel_24x16.png";
     /** 0.7.0 (FZ-44, the author: "one white box with 2 eyes"): the campaign panel's single supplies box. */
@@ -179,38 +182,60 @@ final class FrameCard {
         return "+" + Math.round(sp.bonus(level) * 100f) + "% " + sp.effect;
     }
 
-    /** How set bonuses work, every one, and this frame's. */
+    /**
+     * How set bonuses work, every one, and this frame's. 0.21.8 (the author: "The specialization tooltip window needs
+     * work"): this frame's bonus first, three short rules, the levels once when every kind shares them, then one line a
+     * kind (this frame's in green), so no line wraps.
+     */
     static String[] specTip(Frame f, Flotilla.Spec s) {
         fromzero.flotilla.Modules mods = fromzero.flotilla.Modules.get();
         List<String> tip = new ArrayList<>();
-        tip.add(s == null ? "No specialization." : specName(s) + ": " + Canvas.green(specBonusText(s.spec, s.level)) + ".");
-        tip.add("A frame with " + mods.specializationMinModules + " or more modules of one kind is specialized, while other"
-                + " kinds take no more than " + Math.round(mods.specializationSlack * 100f) + "% of its cells.");
+        tip.add(s == null ? Canvas.yellow("No specialization.")
+                : Canvas.yellow(specName(s) + ": ") + Canvas.green(specBonusText(s.spec, s.level)) + ".");
+        tip.add("");
+        tip.add(mods.specializationMinModules + " or more modules of one kind specialize a frame.");
         // 0.15.0 (FZ-71, the author asked why two 1x1 tanks on a 13-cell Crate kept Transport): this frame's numbers.
+        int pct = Math.round(mods.specializationSlack * 100f);
         if (f != null) {
             int cells = fromzero.flotilla.Grid.cells(f);
             int slack = (int) Math.ceil(cells * mods.specializationSlack - 1e-6);
-            tip.add("This frame has " + cells + " cells: up to " + slack + (slack == 1 ? " cell" : " cells")
-                    + " may hold other kinds (" + Math.round(mods.specializationSlack * 100f) + "%, rounded up).");
+            tip.add("Other kinds may take " + slack + " of its " + cells + " cells (" + pct + "%).");
+        } else {
+            tip.add("Other kinds may take " + pct + "% of its cells.");
         }
         // 0.18.7 (FZ-92): every module size, XL (level 4) included.
         int sizes = fromzero.flotilla.Modules.sizeCount();
         StringBuilder byLevel = new StringBuilder();
         for (int i = 0; i < sizes; i++) {
             if (i > 0) byLevel.append(", ");
-            byLevel.append(fromzero.flotilla.Modules.sizeLetter(i)).append(i == 0 ? " is level " : " ").append(i + 1);
+            byLevel.append(fromzero.flotilla.Modules.sizeLetter(i)).append(" ").append(i + 1);
         }
-        tip.add("Its level is the size of its biggest module of that kind: " + byLevel + ".");
+        tip.add("Level: its biggest module of that kind (" + byLevel + ").");
+        String shared = null;
+        boolean same = true;
         for (fromzero.flotilla.Modules.Specialization o : mods.specializations) {
-            StringBuilder lv = new StringBuilder();
-            for (int i = 1; i <= Math.min(sizes, o.levels.length); i++) {
-                if (i > 1) lv.append(", ");
-                lv.append("+").append(Math.round(o.bonus(i) * 100f)).append("%");
-            }
-            String name = s != null && s.spec == o ? Canvas.green(o.name) : o.name;
-            tip.add(name + " (" + o.desc + "): " + lv + " " + o.effect + ".");
+            String lv = levelsText(o, sizes);
+            if (shared == null) shared = lv;
+            else if (!shared.equals(lv)) same = false;
+        }
+        if (same && shared != null) tip.add("Each level: " + shared + ".");
+        tip.add("");
+        for (fromzero.flotilla.Modules.Specialization o : mods.specializations) {
+            String line = o.name + ": " + o.desc.toLowerCase(java.util.Locale.ROOT) + ", " + o.effect
+                    + (same ? "" : " " + levelsText(o, sizes));
+            tip.add(s != null && s.spec == o ? Canvas.green(line) : line);
         }
         return tip.toArray(new String[0]);
+    }
+
+    /** "+10%, +20%, +35%, +50%": a set bonus at each level up to the biggest module size. */
+    private static String levelsText(fromzero.flotilla.Modules.Specialization o, int sizes) {
+        StringBuilder lv = new StringBuilder();
+        for (int i = 1; i <= Math.min(sizes, o.levels.length); i++) {
+            if (i > 1) lv.append(", ");
+            lv.append("+").append(Math.round(o.bonus(i) * 100f)).append("%");
+        }
+        return lv.toString();
     }
 
     /**

@@ -105,6 +105,45 @@ def weight_icon(path):
     im.resize((64, 64), Image.LANCZOS).save(path, optimize=True)
 
 
+def stability_icon(path):
+    """0.21.8 (the author: "use self-made icons for stability"): a balance on a stand, white so the game can tint it."""
+    s = 4
+    n = 64 * s
+    im = Image.new("RGBA", (n, n), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    white = (255, 255, 255, 255)
+
+    def p(*xy):
+        return [v * s for v in xy]
+
+    d.ellipse(p(28, 4, 36, 12), fill=white)
+    d.rectangle(p(30, 10, 34, 54), fill=white)
+    d.polygon(p(18, 54, 46, 54, 50, 61, 14, 61), fill=white)
+    d.rectangle(p(6, 14, 58, 18), fill=white)
+    for cx in (11, 53):
+        d.line(p(cx, 18, cx - 8, 38), fill=white, width=2 * s)
+        d.line(p(cx, 18, cx + 8, 38), fill=white, width=2 * s)
+        d.chord(p(cx - 10, 30, cx + 10, 46), 0, 180, fill=white)
+    im.resize((64, 64), Image.LANCZOS).save(path, optimize=True)
+
+
+def cargo_icon(path):
+    """0.21.8 (the author: "self-made icons ... for the fleet space (cargo, not hauler)"): three crates stacked, white."""
+    s = 4
+    n = 64 * s
+    im = Image.new("RGBA", (n, n), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    white = (255, 255, 255, 255)
+    clear = (0, 0, 0, 0)
+    for x0, y0 in ((4, 34), (34, 34), (19, 6)):
+        x1, y1 = x0 + 26, y0 + 25
+        d.rectangle([x0 * s, y0 * s, x1 * s, y1 * s], fill=white)
+        # A wooden crate: its frame, open inside, one brace corner to corner.
+        d.rectangle([(x0 + 4) * s, (y0 + 4) * s, (x1 - 4) * s, (y1 - 4) * s], fill=clear)
+        d.line([(x0 + 4) * s, (y1 - 4) * s, (x1 - 4) * s, (y0 + 4) * s], fill=white, width=4 * s)
+    im.resize((64, 64), Image.LANCZOS).save(path, optimize=True)
+
+
 def main():
     game = sys.argv[1]
     out = os.path.join(ROOT, "graphics", "from_zero", "grades")
@@ -120,6 +159,8 @@ def main():
     blue_crew(game, os.path.join(ui, "crew.png"))
     white_crew(game, os.path.join(ui, "crew_white.png"))
     weight_icon(os.path.join(ui, "weight.png"))
+    stability_icon(os.path.join(ui, "stability.png"))
+    cargo_icon(os.path.join(ui, "cargo.png"))
     print("badges and crew icon written")
 
 

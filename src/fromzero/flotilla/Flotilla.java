@@ -77,9 +77,14 @@ public final class Flotilla {
         }
     }
 
-    /** Embarked crew units a frame houses by itself, before quarters: one per few cells. */
+    /**
+     * Embarked crew units a frame houses by itself, before quarters. 0.21.8 (the author: "I have 9 possible embarked crew,
+     * while having only 1 quarters (S) module. Wtf? I should have 3."): modules.json cellsPerHousing is 0, so only
+     * Quarters and the frame's traits house crew; above 0 it is one unit per that many cells.
+     */
     public static int frameHousing(Frame f) {
-        int h = (int) Math.floor(Grid.cells(f) / Modules.get().cellsPerHousing);
+        float per = Modules.get().cellsPerHousing;
+        int h = per > 0f ? (int) Math.floor(Grid.cells(f) / per) : 0;
         // 0.9.2 (FZ-60): Spacious and Cramped.
         for (String id : f.traits()) {
             Catalog.Trait t = Catalog.get().traits.get(id);

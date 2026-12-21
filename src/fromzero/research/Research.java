@@ -451,6 +451,15 @@ public final class Research {
         message("Researched: " + n.name + ". " + String.join(" ", effectLines(n)));
     }
 
+    /** 0.21.8: a new game starts with the nodes marked startDone researched, their effects applied (Tier I frames). */
+    public static void giveStart(State s) {
+        for (ResearchDefs.Node n : ResearchDefs.get().nodes.values()) {
+            if (!n.startDone || s.researched().contains(n.id)) continue;
+            s.researched().add(n.id);
+            apply(n, s);
+        }
+    }
+
     /** A node's one-time effects (bonuses are read from {@link #bonus} instead). */
     public static void apply(ResearchDefs.Node n, State s) {
         for (ResearchDefs.Effect e : n.effects) {

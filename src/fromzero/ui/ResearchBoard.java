@@ -173,8 +173,8 @@ final class ResearchBoard {
         float kx = cx + 8f;
         float kw = CARD_W - 16f;
         if (hidden) {
-            p.text("Not known yet.", Misc.getGrayColor(), kx, cy, kw);
-            cy += 22f;
+            com.fs.starfarer.api.ui.LabelAPI nk = p.text(LOCKED, Misc.getGrayColor(), kx, cy, kw);
+            cy += Math.max(22f, nk.autoSizeToWidth(kw).getHeight() + 6f);
             if (!nodeRing.hint.isEmpty()) p.text(nodeRing.hint, Misc.getHighlightColor(), kx, cy, kw);
         } else if (node != null) {
             ResearchDefs.Ring r = defs.ring(node.ring);
@@ -302,6 +302,8 @@ final class ResearchBoard {
     }
 
     static final String UNKNOWN = "???";
+    /** 0.21.8 (the author: "Research with ??? should show ..."): his words, on a hidden node's card and tooltip. */
+    static final String LOCKED = "Research the appropriate Era to unlock this research.";
     /** Lines the mouse wheel moves the tree by, a notch. */
     private static final int WHEEL_LINES = 2;
     private static final float BAR_W = 9f;
@@ -369,7 +371,7 @@ final class ResearchBoard {
         p.toggle("rnode:" + n.id, "", x, y, w, h, n.id.equals(chosen));
         if (!Research.ringKnown(r)) {
             p.label(UNKNOWN, Misc.getGrayColor(), x + 3f, y, w - 6f, h, Alignment.MID, Fonts.DEFAULT_SMALL);
-            p.tip(x, y, w, h, r.hint.isEmpty() ? new String[] {UNKNOWN} : new String[] {UNKNOWN, r.hint});
+            p.tip(x, y, w, h, r.hint.isEmpty() ? new String[] {UNKNOWN, LOCKED} : new String[] {UNKNOWN, LOCKED, r.hint});
             return;
         }
         Color c = done ? Canvas.GOLD : in != null ? Misc.getPositiveHighlightColor()

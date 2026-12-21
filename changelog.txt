@@ -1,3 +1,15 @@
+Version 0.21.8 (2026-12-21)
+- Every frame's grid now lines up with the deck tiles painted on its picture.
+- The Argosy's grid follows its painted holds: 242 cells (was 224). Its picture is a little narrower.
+- Modules build faster: small ones in half the time, medium and large ones somewhat faster, XL as before.
+- A new game's Raft starts with two Small Haulers, Small Stores and two Small Fuel Tanks; the Trading Post starts in Your modules.
+- A new game starts with Tier I frames (Raft and Crate) researched.
+- Frames no longer house embarked crew by themselves: room comes from Quarters and frame traits. A new game starts with 3 embarked crew.
+- The specialization tooltip is shorter: your frame's bonus, the rules, the levels once, one line per kind.
+- The Liner and Tender specializations are renamed Funship and Support.
+- Own icons for stability and cargo space, also on the Entertainment and Storage buttons.
+- Hidden research says: Research the appropriate Era to unlock this research.
+
 Version 0.21.7 (2026-12-20)
 - The Leader page's Next panel shows the next ship's name at the top, in place of the "Your ship takes the name" line.
 - The Upgrade button's tooltip no longer says the ship keeps its name.

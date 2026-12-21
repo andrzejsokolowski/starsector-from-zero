@@ -275,12 +275,20 @@ public final class Workshop {
                 else s.stock().add(m);
             }
         }
+        // 0.21.8: built modules that start in Your modules (the Trading Post, off the Raft since the author's start loadout).
+        for (String id : mods.startSpare) {
+            Module m = new Module();
+            m.id = s.newId("module");
+            m.type = id;
+            s.stock().add(m);
+        }
         // 0.11.0 (FZ-25): some food and goods in the stores, and their minimums.
         s.stores().putAll(mods.startStock);
         s.stockMin().putAll(mods.startMin);
         s.setEmbarked(mods.startEmbarked);
         Flotilla.fill(mods.startEmbarked, Frames.owned());
         for (String id : mods.startBlueprints) if (!s.blueprints().contains(id)) s.blueprints().add(id);
+        fromzero.research.Research.giveStart(s);
         s.setFlotillaGiven(true);
         refreshFleet();
     }

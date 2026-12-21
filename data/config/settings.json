@@ -130,7 +130,9 @@
 			"crew": "graphics/from_zero/ui/crew.png",
 			"crew_white": "graphics/from_zero/ui/crew_white.png",
 			"cabin": "graphics/from_zero/cabin/cabin.jpg",
-			"weight": "graphics/from_zero/ui/weight.png"
+			"weight": "graphics/from_zero/ui/weight.png",
+			"stability": "graphics/from_zero/ui/stability.png",
+			"cargo": "graphics/from_zero/ui/cargo.png"
 		},
 		"fz_grades": {
 			"fuel_splus": "graphics/from_zero/grades/fuel_splus.png",

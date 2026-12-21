@@ -786,3 +786,30 @@ be. Additionally, each ship should have it's own specific preset name, aside fro
 
 - `LeaderBoard`: the Next panel shows the next step's `rename` in gold on top (as the left panel shows the ship's name),
   the facts under it; the "Your ship takes the name" line is gone. The Upgrade tooltip no longer says the name stays.
+
+0.21.8 (the author's ten notes from play, 2026-12-21: grids "Misalignment with grid. Check all frames", build times, start
+loadout, the specialization tooltip, embarked crew room, icons, Tier I research, hidden research text):
+
+- Frame grids were refitted to the painted seams between deck tiles (session script `fz98_fit.py`: one square cell per
+  frame, each bay its own offset, score = how dark the grid lines run against their surroundings, a bay's outer edge
+  weighs 0.3 so a hold's rim does not pull the cell size). The 0.19.0 fit matched whole hold areas and was up to 10% off.
+  The Argosy's tiles were painted 10% wider than tall: its picture was narrowed to 477x640 (backup in the session
+  scratchpad) and its holds follow the painting: core 10x11, top arm 4x7, bottom arm 4x6, 242 cells (RuntimeCheck).
+- modules.json `work` by size: S x0.5, M x2/3, L x5/6, XL as before (the author: "half of what it is now, leave as is
+  for XL, and make a gradient for M and L").
+- Start: the Raft holds two Small Haulers (rot 0 at 0,0 and rot 2 at 0,1), Small Stores and two Small Fuel Tanks, from his
+  picture of his own Raft; `start.stock` (module ids) puts built modules in Your modules: the Trading Post. Start
+  embarked 3. research.json `startDone` nodes are researched in a new game (`Research.giveStart`, from
+  `Workshop.giveStart`): Tier I frames.
+- Housing: modules.json `cellsPerHousing` 0 (frames house nobody by themselves; above 0 it is one per that many cells),
+  so room is Quarters, Living decks and the Spacious / Cramped traits (the author: "9 possible embarked crew, while
+  having only 1 quarters (S) module ... I should have 3").
+- `FrameCard.specTip`: the frame's bonus, three short rules, the levels once when every kind shares them, one line a
+  kind. Set bonus names: liner is Funship, tender is Support (ids unchanged).
+- Icons: `tools/make_ui_art.py` draws `graphics/from_zero/ui/stability.png` (a balance) and `cargo.png` (three crates);
+  `FrameCard.CARGO_ICON` and `STABILITY_ICON`; a category `icon` with a / is a picture path (Storage, Entertainment).
+- `ResearchBoard.LOCKED`: a hidden node's card and tooltip say "Research the appropriate Era to unlock this research."
+- Waiting on the author's Gemini sign-in: a new XL Fuel Tank picture (the L and XL tanks are one picture; he asked for
+  "a big circular globule"; the 3x7 footprint stays so the Clipper, Longhaul, Leviathan, Maw and Trident keep taking
+  it) and a new Entertainment Deck (L) (its master is a near-square with small notches, so the plus-shaped cut slices
+  the top and bottom domes). Sketches: `fz98_sketch.py` in the session scratchpad.

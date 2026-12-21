@@ -337,7 +337,11 @@ final class ModuleBoard {
         float cx = leftX + allW + 4f;
         for (Modules.Category cat : Modules.get().categories) {
             p.toggle("mcat:" + cat.id, "", cx, y, bw, 34f, cat.id.equals(category));
-            p.picture(FrameCard.commodityIcon(cat.icon), cx + (bw - icon) / 2f, y + (34f - icon) / 2f, icon, icon);
+            // 0.21.8: an icon with a "/" is a picture path (our own stability and cargo icons, tinted like the stat
+            // lines); anything else a commodity id.
+            boolean own = cat.icon.contains("/");
+            p.picture(own ? cat.icon : FrameCard.commodityIcon(cat.icon), cx + (bw - icon) / 2f, y + (34f - icon) / 2f, icon,
+                    icon, own ? FrameCard.tint(cat.icon) : null);
             p.tip(cx, y, bw, 34f, cat.name);
             cx += step;
         }
@@ -614,7 +618,7 @@ final class ModuleBoard {
             y += Canvas.SECTION_H + 4f;
             ly = y;
             if (fun > 0) {
-                y = FrameCard.statLine(p, FrameCard.commodityIcon("domestic_goods"),
+                y = FrameCard.statLine(p, FrameCard.STABILITY_ICON,
                         Canvas.green("+" + FrameCard.short1(fun) + " stability"), x, y, w);
             }
             if (maint > 0) {
@@ -1239,7 +1243,7 @@ final class ModuleBoard {
         if (Modules.MINE.equals(e)) return FrameCard.commodityIcon("ore");
         if (Modules.SIPHON.equals(e)) return FrameCard.commodityIcon("volatiles");
         if (Modules.NANOFORGE.equals(e)) return FrameCard.commodityIcon("heavy_machinery");
-        if (Modules.STABILITY.equals(e)) return FrameCard.commodityIcon("domestic_goods");
+        if (Modules.STABILITY.equals(e)) return FrameCard.STABILITY_ICON;
         if (Modules.MAINTENANCE.equals(e)) return FrameCard.SUPPLIES_ICON;
         if (Modules.RECYCLE.equals(e)) return FrameCard.FUEL_ICON;
         if (Modules.MIXTURE.equals(e)) return FrameCard.THRUST_ICON;

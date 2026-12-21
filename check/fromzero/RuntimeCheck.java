@@ -246,7 +246,8 @@ public final class RuntimeCheck {
         // 0.19.0: the Longhaul is 4 by 16 (the author: "not long enough and ... basically loses to the hulk").
         String[] ids = {"raft", "crate", "spindle", "trellis", "barge", "caravel", "hulk", "clipper", "galleon", "longhaul",
             "carrack", "bulwark", "ark", "cradle", "reliquary", "leviathan", "maw", "chimera", "argosy", "trident"};
-        int[] cells = {12, 13, 19, 22, 24, 36, 54, 52, 60, 64, 66, 84, 108, 55, 140, 182, 160, 192, 224, 199};
+        // 0.21.8: the Argosy's grid follows its painted holds (core 10 by 11, top arm 4 by 7, bottom arm 4 by 6): 242.
+        int[] cells = {12, 13, 19, 22, 24, 36, 54, 52, 60, 64, 66, 84, 108, 55, 140, 182, 160, 192, 242, 199};
         for (int i = 0; i < ids.length; i++) expect(ids[i] + " cells", cells[i], c.model(ids[i]).grid.cells());
         // 0.7.0 (the author: "Nerf the crate into a 4x3 ... plus 1 in the top"): one cell behind the cockpit, a 4x3 hold.
         expect("crate has 2 bays", 2, c.model("crate").grid.bays.size());
@@ -1050,6 +1051,16 @@ public final class RuntimeCheck {
                         && Math.abs(mods.people.get("domestic_goods") / mods.people.get("luxury_goods") - 4f) < 0.01f);
         expect("a second starting frame", 1, mods.startMoreFrames.size());
         expect("it is a Raft", "raft", mods.startMoreFrames.get(0)[0]);
+        // 0.21.8 (the author's start loadout): the Raft's start modules all fit where the data puts them and fill it:
+        // two Small Haulers, Small Stores and two Small Fuel Tanks (12 cells); the Trading Post starts in Your modules.
+        Frame startRaft = frame("srd", "raft");
+        @SuppressWarnings("unchecked")
+        List<fromzero.flotilla.Modules.Placed> raftStart = (List<fromzero.flotilla.Modules.Placed>) mods.startMoreFrames.get(0)[1];
+        for (fromzero.flotilla.Modules.Placed pl : raftStart) put(startRaft, pl.type, pl.bay, pl.x, pl.y, pl.rot);
+        int used = 0;
+        for (fromzero.flotilla.Module m : startRaft.modules()) used += m.type().shape.length;
+        expect("the start Raft is full", Catalog.get().model("raft").grid.cells(), used);
+        expect("the Trading Post starts in Your modules", List.of("trading_post"), mods.startSpare);
         // The start: the Raft holds the Trading Post and Small Stores where the data puts them.
         Frame raft = frame("sr", "raft");
         put(raft, "trading_post", 0, 0, 0, 0);
@@ -1344,8 +1355,8 @@ public final class RuntimeCheck {
         expect("start grid valid", true, fromzero.flotilla.Grid.valid(start));
         fromzero.flotilla.Flotilla.Totals t = fromzero.flotilla.Flotilla.totals(list(start));
         expect("starting frame houses the starting crew", true, t.housing >= mods.startEmbarked);
-        // 0.7.0: the Crate's 13 cells house 3, the small quarters 2 and 1 more for touching the berthing (Living decks).
-        expect("crate 3 plus small quarters 2 plus 1", 6, t.housing);
+        // 0.21.8: frames house nobody by themselves; the small quarters 2 and 1 more for touching the berthing (Living decks).
+        expect("small quarters 2 plus 1", 3, t.housing);
         expect("start cargo", 100f, t.cargo);
         expect("start fuel", 60f, t.fuel);
         // The berthing touches the quarters: 50 + 15% (Living decks), rounded.
@@ -1459,13 +1470,13 @@ public final class RuntimeCheck {
         fromzero.flotilla.Flotilla.Totals lt = fromzero.flotilla.Flotilla.totals(list(living));
         expect("a Transport", "transport", fromzero.flotilla.Flotilla.specialization(living).spec.id);
         expect("living decks +15% and transport +10%", 63f, lt.crew);
-        expect("barge 6 plus quarters 2 x 1.1 plus 1", 9, lt.housing);
+        expect("quarters 2 x 1.1 plus 1", 3, lt.housing);
         Frame apart = frame("apart", "barge");
         put(apart, "small_berthing", 0, 0, 0, 0);
         put(apart, "small_quarters", 1, 0, 0, 0);
         fromzero.flotilla.Flotilla.Totals at = fromzero.flotilla.Flotilla.totals(list(apart));
         expect("in another bay they do not touch: transport only", 55f, at.crew);
-        expect("apart: barge 6 plus quarters 2", 8, at.housing);
+        expect("apart: quarters 2", 2, at.housing);
         // Fill puts spare crew where it is missing, no more than asked.
         Frame empty = frame("empty", "hulk");
         put(empty, "small_fabricator", 0, 0, 0, 0);
@@ -1475,8 +1486,9 @@ public final class RuntimeCheck {
         expect("spare after fill", 1, fromzero.flotilla.Flotilla.spare(3, list(empty)));
         fromzero.flotilla.Build b = new fromzero.flotilla.Build();
         b.type = "small_hauler";
-        b.done = 5f;
-        expect("45 crew-days left at 3 a day", 15f, fromzero.flotilla.Flotilla.daysLeft(b, 3));
+        b.done = 4f;
+        // 0.21.8: a Small Hauler is 25 crew-days (was 50; small modules build in half the time).
+        expect("21 crew-days left at 3 a day", 7f, fromzero.flotilla.Flotilla.daysLeft(b, 3));
         expectThrows("module in a missing family", () -> fromzero.flotilla.Modules.parse(new JSONObject(
                 "{\"families\":[],\"modules\":[{\"id\":\"x\",\"name\":\"X\",\"family\":\"nope\",\"shape\":[\"#\"],"
                         + "\"weight\":1,\"crew\":0,\"amount\":1,\"work\":1,\"art\":\"x\"}],\"synergies\":[],"

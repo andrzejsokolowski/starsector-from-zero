@@ -110,6 +110,8 @@ public final class ResearchDefs {
         public String mod;
         /** 0.17.0 (FZ-79, the author: "Can we make some lore for all our research?"). */
         public String lore = "";
+        /** 0.21.8 (the author: "the raft and crate research should be researched by default"): done in a new game. */
+        public boolean startDone;
         /**
          * 0.17.0 (FZ-79, the author: "keep research that is similar on the same line"): the row inside its branch, the
          * same row in every ring for one line of research.
@@ -243,6 +245,7 @@ public final class ResearchDefs {
             // 0.17.0 (FZ-79): what a node unlocks is written from its effects ("Unlock: ..."); desc says the rest.
             node.desc = n.optString("desc", "");
             node.lore = n.optString("lore", "");
+            node.startDone = n.optBoolean("startDone", false);
             node.line = n.optInt("line", -1);
             node.branch = n.getString("branch");
             node.ring = n.getString("ring");

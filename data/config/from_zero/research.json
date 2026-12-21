@@ -33,7 +33,7 @@
 	],
 	"#effects": "frames: models you can order at your colonies. blueprints: modules you can build. cabinSlots: more cabin slots. bonus: stat and amount (a share, or grade steps for orderWeight, or burn for burn): thrust (frame engines), tug, crewPay (embarked crew), profile, supplies (frames' own), modules (every module's amount), research, fabricate, orderWeight, burn, tradeCap, buyTariff, sellShare, cabinPower (furniture power added up), storageCores (storage modules take AI cores). core: an AI core labs and production modules may take (modules.json cores). fittings: fittings frames may take. grade, steps, maxTier (0.19.3, FZ-94): grade steps on a frame property (weight, fuel, stealth, maintenance, engines) for every frame up to that tier, frames already owned too. A node with mod exists only while that mod is on.",
 	"nodes": [
-		{"id": "h_raft", "branch": "hulls", "ring": "low", "line": 0, "name": "Tier I frames", "points": 50,
+		{"id": "h_raft", "branch": "hulls", "ring": "low", "line": 0, "name": "Tier I frames", "points": 50, "startDone": true,
 			"cost": [{"commodity": "metals", "amount": 150}],
 			"effects": [{"frames": ["raft", "crate"]}],
 			"lore": "A raft is mostly a promise and a drive coil. The yards will weld you one if you bring the steel."},

@@ -299,6 +299,8 @@ public final class Modules {
     public final List<String> startBlueprints = new ArrayList<>();
     /** 0.11.0: more starting frames: {model id, List of Placed}. */
     public final List<Object[]> startMoreFrames = new ArrayList<>();
+    /** 0.21.8: modules a new game starts with in Your modules (built, on no frame), by type id. */
+    public final List<String> startSpare = new ArrayList<>();
     /** 0.11.0 (FZ-25): what one embarked crew unit uses up a month, by commodity id (12 : 4 : 1, the author). */
     public final Map<String, Float> people = new LinkedHashMap<>();
     public final Map<String, Float> startStock = new LinkedHashMap<>();
@@ -560,7 +562,7 @@ public final class Modules {
             }
         }
         m.cellsPerHousing = (float) o.getDouble("cellsPerHousing");
-        if (m.cellsPerHousing <= 0f) throw new JSONException("cellsPerHousing: must be above 0");
+        if (m.cellsPerHousing < 0f) throw new JSONException("cellsPerHousing: 0 (frames house nobody) or more");
         m.salaryShare = (float) o.getDouble("salaryShare");
         JSONObject start = o.getJSONObject("start");
         m.startFrame = start.getString("frame");
@@ -605,6 +607,14 @@ public final class Modules {
                     list.add(pl);
                 }
                 m.startMoreFrames.add(new Object[] {model, list});
+            }
+        }
+        JSONArray spare = start.optJSONArray("stock");
+        if (spare != null) {
+            for (int i = 0; i < spare.length(); i++) {
+                String id = spare.getString(i);
+                if (!m.types.containsKey(id)) throw new JSONException("start.stock[" + i + "]: no module " + id);
+                m.startSpare.add(id);
             }
         }
         // 0.11.0 (FZ-25): what people use up, trading, and the stores at the start.
