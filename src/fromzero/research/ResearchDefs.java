@@ -38,7 +38,12 @@ public final class ResearchDefs {
             // drive, Grown modules (a share a month), Abyssal siphons, food and domestic goods share, Black holds, Ghost
             // brokers, Phase holds, Tesseract logic, build and order speed (2: three times as fast).
             "buildRefund", "remoteTrade", "silentHulls", "silentDrive", "grown", "abyss", "rations", "blackHolds",
-            "hostileTrade", "phaseHolds", "coreUp", "buildSpeed"));
+            "hostileTrade", "phaseHolds", "coreUp", "buildSpeed",
+            // 0.25.0 (FZ-101): Field refits, Drone-assisted crews, Overflow holds (share of capacity), Officer school,
+            // Autonomous decks, Machine discipline, Core recovery, Parallel scheduling (share), Twin assembly, Scrap
+            // converters, Harvester swarms (share of rest days cut), Fabricator feedback (share), Swarm sentries.
+            "fieldRefits", "droneCrews", "overflow", "officerSchool", "autonomous", "discipline", "coreRecovery",
+            "parallel", "twinAssembly", "scrapConvert", "harvest", "forgeFeedback", "sentries"));
 
     /** One way to open a ring: study an item (used up) or a weapon with a tag. */
     public static final class Study {

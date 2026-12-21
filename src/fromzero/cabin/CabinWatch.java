@@ -155,6 +155,7 @@ public final class CabinWatch implements EveryFrameScript, ColonyInteractionList
             fromzero.flotilla.Upgrades.watchDock();
             // 0.24.0 (FZ-100): Silent hulls, Silent drive and Phase holds follow Go Dark and hyperspace at once.
             if (fromzero.Settings.logisticsHalf()) fromzero.research.Perks.watch();
+            else fleet.getStats().getFleetwideMaxBurnMod().unmodify("fz_overflow");
         } catch (RuntimeException e) {
             LOG.error("From Zero: the cabin's fleet effects failed", e);
         }
@@ -584,6 +585,7 @@ public final class CabinWatch implements EveryFrameScript, ColonyInteractionList
         try {
             // 0.19.0 (FZ-91): Fractal Fragments from the Omega ships of the battle, before the no-furniture rule below.
             fromzero.frames.Fragments.intoLoot(loot);
+            fromzero.research.Perks.coresIntoLoot(loot);
         } catch (RuntimeException e) {
             LOG.error("From Zero: Fractal Fragment loot failed", e);
         }

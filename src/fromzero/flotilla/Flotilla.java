@@ -212,9 +212,11 @@ public final class Flotilla {
      * fabricator does each day, one per crew, more on a Factory.
      */
     public static float workRate(Frame f, Module fab) {
-        if (fab == null || fab.assigned <= 0) return 0f;
+        // 0.25.0 (FZ-101): its full crew's work at its strength, so Autonomous decks and Drone-assisted crews count.
+        float s = fab == null ? 0f : strength(fab);
+        if (s <= 0f) return 0f;
         // 0.24.0 (FZ-100, Time-folded workshops): builds take a third of the time (buildSpeed 2: three times the work).
-        return fab.assigned * Math.max(0f, 1f + (f == null ? 0f : specBonus(f, fab) + traitBonus(f, fab))
+        return fab.type().crew * s * Math.max(0f, 1f + (f == null ? 0f : specBonus(f, fab) + traitBonus(f, fab))
                 + fromzero.research.Research.bonus("fabricate"))
                 * Math.max(1f, 1f + fromzero.research.Research.bonus("buildSpeed"));
     }
@@ -265,7 +267,9 @@ public final class Flotilla {
         Modules.Type t = m.type();
         if (t == null) return 0f;
         if (t.crew <= 0) return 1f;
-        return Math.max(0f, Math.min(1f, m.assigned / (float) t.crew));
+        // 0.25.0 (FZ-101): Autonomous decks (one module a frame needs nobody), Drone-assisted crews (one crew less).
+        if (fromzero.research.Perks.autonomous(m)) return 1f;
+        return Math.max(0f, Math.min(1f, m.assigned / (float) fromzero.research.Perks.crewNeeded(t)));
     }
 
     private static Set<String> families(Frame f) {
@@ -401,7 +405,8 @@ public final class Flotilla {
                 Modules.Type type = m.type();
                 if (type == null) continue;
                 t.working += m.assigned;
-                t.needed += Math.max(0, type.crew);
+                t.needed += fromzero.research.Perks.autonomousIn(f) == m ? 0
+                        : Math.max(0, fromzero.research.Perks.crewNeeded(type));
                 Modules.Family fam = Modules.get().family(type.family);
                 float e = effect(f, m, frames);
                 if (fam == null) continue;
@@ -464,10 +469,11 @@ public final class Flotilla {
     public static int fill(int spare, List<Frame> frames) {
         int placed = 0;
         for (Frame f : frames) {
+            Module auto = fromzero.research.Perks.autonomousIn(f);
             for (Module m : f.modules()) {
                 Modules.Type t = m.type();
-                if (t == null || t.crew <= 0) continue;
-                int want = t.crew - m.assigned;
+                if (t == null || t.crew <= 0 || m == auto) continue;
+                int want = fromzero.research.Perks.crewNeeded(t) - m.assigned;
                 int give = Math.min(want, spare - placed);
                 if (give > 0) {
                     m.assigned += give;

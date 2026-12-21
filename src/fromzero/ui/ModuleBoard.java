@@ -4,6 +4,7 @@ import java.awt.Color;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 
 import org.lwjgl.input.Keyboard;
 
@@ -16,6 +17,7 @@ import com.fs.starfarer.api.util.Misc;
 import fromzero.State;
 import fromzero.flotilla.Build;
 import fromzero.flotilla.Crew;
+import fromzero.flotilla.Extraction;
 import fromzero.flotilla.Flotilla;
 import fromzero.flotilla.Grid;
 import fromzero.flotilla.Module;
@@ -486,12 +488,17 @@ final class ModuleBoard {
 
     /** "Crew 3" and, for a fabricator, what its crew does. */
     static String crewLine(Modules.Type t) {
-        if (t.isFabricator()) return "Crew " + t.crew + ": each one does a crew-day of work a day";
-        if (Modules.RESEARCH.equals(Modules.get().family(t.family).effect)) {
-            return "Crew " + t.crew + ": each one is a scientist";
+        // 0.25.0 (FZ-101, Drone-assisted crews): the crew it needs for full strength.
+        int crew = fromzero.research.Perks.crewNeeded(t);
+        if (t.isFabricator()) {
+            return crew == t.crew ? "Crew " + crew + ": each one does a crew-day of work a day"
+                    : "Crew " + crew + ": the work of " + t.crew + " crew-days a day";
         }
-        if (Modules.TRADE.equals(Modules.get().family(t.family).effect)) return "Crew " + t.crew + ": traders";
-        return "Crew " + t.crew;
+        if (Modules.RESEARCH.equals(Modules.get().family(t.family).effect)) {
+            return "Crew " + crew + ": scientists";
+        }
+        if (Modules.TRADE.equals(Modules.get().family(t.family).effect)) return "Crew " + crew + ": traders";
+        return "Crew " + crew;
     }
 
     /** 0.7.0: the synergies that lift this module (a Quarters is lifted by Berthing, not the other way round). */
@@ -534,9 +541,9 @@ final class ModuleBoard {
                     tw);
             String status;
             if (fab == null) status = "Waiting for a Module Fab";
-            else if (fab.assigned <= 0) status = "The Module Fab has no crew";
-            else status = (int) Math.ceil(Workshop.daysLeft(b)) + " days, " + FrameCard.one(Flotilla.workRate(on, fab))
-                    + " crew-days a day";
+            else if (Flotilla.strength(fab) <= 0f) status = "The Module Fab has no crew";
+            else status = (int) Math.ceil(Workshop.daysLeft(b)) + " days, "
+                    + FrameCard.one(Flotilla.workRate(on, fab) * Workshop.share(b)) + " crew-days a day";
             p.text(status, Misc.getGrayColor(), tx, y + 24f, tw);
             p.tip(leftX, y, leftW - 86f, QUEUE_H - 4f, FrameCard.num(b.done) + " of " + FrameCard.num(t.work)
                     + " crew-days done.", on == null ? "Waits for a free Module Fab that builds its size."
@@ -692,7 +699,9 @@ final class ModuleBoard {
         for (Frame f : Frames.owned()) {
             for (Module m : f.modules()) {
                 Modules.Type t = m.type();
-                if (t != null && t.crew > m.assigned) n += t.crew - m.assigned;
+                int need = t == null || fromzero.research.Perks.autonomousIn(f) == m ? 0
+                        : fromzero.research.Perks.crewNeeded(t);
+                if (need > m.assigned) n += need - m.assigned;
             }
         }
         return n;
@@ -789,11 +798,42 @@ final class ModuleBoard {
         return null;
     }
 
+    /** 0.25.0 (FZ-101, Scrap converters): the module in Your modules one right click away from being scrapped. */
+    private Module scrapArmed;
+
     boolean onPress(int button, float x, float y) {
         if (button == 1) {
             if (dragging) {
                 turn();
                 return true;
+            }
+            if (tab == Tab.STOCK && fromzero.research.Perks.on("scrapConvert")) {
+                Shown s = stockAt(x, y);
+                if (s != null) {
+                    if (scrapArmed != s.m) {
+                        scrapArmed = s.m;
+                        p.say("Right click it again to scrap " + s.m.type().name + " for "
+                                + Extraction.list(Workshop.scrapValue(s.m.type())) + ".", Misc.getHighlightColor());
+                    } else {
+                        Map<String, Float> value = Workshop.scrapValue(s.m.type());
+                        Map<String, Float> stores = Workshop.scrap(s.m);
+                        scrapArmed = null;
+                        if (stores != null) {
+                            Map<String, Float> cargo = new java.util.LinkedHashMap<>();
+                            for (Map.Entry<String, Float> e : value.entrySet()) {
+                                float rest = e.getValue() - (stores.containsKey(e.getKey()) ? stores.get(e.getKey()) : 0f);
+                                if (rest >= 1f) cargo.put(e.getKey(), (float) Math.floor(rest));
+                            }
+                            String where = (stores.isEmpty() ? "" : Extraction.list(stores) + " into the stores")
+                                    + (stores.isEmpty() || cargo.isEmpty() ? "" : ", ")
+                                    + (cargo.isEmpty() ? "" : Extraction.list(cargo) + " into your cargo");
+                            Global.getSoundPlayer().playUISound("ui_cargo_metals_drop", 1f, 1f);
+                            p.say("Scrapped " + s.m.type().name + ": " + where + ".", Misc.getPositiveHighlightColor());
+                        }
+                    }
+                    p.rebuild();
+                    return true;
+                }
             }
             Module m = view == null || !inBox(x, y) ? null : view.moduleAt(x, y);
             if (m != null) {
@@ -889,7 +929,8 @@ final class ModuleBoard {
             }
         } else if (Workshop.frameOf(m) != null) {
             Modules.Type t = m.type();
-            if (t != null && t.crew > m.assigned && Crew.spare() > 0) {
+            if (t != null && !fromzero.research.Perks.autonomous(m) && fromzero.research.Perks.crewNeeded(t) > m.assigned
+                    && Crew.spare() > 0) {
                 Workshop.assign(m, 1);
                 Global.getSoundPlayer().playUISound("ui_cargo_crew", 1f, 1f);
             } else {
@@ -987,6 +1028,10 @@ final class ModuleBoard {
             for (String[] line : produceLines(t, 1f)) out.add(Canvas.iconLine(line[0], line[1]));
             out.add(Canvas.iconLine(FrameCard.WEIGHT_ICON, Canvas.red(FrameCard.num(t.weight))));
             if (t.crew > 0) out.add(Canvas.iconLine(FrameCard.EMBARKED_ICON, crewLine(t)));
+            // 0.25.0 (FZ-101, Scrap converters).
+            if (fromzero.research.Perks.on("scrapConvert") && State.get().stock().contains(m)) {
+                out.add("Right click twice: scrap it for " + Extraction.list(Workshop.scrapValue(t)) + ".");
+            }
         } else {
             // 0.12.0: a production module's goods with its crew, bonuses, AI core and the fleet's stability.
             float e = Flotilla.effect(f, m, all);
@@ -1001,7 +1046,13 @@ final class ModuleBoard {
                 for (String[] line : produceLines(t, useK)) out.add(Canvas.iconLine(line[0], line[1]));
             }
             out.add(Canvas.iconLine(FrameCard.WEIGHT_ICON, Canvas.red(FrameCard.num(t.weight))));
-            if (t.crew > 0) out.add(Canvas.iconLine(FrameCard.EMBARKED_ICON, "Crew " + m.assigned + " / " + t.crew));
+            // 0.25.0 (FZ-101): Autonomous decks, Drone-assisted crews.
+            if (fromzero.research.Perks.autonomous(m)) {
+                out.add(Canvas.iconLine(FrameCard.EMBARKED_ICON, Canvas.green("Autonomous: works with no crew")));
+            } else if (t.crew > 0) {
+                out.add(Canvas.iconLine(FrameCard.EMBARKED_ICON, "Crew " + m.assigned + " / "
+                        + fromzero.research.Perks.crewNeeded(t)));
+            }
             if (t.isFabricator()) out.addAll(fabricatorLines(f, m));
             if (Modules.get().takesCore(t)) {
                 // 0.24.0 (FZ-100, Tesseract logic): the core may work as the next one up.
@@ -1033,7 +1084,11 @@ final class ModuleBoard {
             out.add(Canvas.yellow("Hold Shift") + " to see synergies.");
         }
         // 0.8.0 (the author: "get rid of the tutorializing text ... People know how to do it"): no drag hints.
-        if (f != null && t.crew > 0) out.add("Left click: add a crew. Right click: take one out.");
+        if (f != null && t.crew > 0 && !fromzero.research.Perks.autonomous(m)) {
+            out.add("Left click: add a crew. Right click: take one out.");
+        } else if (f != null && m.assigned > 0) {
+            out.add("Right click: take a crew out.");
+        }
         return out.toArray(new String[0]);
     }
 
@@ -1041,18 +1096,20 @@ final class ModuleBoard {
     private static List<String> fabricatorLines(Frame f, Module fab) {
         List<String> out = new ArrayList<>();
         float rate = Flotilla.workRate(f, fab);
-        Build work = null;
-        for (Build b : State.get().builds()) if (fab.id.equals(b.fab)) work = b;
-        out.add("Works " + Canvas.green(FrameCard.one(rate)) + " crew-days a day: each crew does one"
-                + (Flotilla.specBonus(f, fab) > 0 ? ", plus the Factory's bonus." : "."));
-        if (work != null && work.type() != null) {
+        // 0.25.0 (FZ-101): Drone-assisted crews and Autonomous decks change the crew per crew-day, so no "each crew
+        // does one"; Twin assembly lists both builds.
+        out.add("Works " + Canvas.green(FrameCard.one(rate)) + " crew-days a day"
+                + (Flotilla.specBonus(f, fab) > 0 ? ", with the Factory's bonus." : "."));
+        boolean any = false;
+        for (Build work : State.get().builds()) {
+            if (!fab.id.equals(work.fab) || work.type() == null) continue;
+            any = true;
             int pct = Math.round(100f * Math.min(1f, work.done / work.type().work));
-            float days = Flotilla.daysLeft(work, rate);
+            float days = Flotilla.daysLeft(work, rate * Workshop.share(work));
             out.add("Building " + work.type().name + ": " + pct + "%"
                     + (Float.isInfinite(days) ? ", stopped without crew." : ", " + (int) Math.ceil(days) + " days left."));
-        } else {
-            out.add("Nothing to build.");
         }
+        if (!any) out.add("Nothing to build.");
         return out;
     }
 

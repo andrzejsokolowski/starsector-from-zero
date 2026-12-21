@@ -65,7 +65,7 @@ public final class Workshop {
     /** Days a build still needs at its fabricator's crew; infinite while it waits. */
     public static float daysLeft(Build b) {
         Module fab = fabricatorOf(b);
-        return Flotilla.daysLeft(b, fab == null ? 0f : Flotilla.workRate(frameOf(fab), fab));
+        return Flotilla.daysLeft(b, fab == null ? 0f : Flotilla.workRate(frameOf(fab), fab) * share(b));
     }
 
     public static Build build(Modules.Type t) {
@@ -95,17 +95,62 @@ public final class Workshop {
     private static void takeWaiting() {
         List<Build> builds = State.get().builds();
         for (Build b : builds) if (b.fab != null && fabricatorOf(b) == null) b.fab = null;
+        // 0.25.0 (FZ-101, Twin assembly): a Module Fab works two builds at once.
+        int room = fromzero.research.Perks.on("twinAssembly") ? 2 : 1;
         for (Module fab : fabricators()) {
-            boolean busy = false;
-            for (Build b : builds) if (fab.id.equals(b.fab)) busy = true;
-            if (busy) continue;
+            int busy = 0;
+            for (Build b : builds) if (fab.id.equals(b.fab)) busy++;
             for (Build b : builds) {
+                if (busy >= room) break;
                 if (b.fab == null && b.type() != null && builds(fab, b.type())) {
                     b.fab = fab.id;
-                    break;
+                    busy++;
                 }
             }
         }
+    }
+
+    /** Twin assembly: each of two builds on one Module Fab goes at this share of its speed. */
+    public static final float TWIN_SPEED = 0.6f;
+
+    /** The share of its Module Fab's work a build gets: all of it, or 60% each while two share it (Twin assembly). */
+    public static float share(Build b) {
+        if (b == null || b.fab == null) return 1f;
+        int n = 0;
+        for (Build o : State.get().builds()) if (b.fab.equals(o.fab)) n++;
+        return n > 1 ? TWIN_SPEED : 1f;
+    }
+
+    /**
+     * 0.25.0 (FZ-101, Scrap converters): a module in Your modules taken apart: its metals and heavy machinery go to the
+     * stores (what does not fit, to the cargo). Returns what went into the stores, or null when it can't be scrapped.
+     */
+    public static Map<String, Float> scrap(Module m) {
+        if (m == null || !fromzero.research.Perks.on("scrapConvert") || !State.get().stock().contains(m)) return null;
+        Map<String, Float> back = scrapValue(m.type());
+        State.get().stock().remove(m);
+        Map<String, Float> took = back.isEmpty() ? back : Stores.receive(back);
+        for (Map.Entry<String, Float> e : back.entrySet()) {
+            float rest = e.getValue() - (took.containsKey(e.getKey()) ? took.get(e.getKey()) : 0f);
+            if (rest >= 1f) GamePlayer.INSTANCE.addCommodity(e.getKey(), (float) Math.floor(rest));
+        }
+        refreshFleet();
+        return took;
+    }
+
+    /** Scrap converters: the metals and heavy machinery a module of this type gives back (its build cost's). */
+    public static Map<String, Float> scrapValue(Modules.Type t) {
+        Map<String, Float> out = new java.util.LinkedHashMap<>();
+        if (t == null || t.cost == null) return out;
+        for (Requirement r : t.cost.list()) {
+            if (!(r instanceof Requirement.Commodity)) continue;
+            Requirement.Commodity c = (Requirement.Commodity) r;
+            if (com.fs.starfarer.api.impl.campaign.ids.Commodities.METALS.equals(c.id)
+                    || com.fs.starfarer.api.impl.campaign.ids.Commodities.HEAVY_MACHINERY.equals(c.id)) {
+                out.merge(c.id, c.amount, Float::sum);
+            }
+        }
+        return out;
     }
 
     /** Only a build no one has worked on can be cancelled; it gives back everything. */
@@ -193,14 +238,37 @@ public final class Workshop {
         Modules.Type t = m.type();
         if (t == null || t.crew <= 0 || frameOf(m) == null) return;
         if (delta > 0) delta = Math.min(delta, Crew.spare());
-        m.assigned = Math.max(0, Math.min(t.crew, m.assigned + delta));
+        // 0.25.0 (FZ-101, Drone-assisted crews): no more crew than it needs.
+        m.assigned = Math.max(0, Math.min(Math.max(m.assigned, fromzero.research.Perks.crewNeeded(t)), m.assigned + delta));
         refreshFleet();
     }
 
     public static int fillAll() {
+        boolean freed = trimCrew();
         int placed = Flotilla.fill(Crew.spare(), Frames.owned());
-        if (placed > 0) refreshFleet();
+        if (placed > 0 || freed) refreshFleet();
         return placed;
+    }
+
+    /**
+     * 0.25.0 (FZ-101): crew a module no longer needs (Autonomous decks, Drone-assisted crews) go back to spare.
+     * True when any did.
+     */
+    public static boolean trimCrew() {
+        boolean freed = false;
+        for (Frame f : Frames.owned()) {
+            Module auto = fromzero.research.Perks.autonomousIn(f);
+            for (Module m : f.modules()) {
+                Modules.Type t = m.type();
+                if (t == null) continue;
+                int keep = m == auto ? 0 : Math.max(0, fromzero.research.Perks.crewNeeded(t));
+                if (m.assigned > keep) {
+                    m.assigned = keep;
+                    freed = true;
+                }
+            }
+        }
+        return freed;
     }
 
     /**
@@ -210,27 +278,33 @@ public final class Workshop {
     public static void daily() {
         List<Build> builds = State.get().builds();
         builds.removeIf(b -> b.type() == null);
+        if (trimCrew()) refreshFleet();
         takeWaiting();
         for (Module fab : fabricators()) {
-            Build work = null;
-            for (Build b : builds) if (fab.id.equals(b.fab)) work = b;
-            if (work == null || fab.assigned <= 0) continue;
-            work.done += Flotilla.workRate(frameOf(fab), fab);
-            if (work.done < work.type().work) continue;
-            builds.remove(work);
-            Modules.Type t = work.type();
-            Module m = new Module();
-            m.id = State.get().newId("module");
-            m.type = t.id;
-            State.get().stock().add(m);
-            Color hl = Misc.getHighlightColor();
-            Global.getSoundPlayer().playUISound("ui_cargo_special_industrial_drop", 1f, 1f);
-            // 0.24.0 (FZ-100, Recursive fabs): part of the metals and heavy machinery comes back into the stores.
-            Map<String, Float> back = refund(work);
-            Map<String, Float> took = back.isEmpty() ? back : Stores.receive(back);
-            String plus = took.isEmpty() ? "" : " " + Extraction.list(took) + " went back into the stores.";
-            Global.getSector().getCampaignUI().addMessage("Your crew built a " + t.name + "." + plus,
-                    Misc.getTextColor(), t.name, t.name, hl, hl);
+            List<Build> works = new ArrayList<>();
+            for (Build b : builds) if (fab.id.equals(b.fab)) works.add(b);
+            float rate = Flotilla.workRate(frameOf(fab), fab);
+            if (works.isEmpty() || rate <= 0f) continue;
+            // 0.25.0 (FZ-101, Twin assembly): two builds at once, each at 60%.
+            float each = rate * (works.size() > 1 ? TWIN_SPEED : 1f);
+            for (Build work : works) {
+                work.done += each;
+                if (work.done < work.type().work) continue;
+                builds.remove(work);
+                Modules.Type t = work.type();
+                Module m = new Module();
+                m.id = State.get().newId("module");
+                m.type = t.id;
+                State.get().stock().add(m);
+                Color hl = Misc.getHighlightColor();
+                Global.getSoundPlayer().playUISound("ui_cargo_special_industrial_drop", 1f, 1f);
+                // 0.24.0 (FZ-100, Recursive fabs): part of the metals and heavy machinery comes back into the stores.
+                Map<String, Float> back = refund(work);
+                Map<String, Float> took = back.isEmpty() ? back : Stores.receive(back);
+                String plus = took.isEmpty() ? "" : " " + Extraction.list(took) + " went back into the stores.";
+                Global.getSector().getCampaignUI().addMessage("Your crew built a " + t.name + "." + plus,
+                        Misc.getTextColor(), t.name, t.name, hl, hl);
+            }
         }
         takeWaiting();
     }

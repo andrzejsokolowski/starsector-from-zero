@@ -4,7 +4,7 @@
 	"modName":"From Zero",
 	"modVersion": {
 		"major":0,
-		"minor":24,
+		"minor":25,
 		"patch":0
 	},
 	"starsectorVersion":"0.98.5a-RC10",

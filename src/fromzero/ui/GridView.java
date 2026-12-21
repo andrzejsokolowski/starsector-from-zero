@@ -290,7 +290,9 @@ final class GridView {
      */
     void drawCrew(Canvas c, Module m, float alpha) {
         Modules.Type t = m.type();
-        if (t == null || t.crew <= 0) return;
+        // 0.25.0 (FZ-101): an autonomous module shows no crew; Drone-assisted crews show the crew it needs.
+        if (t == null || t.crew <= 0 || fromzero.research.Perks.autonomous(m)) return;
+        int crewShown = fromzero.research.Perks.crewNeeded(t);
         int[][] cells = m.cells();
         int bestRow = cells[0][1];
         int bestCount = 0;
@@ -308,11 +310,11 @@ final class GridView {
         float ch = ch(m.bay);
         float size = Math.max(14f, Math.min(48f, Math.min(cw, ch) * 0.8f));
         float rowW = bestCount * cw - 4f;
-        float step = t.crew <= 1 ? 0f : Math.min(size * 0.62f, (rowW - size) / (t.crew - 1));
+        float step = crewShown <= 1 ? 0f : Math.min(size * 0.62f, (rowW - size) / (crewShown - 1));
         float sx = cellX(m.bay, left) + 2f;
         float sy = cellY(m.bay, bestRow) + ch - size - 1f;
         SpriteAPI icon = crewIcon();
-        for (int i = 0; i < t.crew; i++) {
+        for (int i = 0; i < crewShown; i++) {
             boolean lit = i < m.assigned;
             c.drawSprite(icon, sx + size / 2f + i * step, sy + size / 2f, size, size, 0f,
                     lit ? Color.WHITE : new Color(90, 90, 90), alpha * (lit ? 1f : 0.55f));

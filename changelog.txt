@@ -1,3 +1,10 @@
+Version 0.25.0 (2026-12-21)
+- 14 new research nodes in the high tech, Remnant and Threat research tiers.
+- High tech: Field refits (fittings can be fitted and removed anywhere), Drone-assisted crews (every module needs one crew less, at least 1), Overflow holds (cargo up to 20% over capacity does not slow the fleet), Officer school (every 6 months each captain's lowest skill goes up one grade, up to C).
+- Remnant: Autonomous decks (on each frame the module that needs the most crew works with none), Machine discipline (no mutinies while a lab or production module holds an AI core), Core recovery (with a Salvage Bay, Remnant ships you destroy may leave gamma cores often, beta cores rarely and alpha cores very rarely; bigger ships more often), Parallel scheduling (the second research in the queue gets 25% of the labs' points), Self-calibrating drives (Engines +1 grade on frames up to tier IV).
+- Threat: Twin assembly (Module Fabs work two builds at once, each at 60% speed), Scrap converters (right click a module in Your modules twice to scrap it for its metals and heavy machinery), Harvester swarms (Mining Drone Bays can mine the same place again in half the time), Fabricator feedback (Nanoforges 25% faster while the stores hold more metals than their minimum), Swarm sentries (frames add no sensor profile while the fleet is not moving).
+- Crew no longer needed on a module (autonomous, or one less with drones) goes back to spare once a day and on Fill every module.
+
 Version 0.24.0 (2026-12-21)
 - 12 new research nodes in the top three research tiers.
 - Threat: Recursive fabs (a finished module build returns 25% of its metals and heavy machinery to the stores), Swarm couriers (once a week Trading Posts sell at the nearest market within 5 light-years without docking), Silent hulls (frames add no sensor profile while Go Dark is on).

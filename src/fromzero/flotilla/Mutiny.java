@@ -69,6 +69,8 @@ public final class Mutiny {
         }
         int days = s.stabilityZeroDays() + 1;
         s.setStabilityZeroDays(days);
+        // 0.25.0 (FZ-101, Machine discipline): no mutiny while a lab or production module holds an AI core.
+        if (fromzero.research.Perks.disciplined(Frames.owned())) return;
         Random random = new Random();
         if (random.nextFloat() >= chance(days)) return;
         apply(roll(random, Crew.embarked(), Frames.owned(), days));

@@ -77,23 +77,191 @@ public final class Perks {
 
     private static Boolean lastDark;
     private static Boolean lastHyper;
+    private static Boolean lastStill;
 
-    /** Twice a second: the fleet's numbers follow Go Dark and hyperspace at once when a node reads them. */
+    /**
+     * Twice a second: the fleet's numbers follow Go Dark, hyperspace and standing still at once when a node reads them;
+     * Overflow holds sets its burn multiplier.
+     */
     public static void watch() {
         CampaignFleetAPI fleet = player();
         if (fleet == null) return;
         boolean dark = goDark(fleet);
         boolean hyper = hyperspace(fleet);
+        boolean stopped = still(fleet);
         boolean changed = (lastDark != null && lastDark != dark && (on("silentHulls") || on("silentDrive")))
-                || (lastHyper != null && lastHyper != hyper && on("phaseHolds"));
+                || (lastHyper != null && lastHyper != hyper && on("phaseHolds"))
+                || (lastStill != null && lastStill != stopped && on("sentries"));
         lastDark = dark;
         lastHyper = hyper;
+        lastStill = stopped;
         if (changed) fromzero.flotilla.Workshop.refreshFleet();
+        overflow(fleet);
     }
 
-    /** Each month: every module on a frame has been aboard one month longer. */
+    /** Each month: every module on a frame has been aboard one month longer; every 6th month, Officer school. */
     public static void monthly() {
         for (Frame f : Frames.owned()) for (Module m : f.modules()) m.months++;
+        com.fs.starfarer.api.campaign.CampaignClockAPI clock = Global.getSector().getClock();
+        if (on("officerSchool") && (clock.getCycle() * 12 + clock.getMonth()) % 6 == 0) {
+            java.util.List<String> raised = officerSchool(fromzero.captains.Captains.hired());
+            if (!raised.isEmpty() && Global.getSector().getCampaignUI() != null) {
+                Global.getSector().getCampaignUI().addMessage("Officer school: " + String.join(", ", raised) + ".");
+            }
+        }
+    }
+
+    // ---- 0.25.0 (FZ-101, the author's midgame pick of 2026-12-21) ----
+
+    /** Officer school: the most a captain's worst skill is raised to (C). */
+    public static final int SCHOOL_MAX = 3;
+
+    /**
+     * Officer school: each captain's worst skill goes up one grade, up to C. Returns "name: skill to grade" for each raised.
+     */
+    public static java.util.List<String> officerSchool(java.util.List<fromzero.captains.Captain> captains) {
+        java.util.List<String> out = new java.util.ArrayList<>();
+        for (fromzero.captains.Captain c : captains) {
+            int low = Math.min(c.piloting, Math.min(c.operations, c.charisma));
+            if (low >= SCHOOL_MAX) continue;
+            String skill;
+            if (c.piloting == low) {
+                c.piloting++;
+                skill = "Piloting";
+            } else if (c.operations == low) {
+                c.operations++;
+                skill = "Operations";
+            } else {
+                c.charisma++;
+                skill = "Charisma";
+            }
+            out.add(c.name() + " " + skill + " " + fromzero.frames.Catalog.grade(low + 1));
+        }
+        return out;
+    }
+
+    /** Drone-assisted crews: the crew a module needs for full strength (one less, at least 1). */
+    public static int crewNeeded(fromzero.flotilla.Modules.Type t) {
+        if (t == null || t.crew <= 1) return t == null ? 0 : t.crew;
+        return on("droneCrews") ? t.crew - 1 : t.crew;
+    }
+
+    /** Autonomous decks: the module of this frame that works with no crew (the one needing the most), or null. */
+    public static Module autonomousIn(Frame f) {
+        if (f == null || !on("autonomous")) return null;
+        Module best = null;
+        for (Module m : f.modules()) {
+            fromzero.flotilla.Modules.Type t = m.type();
+            if (t == null || t.crew <= 0) continue;
+            if (best == null || t.crew > best.type().crew) best = m;
+        }
+        return best;
+    }
+
+    /** Autonomous decks: whether this module is its frame's autonomous one. */
+    public static boolean autonomous(Module m) {
+        if (m == null || !on("autonomous") || Global.getSector() == null) return false;
+        for (Frame f : Frames.owned()) if (f.modules().contains(m)) return autonomousIn(f) == m;
+        return false;
+    }
+
+    /** Machine discipline: no mutinies while a lab or production module holds an AI core. */
+    public static boolean disciplined(java.util.List<Frame> frames) {
+        if (!on("discipline")) return false;
+        fromzero.flotilla.Modules mods = fromzero.flotilla.Modules.get();
+        for (Frame f : frames) {
+            for (Module m : f.modules()) if (m.core != null && m.type() != null && mods.takesCore(m.type())) return true;
+        }
+        return false;
+    }
+
+    /** Core recovery: chances for one Remnant ship of a frigate's size; bigger ships multiply them (see sizeFactor). */
+    public static final float CORE_GAMMA = 0.25f;
+    public static final float CORE_BETA = 0.06f;
+    public static final float CORE_ALPHA = 0.015f;
+    private static final java.util.Map<String, Integer> pendingCores = new java.util.LinkedHashMap<>();
+
+    public static float sizeFactor(com.fs.starfarer.api.combat.ShipAPI.HullSize size) {
+        if (size == null) return 1f;
+        switch (size) {
+            case DESTROYER: return 1.5f;
+            case CRUISER: return 2f;
+            case CAPITAL_SHIP: return 3f;
+            default: return 1f;
+        }
+    }
+
+    /** Core recovery: the core one Remnant ship gives, or null; {@code roll} is 0 to 1. */
+    public static String recoveredCore(float roll, float size) {
+        if (roll < CORE_ALPHA * size) return com.fs.starfarer.api.impl.campaign.ids.Commodities.ALPHA_CORE;
+        if (roll < (CORE_ALPHA + CORE_BETA) * size) return com.fs.starfarer.api.impl.campaign.ids.Commodities.BETA_CORE;
+        if (roll < (CORE_ALPHA + CORE_BETA + CORE_GAMMA) * size) {
+            return com.fs.starfarer.api.impl.campaign.ids.Commodities.GAMMA_CORE;
+        }
+        return null;
+    }
+
+    /** A ship destroyed or disabled in a battle the player fought (Feats): Remnant ones may leave an AI core. */
+    public static void killed(com.fs.starfarer.api.fleet.FleetMemberAPI m, String faction) {
+        if (m == null || m.getHullSpec() == null || !"remnant".equals(faction) || !on("coreRecovery")) return;
+        if (fromzero.flotilla.Flotilla.totals(Frames.owned()).salvage <= 0f) return;
+        String core = recoveredCore(new java.util.Random().nextFloat(), sizeFactor(m.getHullSpec().getHullSize()));
+        if (core != null) pendingCores.merge(core, 1, Integer::sum);
+    }
+
+    /** Puts the recovered cores into the loot screen. */
+    public static void coresIntoLoot(com.fs.starfarer.api.campaign.CargoAPI loot) {
+        if (loot == null || pendingCores.isEmpty()) return;
+        for (java.util.Map.Entry<String, Integer> e : pendingCores.entrySet()) loot.addCommodity(e.getKey(), e.getValue());
+        pendingCores.clear();
+    }
+
+    public static java.util.Map<String, Integer> pendingCores() {
+        return pendingCores;
+    }
+
+    /** Swarm sentries: the fleet is not moving. */
+    public static boolean still(CampaignFleetAPI fleet) {
+        return fleet != null && fleet.getVelocity() != null && fleet.getVelocity().length() < 1f;
+    }
+
+    /** Swarm sentries: no frame profile now. */
+    public static boolean sentryNow() {
+        return on("sentries") && still(player());
+    }
+
+    /**
+     * Overflow holds: the game slows a fleet over capacity by 2 minus the worst of cargo, fuel, crew and ship count over
+     * their limits; the cargo counts against a 20% bigger hold. Returns the multiplier that brings the game's penalty to
+     * that, or 1.
+     */
+    public static float overflowMult(float cargoRatio, float otherRatio, float allowance) {
+        float game = Math.max(cargoRatio, otherRatio);
+        float ours = Math.max(cargoRatio / (1f + allowance), otherRatio);
+        float gameMult = game <= 1f ? 1f : Math.max(0f, Math.min(1f, 2f - game));
+        float ourMult = ours <= 1f ? 1f : Math.max(0f, Math.min(1f, 2f - ours));
+        if (gameMult <= 0f || gameMult >= 1f) return 1f;
+        return ourMult / gameMult;
+    }
+
+    private static final String OVERFLOW = "fz_overflow";
+
+    private static void overflow(CampaignFleetAPI fleet) {
+        float allowance = Research.bonus("overflow");
+        if (allowance <= 0f) {
+            fleet.getStats().getFleetwideMaxBurnMod().unmodify(OVERFLOW);
+            return;
+        }
+        com.fs.starfarer.api.campaign.CargoAPI c = fleet.getCargo();
+        float cargo = c.getSpaceUsed() / Math.max(1f, c.getMaxCapacity());
+        float other = c.getFuel() / Math.max(1f, c.getMaxFuel());
+        other = Math.max(other, (c.getMarines() + c.getTotalCrew()) / Math.max(1f, c.getMaxPersonnel()));
+        float ships = fleet.getFleetData().getNumMembers();
+        float max = Global.getSettings().getMaxShipsInFleet();
+        other = Math.max(other, (ships - max + ships) / max);
+        float k = overflowMult(cargo, other, allowance);
+        if (k > 1.0001f) fleet.getStats().getFleetwideMaxBurnMod().modifyMult(OVERFLOW, k, "Overflow holds");
+        else fleet.getStats().getFleetwideMaxBurnMod().unmodify(OVERFLOW);
     }
 
     /** Each day: on the 7th, 14th, 21st and 28th the couriers sell. */

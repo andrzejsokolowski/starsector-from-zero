@@ -89,7 +89,16 @@ public final class Production {
     public static float rate(Frame f, Module forge, List<Frame> all) {
         Modules.Type t = forge == null ? null : forge.type();
         if (t == null || !t.nanoforge) return 0f;
-        return Flotilla.effect(f, forge, all) * 1000f * Math.max(0f, 1f + Research.bonus("fabricate"));
+        // 0.25.0 (FZ-101, Fabricator feedback): faster while the stores hold more metals than their minimum.
+        float feedback = metalsAboveMin() ? Math.max(0f, Research.bonus("forgeFeedback")) : 0f;
+        return Flotilla.effect(f, forge, all) * 1000f * Math.max(0f, 1f + Research.bonus("fabricate")) * (1f + feedback);
+    }
+
+    /** Fabricator feedback: the stores hold more metals than their minimum (false outside a game). */
+    public static boolean metalsAboveMin() {
+        if (com.fs.starfarer.api.Global.getSector() == null) return false;
+        Float have = fromzero.State.get().stores().get(com.fs.starfarer.api.impl.campaign.ids.Commodities.METALS);
+        return have != null && have > fromzero.flotilla.Stores.min(com.fs.starfarer.api.impl.campaign.ids.Commodities.METALS);
     }
 
     // ---- What can be built ----

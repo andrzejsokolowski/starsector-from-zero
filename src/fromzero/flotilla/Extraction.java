@@ -189,9 +189,12 @@ public final class Extraction {
         }
         if (found.isEmpty()) return;
         Map<String, Long> rested = State.get().extracted();
+        // 0.25.0 (FZ-101, Harvester swarms): mined places rest half as long.
+        float harvest = Math.max(0f, Math.min(0.9f, fromzero.research.Research.bonus("harvest")));
         for (Source s : found) {
             Long last = rested.get(s.key);
-            if (last != null && Global.getSector().getClock().getElapsedDaysSince(last) < s.days) continue;
+            float days = s.mine ? s.days * (1f - harvest) : s.days;
+            if (last != null && Global.getSector().getClock().getElapsedDaysSince(last) < days) continue;
             Map<String, Float> took = Stores.receive(s.goods);
             if (took.isEmpty()) {
                 Global.getSector().getCampaignUI().addMessage((s.mine ? "Your mining drones" : "Your suction devices")
@@ -219,7 +222,7 @@ public final class Extraction {
     }
 
     /** "140 ore and 60 rare ore". */
-    static String list(Map<String, Float> goods) {
+    public static String list(Map<String, Float> goods) {
         List<String> parts = new ArrayList<>();
         for (Map.Entry<String, Float> g : goods.entrySet()) {
             parts.add(Math.round(g.getValue()) + " " + Stores.name(g.getKey()));

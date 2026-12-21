@@ -909,3 +909,26 @@ the shape to be more circular too"):
   Omega h_phase, m_tesseract, m_timefold. Costs: Threat Processing Units, Shrouded Substrate, Fractal Fragments.
 - Harness note: the test game runs between tool calls, so a fleet moved into the abyss by code drifts or dies to storms;
   move it and check in the same call.
+
+0.25.0 (FZ-101, the author's pick of 15 midgame nodes, 2026-12-21: "DO NOT DO PICKET DRONES - that's a pain in the ass!", so 14):
+
+- Bonus stats (`ResearchDefs.STATS`): fieldRefits (`Upgrades.cannotFit` / `cannotRemove` skip "Requires dock."), droneCrews
+  (`Perks.crewNeeded(type)`: crew - 1, never under 1, used by `Flotilla.strength`, totals, fill, `Workshop.assign`, the
+  Modules page and `GridView.drawCrew`), overflow (`Perks.overflowMult`: the game's `overcap_speed_penalty` is 2 - r with r the
+  worst of cargo, fuel, crew and ship count over their maximum; `fz_overflow` multiplies it back up to what cargo /
+  (1 + allowance) would give, and never past the fuel, crew or ship ratio), officerSchool (`Perks.monthly` every 6 months,
+  `Perks.officerSchool`: the lowest skill +1 grade up to C = `SCHOOL_MAX` 3), autonomous (`Perks.autonomousIn(frame)`: its
+  crewed module with the most crew, strength 1 with none), discipline (`Perks.disciplined`: `Mutiny.daily` returns while a
+  module that takes cores holds one), coreRecovery (`Perks.killed` from `Feats.countShip`: Remnant only, a Salvage Bay
+  aboard; gamma 25%, beta 6%, alpha 1.5% a kill, x1.5 destroyer, x2 cruiser, x3 capital; `Perks.coresIntoLoot` on the next
+  loot screen), parallel (`Research.parallel(second, points x bonus)`), twinAssembly (`Workshop.takeWaiting` gives a Module
+  Fab two builds, `Workshop.share` 0.6 each), scrapConvert (`Workshop.scrap` / `scrapValue`: the build cost's metals and heavy
+  machinery, into the stores, the rest to cargo; `ModuleBoard` arms on the first right click and scraps on the second),
+  harvest (Mining Drone Bay sources rest days x (1 - harvest), at most 0.9 cut), forgeFeedback (`Production.rate` x (1 +
+  bonus) while `Production.metalsAboveMin()`), sentries (`Perks.sentryNow()`: fleet speed under 1; `FleetRules` adds no frame
+  profile, `Perks.watch` refreshes the fleet when it changes). Self-calibrating drives is a `grade` effect (engines +1, up to
+  tier IV).
+- `Workshop.trimCrew()` (daily and in `fillAll`) puts crew a module no longer needs back to spare.
+- Scrap converters was proposed as "metals instead of 25% of the credits back on removal", but modules taken off a frame go
+  to Your modules whole, nothing is refunded; so it is a scrap action on Your modules.
+- Not built: Picket drones (the author's no), Survey drones, Price watch, Vat crews (not picked).

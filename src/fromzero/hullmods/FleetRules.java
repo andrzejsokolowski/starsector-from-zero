@@ -223,8 +223,10 @@ public class FleetRules extends BaseHullMod implements HullModFleetEffect {
         float useMult = mult(s.getFuelUseMod(), true);
         if (t.fuelUse > 0 && useMult > 0) s.getFuelUseMod().modifyFlat(FLOTILLA, t.fuelUse / useMult, "Frames");
         float profileMult = mult(s.getSensorProfile());
-        // 0.24.0 (FZ-100, Silent hulls): while Go Dark is on the frames add no profile.
-        if (t.profile > 0 && profileMult > 0 && !fromzero.research.Perks.silentNow()) {
+        // 0.24.0 (FZ-100, Silent hulls): while Go Dark is on the frames add no profile. 0.25.0 (FZ-101, Swarm sentries):
+        // nor while the fleet stands still.
+        if (t.profile > 0 && profileMult > 0 && !fromzero.research.Perks.silentNow()
+                && !fromzero.research.Perks.sentryNow()) {
             s.getSensorProfile().modifyFlat(FLOTILLA, t.profile / profileMult, "Frames");
         }
         float supplyMult = mult(s.getSuppliesPerMonth());

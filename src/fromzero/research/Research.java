@@ -416,7 +416,29 @@ public final class Research {
 
     /** Every day: the labs' points go to the queue, in order; what finishes takes effect. */
     public static void daily() {
-        advance(pointsPerDay());
+        float points = pointsPerDay();
+        // 0.25.0 (FZ-101, Parallel scheduling): the second entry also gets a share, on top.
+        List<ResearchJob> q = queue();
+        ResearchJob second = q.size() > 1 ? q.get(1) : null;
+        advance(points);
+        float extra = points * bonus("parallel");
+        if (extra > 0f && second != null) parallel(second, extra);
+    }
+
+    /** Parallel scheduling: points for an entry that is not first, if it can be worked on now. */
+    public static void parallel(ResearchJob j, float points) {
+        List<ResearchJob> q = queue();
+        if (!q.contains(j) || q.indexOf(j) == 0) return;
+        if (!j.isStudy()) {
+            ResearchDefs.Node n = ResearchDefs.get().node(j.id);
+            if (n == null || !ringOpen(ResearchDefs.get().ring(n.ring))) return;
+            for (String need : n.needs) if (!isDone(need)) return;
+        }
+        j.progress += points;
+        if (j.progress >= points(j)) {
+            q.remove(j);
+            finish(j);
+        }
     }
 
     public static void advance(float points) {

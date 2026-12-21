@@ -156,6 +156,8 @@ public final class Feats {
                 if ("omega".equals(faction)) add(OMEGA, 1);
                 // 0.19.1 (FZ-91 Changes): every Omega-type ship, modded ones and whoever flies them.
                 fromzero.frames.Fragments.killed(m, faction);
+                // 0.25.0 (FZ-101, Core recovery): Remnant ships may leave an AI core for the Salvage Bays.
+                fromzero.research.Perks.killed(m, faction);
                 if ("tesseract".equals(hull)) add(TESSERACT, 1);
                 if ("dweller".equals(faction) || (hull != null && hull.startsWith("shrouded_"))) add(DWELLER, 1);
             }

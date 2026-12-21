@@ -685,6 +685,72 @@ public final class RuntimeCheck {
         expect("Time-folded workshops: Module Fabs three times the work", rate * 3f,
                 fromzero.flotilla.Flotilla.workRate(fab, mf));
         fromzero.research.Research.testDone = new ArrayList<>();
+        checkMidgame(d, mods);
+    }
+
+    /** 0.25.0 (FZ-101, the author's midgame pick of 2026-12-21): the pure parts of the 15 nodes. */
+    private static void checkMidgame(fromzero.research.ResearchDefs d, fromzero.flotilla.Modules mods) {
+        String[][] where = {{"f_fieldrefit", "high"}, {"f_drones", "high"}, {"m_overflow", "high"}, {"m_school", "high"},
+            {"f_autodeck", "remnant"}, {"m_discipline", "remnant"}, {"f_corerecovery", "remnant"}, {"m_parallel", "remnant"},
+            {"f_selfcal", "remnant"}, {"m_twin", "threat"}, {"m_scrap", "threat"}, {"m_harvest", "threat"},
+            {"m_feedback", "threat"}, {"f_sentries", "threat"}};
+        for (String[] w : where) expect(w[0] + " in " + w[1], w[1], d.node(w[0]) == null ? null : d.node(w[0]).ring);
+        expect("no Picket drones (the author: \"DO NOT DO PICKET DRONES\")", true, d.node("f_picket") == null);
+        // Drone-assisted crews: one crew less, never under 1.
+        fromzero.flotilla.Modules.Type fabT = mods.type("small_fabricator");
+        fromzero.research.Research.testDone = new ArrayList<>();
+        int crew = fabT.crew;
+        expect("a Module Fab (S) needs its full crew", crew, fromzero.research.Perks.crewNeeded(fabT));
+        fromzero.research.Research.testDone = new ArrayList<>(Arrays.asList("f_drones"));
+        expect("Drone-assisted crews: one crew less", Math.max(1, crew - 1), fromzero.research.Perks.crewNeeded(fabT));
+        Frame dr = frame("dr", "hulk");
+        fromzero.flotilla.Module drFab = put(dr, "small_fabricator", 0, 0, 0, 0);
+        drFab.assigned = Math.max(1, crew - 1);
+        expect("Drone-assisted crews: full strength with one crew less", 1f, fromzero.flotilla.Flotilla.strength(drFab));
+        // Autonomous decks: the frame's module that needs the most crew.
+        fromzero.research.Research.testDone = new ArrayList<>();
+        expect("no autonomous module before the node", true, fromzero.research.Perks.autonomousIn(dr) == null);
+        fromzero.research.Research.testDone = new ArrayList<>(Arrays.asList("f_autodeck"));
+        expect("Autonomous decks: the Module Fab on its frame", drFab, fromzero.research.Perks.autonomousIn(dr));
+        // Overflow holds: 10% over capacity, no slowdown; 50% over, as if 25% over; fuel over capacity still counts.
+        expect("Overflow holds: 10% over, the game's x0.9 undone", 1f / 0.9f, fromzero.research.Perks.overflowMult(1.1f, 0.5f, 0.2f));
+        expect("Overflow holds: 50% over counts as 25% over", 0.75f / 0.5f, fromzero.research.Perks.overflowMult(1.5f, 0.5f, 0.2f));
+        expect("Overflow holds: fuel 30% over still slows", 1f, fromzero.research.Perks.overflowMult(1.1f, 1.3f, 0.2f));
+        expect("Overflow holds: under capacity nothing", 1f, fromzero.research.Perks.overflowMult(0.9f, 0.5f, 0.2f));
+        // Core recovery: alpha very rarely, beta rarely, gamma often; a capital triples the odds.
+        expect("Core recovery: a roll of 0.01 is an alpha core", "alpha_core", fromzero.research.Perks.recoveredCore(0.01f, 1f));
+        expect("Core recovery: a roll of 0.05 is a beta core", "beta_core", fromzero.research.Perks.recoveredCore(0.05f, 1f));
+        expect("Core recovery: a roll of 0.2 is a gamma core", "gamma_core", fromzero.research.Perks.recoveredCore(0.2f, 1f));
+        expect("Core recovery: a frigate's 0.5 is nothing", null, fromzero.research.Perks.recoveredCore(0.5f, 1f));
+        expect("Core recovery: a capital's 0.5 is a gamma core", "gamma_core", fromzero.research.Perks.recoveredCore(0.5f, 3f));
+        // Officer school: the lowest skill up one grade, up to C.
+        fromzero.captains.Captain low = new fromzero.captains.Captain();
+        low.piloting = 1;
+        low.operations = 4;
+        low.charisma = 2;
+        fromzero.captains.Captain good = new fromzero.captains.Captain();
+        good.piloting = 3;
+        good.operations = 5;
+        good.charisma = 3;
+        List<String> raised = fromzero.research.Perks.officerSchool(Arrays.asList(low, good));
+        expect("Officer school: one captain raised", 1, raised.size());
+        expect("Officer school: Piloting E to D", 2, low.piloting);
+        expect("Officer school: a captain at C or better stays", 3, good.piloting);
+        // Machine discipline: a lab with an AI core stops mutinies.
+        Frame lab = frame("md", "hulk");
+        fromzero.flotilla.Module l = put(lab, "small_lab", 0, 0, 0, 0);
+        fromzero.research.Research.testDone = new ArrayList<>(Arrays.asList("m_discipline"));
+        expect("Machine discipline: no core, mutinies as before", false, fromzero.research.Perks.disciplined(list(lab)));
+        l.core = "gamma_core";
+        expect("Machine discipline: a lab with a core stops them", true, fromzero.research.Perks.disciplined(list(lab)));
+        fromzero.research.Research.testDone = new ArrayList<>();
+        expect("Machine discipline: nothing without the node", false, fromzero.research.Perks.disciplined(list(lab)));
+        // Scrap converters: a module's metals and heavy machinery.
+        Map<String, Float> scrap = fromzero.flotilla.Workshop.scrapValue(mods.type("medium_hauler"));
+        expect("Scrap converters: a Hauler (M) gives metals", true, scrap.containsKey("metals") && scrap.get("metals") > 0f);
+        expect("Scrap converters: only metals and heavy machinery", true,
+                scrap.keySet().stream().allMatch(k -> k.equals("metals") || k.equals("heavy_machinery")));
+        fromzero.research.Research.testDone = new ArrayList<>();
     }
 
     /** 0.11.0 (FZ-28): captains roll by grade, never two traits on one thing, and their traits reach the frame. */

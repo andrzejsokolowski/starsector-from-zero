@@ -413,7 +413,8 @@ public final class Upgrades {
         }
         if (f.fittings().contains(ft.id)) return "Already fitted.";
         if (u.fittingsOn(f).size() >= u.fittingSlots(f)) return "No free fitting slot.";
-        if (Leader.dock() == null) return "Requires dock.";
+        // 0.25.0 (FZ-101, Field refits): fittings go on anywhere.
+        if (Leader.dock() == null && !fromzero.research.Perks.on("fieldRefits")) return "Requires dock.";
         if (!u.cost(ft, f).met(GamePlayer.INSTANCE)) return "You are missing something on the list.";
         return null;
     }
@@ -433,7 +434,7 @@ public final class Upgrades {
 
     public static String cannotRemove(Frame f, Fitting ft) {
         if (!f.fittings().contains(ft.id)) return "Not fitted.";
-        if (Leader.dock() == null) return "Requires dock.";
+        if (Leader.dock() == null && !fromzero.research.Perks.on("fieldRefits")) return "Requires dock.";
         return null;
     }
 
