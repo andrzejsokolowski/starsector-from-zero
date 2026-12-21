@@ -813,3 +813,13 @@ loadout, the specialization tooltip, embarked crew room, icons, Tier I research,
   "a big circular globule"; the 3x7 footprint stays so the Clipper, Longhaul, Leviathan, Maw and Trident keep taking
   it) and a new Entertainment Deck (L) (its master is a near-square with small notches, so the plus-shaped cut slices
   the top and bottom domes). Sketches: `fz98_sketch.py` in the session scratchpad.
+
+0.21.9 (FZ-77 Changes of 2026-12-21, the two pictures 0.21.8 waited on):
+
+- Gemini with the image tool switched on (Tools > Create image; plain chat answered "I seem to be encountering an error"),
+  a layout sketch (grey cells on green, `fz98_sketch.py`) plus the same family's smaller module as the style picture, the
+  format picked to fit (9:16 tall, 1:1 square). Masters `art-source/modules/xl_tank_fz98_master.jpg`, `ent_l_fz98_master.jpg`.
+- Gemini still draws a little off the sketch, so each was fitted before `process_shapes.py`: the XL tank came out wider
+  than 3x7, so only the machinery bays above and below the globe were stretched (`fz98_tank_fit.py`, the globe stays
+  round); the deck's plus arms covered 41% instead of 50%, so it was warped piecewise (middle band x1.21, corner bands
+  x0.85, `fz98_ent_fit.py`). The fitted inputs are kept as `*_fz98_fitted.png`.

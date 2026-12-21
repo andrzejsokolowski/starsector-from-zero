@@ -1,3 +1,7 @@
+Version 0.21.9 (2026-12-21)
+- New picture for the Fuel Tank (XL): one big round tank, no longer the Large tank's picture made bigger.
+- New picture for the Entertainment Deck (L), painted to its plus shape: its domes are no longer cut off.
+
 Version 0.21.8 (2026-12-21)
 - Every frame's grid now lines up with the deck tiles painted on its picture.
 - The Argosy's grid follows its painted holds: 242 cells (was 224). Its picture is a little narrower.
