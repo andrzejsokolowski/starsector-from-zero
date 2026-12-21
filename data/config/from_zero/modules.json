@@ -95,7 +95,7 @@
 			"cost": [{"credits": 25000}, {"commodity": "metals", "amount": 700}]},
 		{"id": "large_tank", "name": "Fuel Tank (L)", "family": "fuel", "size": "large", "shape": ["##", "##", "##", "##", "##"], "weight": 280, "crew": 0, "amount": 900, "work": 250, "art": "large_tank",
 			"cost": [{"credits": 70000}, {"commodity": "metals", "amount": 2400}, {"commodity": "heavy_machinery", "amount": 240}]},
-		{"id": "xl_tank", "name": "Fuel Tank (XL)", "family": "fuel", "size": "xl", "shape": ["###", "###", "###", "###", "###", "###", "###"], "weight": 600, "crew": 0, "amount": 2400, "work": 800, "art": "xl_tank",
+		{"id": "xl_tank", "name": "Fuel Tank (XL)", "family": "fuel", "size": "xl", "shape": [".###.", "#####", "#####", "#####", ".###."], "weight": 600, "crew": 0, "amount": 2400, "work": 800, "art": "xl_tank",
 			"cost": [{"credits": 170000}, {"commodity": "metals", "amount": 6000}, {"commodity": "heavy_machinery", "amount": 600}]},
 		{"id": "large_quarters", "name": "Quarters (L)", "family": "quarters", "size": "large", "shape": ["###", "###", "###"], "weight": 220, "crew": 0, "amount": 16, "work": 235, "art": "large_quarters",
 			"cost": [{"credits": 50000}, {"commodity": "metals", "amount": 1500}, {"commodity": "supplies", "amount": 500}, {"commodity": "domestic_goods", "amount": 300}]},

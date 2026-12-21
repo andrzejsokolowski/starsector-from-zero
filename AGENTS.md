@@ -823,3 +823,12 @@ loadout, the specialization tooltip, embarked crew room, icons, Tier I research,
   than 3x7, so only the machinery bays above and below the globe were stretched (`fz98_tank_fit.py`, the globe stays
   round); the deck's plus arms covered 41% instead of 50%, so it was warped piecewise (middle band x1.21, corner bands
   x0.85, `fz98_ent_fit.py`). The fitted inputs are kept as `*_fz98_fitted.png`.
+
+0.21.10 (FZ-77 Changes 2, the author: "the new XL tank is clearly smaller than the cylindrical one - You could have changed
+the shape to be more circular too"):
+
+- `xl_tank` shape `.###.` / `#####` x3 / `.###.` (21 cells as before): a round footprint for a round tank. It needs a 5 by 5
+  hold, so the Clipper, Longhaul, Maw and Trident no longer take it. Picture: Gemini, the round sketch plus the 0.21.9
+  globe as the style picture; notches warped onto the 20% / 80% cell lines (`fz98_ent_fit.py <in> 0.2 <out>`); master
+  `xl_tank_fz98b_master.jpg`. Lesson: when a picture's subject is round, change the footprint to match instead of
+  squeezing it into the old one.

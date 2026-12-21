@@ -1,3 +1,6 @@
+Version 0.21.10 (2026-12-21)
+- The Fuel Tank (XL) is round: 5 by 5 without the corners (still 21 cells), one giant globe that fills it. It no longer fits holds narrower than 5 (Clipper, Longhaul, Maw, Trident).
+
 Version 0.21.9 (2026-12-21)
 - New picture for the Fuel Tank (XL): one big round tank, no longer the Large tank's picture made bigger.
 - New picture for the Entertainment Deck (L), painted to its plus shape: its domes are no longer cut off.
