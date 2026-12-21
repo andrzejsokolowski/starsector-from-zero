@@ -1,3 +1,10 @@
+Version 0.24.0 (2026-12-21)
+- 12 new research nodes in the top three research tiers.
+- Threat: Recursive fabs (a finished module build returns 25% of its metals and heavy machinery to the stores), Swarm couriers (once a week Trading Posts sell at the nearest market within 5 light-years without docking), Silent hulls (frames add no sensor profile while Go Dark is on).
+- Shrouded: Silent drive (Go Dark keeps the drive bubble's full burn), Grown modules (+1% output per month on the same frame, up to +20%), Abyssal siphons (Suction Devices draw volatiles and organics in the abyss), Substrate rations (25% less food and domestic goods), Black holds (all frame cargo counts as shielded), Ghost brokers (Trading Posts also sell at hostile markets).
+- Omega: Phase holds (modules weigh nothing in hyperspace), Tesseract logic (AI cores in modules work one level higher), Time-folded workshops (module builds and frame orders take a third of the time).
+- Module tooltips show how much a module has grown and what its AI core works as.
+
 Version 0.23.0 (2026-12-21)
 - Buying a frame now needs its Tier N frames research, the same as building it. Merchants still list the others, taped off with "Unable to operate yet".
 - Tugs removed: ships with a Tow Cable no longer add thrust, the Tow Hooks research is gone, and Tow Cables are stripped like the other logistics hull mods.

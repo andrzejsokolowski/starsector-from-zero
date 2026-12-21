@@ -618,6 +618,73 @@ public final class RuntimeCheck {
                         + d.node("m_nanoforge_xl").ring);
         expect("the Nanoforges on one line", "12 12 12 12", d.node("m_nanoforge").line + " " + d.node("m_nanoforge_m").line
                 + " " + d.node("m_nanoforge_l").line + " " + d.node("m_nanoforge_xl").line);
+        checkPerks(d, mods);
+    }
+
+    /** 0.24.0 (FZ-100, the author's pick of 2026-12-21): the twelve rule nodes of the top three research tiers. */
+    private static void checkPerks(fromzero.research.ResearchDefs d, fromzero.flotilla.Modules mods) {
+        String[][] where = {{"m_recfab", "threat"}, {"t_couriers", "threat"}, {"f_silent", "threat"},
+            {"f_silentdrive", "shrouded"}, {"m_grown", "shrouded"}, {"m_abyss", "shrouded"}, {"f_rations", "shrouded"},
+            {"f_blackholds", "shrouded"}, {"t_ghost", "shrouded"}, {"h_phase", "omega"}, {"m_tesseract", "omega"},
+            {"m_timefold", "omega"}};
+        for (String[] w : where) expect(w[0] + " in " + w[1], w[1], d.node(w[0]) == null ? null : d.node(w[0]).ring);
+        // Recursive fabs: a quarter of the metals and heavy machinery back.
+        fromzero.flotilla.Build b = new fromzero.flotilla.Build();
+        b.paidGoods().put("metals", 400f);
+        b.paidGoods().put("heavy_machinery", 100f);
+        b.paidGoods().put("rare_metals", 40f);
+        fromzero.research.Research.testDone = new ArrayList<>();
+        expect("no refund before Recursive fabs", true, fromzero.flotilla.Workshop.refund(b).isEmpty());
+        fromzero.research.Research.testDone = new ArrayList<>(Arrays.asList("m_recfab"));
+        expect("Recursive fabs: 100 metals and 25 heavy machinery back, no rare metals", "{metals=100.0, heavy_machinery=25.0}",
+                fromzero.flotilla.Workshop.refund(b).toString());
+        // Substrate rations: food and domestic goods at 75%, luxury goods as before.
+        fromzero.research.Research.testDone = new ArrayList<>();
+        Map<String, Float> before = fromzero.flotilla.Stores.needs(new ArrayList<>(), 10);
+        fromzero.research.Research.testDone = new ArrayList<>(Arrays.asList("f_rations"));
+        Map<String, Float> after = fromzero.flotilla.Stores.needs(new ArrayList<>(), 10);
+        expect("Substrate rations: food at 75%", before.get("food") * 0.75f, after.get("food"));
+        expect("Substrate rations: domestic goods at 75%", before.get("domestic_goods") * 0.75f, after.get("domestic_goods"));
+        expect("Substrate rations: luxury goods as before", before.get("luxury_goods"), after.get("luxury_goods"));
+        // Grown modules: 1% a month, 20% at most, nothing without the node.
+        fromzero.flotilla.Module grown = new fromzero.flotilla.Module();
+        grown.months = 5;
+        fromzero.research.Research.testDone = new ArrayList<>();
+        expect("no growth before Grown modules", 0f, fromzero.research.Perks.grown(grown));
+        fromzero.research.Research.testDone = new ArrayList<>(Arrays.asList("m_grown"));
+        expect("Grown modules: 5 months, +5%", 0.05f, fromzero.research.Perks.grown(grown));
+        grown.months = 40;
+        expect("Grown modules: +20% at most", 0.2f, fromzero.research.Perks.grown(grown));
+        // Black holds: every frame's cargo is shielded.
+        Frame hold = frame("bh", "raft");
+        put(hold, "small_hauler", 0, 0, 0, 0);
+        fromzero.research.Research.testDone = new ArrayList<>();
+        fromzero.flotilla.Flotilla.Totals open = fromzero.flotilla.Flotilla.totals(list(hold));
+        expect("a hauler without fittings is not shielded", 0f, open.shieldedCargo);
+        fromzero.research.Research.testDone = new ArrayList<>(Arrays.asList("f_blackholds"));
+        fromzero.flotilla.Flotilla.Totals black = fromzero.flotilla.Flotilla.totals(list(hold));
+        expect("Black holds: all of it shielded", black.cargo, black.shieldedCargo);
+        // Tesseract logic: each core one level up, the top one stays.
+        fromzero.research.Research.testDone = new ArrayList<>();
+        expect("a gamma core is a gamma core", "gamma_core", mods.effectiveCore("gamma_core").id);
+        fromzero.research.Research.testDone = new ArrayList<>(Arrays.asList("m_tesseract"));
+        expect("Tesseract logic: gamma works as beta", "beta_core", mods.effectiveCore("gamma_core").id);
+        expect("Tesseract logic: beta works as alpha", "alpha_core", mods.effectiveCore("beta_core").id);
+        String top = mods.cores.get(mods.cores.size() - 1).id;
+        expect("Tesseract logic: the top core stays", top, mods.effectiveCore(top).id);
+        // Time-folded workshops: orders a third of the time, Module Fabs three times the work.
+        Catalog.Model raft = Catalog.get().model("raft");
+        fromzero.research.Research.testDone = new ArrayList<>();
+        int days = fromzero.yard.Yards.orderDays(raft, null);
+        Frame fab = frame("tf", "hulk");
+        fromzero.flotilla.Module mf = put(fab, "small_fabricator", 0, 0, 0, 0);
+        float rate = fromzero.flotilla.Flotilla.workRate(fab, mf);
+        fromzero.research.Research.testDone = new ArrayList<>(Arrays.asList("m_timefold"));
+        expect("Time-folded workshops: a Raft order a third of the days", Math.round(days / 3f),
+                fromzero.yard.Yards.orderDays(raft, null));
+        expect("Time-folded workshops: Module Fabs three times the work", rate * 3f,
+                fromzero.flotilla.Flotilla.workRate(fab, mf));
+        fromzero.research.Research.testDone = new ArrayList<>();
     }
 
     /** 0.11.0 (FZ-28): captains roll by grade, never two traits on one thing, and their traits reach the frame. */

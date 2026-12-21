@@ -81,6 +81,9 @@ public final class Modules {
         public float gasGiant;
         public float nebula;
         public float clouds;
+        /** 0.24.0 (FZ-100, Abyssal siphons): what suction devices draw in deep hyperspace, and how often. */
+        public final Map<String, Float> abyss = new LinkedHashMap<>();
+        public float abyssDays = 5f;
     }
 
     public Extract extract = new Extract();
@@ -388,6 +391,17 @@ public final class Modules {
         return null;
     }
 
+    /**
+     * 0.24.0 (FZ-100, Tesseract logic): the core a module's core works as: the next one up in the cores list (gamma as
+     * beta, beta as alpha, alpha as Omega while the Omega core is in the list), or itself without the node.
+     */
+    public Core effectiveCore(String id) {
+        Core c = core(id);
+        if (c == null || fromzero.research.Research.bonus("coreUp") <= 0f) return c;
+        int i = cores.indexOf(c);
+        return i >= 0 && i + 1 < cores.size() ? cores.get(i + 1) : c;
+    }
+
     /** 0.12.0 (FZ-67): labs and production modules take an AI core. */
     public boolean takesCore(Type t) {
         if (t == null) return false;
@@ -682,7 +696,10 @@ public final class Modules {
             e.gasGiant = (float) ex.optDouble("gasGiant", 0);
             e.nebula = (float) ex.optDouble("nebula", 0);
             e.clouds = (float) ex.optDouble("clouds", 0);
-            if (e.range < 0 || e.planetDays <= 0 || e.beltDays <= 0 || e.nebulaDays <= 0 || e.cloudDays <= 0) {
+            goods(ex.optJSONObject("abyss"), e.abyss, "extraction.abyss");
+            e.abyssDays = (float) ex.optDouble("abyssDays", e.abyssDays);
+            if (e.range < 0 || e.planetDays <= 0 || e.beltDays <= 0 || e.nebulaDays <= 0 || e.cloudDays <= 0
+                    || e.abyssDays <= 0) {
                 throw new JSONException("extraction: range 0 or more, rest days above 0");
             }
         }

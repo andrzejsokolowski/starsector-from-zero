@@ -33,6 +33,8 @@ import org.apache.log4j.Logger;
 public final class Extraction {
     private static final Logger LOG = Logger.getLogger(Extraction.class);
     public static final String CLOUDS_KEY = "hyperspace_clouds";
+    /** 0.24.0 (FZ-100): the abyss rests as one place. */
+    public static final String ABYSS_KEY = "abyss";
 
     private Extraction() {
     }
@@ -144,6 +146,10 @@ public final class Extraction {
                 Map<String, Float> g = new LinkedHashMap<>();
                 g.put(Commodities.VOLATILES, e.clouds * clouds);
                 found.add(new Source(CLOUDS_KEY, "hyperspace clouds", e.cloudDays, g, false));
+            }
+            // 0.24.0 (FZ-100, Abyssal siphons): every suction device also draws in deep hyperspace.
+            if (siphon > 0f && !e.abyss.isEmpty() && fromzero.research.Perks.on("abyss") && Misc.isInAbyss(fleet)) {
+                found.add(new Source(ABYSS_KEY, "the abyss", e.abyssDays, times(e.abyss, siphon), false));
             }
         } else {
             for (PlanetAPI p : loc.getPlanets()) {

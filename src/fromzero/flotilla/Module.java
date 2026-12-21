@@ -18,6 +18,8 @@ public class Module {
     public int rot;
     /** 0.12.0 (FZ-67): the AI core in it (commodity id), or null. Labs and production modules only. */
     public String core;
+    /** 0.24.0 (FZ-100, Grown modules): whole months on its current frame (0 in the stock; moving it starts over). */
+    public int months;
 
     public Modules.Type type() {
         return Modules.get().type(type);

@@ -153,6 +153,8 @@ public final class CabinWatch implements EveryFrameScript, ColonyInteractionList
             fromzero.flotilla.Upgrades.watchShield();
             // 0.18.1 (FZ-35): a Dock Hangar lets the fleet fit dock-only hull mods anywhere.
             fromzero.flotilla.Upgrades.watchDock();
+            // 0.24.0 (FZ-100): Silent hulls, Silent drive and Phase holds follow Go Dark and hyperspace at once.
+            if (fromzero.Settings.logisticsHalf()) fromzero.research.Perks.watch();
         } catch (RuntimeException e) {
             LOG.error("From Zero: the cabin's fleet effects failed", e);
         }

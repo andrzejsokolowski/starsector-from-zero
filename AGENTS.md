@@ -889,3 +889,23 @@ the shape to be more circular too"):
   engines went B to D so the Reliquary (V+) can sit above it. RuntimeCheck caps: tiers I-II C (maintenance free), I-IV B,
   tier V A, the V+ frame S.
 - Drive bubble text: "your fleet can hold frames up to tier N" (research decides which frames).
+
+0.24.0 (FZ-100, the author: "what can we make for research for the higher tiers? They're a little bit empty", then his pick of
+11 from the proposal, "Silent hulls can be split into two bonuses"):
+
+- `research/Perks`: research effects that are rules, each a bonus stat in research.json (`ResearchDefs.STATS`):
+  `buildRefund` (Workshop.refund on a finished build, into the stores), `remoteTrade` (light-years; `Perks.daily` on the
+  7th/14th/21st/28th sells at `Perks.courierMarket()` through `Stores.courierSale`, at the docked price: the author "at full
+  price, otherwise it's a straight nerf"), `hostileTrade` (`Stores.docked` sells, but does not buy, at hostile markets; the
+  couriers may pick them), `silentHulls` (FleetRules adds no frame profile while Go Dark is on), `silentDrive` (Go Dark calls
+  `fleet.goSlowOneFrame()`, so the fleet moves at half its slowest ship's burn: the ships get twice the bubble's burn while
+  it is on), `phaseHolds` (in hyperspace the bubble weighs only `Flotilla.frameWeight`), `grown` (share a month,
+  `Perks.GROWN_MAX` 0.2, `Module.months` counted by `Perks.monthly`, reset by `Workshop.place` / `toStock`), `abyss`
+  (modules.json extraction `abyss` / `abyssDays`, `Misc.isInAbyss`), `rations` (people's food and domestic goods),
+  `blackHolds` (every frame's cargo shielded in `Flotilla.totals`), `coreUp` (`Modules.effectiveCore`: the next core in the
+  cores list), `buildSpeed` (2: `Flotilla.workRate` x3, `Yards.orderDays` /3, new orders only).
+- `Perks.watch()` (CabinWatch, twice a second) refreshes the fleet when Go Dark or hyperspace changes and a node reads it.
+- Nodes: Threat m_recfab, t_couriers, f_silent; Shrouded f_silentdrive, m_grown, m_abyss, f_rations, f_blackholds, t_ghost;
+  Omega h_phase, m_tesseract, m_timefold. Costs: Threat Processing Units, Shrouded Substrate, Fractal Fragments.
+- Harness note: the test game runs between tool calls, so a fleet moved into the abyss by code drifts or dies to storms;
+  move it and check in the same call.

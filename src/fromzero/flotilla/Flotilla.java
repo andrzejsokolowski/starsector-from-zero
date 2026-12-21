@@ -213,8 +213,10 @@ public final class Flotilla {
      */
     public static float workRate(Frame f, Module fab) {
         if (fab == null || fab.assigned <= 0) return 0f;
+        // 0.24.0 (FZ-100, Time-folded workshops): builds take a third of the time (buildSpeed 2: three times the work).
         return fab.assigned * Math.max(0f, 1f + (f == null ? 0f : specBonus(f, fab) + traitBonus(f, fab))
-                + fromzero.research.Research.bonus("fabricate"));
+                + fromzero.research.Research.bonus("fabricate"))
+                * Math.max(1f, 1f + fromzero.research.Research.bonus("buildSpeed"));
     }
 
     /**
@@ -352,30 +354,31 @@ public final class Flotilla {
         Modules.Type t = m.type();
         if (t == null) return 0f;
         // 0.10.0: research's "every module" nodes lift the same way (labs and fabricators too: their points and speed).
+        // 0.24.0 (FZ-100, Grown modules): what the module gained on its frame.
         float lift = 1f + bonus(f, m, all) + specBonus(f, m) + traitBonus(f, m)
-                + fromzero.research.Research.bonus("modules");
+                + fromzero.research.Research.bonus("modules") + fromzero.research.Perks.grown(m);
         float base = t.amount * lift + flat(f, m, all);
         // 0.17.0 (FZ-80): an AI core in a storage module: its flat amount, then its multiplier.
-        Modules.Core c = Modules.get().core(m.core);
+        Modules.Core c = Modules.get().effectiveCore(m.core);
         if (c != null && c.storage > 0f && Modules.get().isStorage(t)) base = (base + c.storageFlat) * c.storage;
         return Math.max(0f, base * strength(m));
     }
 
     /** 0.12.0 (FZ-67): a lab's AI core on its research (1 with none). */
     public static float coreResearch(Module m) {
-        Modules.Core c = Modules.get().core(m.core);
+        Modules.Core c = Modules.get().effectiveCore(m.core);
         return c == null ? 1f : c.research;
     }
 
     /** 0.12.0 (FZ-67): a production module's AI core on the goods it uses (1 with none). */
     public static float coreUses(Module m) {
-        Modules.Core c = Modules.get().core(m.core);
+        Modules.Core c = Modules.get().effectiveCore(m.core);
         return c == null ? 1f : c.uses;
     }
 
     /** 0.12.0 (FZ-67): a production module's AI core on the goods it makes (1 with none). */
     public static float coreMakes(Module m) {
-        Modules.Core c = Modules.get().core(m.core);
+        Modules.Core c = Modules.get().effectiveCore(m.core);
         return c == null ? 1f : c.makes;
     }
 
@@ -391,7 +394,8 @@ public final class Flotilla {
             t.supplies += supplies(f);
             t.thrust += thrust(f);
             // 0.13.0 (FZ-46): Auxiliary Fuel Tanks and the like.
-            boolean shielded = loaded() && Upgrades.get().shielded(f);
+            // 0.24.0 (FZ-100, Black holds): every frame's cargo counts as shielded.
+            boolean shielded = (loaded() && Upgrades.get().shielded(f)) || fromzero.research.Perks.on("blackHolds");
             if (loaded()) t.fuel += Upgrades.get().fuelSpace(f);
             for (Module m : f.modules()) {
                 Modules.Type type = m.type();

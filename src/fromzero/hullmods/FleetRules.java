@@ -223,7 +223,10 @@ public class FleetRules extends BaseHullMod implements HullModFleetEffect {
         float useMult = mult(s.getFuelUseMod(), true);
         if (t.fuelUse > 0 && useMult > 0) s.getFuelUseMod().modifyFlat(FLOTILLA, t.fuelUse / useMult, "Frames");
         float profileMult = mult(s.getSensorProfile());
-        if (t.profile > 0 && profileMult > 0) s.getSensorProfile().modifyFlat(FLOTILLA, t.profile / profileMult, "Frames");
+        // 0.24.0 (FZ-100, Silent hulls): while Go Dark is on the frames add no profile.
+        if (t.profile > 0 && profileMult > 0 && !fromzero.research.Perks.silentNow()) {
+            s.getSensorProfile().modifyFlat(FLOTILLA, t.profile / profileMult, "Frames");
+        }
         float supplyMult = mult(s.getSuppliesPerMonth());
         if (t.supplies > 0 && supplyMult > 0) {
             s.getSuppliesPerMonth().modifyFlat(FLOTILLA, t.supplies / supplyMult, "Frames");
@@ -276,9 +279,15 @@ public class FleetRules extends BaseHullMod implements HullModFleetEffect {
             ships.add(m);
         }
         Flotilla.Totals t = Flotilla.totals(Frames.owned());
+        // 0.24.0 (FZ-100, Phase holds): in hyperspace only the frames themselves weigh anything.
+        float weight = t.weight;
+        if (fromzero.research.Perks.phaseNow()) {
+            weight = 0f;
+            for (fromzero.frames.Frame f : Frames.owned()) weight += Flotilla.frameWeight(f);
+        }
         // Kept for the Fleet page, which spells the sum out.
         lastFrameThrust = t.thrust;
-        lastFrameWeight = t.weight;
+        lastFrameWeight = weight;
         lastSlowest = slowest == Float.MAX_VALUE ? 0f : slowest;
         lastSlowestName = slowestName;
         if (ships.isEmpty()) {
@@ -292,15 +301,18 @@ public class FleetRules extends BaseHullMod implements HullModFleetEffect {
         // divided by weight.
         float base = Flotilla.bubbleBase(fromzero.frames.Bubble.now()) + fromzero.research.Research.bonus("burn");
         lastBase = base;
-        float b = Flotilla.burn(base, t.thrust, t.weight, c.burnSteps, c.maxBurnLoss,
+        float b = Flotilla.burn(base, t.thrust, weight, c.burnSteps, c.maxBurnLoss,
                 fromzero.Settings.burnCap(c.maxBurn));
         lastBurn = b;
+        // 0.24.0 (FZ-100, Silent drive): Go Dark moves a fleet at half its ships' burn, so the ships get twice the
+        // bubble's burn while it is on and the fleet keeps the full burn, still slow-moving.
+        float ship = fromzero.research.Perks.silentDriveNow() ? b * 2f : b;
         for (FleetMemberAPI m : ships) {
             MutableStat burn = m.getStats().getMaxBurnLevel();
             float k = mult(burn);
             if (k <= 0f) continue;
             float cur = burn.getModifiedValue();
-            if (Math.abs(b - cur) > 0.001f) burn.modifyFlat(BUBBLE, (b - cur) / k, "Drive bubble");
+            if (Math.abs(ship - cur) > 0.001f) burn.modifyFlat(BUBBLE, (ship - cur) / k, "Drive bubble");
         }
     }
 

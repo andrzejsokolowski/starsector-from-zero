@@ -1004,8 +1004,18 @@ final class ModuleBoard {
             if (t.crew > 0) out.add(Canvas.iconLine(FrameCard.EMBARKED_ICON, "Crew " + m.assigned + " / " + t.crew));
             if (t.isFabricator()) out.addAll(fabricatorLines(f, m));
             if (Modules.get().takesCore(t)) {
-                out.add(m.core == null ? "No AI core." : "AI core: " + fromzero.flotilla.Cores.name(m.core) + ", "
-                        + Canvas.green(fromzero.flotilla.Cores.effectText(t, m.core)) + ".");
+                // 0.24.0 (FZ-100, Tesseract logic): the core may work as the next one up.
+                String works = m.core == null || Modules.get().effectiveCore(m.core) == null ? m.core
+                        : Modules.get().effectiveCore(m.core).id;
+                out.add(m.core == null ? "No AI core." : "AI core: " + fromzero.flotilla.Cores.name(m.core)
+                        + (m.core.equals(works) ? "" : " (works as " + fromzero.flotilla.Cores.name(works) + ")") + ", "
+                        + Canvas.green(fromzero.flotilla.Cores.effectText(t, works)) + ".");
+            }
+            // 0.24.0 (FZ-100, Grown modules).
+            float grown = fromzero.research.Perks.grown(m);
+            if (grown > 0f) {
+                out.add("Grown on this frame: " + Canvas.green("+" + Math.round(grown * 100f) + "%") + " (" + m.months
+                        + (m.months == 1 ? " month" : " months") + ").");
             }
         }
         if (shift()) {

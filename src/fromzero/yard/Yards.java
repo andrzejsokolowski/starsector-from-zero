@@ -129,9 +129,11 @@ public final class Yards {
 
     /** Days an order takes, with the foreman's bonus. */
     public static int orderDays(Catalog.Model model, Foremen.Def foreman) {
-        int days = Catalog.get().tier(model.tier).days;
-        if (foreman == null) return days;
-        return Math.max(1, Math.round(days * foreman.daysMult(model.tier)));
+        float days = Catalog.get().tier(model.tier).days;
+        if (foreman != null) days *= foreman.daysMult(model.tier);
+        // 0.24.0 (FZ-100, Time-folded workshops): a third of the time (buildSpeed 2).
+        days /= Math.max(1f, 1f + fromzero.research.Research.bonus("buildSpeed"));
+        return Math.max(1, Math.round(days));
     }
 
     /**

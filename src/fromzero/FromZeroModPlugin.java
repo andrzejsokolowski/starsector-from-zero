@@ -88,6 +88,10 @@ public class FromZeroModPlugin extends BaseModPlugin {
         Clock.onMonth(() -> {
             if (Settings.logisticsHalf()) fromzero.flotilla.Stores.monthly();
         });
+        // 0.24.0 (FZ-100, Grown modules): modules on frames age a month.
+        Clock.onMonth(() -> {
+            if (Settings.logisticsHalf()) fromzero.research.Perks.monthly();
+        });
         Clock.onMonth(CabinWatch.MONTHLY);
         // 0.13.0 (FZ-46): fittings show their hull mod's icon.
         for (fromzero.flotilla.Upgrades.Fitting ft : fromzero.flotilla.Upgrades.get().fittings.values()) {
@@ -171,5 +175,7 @@ public class FromZeroModPlugin extends BaseModPlugin {
         fromzero.flotilla.Mutiny.daily();
         // 0.17.0 (FZ-32, FZ-75): mining and suction near the fleet.
         fromzero.flotilla.Extraction.daily();
+        // 0.24.0 (FZ-100, Swarm couriers): Trading Posts sell weekly at the nearest market in range.
+        fromzero.research.Perks.daily();
     };
 }

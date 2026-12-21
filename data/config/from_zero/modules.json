@@ -193,7 +193,7 @@
 		"volatiles": {"volatiles_trace": 10, "volatiles_diffuse": 20, "volatiles_abundant": 35, "volatiles_plentiful": 50},
 		"belt": {"ore": 40, "rare_ore": 10},
 		"field": {"ore": 30, "rare_ore": 15},
-		"gasGiant": 5, "nebula": 20, "clouds": 10
+		"gasGiant": 5, "nebula": 20, "clouds": 10, "abyss": {"volatiles": 15, "organics": 10}, "abyssDays": 5
 	},
 	"#cores": "0.12.0 (FZ-67, the author: AI cores go into labs and production modules, from cargo and back when taken out). Each core: research the node that names it first (core in a node's effects); uses and makes multiply a production module's goods, research a lab's points. mod: only with that mod on (Omega Core Everywhere for the Omega core).",
 	"cores": [

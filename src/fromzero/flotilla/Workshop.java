@@ -145,6 +145,8 @@ public final class Workshop {
         m.x = x;
         m.y = y;
         m.rot = ((rot % 4) + 4) % 4;
+        // 0.24.0 (FZ-100, Grown modules): a module that moves starts growing again.
+        m.months = 0;
         to.modules().add(m);
         refreshFleet();
         return true;
@@ -171,6 +173,7 @@ public final class Workshop {
         if (from == null) return false;
         from.modules().remove(m);
         m.assigned = 0;
+        m.months = 0;
         State.get().stock().add(m);
         refreshFleet();
         return true;
@@ -222,10 +225,27 @@ public final class Workshop {
             State.get().stock().add(m);
             Color hl = Misc.getHighlightColor();
             Global.getSoundPlayer().playUISound("ui_cargo_special_industrial_drop", 1f, 1f);
-            Global.getSector().getCampaignUI().addMessage("Your crew built a " + t.name + ".", Misc.getTextColor(),
-                    t.name, t.name, hl, hl);
+            // 0.24.0 (FZ-100, Recursive fabs): part of the metals and heavy machinery comes back into the stores.
+            Map<String, Float> back = refund(work);
+            Map<String, Float> took = back.isEmpty() ? back : Stores.receive(back);
+            String plus = took.isEmpty() ? "" : " " + Extraction.list(took) + " went back into the stores.";
+            Global.getSector().getCampaignUI().addMessage("Your crew built a " + t.name + "." + plus,
+                    Misc.getTextColor(), t.name, t.name, hl, hl);
         }
         takeWaiting();
+    }
+
+    /** 0.24.0 (FZ-100, Recursive fabs): the metals and heavy machinery a finished build gives back (empty without it). */
+    public static Map<String, Float> refund(Build b) {
+        Map<String, Float> out = new java.util.LinkedHashMap<>();
+        float share = fromzero.research.Research.bonus("buildRefund");
+        if (share <= 0f) return out;
+        for (String id : new String[] {com.fs.starfarer.api.impl.campaign.ids.Commodities.METALS,
+                com.fs.starfarer.api.impl.campaign.ids.Commodities.HEAVY_MACHINERY}) {
+            Float paid = b.paidGoods().get(id);
+            if (paid != null && paid * share >= 1f) out.put(id, (float) Math.floor(paid * share));
+        }
+        return out;
     }
 
     /** The fleet's cargo, fuel and crew space follow the modules at once. */

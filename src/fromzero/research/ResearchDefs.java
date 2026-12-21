@@ -33,7 +33,12 @@ public final class ResearchDefs {
             // 0.17.0 (FZ-79): furniture power added up (+25%, +25%, +50%, ...); (FZ-80) storage modules may take AI cores.
             "cabinPower", "storageCores",
             // 0.18.0 (FZ-82): above 0, the Production page is open.
-            "production"));
+            "production",
+            // 0.24.0 (FZ-100, research.Perks): build refund share, courier range in light-years, Silent hulls, Silent
+            // drive, Grown modules (a share a month), Abyssal siphons, food and domestic goods share, Black holds, Ghost
+            // brokers, Phase holds, Tesseract logic, build and order speed (2: three times as fast).
+            "buildRefund", "remoteTrade", "silentHulls", "silentDrive", "grown", "abyss", "rations", "blackHolds",
+            "hostileTrade", "phaseHolds", "coreUp", "buildSpeed"));
 
     /** One way to open a ring: study an item (used up) or a weapon with a tag. */
     public static final class Study {

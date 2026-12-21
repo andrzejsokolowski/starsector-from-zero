@@ -148,7 +148,12 @@ public final class Stores {
     public static Map<String, Float> needs(List<Frame> frames, int embarked) {
         Modules mods = Modules.get();
         Map<String, Float> out = new LinkedHashMap<>();
-        for (String id : peopleOrder()) out.put(id, mods.people.get(id) * embarked);
+        // 0.24.0 (FZ-100, Substrate rations): people need less food and domestic goods.
+        float rations = Math.max(0f, 1f + fromzero.research.Research.bonus("rations"));
+        for (String id : peopleOrder()) {
+            boolean cut = Commodities.FOOD.equals(id) || Commodities.DOMESTIC_GOODS.equals(id);
+            out.put(id, mods.people.get(id) * embarked * (cut ? rations : 1f));
+        }
         Map<String, Float> decided = decisionGoods(frames);
         for (Map.Entry<String, Float> e : decided.entrySet()) out.merge(e.getKey(), e.getValue(), Float::sum);
         return out;
@@ -390,7 +395,10 @@ public final class Stores {
      */
     public static void docked(MarketAPI market) {
         if (market == null || market.isPlanetConditionMarketOnly()) return;
-        if (market.getFaction() != null && market.getFaction().isHostileTo(Global.getSector().getPlayerFaction())) return;
+        // 0.24.0 (FZ-100, Ghost brokers): Trading Posts sell at hostile markets too; the stores buy only where welcome.
+        boolean hostile = market.getFaction() != null
+                && market.getFaction().isHostileTo(Global.getSector().getPlayerFaction());
+        if (hostile && !fromzero.research.Perks.on("hostileTrade")) return;
         SubmarketAPI open = market.getSubmarket(Submarkets.SUBMARKET_OPEN);
         if (open == null || open.getCargo() == null) return;
         CargoAPI marketCargo = open.getCargo();
@@ -403,6 +411,7 @@ public final class Stores {
         List<String> bought = new ArrayList<>();
         float spent = 0f;
         for (String id : goods()) {
+            if (hostile) break;
             float want = min(id) - (float) Math.floor(get(stock, id));
             if (want < 1f) continue;
             // The open market's cargo is only filled once its trade screen opens: what the market has decides instead.
@@ -424,6 +433,26 @@ public final class Stores {
             spent += price;
             bought.add(Requirement.num(units) + " " + name(id));
         }
+        sellAndLog(market, marketCargo, bought, spent, false);
+    }
+
+    /**
+     * 0.24.0 (FZ-100, Swarm couriers, the author: "but at full price, otherwise it's a straight nerf"): the Trading Posts
+     * sell at a market without docking, at the price they get docked.
+     */
+    public static void courierSale(MarketAPI market) {
+        if (market == null) return;
+        SubmarketAPI open = market.getSubmarket(Submarkets.SUBMARKET_OPEN);
+        if (open == null || open.getCargo() == null) return;
+        sellAndLog(market, open.getCargo(), new ArrayList<>(), 0f, true);
+    }
+
+    /** Above each good's maximum the Trading Posts sell (this month's room); then the log and one message each. */
+    private static void sellAndLog(MarketAPI market, CargoAPI marketCargo, List<String> bought, float spent,
+            boolean courier) {
+        CargoAPI cargo = Global.getSector().getPlayerFleet().getCargo();
+        State s = State.get();
+        Map<String, Float> stock = s.stores();
         List<String> sold = new ArrayList<>();
         float earned = 0f;
         float left = sellLeft();
@@ -445,7 +474,7 @@ public final class Stores {
         if (!bought.isEmpty() || !sold.isEmpty()) {
             TradeEntry e = new TradeEntry();
             e.at = Global.getSector().getClock().getTimestamp();
-            e.market = market.getName();
+            e.market = market.getName() + (courier ? " (courier)" : "");
             e.bought = String.join(", ", bought);
             e.spent = spent;
             e.sold = String.join(", ", sold);
@@ -459,7 +488,8 @@ public final class Stores {
                     Misc.getHighlightColor(), null);
         }
         if (!sold.isEmpty()) {
-            Global.getSector().getCampaignUI().addMessage("Trading Post sold " + String.join(", ", sold) + " for "
+            Global.getSector().getCampaignUI().addMessage("Trading Post sold " + String.join(", ", sold)
+                    + (courier ? " at " + market.getName() + " by courier" : "") + " for "
                     + Misc.getDGSCredits(earned) + ".", Misc.getTextColor(), Misc.getDGSCredits(earned), null,
                     Misc.getHighlightColor(), null);
         }
