@@ -153,6 +153,8 @@ public final class Catalog {
     public final List<String> startBlueprints = new ArrayList<>();
     /** 0.5.0: by industry id, best first as listed. */
     public final Map<String, YardBonus> yardBonus = new LinkedHashMap<>();
+    /** 0.22.0: how fast a colony's yard builds, by its heavy industry's id (order days divided by it; 1 if not listed). */
+    public final Map<String, Float> yardSpeed = new LinkedHashMap<>();
 
     // 0.5.0: the fleet's rules (FZ-30 drive bubble burn, FZ-52 other mods). 0.9.2 (FZ-61): burn is the slowest ship's
     // plus 1 for every burnStep of thrust over weight; tugs add tugThrust by hull size.
@@ -163,9 +165,14 @@ public final class Catalog {
     public float baseBurn;
     /** 0.18.4 (FZ-81): base burn for each drive bubble tier above I. */
     public float bubbleBurn;
-    /** 0.18.4 (FZ-81): extra burn for each doubling of thrust over weight, and the most it can be either way. */
-    public float burnPerDoubling;
-    public float maxExtraBurn;
+    /**
+     * 0.22.0 (FZ-81 Changes 3): extra burn +1 for each step thrust over weight reaches (1.2, 1.65, 2, ...), the same
+     * steps downward for weight over thrust, at most {@link #maxBurnLoss}.
+     */
+    public float[] burnSteps = new float[0];
+    public int maxBurnLoss;
+    /** 0.22.0: frames a fleet may have (owned plus on order) before research. */
+    public int frameLimit = 4;
     public final List<String> tugMods = new ArrayList<>();
     public final List<String> logisticsTags = new ArrayList<>();
     public final List<String> logisticsMods = new ArrayList<>();
@@ -279,7 +286,8 @@ public final class Catalog {
             m.tier = o.getInt("tier");
             m.plus = o.optBoolean("plus", false);
             m.price = (float) o.getDouble("price");
-            m.desc = o.getString("desc");
+            // 0.22.0 (the author: "I don't like the flavour texts ... Get rid of all of them"): no model has one now.
+            m.desc = o.optString("desc", "");
             m.art = o.getString("art");
             if (!c.tiers.containsKey(m.tier)) throw new JSONException(where + ": no tier " + m.tier);
             JSONObject g = o.getJSONObject("grades");
@@ -322,8 +330,17 @@ public final class Catalog {
         }
         c.frameThrust = (float) fleet.getDouble("frameThrust");
         c.bubbleBurn = (float) fleet.getDouble("bubbleBurn");
-        c.burnPerDoubling = (float) fleet.getDouble("burnPerDoubling");
-        c.maxExtraBurn = (float) fleet.getDouble("maxExtraBurn");
+        JSONArray steps = fleet.getJSONArray("burnSteps");
+        c.burnSteps = new float[steps.length()];
+        for (int i = 0; i < steps.length(); i++) {
+            c.burnSteps[i] = (float) steps.getDouble(i);
+            if (c.burnSteps[i] <= 1f || (i > 0 && c.burnSteps[i] <= c.burnSteps[i - 1])) {
+                throw new JSONException("fleet.burnSteps: above 1 and rising");
+            }
+        }
+        c.maxBurnLoss = fleet.getInt("maxBurnLoss");
+        c.frameLimit = fleet.getInt("frameLimit");
+        if (c.frameLimit < 1) throw new JSONException("fleet.frameLimit: at least 1");
         c.maxBurn = (float) fleet.getDouble("maxBurn");
         c.baseBurn = (float) fleet.getDouble("baseBurn");
         strings(fleet.getJSONArray("tugMods"), c.tugMods);
@@ -335,6 +352,15 @@ public final class Catalog {
         c.yardBasicMaxTier = yard.getInt("basicMaxTier");
         c.yardAdvancedMaxTier = yard.getInt("advancedMaxTier");
         strings(yard.getJSONArray("advancedIndustries"), c.advancedIndustries);
+        JSONObject speed = yard.optJSONObject("speed");
+        if (speed != null) {
+            for (java.util.Iterator<?> it = speed.keys(); it.hasNext(); ) {
+                String id = (String) it.next();
+                float v = (float) speed.getDouble(id);
+                if (v <= 0f) throw new JSONException("yard.speed." + id + ": above 0");
+                c.yardSpeed.put(id, v);
+            }
+        }
         strings(yard.getJSONArray("advancedItems"), c.advancedItems);
         c.orderPriceMult = (float) yard.getDouble("orderPriceMult");
         strings(yard.getJSONArray("startBlueprints"), c.startBlueprints);

@@ -62,8 +62,7 @@ final class FleetView {
             float ry = y;
             y = line(p, FrameCard.BURN_ICON, "Base burn " + FrameCard.num(base), x, y, w);
             p.tip(x, ry, w, y - ry, baseLines(fleet, base));
-            int change = Flotilla.burnChange(thrust0, FleetRules.lastFrameWeight, Catalog.get().burnPerDoubling,
-                    Catalog.get().maxExtraBurn);
+            int change = Flotilla.burnChange(thrust0, FleetRules.lastFrameWeight);
             ry = y;
             y = line(p, FrameCard.THRUST_ICON, "Extra burn " + (change > 0 ? Canvas.green("+" + change)
                     : change < 0 ? Canvas.red(String.valueOf(change)) : "+0"), x, y, w);
@@ -128,7 +127,7 @@ final class FleetView {
         String profileLine = t.profileOf > t.profileCounted
                 ? "Sensor profile of your " + t.profileCounted + " most visible frames. The other "
                         + (t.profileOf - t.profileCounted) + " add none."
-                : "Sensor profile your frames add, by their size.";
+                : "Sensor profile your frames add (set by each frame's tier).";
         fromzero.flotilla.Modules mods = fromzero.flotilla.Modules.get();
         float sensorFull = mods.supportFull(fromzero.flotilla.Modules.SENSOR);
         p.tip(x, sy, w, y - sy, "Sensor range your modules add" + (t.sensorSum > sensorFull
@@ -323,7 +322,7 @@ final class FleetView {
     private static String[] burnLines(CampaignFleetAPI fleet, float burn, float thrust, float weight) {
         Catalog c = Catalog.get();
         List<String> out = new ArrayList<>();
-        int change = Flotilla.burnChange(thrust, weight, c.burnPerDoubling, c.maxExtraBurn);
+        int change = Flotilla.burnChange(thrust, weight);
         float base = FleetRules.lastBase + flatEffects(fleet);
         out.add("Burn " + Canvas.yellow(FrameCard.num(burn)) + ": how fast your fleet travels.");
         out.add("Base burn " + FrameCard.num(base) + ", extra burn " + (change >= 0 ? Canvas.green("+" + change)
@@ -377,10 +376,14 @@ final class FleetView {
             out.add("Thrust " + FrameCard.num(thrust) + " is " + FrameCard.two(thrust / weight) + " times the weight "
                     + FrameCard.num(weight) + ": " + sign + " burn.");
         }
-        int half = Flotilla.burnChange(1.5f, 1f, c.burnPerDoubling, c.maxExtraBurn);
-        int twice = Flotilla.burnChange(2f, 1f, c.burnPerDoubling, c.maxExtraBurn);
-        out.add("Thrust equal to the weight: +0. One and a half times: +" + half + ". Twice: +" + twice + ", the most.");
-        out.add("Weight over thrust takes burn away the same way, down to -" + FrameCard.num(c.maxExtraBurn) + ".");
+        // 0.22.0 (FZ-81 Changes 3): the steps from frames.json, written as "1.2x +1, 1.65x +2, ...".
+        StringBuilder steps = new StringBuilder();
+        for (int i = 0; i < c.burnSteps.length; i++) {
+            if (i > 0) steps.append(", ");
+            steps.append(FrameCard.two(c.burnSteps[i]).replaceAll("0+$", "").replaceAll("\\.$", "")).append("x +").append(i + 1);
+        }
+        out.add("Thrust over weight: " + steps + ".");
+        out.add("Weight over thrust: the same steps down, to -" + c.maxBurnLoss + ".");
         return out.toArray(new String[0]);
     }
 

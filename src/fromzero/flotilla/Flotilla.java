@@ -219,16 +219,28 @@ public final class Flotilla {
 
     /**
      * The extra burn. 0.18.4 (FZ-81, the author: "With just 4 ships, I am able to go into +38 burn", then picked
-     * "Ratio-based burn"): thrust DIVIDED by weight, so it is the same for 2 frames or 20. {@code perDoubling} burn for
-     * each doubling of thrust over weight, whole levels toward 0, within plus or minus {@code most}; weight over thrust
-     * takes burn away the same way. With 4 and 4: equal 0, 1.5 times +2, twice +4. No weight at all: 0.
+     * "Ratio-based burn"): thrust DIVIDED by weight, so it is the same for 2 frames or 20. 0.22.0 (FZ-81 Changes 3, the
+     * author: "1x = 0 burn. 1.20x = +1, 1.65 = +2, 2x = +3"): +1 for each of {@code steps} the ratio reaches; weight over
+     * thrust takes burn away by the same steps, at most {@code maxLoss}. No weight at all: 0; no thrust: -maxLoss.
      */
-    public static int burnChange(float thrust, float weight, float perDoubling, float most) {
+    public static int burnChange(float thrust, float weight, float[] steps, int maxLoss) {
         if (weight <= 0f) return 0;
-        if (thrust <= 0f) return -(int) most;
-        double v = perDoubling * Math.log(thrust / (double) weight) / Math.log(2.0);
-        int c = (int) (v + (v >= 0 ? 1e-6 : -1e-6));
-        return (int) Math.max(-most, Math.min(most, c));
+        if (thrust <= 0f) return -maxLoss;
+        float up = thrust / weight;
+        float down = weight / thrust;
+        int n = 0;
+        if (up >= 1f) {
+            for (float s : steps) if (up + 1e-6f >= s) n++;
+            return n;
+        }
+        for (float s : steps) if (down + 1e-6f >= s) n++;
+        return -Math.min(maxLoss, n);
+    }
+
+    /** {@link #burnChange} with frames.json's steps. */
+    public static int burnChange(float thrust, float weight) {
+        fromzero.frames.Catalog c = fromzero.frames.Catalog.get();
+        return burnChange(thrust, weight, c.burnSteps, c.maxBurnLoss);
     }
 
     /**
@@ -236,8 +248,8 @@ public final class Flotilla {
      * Changes): the base is frames.json baseBurn plus research, no longer the slowest ship's burn. 0.18.4: plus the drive
      * bubble's tier.
      */
-    public static float burn(float base, float thrust, float weight, float perDoubling, float most, float max) {
-        return Math.max(1f, Math.min(max, base + burnChange(thrust, weight, perDoubling, most)));
+    public static float burn(float base, float thrust, float weight, float[] steps, int maxLoss, float max) {
+        return Math.max(1f, Math.min(max, base + burnChange(thrust, weight, steps, maxLoss)));
     }
 
     /** 0.18.4 (FZ-81): base burn at a drive bubble tier (1 is tier I), before research and skills. */

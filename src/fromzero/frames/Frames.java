@@ -26,6 +26,26 @@ public final class Frames {
         return null;
     }
 
+    /**
+     * 0.22.0 (the author: "I would like to have a limit on frames you can have. Starting out with 4, upgradable to 8 with
+     * research"): frames.json frameLimit plus research bonus {@code frames}.
+     */
+    public static int limit() {
+        return Catalog.get().frameLimit + Math.round(fromzero.research.Research.bonus("frames"));
+    }
+
+    /** Frames owned plus frames on order at your colonies: what the limit counts. */
+    public static int counted() {
+        return owned().size() + State.get().jobs().size();
+    }
+
+    /** Why one more frame cannot be bought or ordered now, or null when it can. */
+    public static String cannotAdd() {
+        int limit = limit();
+        if (counted() < limit) return null;
+        return "Frame limit reached: " + counted() + " of " + limit + (State.get().jobs().isEmpty() ? "." : ", orders included.");
+    }
+
     /** A new frame in the fleet, named from the player faction's ship names. */
     public static Frame add(Catalog.Model model, List<String> traits, float paid, String origin) {
         Frame f = new Frame();
@@ -36,6 +56,9 @@ public final class Frames {
         f.origin = origin;
         f.name = clean(madeName(model.name));
         owned().add(f);
+        // 0.22.0 (the author: "I added every single frame ... my maintenance did not update ... neither did the fuel
+        // marker"): a bought frame or a finished order did not sync the fleet, so its supplies and fuel use showed late.
+        if (Global.getSector() != null && Global.getSector().getPlayerFleet() != null) fromzero.flotilla.Workshop.refreshFleet();
         return f;
     }
 
@@ -115,6 +138,7 @@ public final class Frames {
         fromzero.flotilla.Workshop.emptyFrame(f);
         owned().remove(f);
         if (value > 0) Global.getSector().getPlayerFleet().getCargo().getCredits().add(value);
+        fromzero.flotilla.Workshop.refreshFleet();
     }
 
     /** {@code count} good traits that change different properties (0.5.0: frames built with Skunkworks). */

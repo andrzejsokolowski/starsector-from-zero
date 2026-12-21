@@ -101,7 +101,8 @@ final class LeaderBoard {
         float rw = width - m - rx;
         float ry = top + 4f;
         p.panelBox(rx - 8f, ry - 8f, rw + 16f, lineY - 16f - ry + 8f);
-        Ladder.Step next = ladder.next(hullId);
+        // 0.22.0: the step after the highest reached (the ship may fly a lower design it picked again).
+        Ladder.Step next = Upgrade.next();
         if (next == null) {
             p.section("The line is complete", rx, ry, rw);
             p.text("Your leader ship is in its final form.", Misc.getGrayColor(), rx, ry + Canvas.SECTION_H + 10f, rw);
@@ -150,23 +151,38 @@ final class LeaderBoard {
         int n = ladder.steps.size();
         float cw = lw / n;
         int at = Math.max(0, ladder.index(hullId));
-        for (int i = 0; i <= at && i < n; i++) {
+        // 0.22.0 (the author: "Allow to pick your current ship design from any of the previously unlocked ones"): every
+        // hull up to the highest reached; click one to take that design (docked, free).
+        int reached = Upgrade.top();
+        for (int i = 0; i <= reached && i < n; i++) {
             Ladder.Step st = ladder.steps.get(i);
             ShipHullSpecAPI h = Global.getSettings().getHullSpec(st.hullId);
             float bx = m + i * cw;
+            if (i != at) p.toggle("ld_pick:" + i, "", bx + 1f, cy, cw - 2f, ch, false);
             p.picture(sprite(h), bx + 4f, cy + 2f, cw - 8f, ch - 4f, null);
             if (i == at) p.box(bx + 1f, cy, cw - 2f, ch, new Color(0, 0, 0, 0), GOLD);
             List<String> tip = new ArrayList<>();
             tip.add(h.getHullName() + " (" + ladder.stepName(st.hullId) + ")");
             tip.add(h.getDesignation() + ". " + mounts(h) + ".");
             if (st.rename != null) tip.add("Ship name: " + st.rename + ".");
-            tip.add(i < at ? "Behind you." : "Your leader ship now.");
+            if (i == at) {
+                tip.add("Your leader ship now.");
+            } else {
+                String why = Upgrade.cannotPick(i);
+                tip.add(why == null ? Canvas.green("Click to use this design.") : Canvas.red(why));
+            }
             p.tip(bx, cy, cw, ch, tip.toArray(new String[0]));
         }
     }
 
     /** The Leader page's own buttons; false for any other action. */
     static boolean act(FromZeroPage.Panel p, String a) {
+        if (a.startsWith("ld_pick:")) {
+            String said = Upgrade.pick(Integer.parseInt(a.substring(8)));
+            p.say(said, said.startsWith("Your leader ship is now") ? Misc.getPositiveHighlightColor()
+                    : Misc.getNegativeHighlightColor());
+            return true;
+        }
         if (!"ld_up".equals(a)) return false;
         String why = Upgrade.cannot();
         if (why != null) {
@@ -189,7 +205,7 @@ final class LeaderBoard {
     }
 
     /** Size and mounts, defense, system, ordnance points and the main numbers. */
-    private static List<String> facts(ShipHullSpecAPI h) {
+    static List<String> facts(ShipHullSpecAPI h) {
         List<String> out = new ArrayList<>();
         out.add(h.getDesignation() + ": " + mounts(h));
         ShieldType st = h.getShieldType();
@@ -239,8 +255,9 @@ final class LeaderBoard {
                 out.add(Canvas.yellow("Self-Repairing Plating") + ": mends hull and armor in battle.");
             } else if ("fz_era_shrouded".equals(mod)) {
                 out.add(Canvas.yellow("Shroud Drive") + ": +25% top speed, +50% handling.");
-            } else if ("fz_hex_shields".equals(mod)) {
-                out.add(Canvas.yellow("Hex Shields") + ": hexagon plates over the hull take hits before the armor, at no flux.");
+            } else if (fromzero.leader.Ladder.TRIAD_SHIELDS.equals(mod)) {
+                // 0.22.0 (the author: "Dump the hex shields. Replace them with Triad shields hullmod"): the mod's own.
+                out.add(Canvas.yellow("Triad Shields") + ": a shield layer over the hull that takes hits before it.");
             } else if ("fz_temporal".equals(mod)) {
                 out.add(Canvas.yellow("Temporal Shell") + " on " + TemporalKey.keyName() + ": time runs three times faster for the ship.");
             }

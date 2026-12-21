@@ -55,11 +55,20 @@ final class ModuleViews {
         int room = Math.max(0, t.housing - embarked);
         float scale = Math.max(1, Math.max(t.housing, embarked));
         // 0.20.0 (FZ-84): every embarked crew costs stability.
+        // 0.22.0 (the author: "Can be raised by entertainment decks, certain captains and research upgrades"; frames
+        // house nobody by themselves since 0.21.8).
         y = meter(p, "Embarked", embarked + " / " + t.housing, embarked / scale, FrameCard.CREW_TINT, x, y, w,
-                "Embarked crew / room aboard (quarters and the frames themselves).",
+                "Embarked crew / room in your Quarters.",
                 "Each embarked crew takes " + FrameCard.short1(fromzero.flotilla.Modules.get().crewStability)
                         + " stability: " + Canvas.red(FrameCard.short1(fromzero.flotilla.Stores.crewStability(embarked)))
-                        + " now. Entertainment Decks raise it.");
+                        + " now.");
+        // 0.22.0 (the author: "stability should be displayed on the crew page as well").
+        fromzero.flotilla.Modules mods = fromzero.flotilla.Modules.get();
+        float stab = fromzero.flotilla.Stores.stability();
+        Color sc = stab >= mods.stabilityBase ? Misc.getPositiveHighlightColor()
+                : stab >= mods.stabilityBase - 2f ? Misc.getHighlightColor() : Misc.getNegativeHighlightColor();
+        y = meter(p, "Stability", FrameCard.num(stab) + " / " + FrameCard.num(mods.stabilityMax), stab / mods.stabilityMax,
+                sc, x, y, w, StoresBoard.stabilityLines());
         y = meter(p, "Free crew", String.valueOf(spare), spare / scale, SPARE, x, y, w,
                 "Embarked crew not working in a module. Only they can disembark.");
         y = meter(p, "Room left", String.valueOf(room), room / scale, ROOM_METER, x, y, w,

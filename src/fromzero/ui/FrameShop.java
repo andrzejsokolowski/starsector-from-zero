@@ -137,6 +137,8 @@ public final class FrameShop extends Canvas implements CustomVisualDialogDelegat
         dx = sx;
         // 0.14.0 (FZ-31): the drive bubble's top tier comes first.
         String bubble = fromzero.frames.Bubble.cannotHold(m);
+        // 0.22.0: the frame limit (4, research to 8).
+        if (bubble == null) bubble = fromzero.frames.Frames.cannotAdd();
         boolean ok = bubble == null && cost.met(GamePlayer.INSTANCE);
         button("buy", "Buy the " + m.name, dx, cy, 260f, 32f, ok);
         if (!ok) tip(dx, cy, 260f, 32f, bubble != null ? bubble : "You are missing something on the list.");

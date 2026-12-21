@@ -134,17 +134,38 @@ public final class Yards {
         return Math.max(1, Math.round(days * foreman.daysMult(model.tier)));
     }
 
+    /**
+     * 0.22.0 (the author: "divide frame production time by amount or type of heavy industry. Normal heavy industry = 1x.
+     * Civilian heavy production = 0.8x. Orbital works = 1.5x. AOTD upgrades after that = 4x"): days at this colony.
+     */
+    public static int orderDays(Catalog.Model model, Foremen.Def foreman, MarketAPI yard) {
+        return Math.max(1, Math.round(orderDays(model, foreman) / speed(yard)));
+    }
+
+    /** How fast this colony's yard builds: frames.json yard.speed by its heavy industry's id (1 for one not listed). */
+    public static float speed(MarketAPI m) {
+        if (m == null) return 1f;
+        float best = 0f;
+        for (Industry i : heavy(m)) {
+            Float s = Catalog.get().yardSpeed.get(i.getId());
+            best = Math.max(best, s == null ? 1f : s);
+        }
+        return best <= 0f ? 1f : best;
+    }
+
     /** Why this model cannot be ordered at this colony now, or null when it can. */
     public static String cannotOrder(Catalog.Model model, MarketAPI yard) {
         return cannotOrder(model, yard, null);
     }
 
     public static String cannotOrder(Catalog.Model model, MarketAPI yard, String foremanId) {
-        if (yard == null) return "No colony of yours has Heavy Industry.";
+        if (yard == null) return "You don't own a colony with Heavy Industry.";
         if (!known(model)) return "You do not have its blueprint.";
         // 0.14.0 (FZ-31): the drive bubble's top tier.
         String bubble = fromzero.frames.Bubble.cannotHold(model);
         if (bubble != null) return bubble;
+        String limit = fromzero.frames.Frames.cannotAdd();
+        if (limit != null) return limit;
         if (foremanId != null && !Foremen.isHired(foremanId)) return "That foreman does not work for you.";
         if (maxTier(yard) < model.tier) {
             return yard.getName() + " builds up to tier " + Catalog.roman(maxTier(yard)) + ". Orbital Works or a nanoforge builds every"
@@ -172,7 +193,7 @@ public final class Yards {
         j.model = model.id;
         j.marketId = yard.getId();
         j.foreman = foremanId;
-        j.days = orderDays(model, fd);
+        j.days = orderDays(model, fd, yard);
         for (Requirement r : cost.list()) {
             if (r instanceof Requirement.Credits) j.paidCredits += ((Requirement.Credits) r).amount;
             if (r instanceof Requirement.Commodity) {

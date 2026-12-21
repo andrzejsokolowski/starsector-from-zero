@@ -2,7 +2,7 @@
 	"properties": [
 		{"id": "weight", "name": "Weight", "desc": "The frame's own weight. Modules add theirs."},
 		{"id": "fuel", "name": "Fuel efficiency", "desc": "Fuel burned per light-year for each point of weight."},
-		{"id": "stealth", "name": "Stealth", "desc": "Sensor profile, by the frame's size. Only your five most visible frames count."},
+		{"id": "stealth", "name": "Stealth", "desc": "Sensor profile, set by the frame's tier."},
 		{"id": "maintenance", "name": "Maintenance", "desc": "Supplies the frame itself uses each month."},
 		{"id": "engines", "name": "Engines", "desc": "How hard the frame pushes its fleet's drive bubble."}
 	],
@@ -70,20 +70,17 @@
 	"#models": "0.19.0 (FZ-87, FZ-90, FZ-91): three frames per tier, each in its tier's look: two frames and a plus frame (plus: true, shown as III+), an upgraded one unlocked by the next tier's research node, never sold by merchants. Grids are one cell size per frame.",
 	"models": [
 		{"id": "raft", "name": "Raft", "tier": 1, "price": 25000, "art": "raft",
-			"desc": "A light frame: two small pods on a truss.",
 			"grades": {"weight": "D", "fuel": "E", "stealth": "C", "maintenance": "C", "engines": "E"},
 			"grid": {"cell": 35.77, "bays": [
 				{"x": 12.7, "y": 140.5, "cols": 2, "rows": 3},
 				{"x": 156.7, "y": 140.5, "cols": 2, "rows": 3}]}},
 		{"id": "crate", "name": "Crate", "tier": 1, "price": 30000, "art": "crate",
-			"desc": "A small, heavy frame: one hold of four by three, and one more behind the cockpit.",
 			"grades": {"weight": "F", "fuel": "E", "stealth": "F", "maintenance": "B", "engines": "D"},
 			"grid": {"cell": 40.54, "bays": [
 				{"x": 92.9, "y": 93.5, "cols": 1, "rows": 1},
 				{"x": 31.9, "y": 152.1, "cols": 4, "rows": 3}]}},
 		{"id": "spindle", "name": "Spindle", "tier": 1, "plus": true, "price": 45000, "art": "spindle",
-			"desc": "A long, narrow frame of six small rings and a spine.",
-			"grades": {"weight": "D", "fuel": "C", "stealth": "D", "maintenance": "E", "engines": "C"},
+			"grades": {"weight": "D", "fuel": "C", "stealth": "A", "maintenance": "E", "engines": "C"},
 			"grid": {"cell": 22.33, "bays": [
 				{"x": 10.2, "y": 91.4, "cols": 1, "rows": 2},
 				{"x": 85.2, "y": 91.4, "cols": 1, "rows": 2},
@@ -93,7 +90,6 @@
 				{"x": 85.2, "y": 234.9, "cols": 1, "rows": 2},
 				{"x": 47.1, "y": 107.9, "cols": 1, "rows": 7}]}},
 		{"id": "barge", "name": "Barge", "tier": 2, "price": 85000, "art": "barge",
-			"desc": "A slow frame of four deep holds, apart from each other.",
 			"grades": {"weight": "E", "fuel": "D", "stealth": "E", "maintenance": "C", "engines": "D"},
 			"grid": {"cell": 28.44, "bays": [
 				{"x": 46.5, "y": 89.6, "cols": 2, "rows": 3},
@@ -101,7 +97,6 @@
 				{"x": 46.5, "y": 209.6, "cols": 2, "rows": 3},
 				{"x": 131.7, "y": 209.6, "cols": 2, "rows": 3}]}},
 		{"id": "trellis", "name": "Trellis", "tier": 2, "price": 95000, "art": "trellis",
-			"desc": "An open truss frame of four rings and a long spine.",
 			"grades": {"weight": "C", "fuel": "D", "stealth": "E", "maintenance": "E", "engines": "D"},
 			"grid": {"cell": 32.38, "bays": [
 				{"x": 14.3, "y": 96.5, "cols": 2, "rows": 2},
@@ -110,50 +105,42 @@
 				{"x": 163.4, "y": 209.9, "cols": 2, "rows": 2},
 				{"x": 104.9, "y": 98.2, "cols": 1, "rows": 6}]}},
 		{"id": "caravel", "name": "Caravel", "tier": 2, "plus": true, "price": 150000, "art": "caravel",
-			"desc": "A midline frame rebuilt with high tech parts: one hold and two side pods.",
 			"grades": {"weight": "D", "fuel": "C", "stealth": "D", "maintenance": "D", "engines": "C"},
 			"grid": {"cell": 32.87, "bays": [
 				{"x": 24.0, "y": 189.3, "cols": 2, "rows": 3},
 				{"x": 106.7, "y": 107.4, "cols": 4, "rows": 6},
 				{"x": 255.8, "y": 189.3, "cols": 2, "rows": 3}]}},
 		{"id": "hulk", "name": "Hulk", "tier": 3, "price": 240000, "art": "hulk",
-			"desc": "A frame of one huge hold, where every module sits next to the others.",
 			"grades": {"weight": "E", "fuel": "E", "stealth": "F", "maintenance": "B", "engines": "C"},
 			"grid": {"cell": 23.68, "bays": [
 				{"x": 58.9, "y": 62.8, "cols": 6, "rows": 9}]}},
 		{"id": "clipper", "name": "Clipper", "tier": 3, "price": 260000, "art": "clipper",
-			"desc": "A sleek frame with twin holds and a small nose hold.",
 			"grades": {"weight": "D", "fuel": "C", "stealth": "D", "maintenance": "D", "engines": "B"},
 			"grid": {"cell": 21.98, "bays": [
 				{"x": 110.4, "y": 92.1, "cols": 2, "rows": 2},
 				{"x": 56.0, "y": 157.9, "cols": 3, "rows": 8},
 				{"x": 143.1, "y": 157.9, "cols": 3, "rows": 8}]}},
 		{"id": "galleon", "name": "Galleon", "tier": 3, "plus": true, "price": 400000, "art": "galleon",
-			"desc": "A high tech frame rebuilt with Remnant parts: one wide hold and two wing holds.",
 			"grades": {"weight": "D", "fuel": "C", "stealth": "D", "maintenance": "C", "engines": "B"},
 			"grid": {"cell": 25.58, "bays": [
 				{"x": 82.9, "y": 102.1, "cols": 6, "rows": 8},
 				{"x": 20.3, "y": 205.1, "cols": 2, "rows": 3},
 				{"x": 248.6, "y": 205.1, "cols": 2, "rows": 3}]}},
 		{"id": "carrack", "name": "Carrack", "tier": 4, "price": 620000, "art": "carrack",
-			"desc": "A big frame with one wide hold.",
 			"grades": {"weight": "D", "fuel": "D", "stealth": "D", "maintenance": "C", "engines": "C"},
 			"grid": {"cell": 19.29, "bays": [
 				{"x": 87.1, "y": 96.4, "cols": 6, "rows": 11}]}},
 		{"id": "longhaul", "name": "Longhaul", "tier": 4, "price": 580000, "art": "longhaul",
-			"desc": "A frame for long trips: one long, armored hold that burns little fuel.",
 			"grades": {"weight": "D", "fuel": "B", "stealth": "D", "maintenance": "D", "engines": "C"},
 			"grid": {"cell": 16.66, "bays": [
 				{"x": 47.4, "y": 67.9, "cols": 4, "rows": 16}]}},
 		{"id": "bulwark", "name": "Bulwark", "tier": 4, "plus": true, "price": 1000000, "art": "bulwark",
-			"desc": "A Remnant frame rebuilt with Threat parts: one long hold and two side holds.",
 			"grades": {"weight": "C", "fuel": "C", "stealth": "D", "maintenance": "C", "engines": "B"},
 			"grid": {"cell": 21.66, "bays": [
 				{"x": 90.1, "y": 96.5, "cols": 6, "rows": 10},
 				{"x": 15.1, "y": 139.8, "cols": 3, "rows": 4},
 				{"x": 229.6, "y": 139.8, "cols": 3, "rows": 4}]}},
 		{"id": "ark", "name": "Ark", "tier": 5, "price": 1500000, "art": "ark",
-			"desc": "A colony frame: a big hold, two rings and a spine.",
 			"grades": {"weight": "E", "fuel": "D", "stealth": "A", "maintenance": "E", "engines": "B"},
 			"grid": {"cell": 12.93, "bays": [
 				{"x": 72.3, "y": 196.6, "cols": 8, "rows": 8},
@@ -161,12 +148,10 @@
 				{"x": 170.0, "y": 95.7, "cols": 4, "rows": 4},
 				{"x": 111.0, "y": 91.2, "cols": 2, "rows": 6}]}},
 		{"id": "cradle", "name": "Cradle", "tier": 5, "price": 1700000, "art": "cradle",
-			"desc": "A fast, light frame with one long hold.",
-			"grades": {"weight": "C", "fuel": "C", "stealth": "A", "maintenance": "F", "engines": "B"},
+			"grades": {"weight": "C", "fuel": "S+", "stealth": "S+", "maintenance": "S+", "engines": "B"},
 			"grid": {"cell": 18.68, "bays": [
 				{"x": 87.1, "y": 98.6, "cols": 5, "rows": 11}]}},
 		{"id": "reliquary", "name": "Reliquary", "tier": 5, "plus": true, "price": 2500000, "art": "reliquary",
-			"desc": "A Threat frame grown through with Shrouded ribs: a nose hold, a core hold and two side holds.",
 			"grades": {"weight": "C", "fuel": "B", "stealth": "A", "maintenance": "E", "engines": "B"},
 			"grid": {"cell": 15.39, "bays": [
 				{"x": 101.9, "y": 74.6, "cols": 4, "rows": 3},
@@ -174,7 +159,6 @@
 				{"x": 17.0, "y": 144.2, "cols": 3, "rows": 8},
 				{"x": 202.7, "y": 144.2, "cols": 3, "rows": 8}]}},
 		{"id": "leviathan", "name": "Leviathan", "tier": 6, "price": 3800000, "art": "leviathan",
-			"desc": "Something grown, not built: an open ring of holds around an eye.",
 			"grades": {"weight": "C", "fuel": "B", "stealth": "B", "maintenance": "C", "engines": "B"},
 			"grid": {"cell": 13.48, "bays": [
 				{"x": 42.5, "y": 14.7, "cols": 12, "rows": 3},
@@ -186,7 +170,6 @@
 				{"x": 69.3, "y": 272.1, "cols": 2, "rows": 6},
 				{"x": 150.3, "y": 272.1, "cols": 2, "rows": 6}]}},
 		{"id": "maw", "name": "Maw", "tier": 6, "price": 3500000, "art": "maw",
-			"desc": "An open jaw of holds around a hanging tongue.",
 			"grades": {"weight": "C", "fuel": "C", "stealth": "B", "maintenance": "B", "engines": "B"},
 			"grid": {"cell": 21.41, "bays": [
 				{"x": 11.6, "y": 11.9, "cols": 4, "rows": 10},
@@ -194,7 +177,6 @@
 				{"x": 11.9, "y": 237.6, "cols": 14, "rows": 4},
 				{"x": 119.1, "y": 86.9, "cols": 4, "rows": 6}]}},
 		{"id": "chimera", "name": "Chimera", "tier": 6, "plus": true, "price": 5000000, "art": "chimera",
-			"desc": "A Shrouded frame shot through with Omega crystal: a core, side holds and four shard holds.",
 			"grades": {"weight": "B", "fuel": "B", "stealth": "B", "maintenance": "B", "engines": "A"},
 			"grid": {"cell": 16.36, "bays": [
 				{"x": 23.8, "y": 132.3, "cols": 3, "rows": 8},
@@ -207,7 +189,6 @@
 				{"x": 39.8, "y": 271.3, "cols": 4, "rows": 4, "mask": ["####", ".###", "..##", "...#"]},
 				{"x": 219.0, "y": 271.3, "cols": 4, "rows": 4, "mask": ["####", "###.", "##..", "#..."]}]}},
 		{"id": "argosy", "name": "Argosy", "tier": 7, "price": 11000000, "art": "argosy",
-			"desc": "The ultimate frame: a fractal of a core hold, four arms and four shard holds.",
 			"grades": {"weight": "S", "fuel": "A", "stealth": "B", "maintenance": "S", "engines": "S+"},
 			"grid": {"cell": 11.05, "bays": [
 				{"x": 87.4, "y": 141.1, "cols": 10, "rows": 11},
@@ -220,7 +201,6 @@
 				{"x": 35.4, "y": 256.0, "cols": 4, "rows": 4, "mask": ["####", ".###", "..##", "...#"]},
 				{"x": 205.7, "y": 256.0, "cols": 4, "rows": 4, "mask": ["####", "###.", "##..", "#..."]}]}},
 		{"id": "trident", "name": "Trident", "tier": 7, "price": 9000000, "art": "trident",
-			"desc": "A crystal trident: three prongs, a crossbar and a long shaft.",
 			"grades": {"weight": "A", "fuel": "S", "stealth": "B", "maintenance": "A", "engines": "S"},
 			"grid": {"cell": 11.01, "bays": [
 				{"x": 33.9, "y": 93.3, "cols": 2, "rows": 3},
@@ -251,7 +231,10 @@
 	"fleet": {
 		"tugThrust": {"FRIGATE": 150, "DESTROYER": 250, "CRUISER": 400, "CAPITAL_SHIP": 600},
 		"#burn": "0.18.4 (FZ-81, the author picked 'Ratio-based burn'): base burn = baseBurn at drive bubble tier I, plus bubbleBurn for each tier above it, plus research. Extra burn: burnPerDoubling for each doubling of thrust over weight (whole levels toward 0), within +-maxExtraBurn; weight over thrust the same downward. 0.18.5 (the author: 'the vanilla game limits the burn of higher tier freighters and stuff to 6. With skills and militarized civilian ships/augmented drive field that can go up to 10'): base 6, no bubble burn, extra -2 to +2 (1.5 times +1, twice +2); with the +1 research node 9 at most, skills on top.",
-		"baseBurn": 6, "bubbleBurn": 0, "burnPerDoubling": 2, "maxExtraBurn": 2,
+		"#burnSteps": "0.22.0 (FZ-81 Changes 3, the author: '1x = 0 burn. 1.20x = +1, 1.65 = +2, 2x = +3 burn. I want the burn, with a super burn oriented fleet, to go up to ~14 with skills'): extra burn +1 for each step that thrust over weight reaches (his three, then 2.5x +4, 3x +5, 4x +6: base 6, +1 research, +6, about +1 from skills is 14). Weight over thrust the same steps downward, at most maxBurnLoss.",
+		"baseBurn": 6, "bubbleBurn": 0, "burnSteps": [1.2, 1.65, 2.0, 2.5, 3.0, 4.0], "maxBurnLoss": 3,
+		"#frameLimit": "0.22.0 (the author: 'a limit on frames you can have. Starting out with 4, upgradable to 8 with research'): frames owned plus on order; research bonus frames adds to it (four Drive bubble capacity nodes, +1 each).",
+		"frameLimit": 4,
 		"maxBurn": 20,
 		"frameThrust": 3.2,
 		"tugMods": ["tow_cable", "specialsphmod_fullerene_tow_cable", "aEP_Tugboat"],
@@ -263,7 +246,9 @@
 	"yard": {
 		"basicMaxTier": 3,
 		"advancedMaxTier": 7,
-		"advancedIndustries": ["orbitalworks", "triheavy"],
+		"advancedIndustries": ["orbitalworks", "triheavy", "hegeheavy", "aotd_macro_industrial_complex"],
+		"#speed": "0.22.0 (the author: 'divide frame production time by amount or type of heavy industry. Normal heavy industry = 1x. Civilian heavy production = 0.8x. Orbital works = 1.5x. AOTD upgrades after that = 4x'): order days divided by this, by the colony's heavy industry. AoTD Vaults of Knowledge: aotd_civilian_heavy_prod (Civilian Heavy Production), triheavy (Orbital Skunkworks Facility), hegeheavy (Orbital Fleetwork Facility), aotd_macro_industrial_complex (Macro-Industrial Complex).",
+		"speed": {"heavyindustry": 1.0, "aotd_civilian_heavy_prod": 0.8, "orbitalworks": 1.5, "triheavy": 4.0, "hegeheavy": 4.0, "aotd_macro_industrial_complex": 4.0},
 		"advancedItems": ["pristine_nanoforge", "corrupted_nanoforge"],
 		"orderPriceMult": 0.6,
 		"startBlueprints": ["crate"],

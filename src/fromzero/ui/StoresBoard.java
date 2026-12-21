@@ -268,7 +268,7 @@ final class StoresBoard {
         }
     }
 
-    private static String[] stabilityLines() {
+    static String[] stabilityLines() {
         Modules mods = Modules.get();
         java.util.List<String> out = new java.util.ArrayList<>();
         out.add("Stability " + FrameCard.num(Stores.stability()) + " of " + FrameCard.num(mods.stabilityMax) + ":");
@@ -277,6 +277,9 @@ final class StoresBoard {
         if (ch != 0f) {
             out.add("    Captains' Charisma: " + (ch > 0 ? Canvas.green("+" + FrameCard.one(ch)) : Canvas.red(FrameCard.one(ch))));
         }
+        // 0.22.0 (FZ-84 Changes): research upgrades.
+        float res = fromzero.research.Research.bonus("stability");
+        if (res != 0f) out.add("    Research: " + Canvas.green("+" + FrameCard.short1(res)));
         // 0.13.0 (FZ-64): the frames' decisions.
         float dec = Stores.decisions();
         if (dec != 0f) {
@@ -294,6 +297,8 @@ final class StoresBoard {
             out.add("    Short of " + Stores.name(e.getKey()) + ": " + Canvas.red("-" + FrameCard.one(wgt * Math.min(1f,
                     e.getValue()))));
         }
+        // 0.22.0 (the author's words for it).
+        out.add("Can be raised by entertainment decks, certain captains and research upgrades.");
         return out.toArray(new String[0]);
     }
 

@@ -210,7 +210,9 @@ public final class Research {
                     fromzero.frames.Catalog.Model m = fromzero.frames.Catalog.get().models.get(id);
                     names.add(m == null ? id : "Tier " + fromzero.frames.Catalog.tierName(m) + " " + m.name);
                 }
-                out.add("Unlock: " + String.join(", ", names) + " frames to order at your colonies.");
+                // 0.22.0 (the author on "to order at your colonies": "strictly wrong - You can buy frames up to tier
+                // III"): what it unlocks is building them in your own colonies' yards; merchants sell without it.
+                out.add("Unlock: building " + String.join(", ", names) + " frames in your colonies' yards.");
             }
             for (String id : e.fittings) {
                 fromzero.flotilla.Upgrades.Fitting f = null;

@@ -832,3 +832,38 @@ the shape to be more circular too"):
   globe as the style picture; notches warped onto the 20% / 80% cell lines (`fz98_ent_fit.py <in> 0.2 <out>`); master
   `xl_tank_fz98b_master.jpg`. Lesson: when a picture's subject is round, change the footprint to match instead of
   squeezing it into the old one.
+
+0.22.0 (the author's 31 notes of 2026-12-21 on FZ-41, FZ-81, FZ-84, FZ-91, FZ-93, FZ-97, FZ-98, all quoted on FZ-99, plus
+"no Mk. II names", "The ship's name was supposed to be Zero", a frame limit "Starting out with 4, upgradable to 8"):
+
+- Writing: no flavour lines anywhere; descriptions read like a manual (frames.json model `desc` is empty and not shown,
+  research.json `lore` was rewritten line by line). Ordinary words ("Amount"); one place explains a thing.
+- Burn: `Flotilla.burnChange(thrust, weight, steps, maxLoss)`; frames.json fleet `burnSteps` [1.2, 1.65, 2, 2.5, 3, 4] give
+  +1 to +6, the same ratios below 1 give -1 to `maxBurnLoss` (3). `burnPerDoubling` / `maxExtraBurn` are gone.
+  `FrameCard.fleetBurnLine` (Engines tooltip, Modules page) reads FleetRules' last thrust and weight.
+- Frame limit: frames.json fleet `frameLimit` 4 + research bonus `frames` (nodes h_cap1 to h_cap4, Hulls line 1).
+  `Frames.limit`, `counted` (owned plus orders), `cannotAdd`; checked by `Merchants.buy`, the merchant's Buy button and
+  `Yards.cannotOrder`. The Frames tab shows n/limit.
+- Yard speed: frames.json yard `speed` by industry id (the best one at the colony counts); `Yards.orderDays(model, foreman,
+  yard)`. hegeheavy and aotd_macro_industrial_complex count as advanced industries.
+- `Frames.add` and `Frames.remove` call `Workshop.refreshFleet()` (when a sector exists), so supplies and fuel follow at
+  once (the author: frames added did not change maintenance or the fuel marker).
+- Stability: research bonus `stability` (f_welfare1, f_welfare2, Fleet line 11). `StoresBoard.stabilityLines()` is shared by
+  the Stores page and the Crew page's new Stability meter. Charisma: captains.json charisma `work` and `stability` per
+  grade; `Captains.work` = Operations + Charisma; `Stores.charisma()` sums all captains.
+- Production: `ProductionBoard.codexId` (CodexDataV2 ship, weapon or fighter entry) and `Global.getSettings().showCodex`;
+  `TooltipMakerAPI.setCodexEntryId` does not work on Canvas tooltips. Item tooltips list stats (`LeaderBoard.facts` for
+  hulls, `WeaponAPI.DerivedWeaponStatsAPI` for weapons). Wrapped card lines are measured (`autoSizeToWidth`).
+- Leader: `State.leaderTop` keeps the highest step reached; `Upgrade.top`, `next` (after the top), `cannotPick`, `pick` (docked,
+  free). LeaderBoard's strip lists steps 0 to top; click one (`ld_pick:i`).
+- Hex Shields is gone (class, icons, hull mod row, t12/t13 built-ins). `Ladder.addTriadShields` adds Triad Shields
+  (`niko_triadShields`, hull mod `TS_triadShieldsHullmod`, a MagicLib subsystem the AI switches on, key Y) as a built-in to the
+  Omega step hulls at app load, only when that mod is enabled. Checked in a harness battle: the skinshield took Heavy Mauler
+  shells with no hull damage. Raw `applyDamage` calls with no projectile get past it.
+- Leader hulls (art-source/leader/hulls.py, then `python hulls.py csv`): Sledge, Nimbus, Sentinel replace the Mk. II names;
+  leader.json step 0 `rename` is Zero. Phase Skimmer: SHIP_SYSTEM row in descriptions.csv. `TemporalSubsystem.getBriefText`
+  returns null (MagicLib hides the brief).
+- Alpha Omega sprite: four painted sockets with no slot were cloned over from nearby hull (session script
+  `fz99_ao_fill.py`, the old sprite kept in the session scratchpad). Check every hull's slots against its sprite
+  (`hulls.py preview <id>`) after any art pass.
+- Console: FZLeaderStep was renamed FZSetLeaderLevel (class, commands.csv row).

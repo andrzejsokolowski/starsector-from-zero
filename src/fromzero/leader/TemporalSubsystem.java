@@ -138,6 +138,7 @@ public class TemporalSubsystem extends MagicSubsystem {
 
     @Override
     public String getBriefText() {
-        return "Time runs " + (int) TemporalKey.TIME_MULT + " times faster for the ship.";
+        // 0.22.0 (the author: "we dont need a "brief:" description of temporal shell"): null, so MagicLib draws none.
+        return null;
     }
 }

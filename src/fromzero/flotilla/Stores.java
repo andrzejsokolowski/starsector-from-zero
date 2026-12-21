@@ -217,16 +217,18 @@ public final class Stores {
         return capacity(Frames.owned());
     }
 
-    /** The average Charisma stability of captains on frames (0 with none). */
+    /**
+     * The Charisma stability of captains on frames, added up. 0.22.0 (FZ-84 Changes, the author: "S tier charismatics
+     * should contribute +1 stab to the fleet as a whole"): only S gives any (+1 each); Charisma's other grades work as a
+     * work bonus on their frame (Captains.work).
+     */
     public static float charisma() {
         float sum = 0f;
-        int n = 0;
         for (fromzero.captains.Captain c : fromzero.captains.Captains.hired()) {
             if (c.frameId == null || Frames.find(c.frameId) == null) continue;
             sum += fromzero.captains.Captains.stability(c);
-            n++;
         }
-        return n == 0 ? 0f : sum / n;
+        return sum;
     }
 
     /** 0.13.0 (FZ-64): what the frames' decisions add to stability. */
@@ -248,8 +250,8 @@ public final class Stores {
     }
 
     public static float stability() {
-        return stability(charisma() + decisions() + entertainment() + crewStability(Crew.embarked()),
-                State.get().shortages());
+        return stability(charisma() + decisions() + entertainment() + crewStability(Crew.embarked())
+                + fromzero.research.Research.bonus("stability"), State.get().shortages());
     }
 
     /**

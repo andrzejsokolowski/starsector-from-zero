@@ -50,6 +50,31 @@ public final class Ladder {
         return current;
     }
 
+    /** 0.22.0: Triad Shields' hull mod (mod niko_triadShields), built into the Omega hulls when that mod is on. */
+    public static final String TRIAD_SHIELDS = "TS_triadShieldsHullmod";
+    public static final String TRIAD_MOD = "niko_triadShields";
+
+    /**
+     * 0.22.0 (the author: "Dump the hex shields. Replace them with Triad shields hullmod. If you dont have it installed, oh
+     * well. You dont get it."): with Triad Shields on, its hull mod becomes built in on every Omega step's hull. Called once
+     * at application load, after the hull specs exist.
+     */
+    public static void addTriadShields() {
+        com.fs.starfarer.api.SettingsAPI s = com.fs.starfarer.api.Global.getSettings();
+        if (!s.getModManager().isModEnabled(TRIAD_MOD)) return;
+        try {
+            if (s.getHullModSpec(TRIAD_SHIELDS) == null) return;
+        } catch (RuntimeException e) {
+            return;
+        }
+        if (current == null) return;
+        for (Step step : current.steps) {
+            if (!"omega".equals(step.era)) continue;
+            com.fs.starfarer.api.combat.ShipHullSpecAPI h = s.getHullSpec(step.hullId);
+            if (h != null && !h.isBuiltInMod(TRIAD_SHIELDS)) h.addBuiltInMod(TRIAD_SHIELDS);
+        }
+    }
+
     public static void set(Ladder l) {
         current = l;
     }

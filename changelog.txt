@@ -1,3 +1,24 @@
+Version 0.22.0 (2026-12-21)
+- Frame limit: 4 frames at the start (orders count too), up to 8 with the new research Drive bubble capacity I to IV.
+- Extra burn from thrust over weight comes in steps: 1.2 times +1, 1.65 times +2, twice +3, 2.5 times +4, 3 times +5, 4 times +6. More weight than thrust costs up to -3.
+- Frame orders are faster at better industries: Heavy Industry 1x, AoTD Civilian Heavy Production 0.8x, Orbital Works 1.5x, the AoTD heavy industry upgrades 4x.
+- Fixed: buying, ordering or removing a frame did not change the fleet's supplies and fuel use until later.
+- Your frames can be sorted by weight.
+- Frame descriptions removed.
+- Grade tooltips are shorter: fuel efficiency gives fuel per light year, stealth names the tier that sets the sensor profile, maintenance gives supplies a month, engines give thrust and the fleet's burn.
+- The specialization tooltip shows only the frame's own set bonus, with its levels.
+- Cradle: fuel efficiency, stealth and maintenance S+. Spindle: stealth A.
+- Stability is shown on the Crew page. New research Crew welfare I and II: +1 stability each.
+- Captains: Charisma now changes work speed (-15% at F to +15% at S) and only S adds stability (+1). Several captains add up.
+- Research descriptions rewritten as plain technical lines. Frame tier research says which frames it lets your colonies build.
+- Production: a blueprint's tooltip lists its stats, and a View in the Codex button opens its Codex entry.
+- Leader page: pick any leader design you have reached (docked, free).
+- Leader ships: the start ship is named Zero; Anvil Mk. II, Aureole Mk. II and Vigil Mk. II are now Sledge, Nimbus and Sentinel; plain descriptions.
+- Hex Shields removed. With the Triad Shields mod installed, the Omega leader ships have Triad Shields built in.
+- Phase Skimmer has a description. Temporal Shell no longer shows a brief line.
+- Alpha Omega: sockets painted on the hull without a mount are gone.
+- Console: FZLeaderStep is now FZSetLeaderLevel.
+
 Version 0.21.10 (2026-12-21)
 - The Fuel Tank (XL) is round: 5 by 5 without the corners (still 21 cells), one giant globe that fills it. It no longer fits holds narrower than 5 (Clipper, Longhaul, Maw, Trident).
 

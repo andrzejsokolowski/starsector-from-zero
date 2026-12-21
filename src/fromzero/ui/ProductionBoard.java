@@ -299,10 +299,56 @@ final class ProductionBoard {
         List<String> out = new ArrayList<>();
         out.add(Canvas.yellow(it.name));
         out.add(it.size + ", " + it.type + ", " + it.design + ".");
-        out.add("Base value " + Misc.getDGSCredits(it.value) + ": that is the work it takes and its price.");
+        // 0.22.0 (the author: "add a way to hover over an item in the production screen to view it's codex entry ...
+        // Right now I can click on a ship and have no idea wtf im doing"): its main numbers here, the Codex from the card.
+        out.addAll(stats(it));
+        out.add("Base value " + Misc.getDGSCredits(it.value) + ".");
         out.add(needsLine(it));
-        if (ProdJob.SHIP.equals(it.kind)) out.add("Comes as a bare hull: build its weapons and wings here too.");
         return out.toArray(new String[0]);
+    }
+
+    /** The item's main numbers: a hull's mounts, defense, OP, hull, armor, flux; a weapon's or a wing's own. */
+    private static List<String> stats(Item it) {
+        List<String> out = new ArrayList<>();
+        try {
+            if (ProdJob.SHIP.equals(it.kind)) {
+                out.addAll(LeaderBoard.facts(Global.getSettings().getHullSpec(it.id)));
+            } else if (ProdJob.WEAPON.equals(it.kind)) {
+                com.fs.starfarer.api.loading.WeaponSpecAPI w = Global.getSettings().getWeaponSpec(it.id);
+                com.fs.starfarer.api.combat.WeaponAPI.DerivedWeaponStatsAPI d = w.getDerivedStats();
+                out.add("Range " + Canvas.yellow(Misc.getWithDGS(w.getMaxRange())) + ", ordnance points "
+                        + Canvas.yellow(Misc.getWithDGS(w.getOrdnancePointCost(null))) + ".");
+                out.add("Damage per second " + Canvas.yellow(Misc.getWithDGS(d.getDps())) + " (" + w.getDamageType().getDisplayName()
+                        + "), flux per second " + Canvas.yellow(Misc.getWithDGS(d.getFluxPerSecond())) + ".");
+            } else if (ProdJob.WING.equals(it.kind)) {
+                com.fs.starfarer.api.loading.FighterWingSpecAPI w = Global.getSettings().getFighterWingSpec(it.id);
+                out.add(w.getNumFighters() + " x " + w.getVariant().getHullSpec().getHullName() + ", ordnance points "
+                        + Canvas.yellow(Misc.getWithDGS(w.getOpCost(null))) + ", range " + Canvas.yellow(Misc.getWithDGS(w.getRange()))
+                        + ".");
+            }
+        } catch (RuntimeException e) {
+            // A spec a mod removed: just the name.
+        }
+        return out;
+    }
+
+    /** 0.22.0: the item's Codex entry id, or null when the Codex has none (hidden from it). */
+    private static String codexId(Item it) {
+        try {
+            String id;
+            if (ProdJob.SHIP.equals(it.kind)) {
+                com.fs.starfarer.api.combat.ShipHullSpecAPI h = Global.getSettings().getHullSpec(it.id);
+                id = com.fs.starfarer.api.impl.codex.CodexDataV2.getShipEntryId(
+                        h.getBaseHullId() != null ? h.getBaseHullId() : h.getHullId());
+            } else if (ProdJob.WEAPON.equals(it.kind)) {
+                id = com.fs.starfarer.api.impl.codex.CodexDataV2.getWeaponEntryId(it.id);
+            } else {
+                id = com.fs.starfarer.api.impl.codex.CodexDataV2.getFighterEntryId(it.id);
+            }
+            return com.fs.starfarer.api.impl.codex.CodexDataV2.getEntry(id) != null ? id : null;
+        } catch (RuntimeException e) {
+            return null;
+        }
     }
 
     private static String needsLine(Item it) {
@@ -326,16 +372,28 @@ final class ProductionBoard {
         p.text(it.design, Misc.getGrayColor(), lx, y + 20f, lw);
         p.marked(Canvas.yellow(Misc.getDGSCredits(Production.bestPrice(it))) + " each", Misc.getTextColor(), lx, y + 40f, lw);
         float d = Production.bestDays(it);
-        p.text(Float.isInfinite(d) ? "No Nanoforge of yours builds it." : days(d) + " days each at your fastest Nanoforge",
+        // 0.22.0 (the author: ""No nanoforge of yours builds it" Why the weird english? ... "You don't own a nanoforge
+        // capable of building this"").
+        com.fs.starfarer.api.ui.LabelAPI when = p.text(Float.isInfinite(d)
+                ? "You don't own a nanoforge capable of building this." : days(d) + " days each at your fastest Nanoforge",
                 Float.isInfinite(d) ? Misc.getNegativeHighlightColor() : Misc.getGrayColor(), lx, y + 60f, lw);
-        y += pic + 8f;
-        p.marked(needsLine(it), Misc.getTextColor(), x, y, w);
-        y += 20f;
+        // Long lines wrap: each is measured so the next sits under it (the Codex button covered "wings").
+        y = Math.max(y + pic, y + 60f + when.autoSizeToWidth(lw).getHeight()) + 8f;
+        com.fs.starfarer.api.ui.LabelAPI need = p.marked(needsLine(it), Misc.getTextColor(), x, y, w);
+        y += Math.max(18f, need.autoSizeToWidth(w).getHeight()) + 2f;
         if (ProdJob.SHIP.equals(it.kind)) {
-            p.text("Comes as a bare hull, without weapons or wings.", Misc.getGrayColor(), x, y, w);
+            com.fs.starfarer.api.ui.LabelAPI bare = p.text("Comes as a bare hull, without weapons or wings.",
+                    Misc.getGrayColor(), x, y, w);
+            y += Math.max(18f, bare.autoSizeToWidth(w).getHeight()) + 4f;
         }
-        y += 26f;
-        p.text("How many", Misc.getTextColor(), x, y + 4f, 80f);
+        // 0.22.0: the game's own Codex entry for it.
+        String codex = codexId(it);
+        if (codex != null) {
+            p.button("pcodex:" + codex, "View in the Codex", x, y, Math.min(200f, w), 26f, true);
+            y += 30f;
+        }
+        y += 6f;
+        p.text("Amount", Misc.getTextColor(), x, y + 4f, 80f);
         p.button("pqty:-1", "-", x + 84f, y, 30f, 26f, qty > 1);
         p.label(String.valueOf(qty), Misc.getHighlightColor(), x + 118f, y, 44f, 26f, Alignment.MID, Fonts.DEFAULT_SMALL);
         p.button("pqty:1", "+", x + 166f, y, 30f, 26f, qty < 99);
@@ -344,7 +402,7 @@ final class ProductionBoard {
         float total = Production.bestPrice(it) * qty;
         p.button("padd", "Add " + qty + " to the queue", x, y, w, 30f, true);
         p.tip(x, y, w, 30f, "Each one is paid when a Nanoforge starts it: " + Misc.getDGSCredits(total) + " for "
-                + qty + " at today's best price.", "Without a Nanoforge that builds it, it waits in the queue.");
+                + qty + " at today's best price.", "If you don't own a nanoforge capable of building it, it waits in the queue.");
     }
 
     // ---- Right: the queue ----
@@ -353,7 +411,7 @@ final class ProductionBoard {
         float bottom = y + h;
         // Your Nanoforges and their speed.
         if (forges.isEmpty()) {
-            p.text("No Nanoforge on your frames.", Misc.getNegativeHighlightColor(), x, y, w);
+            p.text("None of your frames has a Nanoforge.", Misc.getNegativeHighlightColor(), x, y, w);
         } else {
             Map<String, Integer> bySize = new LinkedHashMap<>();
             for (String letter : new String[] {"S", "M", "L", "XL"}) bySize.put(letter, 0);
@@ -409,7 +467,7 @@ final class ProductionBoard {
             p.text(status, sc, x + 44f, yy + 20f, w - 104f);
             p.tip(x, yy, w - 60f, QUEUE_ROW - 4f, (it == null ? j.spec : it.name) + (j.count > 1 ? ", " + j.count + " to make." : "."),
                     f != null ? "Being made at your Nanoforge (" + Production.sizeLetter(f) + "); the time is until the last one is done."
-                            : "Waiting for a free Nanoforge that builds it; the time is an estimate.");
+                            : "Waiting for a free nanoforge capable of building it. The time is an estimate.");
             if (it != null && j.done > 0f) {
                 float frac = Math.max(0f, Math.min(1f, j.done / Production.work(it.value)));
                 p.box(x + 44f, yy + QUEUE_ROW - 9f, (w - 104f) * Math.max(0.03f, frac), 2f, Misc.getPositiveHighlightColor(), null);
@@ -500,6 +558,8 @@ final class ProductionBoard {
             firstRow = 0;
         } else if (a.startsWith("pitem:")) {
             chosen = a.substring(6);
+        } else if (a.startsWith("pcodex:")) {
+            Global.getSettings().showCodex(a.substring(7));
         } else if (a.startsWith("pqty:")) {
             qty = Math.max(1, Math.min(99, qty + Integer.parseInt(a.substring(5))));
         } else if ("padd".equals(a)) {

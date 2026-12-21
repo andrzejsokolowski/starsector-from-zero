@@ -201,13 +201,17 @@ public final class RuntimeCheck {
         expect("a pirate Lasher does not", false,
                 fromzero.frames.Fragments.omegaType(Arrays.asList("lowtech"), "lasher", "pirates"));
         // 0.19.1 (the author: "Threat ships should have an A rating by default, shrouded shps a B").
-        for (String id : new String[] {"ark", "cradle", "reliquary"}) expect(id + " stealth A", 5, c.model(id).grade("stealth"));
+        for (String id : new String[] {"ark", "reliquary"}) expect(id + " stealth A", 5, c.model(id).grade("stealth"));
+        // 0.22.0 (FZ-91 Changes, the author: "The Tier V cradle ship needs a rebalance - IT's extremely down-sized ...
+        // Perhaps peak efficiency, stealth and maintenance?"): S+ in all three.
+        for (String p : new String[] {"fuel", "stealth", "maintenance"}) expect("cradle " + p + " S+", 7, c.model("cradle").grade(p));
+        // 0.22.0 (the author: "The spindle should be stealthier. It's a needle after all"): stealth A.
+        expect("spindle stealth A", 5, c.model("spindle").grade("stealth"));
         for (String id : new String[] {"leviathan", "maw", "chimera"}) expect(id + " stealth B", 4, c.model(id).grade("stealth"));
         // 0.19.2 (the author: "an omega frame should be more detectible/the same as a threat frame ... make them tradeoff that
         // stealth in another way"): Omega frames stealth B; Threat frames pay for their A in supplies, Maintenance E or F.
         for (String id : new String[] {"argosy", "trident"}) expect(id + " stealth B", 4, c.model(id).grade("stealth"));
         expect("ark maintenance E", 1, c.model("ark").grade("maintenance"));
-        expect("cradle maintenance F", 0, c.model("cradle").grade("maintenance"));
         expect("reliquary maintenance E", 1, c.model("reliquary").grade("maintenance"));
         // The author: "Given all possible upgrades/research/captain buffs - Make it possible to attain S on everything (for
         // omega ships)". The most steps by property, from the data (best frame trait, yard bonus, best foreman, Light alloys,
@@ -260,6 +264,9 @@ public final class RuntimeCheck {
         for (Catalog.Model m : c.allModels()) {
             for (String p : c.properties.keySet()) {
                 int g = m.grade(p);
+                // 0.22.0: the Spindle's stealth and the Cradle are the author's exceptions (see above).
+                boolean exception = m.id.equals("cradle") || (m.id.equals("spindle") && Catalog.STEALTH.equals(p));
+                if (exception) continue;
                 if (m.tier <= 2 && !Catalog.MAINTENANCE.equals(p)) expect(m.id + " " + p + " at most C", true, g <= 3);
                 // 0.19.0: only tiers VI and VII go past B (the author on the Omega tier: "amazing stats").
                 // 0.19.1: Threat frames (tier V) have stealth A.
@@ -370,24 +377,31 @@ public final class RuntimeCheck {
         // burn from thrust divided by weight, the same at any fleet size. 0.18.5 (the author: "the vanilla game limits the
         // burn of higher tier frreighters and stuff to 6 ... can go up to 10"): 2 for each doubling, within -2 and +2,
         // base 6 at every drive bubble tier.
+        // 0.22.0 (FZ-81 Changes 3, the author: "1x = 0 burn. 1.20x = +1, 1.65 = +2, 2x = +3 burn ... up to ~14 with
+        // skills"): +1 for each step reached, then 2.5x +4, 3x +5, 4x +6; weight over thrust down to -3.
         Catalog cat = Catalog.get();
-        float per = cat.burnPerDoubling, most = cat.maxExtraBurn;
-        expect("2 burn per doubling", 2f, per);
-        expect("at most 2 either way", 2f, most);
-        expect("thrust equal to weight: +0", 0, fromzero.flotilla.Flotilla.burnChange(900f, 900f, per, most));
-        expect("1.1 times: +0", 0, fromzero.flotilla.Flotilla.burnChange(990f, 900f, per, most));
-        expect("1.5 times: +1", 1, fromzero.flotilla.Flotilla.burnChange(1350f, 900f, per, most));
-        expect("twice: +2", 2, fromzero.flotilla.Flotilla.burnChange(1800f, 900f, per, most));
-        expect("five times: still +2", 2, fromzero.flotilla.Flotilla.burnChange(4500f, 900f, per, most));
-        expect("the same ratio at ten times the size: +1", 1, fromzero.flotilla.Flotilla.burnChange(13500f, 9000f, per, most));
-        expect("weight 1.5 times thrust: -1", -1, fromzero.flotilla.Flotilla.burnChange(900f, 1350f, per, most));
-        expect("weight twice thrust: -2", -2, fromzero.flotilla.Flotilla.burnChange(900f, 1800f, per, most));
-        expect("no thrust: -2", -2, fromzero.flotilla.Flotilla.burnChange(0f, 1800f, per, most));
-        expect("no frames: +0", 0, fromzero.flotilla.Flotilla.burnChange(600f, 0f, per, most));
-        // The old +38 case: an empty tier 5 frame's engines against its weight.
-        expect("base 6, +2 at most", 8f, fromzero.flotilla.Flotilla.burn(6f, 9000f, 2400f, per, most, 20f));
-        expect("never below burn 1", 1f, fromzero.flotilla.Flotilla.burn(2f, 0f, 2000f, per, most, 20f));
-        expect("never above the top", 20f, fromzero.flotilla.Flotilla.burn(19f, 5000f, 1000f, per, most, 20f));
+        float[] st = cat.burnSteps;
+        int loss = cat.maxBurnLoss;
+        expect("six steps", 6, st.length);
+        expect("thrust equal to weight: +0", 0, fromzero.flotilla.Flotilla.burnChange(900f, 900f, st, loss));
+        expect("1.1 times: +0", 0, fromzero.flotilla.Flotilla.burnChange(990f, 900f, st, loss));
+        expect("1.2 times: +1", 1, fromzero.flotilla.Flotilla.burnChange(1080f, 900f, st, loss));
+        expect("1.65 times: +2", 2, fromzero.flotilla.Flotilla.burnChange(1485f, 900f, st, loss));
+        expect("twice: +3", 3, fromzero.flotilla.Flotilla.burnChange(1800f, 900f, st, loss));
+        expect("2.5 times: +4", 4, fromzero.flotilla.Flotilla.burnChange(2250f, 900f, st, loss));
+        expect("3 times: +5", 5, fromzero.flotilla.Flotilla.burnChange(2700f, 900f, st, loss));
+        expect("4 times: +6", 6, fromzero.flotilla.Flotilla.burnChange(3600f, 900f, st, loss));
+        expect("ten times: still +6", 6, fromzero.flotilla.Flotilla.burnChange(9000f, 900f, st, loss));
+        expect("the same ratio at ten times the size: +1", 1, fromzero.flotilla.Flotilla.burnChange(13500f, 9000f, st, loss));
+        expect("weight 1.2 times thrust: -1", -1, fromzero.flotilla.Flotilla.burnChange(900f, 1080f, st, loss));
+        expect("weight twice thrust: -3", -3, fromzero.flotilla.Flotilla.burnChange(900f, 1800f, st, loss));
+        expect("weight ten times thrust: still -3", -3, fromzero.flotilla.Flotilla.burnChange(900f, 9000f, st, loss));
+        expect("no thrust: -3", -3, fromzero.flotilla.Flotilla.burnChange(0f, 1800f, st, loss));
+        expect("no frames: +0", 0, fromzero.flotilla.Flotilla.burnChange(600f, 0f, st, loss));
+        // A burn fleet: base 6, research +1, four times the thrust: 13, skills on top.
+        expect("base 7 and +6", 13f, fromzero.flotilla.Flotilla.burn(7f, 9600f, 2400f, st, loss, 20f));
+        expect("never below burn 1", 1f, fromzero.flotilla.Flotilla.burn(2f, 0f, 2000f, st, loss, 20f));
+        expect("never above the top", 20f, fromzero.flotilla.Flotilla.burn(19f, 5000f, 1000f, st, loss, 20f));
         expect("tier I base burn 6", 6f, fromzero.flotilla.Flotilla.bubbleBase(1));
         expect("tier V base burn still 6", 6f, fromzero.flotilla.Flotilla.bubbleBase(5));
         expect("a destroyer tug pushes 250", 250f, Catalog.get().tugThrust.get("DESTROYER"));
@@ -698,6 +712,16 @@ public final class RuntimeCheck {
         expect("Operations F: maintenance two grades worse", Math.max(0, maintenance - 2), f.grade(Catalog.MAINTENANCE));
         expect("Quartermaster: modules +10%", fuel * 1.1f, fromzero.flotilla.Flotilla.effect(f, tank, list(f)));
         expect("Operations F: worked modules -20%", -0.2f, fromzero.captains.Captains.work(c));
+        // 0.22.0 (FZ-84 Changes, the author: "no difference between A nad B charisma? ... S tier charismatics should
+        // contribute +1 stab to the fleet as a whole"): Charisma is work by grade, and +1 fleet stability at S only.
+        c.charisma = 4;
+        float workB = fromzero.captains.Captains.work(c);
+        c.charisma = 5;
+        expect("Charisma A works harder than B", true, fromzero.captains.Captains.work(c) > workB);
+        expect("Charisma A: no stability", 0f, fromzero.captains.Captains.stability(c));
+        c.charisma = 6;
+        expect("Charisma S: +1 stability", 1f, fromzero.captains.Captains.stability(c));
+        c.charisma = 3;
         c.frameId = null;
         expect("no frame, no effect", engines, f.grade(Catalog.ENGINES));
         fromzero.captains.Captain greedy = new fromzero.captains.Captain();

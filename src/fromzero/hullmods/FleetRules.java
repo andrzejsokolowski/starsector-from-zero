@@ -310,7 +310,7 @@ public class FleetRules extends BaseHullMod implements HullModFleetEffect {
         // divided by weight.
         float base = Flotilla.bubbleBase(fromzero.frames.Bubble.now()) + fromzero.research.Research.bonus("burn");
         lastBase = base;
-        float b = Flotilla.burn(base, tugs + t.thrust, t.weight, c.burnPerDoubling, c.maxExtraBurn,
+        float b = Flotilla.burn(base, tugs + t.thrust, t.weight, c.burnSteps, c.maxBurnLoss,
                 fromzero.Settings.burnCap(c.maxBurn));
         lastBurn = b;
         for (FleetMemberAPI m : ships) {

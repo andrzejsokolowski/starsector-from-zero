@@ -172,7 +172,7 @@ public final class FromZeroPage implements ManagePage {
 
         private String tabName(Mode md) {
             switch (md) {
-                case FRAMES: return "Frames (" + Frames.owned().size() + ")";
+                case FRAMES: return "Frames (" + Frames.owned().size() + "/" + Frames.limit() + ")";
                 case MODULES: return "Modules (" + State.get().stock().size() + ")";
                 case CREW: return "Crew (" + Crew.embarked() + ")";
                 case STORES: return "Stores";
@@ -581,8 +581,10 @@ public final class FromZeroPage implements ManagePage {
             if (!modulesLine.isEmpty()) tip(sx + bw + 10f, sy, bw, 30f, modulesLine);
         }
 
-        private static final String[] SORT_NAMES = {"Tier", "Size", "Efficiency", "Stealth", "Maintenance", "Engines"};
-        private static final String[] SORT_PROPS = {null, null, Catalog.FUEL, Catalog.STEALTH, Catalog.MAINTENANCE,
+        // 0.22.0 (the author: "add a way to sort by weight (current, with modules)"): Weight, lightest is best.
+        private static final String[] SORT_NAMES = {"Tier", "Size", "Weight", "Efficiency", "Stealth", "Maintenance",
+                "Engines"};
+        private static final String[] SORT_PROPS = {null, null, null, Catalog.FUEL, Catalog.STEALTH, Catalog.MAINTENANCE,
                 Catalog.ENGINES};
         /** Kept while the game runs: the order of Your frames and whether the best come first. */
         private static int frameSort;
@@ -596,6 +598,8 @@ public final class FromZeroPage implements ManagePage {
                 by = java.util.Comparator.comparingInt(f -> f.model() == null ? 0 : f.model().tier);
             } else if (frameSort == 1) {
                 by = java.util.Comparator.comparingInt(fromzero.flotilla.Grid::cells);
+            } else if (frameSort == 2) {
+                by = java.util.Comparator.comparingDouble(f -> -fromzero.flotilla.Flotilla.weight(f));
             } else {
                 String prop = SORT_PROPS[frameSort];
                 by = java.util.Comparator.comparingInt(f -> f.grade(prop));
@@ -662,7 +666,7 @@ public final class FromZeroPage implements ManagePage {
             }
             if (yard == null) {
                 // 0.7.0 (the author: "this text is clipping tier 1 crate"): it wraps, so the list goes under it.
-                com.fs.starfarer.api.ui.LabelAPI none = text("No colony of yours has Heavy Industry.",
+                com.fs.starfarer.api.ui.LabelAPI none = text("You don't own a colony with Heavy Industry.",
                         Misc.getGrayColor(), M, y, LIST_W);
                 y += Math.max(18f, none.autoSizeToWidth(LIST_W).getHeight());
             }
@@ -734,7 +738,7 @@ public final class FromZeroPage implements ManagePage {
             Requirements cost = Yards.orderCost(sel, fd);
             sy += FrameCard.costIcons(this, cost, GamePlayer.INSTANCE, sx, sy, sheetW) + 4f;
             String why = Yards.cannotOrder(sel, yard, orderForeman);
-            button("order", "Order: " + Yards.orderDays(sel, fd) + " days", sx, sy, sheetW, 30f, why == null);
+            button("order", "Order: " + Yards.orderDays(sel, fd, yard) + " days", sx, sy, sheetW, 30f, why == null);
             if (why != null) tip(sx, sy, sheetW, 30f, why);
             sy += 42f;
 

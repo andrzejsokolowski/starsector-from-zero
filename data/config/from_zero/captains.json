@@ -3,13 +3,13 @@
 	"forHire": 4,
 	"refreshDays": 30,
 	"faction": "independent",
-	"#skills": "Three grades per captain, F to S (index 0 to 6), rolled with gradeWeights. piloting: grade steps on their frame's fuel efficiency; operations: grade steps on their frame's maintenance, and a share more or less work from its fabricators, labs and production modules; charisma: the stability of their frame's people. steps and work are by grade index.",
+	"#skills": "Three grades per captain, F to S (index 0 to 6), rolled with gradeWeights. piloting: grade steps on their frame's fuel efficiency; operations: grade steps on their frame's maintenance, and a share more or less work from its fabricators, labs and production modules; charisma: 0.22.0 (the author: 'no difference between A nad B charisma? why even have it? ... maybe instead make a work % bonus out of charisma instead. S tier charismatics should contribute +1 stab to the fleet as a whole'): a share more or less work from the same modules, different at every grade, and at S +1 stability for the whole fleet (added up over captains on frames). steps and work are by grade index.",
 	"grades": ["F", "E", "D", "C", "B", "A", "S"],
 	"gradeWeights": [6, 14, 24, 26, 18, 9, 3],
 	"skills": [
 		{"id": "piloting", "name": "Piloting", "desc": "Fuel efficiency of their frame.", "property": "fuel", "steps": [-2, -1, 0, 0, 1, 1, 2]},
 		{"id": "operations", "name": "Operations", "desc": "Maintenance of their frame, and how fast its Module Fabs, labs and production work.", "property": "maintenance", "steps": [-2, -1, 0, 0, 1, 1, 2], "work": [-0.2, -0.1, 0, 0, 0.1, 0.15, 0.25]},
-		{"id": "charisma", "name": "Charisma", "desc": "Stability of the fleet's people (the average over captains on frames).", "stability": [-2, -1, 0, 0, 1, 1, 2]}
+		{"id": "charisma", "name": "Charisma", "desc": "How hard the crew works in the modules on their frame. S also raises the fleet's stability by 1.", "work": [-0.15, -0.1, -0.05, 0, 0.05, 0.1, 0.15], "stability": [0, 0, 0, 0, 0, 0, 1]}
 	],
 	"#traits": "Rolled at random, like Landlordsector's tenants: count by traitCounts (0, 1, 2, 3 traits), each good by goodChance, never two on the same thing. A trait: grades (grade steps on their frame), families (a share more or less from those modules on their frame), modules (a share on every module on their frame), crRecovery (more combat readiness recovery for every combat ship), pay (a share more or less pay).",
 	"traitCounts": [15, 40, 33, 12],

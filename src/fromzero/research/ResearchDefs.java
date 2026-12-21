@@ -26,6 +26,8 @@ public final class ResearchDefs {
     /** Bonus stats a node can raise. */
     public static final Set<String> STATS = new HashSet<>(Arrays.asList("thrust", "tug", "crewPay", "profile",
             "supplies", "modules", "research", "fabricate", "orderWeight", "burn",
+            // 0.22.0: the frame limit (+1 frame each) and the fleet's stability.
+            "frames", "stability",
             // 0.14.0 (FZ-26): Trading Posts' monthly amount, the tariff the stores pay when they buy, their sale price.
             "tradeCap", "buyTariff", "sellShare",
             // 0.17.0 (FZ-79): furniture power added up (+25%, +25%, +50%, ...); (FZ-80) storage modules may take AI cores.

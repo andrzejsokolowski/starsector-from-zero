@@ -37,6 +37,12 @@ public final class State {
     /** The leader ship's name at that time. */
     private String leaderName;
 
+    /**
+     * 0.22.0 (the author: "Allow to pick your current ship design from any of the previously unlocked ones"): the highest
+     * step of the leader line reached; every step up to it can be picked again.
+     */
+    private int leaderTop;
+
     /** 0.2.0: the frames the player owns, in the order they came. */
     private List<Frame> frames;
 
@@ -108,6 +114,14 @@ public final class State {
     public void setLeaderSnapshot(ShipVariantAPI variant, String name) {
         leaderSnapshot = variant;
         leaderName = name;
+    }
+
+    public int getLeaderTop() {
+        return leaderTop;
+    }
+
+    public void setLeaderTop(int top) {
+        leaderTop = Math.max(leaderTop, top);
     }
 
     public List<Frame> frames() {

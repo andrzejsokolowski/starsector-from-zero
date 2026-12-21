@@ -44,9 +44,48 @@ public final class Upgrade {
         return v == null || v.getHullSpec() == null ? Ladder.get().steps.get(0).hullId : v.getHullSpec().getBaseHullId();
     }
 
-    /** The next step, or null at the top. */
+    /**
+     * 0.22.0: the highest step reached (the ship may now fly a lower design it picked again). A save from before 0.22.0
+     * counts its current hull.
+     */
+    public static int top() {
+        Ladder l = Ladder.get();
+        if (l == null) return 0;
+        return Math.max(fromzero.State.get().getLeaderTop(), Math.max(0, l.index(currentHullId())));
+    }
+
+    /** The next step: the one after the highest reached, or null at the top. */
     public static Ladder.Step next() {
-        return Ladder.get() == null ? null : Ladder.get().next(currentHullId());
+        Ladder l = Ladder.get();
+        if (l == null) return null;
+        int i = top() + 1;
+        return i < l.steps.size() ? l.steps.get(i) : null;
+    }
+
+    /** Why the leader ship cannot take this reached design now, or null when it can (docked, free). */
+    public static String cannotPick(int index) {
+        Ladder l = Ladder.get();
+        if (l == null || index < 0 || index > top()) return "Not unlocked yet.";
+        if (index == l.index(currentHullId())) return "Your leader ship has this design now.";
+        if (Leader.inFleet() == null) return "Your leader ship is not in your fleet.";
+        if (Leader.dock() == null) return "Requires dock.";
+        return null;
+    }
+
+    /** 0.22.0: the leader ship takes a design it reached before, free; weapons that do not fit go to cargo. */
+    public static String pick(int index) {
+        String why = cannotPick(index);
+        if (why != null) return why;
+        Ladder.Step step = Ladder.get().steps.get(index);
+        ShipHullSpecAPI spec = Global.getSettings().getHullSpec(step.hullId);
+        if (spec == null) return "The hull " + step.hullId + " is missing.";
+        FleetMemberAPI member = Leader.inFleet();
+        List<String> moved = swap(member, spec);
+        if (step.rename != null) member.setShipName(step.rename);
+        Leader.snapshot();
+        fromzero.flotilla.Workshop.refreshFleet();
+        return "Your leader ship is now " + Misc.getAOrAnFor(spec.getHullName()) + " " + spec.getHullName()
+                + (moved.isEmpty() ? "." : ". Weapons that no longer fit went to your cargo: " + Misc.getJoined("and", moved) + ".");
     }
 
     /** Why the leader ship can't be upgraded now, or null when it can. */
@@ -67,6 +106,7 @@ public final class Upgrade {
         if (!next.cost.pay(GamePlayer.INSTANCE)) return false;
         List<String> moved = swap(member, Global.getSettings().getHullSpec(next.hullId));
         if (next.rename != null) member.setShipName(next.rename);
+        fromzero.State.get().setLeaderTop(Ladder.get().index(next.hullId));
         Leader.snapshot();
         fromzero.flotilla.Workshop.refreshFleet();
         if (Global.getSector().getCampaignUI() != null) {
@@ -80,7 +120,7 @@ public final class Upgrade {
     }
 
     /**
-     * Test command FZLeaderStep (the author, 2026-12-20: "build this ship into the game so I can mount weapons onto it and see
+     * Test command FZSetLeaderLevel (the author, 2026-12-20: "build this ship into the game so I can mount weapons onto it and see
      * how it behaves"): puts the leader ship on any step of the line at once, free and anywhere. Returns what happened.
      */
     public static String jumpTo(int index) {
@@ -94,6 +134,7 @@ public final class Upgrade {
         if (spec == null) return "The hull " + step.hullId + " is missing.";
         List<String> moved = swap(member, spec);
         if (step.rename != null) member.setShipName(step.rename);
+        fromzero.State.get().setLeaderTop(index);
         Leader.snapshot();
         fromzero.flotilla.Workshop.refreshFleet();
         return "Your leader ship is now " + Misc.getAOrAnFor(spec.getHullName()) + " " + spec.getHullName() + " ("
@@ -123,7 +164,7 @@ public final class Upgrade {
             }
         }
         // The old hull's built-in mods (era bonuses) that the new hull does not have would stay on as plain hull mods: going
-        // down the line with FZLeaderStep left Hex Shields and Temporal Shell on Threat I (FZ-97). Take them off.
+        // down the line with FZSetLeaderLevel left Hex Shields and Temporal Shell on Threat I (FZ-97). Take them off.
         List<String> oldBuiltIns = new ArrayList<>(v.getHullSpec().getBuiltInMods());
         v.setHullSpecAPI(spec);
         for (String mod : oldBuiltIns) {

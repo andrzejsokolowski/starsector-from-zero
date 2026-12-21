@@ -237,6 +237,7 @@ public final class Merchants {
         if (model == null || !s.listings().contains(l)) return null;
         // 0.14.0 (FZ-31): the drive bubble's top tier.
         if (fromzero.frames.Bubble.cannotHold(model) != null) return null;
+        if (Frames.cannotAdd() != null) return null;
         if (!cost(l).pay(GamePlayer.INSTANCE)) return null;
         s.listings().remove(l);
         return Frames.add(model, l.traits(), l.price, "Bought at " + m.getName());

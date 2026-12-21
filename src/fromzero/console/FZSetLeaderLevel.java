@@ -11,9 +11,10 @@ import fromzero.leader.Upgrade;
 
 /**
  * Test command (0.21.0, the author: "build this ship into the game so I can mount weapons onto it and see how it behaves"):
- * puts the leader ship on any step of its line at once, free and anywhere. With no number it lists the steps.
+ * puts the leader ship on any step of its line at once, free and anywhere. With no number it lists the steps. 0.22.0 (the
+ * author: "rename FZLeaderStep to FZSetLeaderLevel").
  */
-public class FZLeaderStep implements BaseCommand {
+public class FZSetLeaderLevel implements BaseCommand {
 
     @Override
     public CommandResult runCommand(String args, CommandContext context) {
@@ -28,7 +29,7 @@ public class FZLeaderStep implements BaseCommand {
         Ladder l = Ladder.get();
         String a = args == null ? "" : args.trim();
         if (a.isEmpty()) {
-            StringBuilder sb = new StringBuilder("Steps (FZLeaderStep <number>):");
+            StringBuilder sb = new StringBuilder("Levels (FZSetLeaderLevel <number>):");
             for (int i = 0; i < l.steps.size(); i++) {
                 String id = l.steps.get(i).hullId;
                 String name = Global.getSettings().getHullSpec(id) == null ? id : Global.getSettings().getHullSpec(id).getHullName();

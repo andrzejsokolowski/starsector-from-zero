@@ -74,10 +74,17 @@ public final class Captains {
         return s;
     }
 
-    /** Operations' share more or less work from worked modules (ones that need crew), by grade. */
+    /**
+     * Operations' share more or less work from worked modules (ones that need crew), by grade. 0.22.0 (FZ-84 Changes,
+     * the author: "no difference between A nad B charisma? why even have it? ... maybe instead make a "work % bonus" out of
+     * charisma"): plus Charisma's share, a different one at every grade.
+     */
     public static float work(Captain c) {
-        CaptainDefs.Skill k = CaptainDefs.get().skill(CaptainDefs.OPERATIONS);
-        return k == null || k.work == null ? 0f : k.work[clamp(c.operations, k.work.length)];
+        CaptainDefs.Skill ops = CaptainDefs.get().skill(CaptainDefs.OPERATIONS);
+        CaptainDefs.Skill cha = CaptainDefs.get().skill(CaptainDefs.CHARISMA);
+        float w = ops == null || ops.work == null ? 0f : ops.work[clamp(c.operations, ops.work.length)];
+        if (cha != null && cha.work != null) w += cha.work[clamp(c.charisma, cha.work.length)];
+        return w;
     }
 
     /** Charisma's stability for their frame's people, by grade. */
