@@ -53,7 +53,7 @@ final class FleetView {
         float burn = fleet == null ? 0f : fleet.getFleetData().getBurnLevel();
         p.section("Drive bubble", x, y, w);
         y += Canvas.SECTION_H + 6f;
-        float thrust0 = FleetRules.lastShipThrust + FleetRules.lastFrameThrust;
+        float thrust0 = FleetRules.lastFrameThrust;
         if (Settings.bubbleBurn() && FleetRules.lastBurn >= 0f) {
             // 0.11.1 (FZ-61 Changes, the author: "another row that would say base burn, and the second one would say
             // ... extra burn"): base burn (7, research, and fleetwide bonuses such as skills), extra burn from thrust over
@@ -78,7 +78,7 @@ final class FleetView {
                     w - 30f);
             y += Math.max(18f, l.autoSizeToWidth(w - 30f).getHeight()) + 2f;
         }
-        float thrust = FleetRules.lastShipThrust + FleetRules.lastFrameThrust;
+        float thrust = FleetRules.lastFrameThrust;
         float weight = FleetRules.lastFrameWeight;
         if (Settings.bubbleBurn() && FleetRules.lastBurn >= 0f) {
             p.tip(x, by, w, y - by, burnLines(fleet, burn, thrust, weight));
@@ -241,7 +241,7 @@ final class FleetView {
         String burn = Catalog.get().bubbleBurn > 0f
                 ? "base burn " + Canvas.yellow(FrameCard.num(Flotilla.bubbleBase(now))) + ", and " : "";
         com.fs.starfarer.api.ui.LabelAPI l = p.marked("Tier " + Canvas.yellow(tier) + ": " + burn
-                + "you can buy and order tier " + tier + " frames.", Misc.getTextColor(), x, y, w);
+                + "your fleet can hold frames up to tier " + tier + ".", Misc.getTextColor(), x, y, w);
         y += Math.max(18f, l.autoSizeToWidth(w).getHeight()) + 10f;
         if (now >= b.topClass()) {
             p.text("Your drive bubble is at its top tier.", Misc.getGrayColor(), x, y, w);
@@ -254,7 +254,7 @@ final class FleetView {
         y += Canvas.SECTION_H + 8f;
         float more = Flotilla.bubbleBase(next) - Flotilla.bubbleBase(now);
         com.fs.starfarer.api.ui.LabelAPI gain = p.marked(more > 0f ? "Base burn " + Canvas.green("+" + FrameCard.num(more))
-                + ", and tier " + nextTier + " frames." : "You can buy and order tier " + nextTier + " frames.",
+                + ", and tier " + nextTier + " frames." : "Your fleet can hold frames up to tier " + nextTier + ".",
                 Misc.getTextColor(), x, y, w);
         y += Math.max(18f, gain.autoSizeToWidth(w).getHeight()) + 8f;
         y += FrameCard.costIcons(p, cost, pl, x, y, w) + 8f;
@@ -411,7 +411,7 @@ final class FleetView {
         return out;
     }
 
-    /** 0.9.2 (FZ-61, the author: "display where this thrust comes from"): every frame's engines and every tug. */
+    /** 0.9.2 (FZ-61, the author: "display where this thrust comes from"): every frame's engines. */
     private static String[] thrustLines(float thrust) {
         List<String> out = new ArrayList<>();
         out.add("Thrust " + Canvas.green(FrameCard.num(thrust)) + ":");
@@ -423,18 +423,14 @@ final class FleetView {
         // 0.20.0 (FZ-34): Fuel Mixers lift every frame's engines.
         float mix = Flotilla.totals(Frames.owned()).mixture;
         if (mix > 0f) out.add("    Fuel Mixers: " + Canvas.green("+" + FrameCard.short1(mix) + "%") + " on the frames' engines");
-        for (String tug : FleetRules.lastTugLines) out.add("    Tug " + tug);
-        if (Frames.owned().isEmpty() && FleetRules.lastTugLines.isEmpty()) out.add("    No frames or tugs.");
-        // 0.18.4 (FZ-81): what counts is thrust divided by weight; tugs add more.
+        if (Frames.owned().isEmpty()) out.add("    No frames.");
+        // 0.18.4 (FZ-81): what counts is thrust divided by weight.
         float w = FleetRules.lastFrameWeight;
         if (w > 0f) {
             float r = thrust / w;
             out.add("That is " + (r >= 1f ? Canvas.green(FrameCard.two(r)) : Canvas.red(FrameCard.two(r)))
                     + " times your frames' weight " + Canvas.red(FrameCard.num(w)) + ".");
         }
-        Catalog c = Catalog.get();
-        out.add("A tug (a ship with a tow cable) adds " + FrameCard.num(c.tugThrust.getOrDefault("FRIGATE", 0f)) + " to "
-                + FrameCard.num(c.tugThrust.getOrDefault("CAPITAL_SHIP", 0f)) + " by size.");
         return out.toArray(new String[0]);
     }
 

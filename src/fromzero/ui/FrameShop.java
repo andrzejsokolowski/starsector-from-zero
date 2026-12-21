@@ -7,7 +7,9 @@ import com.fs.starfarer.api.Global;
 import com.fs.starfarer.api.campaign.CustomUIPanelPlugin;
 import com.fs.starfarer.api.campaign.CustomVisualDialogDelegate;
 import com.fs.starfarer.api.campaign.econ.MarketAPI;
+import com.fs.starfarer.api.ui.Alignment;
 import com.fs.starfarer.api.ui.CustomPanelAPI;
+import com.fs.starfarer.api.ui.Fonts;
 import com.fs.starfarer.api.util.Misc;
 
 import fromzero.frames.Catalog;
@@ -79,6 +81,7 @@ public final class FrameShop extends Canvas implements CustomVisualDialogDelegat
     @Override
     protected void build() {
         preview = null;
+        tape = null;
         title("Frames for sale on " + market.getName(), M, 12f, width - 2 * M - 140f);
         button("leave", "Leave", width - M - 120f, 12f, 120f, 30f, true);
         text("Credits: " + Misc.getDGSCredits(GamePlayer.INSTANCE.credits()), Misc.getGrayColor(), M, 46f,
@@ -113,7 +116,12 @@ public final class FrameShop extends Canvas implements CustomVisualDialogDelegat
                 FrameCard.traitIcon(this, t, tx, ry + 22f, 24f);
                 shown++;
             }
-            if (shown == 0) text("No traits", Misc.getGrayColor(), M + 10f, ry + 40f, LIST_W - 20f);
+            // 0.23.0: frames your research does not cover yet are listed, taped off.
+            if (Merchants.locked(m) != null) {
+                text("Unable to operate yet", new Color(242, 196, 24), M + 10f, ry + 40f, LIST_W - 20f);
+            } else if (shown == 0) {
+                text("No traits", Misc.getGrayColor(), M + 10f, ry + 40f, LIST_W - 20f);
+            }
         }
 
         Shop.Listing l = list.get(selected);
@@ -126,6 +134,16 @@ public final class FrameShop extends Canvas implements CustomVisualDialogDelegat
         float picH = Math.max(200f, Math.min(520f, height - y - 60f));
         float picW = Math.min(dw * 0.45f, picH * 0.75f);
         preview = GridView.preview(this, m, dx, y, picW, picH);
+        // 0.23.0 (the author: "put "Unable to operate yet" when the research is not fulfilled, kinda like yellow tape
+        // across the ship with this text"): the band is drawn over the picture in drawUnder, the words on it here.
+        String locked = Merchants.locked(m);
+        tape = null;
+        if (locked != null) {
+            float th = 46f;
+            tape = new float[] {dx, y + picH / 2f - th / 2f, picW, th};
+            label("UNABLE TO OPERATE YET", new Color(16, 16, 16), dx, tape[1] + th * 0.2f, picW, th * 0.6f,
+                    Alignment.MID, Fonts.ORBITRON_20AABOLD);
+        }
         float sx = dx + picW + 20f;
         float sw = dw - picW - 20f;
         float cy = FrameCard.sheet(this, sx, y, sw, m, l.traits(), null, null);
@@ -135,8 +153,8 @@ public final class FrameShop extends Canvas implements CustomVisualDialogDelegat
         cy += FrameCard.costIcons(this, cost, GamePlayer.INSTANCE, sx, cy, sw);
         cy += 8f;
         dx = sx;
-        // 0.14.0 (FZ-31): the drive bubble's top tier comes first.
-        String bubble = fromzero.frames.Bubble.cannotHold(m);
+        // 0.23.0: research first, then the drive bubble's top tier (0.14.0, FZ-31), then the frame limit.
+        String bubble = locked != null ? locked : fromzero.frames.Bubble.cannotHold(m);
         // 0.22.0: the frame limit (4, research to 8).
         if (bubble == null) bubble = fromzero.frames.Frames.cannotAdd();
         boolean ok = bubble == null && cost.met(GamePlayer.INSTANCE);
@@ -147,10 +165,13 @@ public final class FrameShop extends Canvas implements CustomVisualDialogDelegat
 
     /** The chosen frame's cells, drawn over its picture every frame. */
     private GridView preview;
+    /** 0.23.0: x, y, w, h of the caution tape across a locked frame's picture, or null. */
+    private float[] tape;
 
     @Override
     protected void drawUnder(float alpha) {
         if (preview != null) preview.drawCells(this, alpha);
+        if (tape != null) cautionTape(tape[0], tape[1], tape[2], tape[3], alpha);
     }
 
     private void showMessage() {

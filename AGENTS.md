@@ -867,3 +867,25 @@ the shape to be more circular too"):
   `fz99_ao_fill.py`, the old sprite kept in the session scratchpad). Check every hull's slots against its sprite
   (`hulls.py preview <id>`) after any art pass.
 - Console: FZLeaderStep was renamed FZSetLeaderLevel (class, commands.csv row).
+
+0.23.0 (the author's notes after 0.22.0, on FZ-99 and FZ-91):
+
+- Research locks buying (the author: "So a player can just outright purchase a tier IV frame at game start? Preposterous"):
+  `Merchants.locked(model)` is null once the model is in `State.frameBlueprints` (the "Tier N frames" node, `Research.frameNode`),
+  checked by `Merchants.buy` and the merchant's Buy button. `FrameShop` still lists locked frames ("Unable to operate yet" in the
+  row) and draws `Canvas.cautionTape` (a yellow band with slanted black stripes, `Canvas.poly`) across the picture in drawUnder,
+  the words as a label on it. The node's Unlock line says buy and build.
+- Tugs are gone (the author: "Remove the tug stuff completely"): no `tugThrust`, `tugMods`, research stat `tug` or node `f_tug`;
+  Tow Cables are stripped with the other logistics hull mods; `FleetRules.lastShipThrust` / `lastTugLines` are gone. Thrust is
+  the frames' engines (and Fuel Mixers) only.
+- Nanoforges one cell bigger each way (the author: "resize them by +1 diagonally ... physically resized without a sprite
+  change"): S 3x3 (9), M 4x4 H (12), L 5x5 less corners (21), XL 7x5 less the middle three of the top and bottom rows (29).
+  Pictures stretched piece by piece so edge strips keep their size and the notches stay on cell lines (session script
+  `fz100_forges.py`, old pictures in the session scratchpad). The XL no longer fits the Caravel, Longhaul, Leviathan and Maw.
+- Frame scores by tier (the author: "see how the frame scores don't exactly line up linearly? the longhaul at tier IV is close to
+  the Spindle (1+)"): grades refitted so each tier level (I, I+, II ... VII) scores above the one before, about 4 points a step up
+  to IV+ (session scripts `fz100_score_b.py`, `fz100_table.py`: score = size 40% + efficiency, stealth, maintenance and empty
+  thrust/weight 15% each). Kept: Raft, Crate (the start numbers), Argosy and Trident; the Cradle keeps its three S+ but its
+  engines went B to D so the Reliquary (V+) can sit above it. RuntimeCheck caps: tiers I-II C (maintenance free), I-IV B,
+  tier V A, the V+ frame S.
+- Drive bubble text: "your fleet can hold frames up to tier N" (research decides which frames).

@@ -292,7 +292,7 @@ final class FrameCard {
         com.fs.starfarer.api.campaign.CampaignFleetAPI fleet = com.fs.starfarer.api.Global.getSector() == null ? null
                 : com.fs.starfarer.api.Global.getSector().getPlayerFleet();
         if (fleet == null || !fromzero.Settings.bubbleBurn() || fromzero.hullmods.FleetRules.lastBurn < 0f) return null;
-        float thrust = fromzero.hullmods.FleetRules.lastShipThrust + fromzero.hullmods.FleetRules.lastFrameThrust;
+        float thrust = fromzero.hullmods.FleetRules.lastFrameThrust;
         int extra = Flotilla.burnChange(thrust, fromzero.hullmods.FleetRules.lastFrameWeight);
         String e = extra > 0 ? Canvas.green("+" + extra) : extra < 0 ? Canvas.red(String.valueOf(extra)) : "+0";
         return "Fleet burn: " + Canvas.yellow(num(fleet.getFleetData().getBurnLevel())) + " (extra " + e + ").";

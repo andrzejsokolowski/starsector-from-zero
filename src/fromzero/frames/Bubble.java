@@ -114,7 +114,7 @@ public final class Bubble {
             String burn = Catalog.get().bubbleBurn > 0f
                     ? "base burn " + (int) fromzero.flotilla.Flotilla.bubbleBase(now()) + ", and " : "";
             Global.getSector().getCampaignUI().addMessage("Drive bubble upgraded to tier " + Catalog.roman(maxTierNow())
-                    + ": " + burn + "you can buy and order tier " + Catalog.roman(maxTierNow()) + " frames.",
+                    + ": " + burn + "your fleet can hold frames up to tier " + Catalog.roman(maxTierNow()) + ".",
                     Misc.getPositiveHighlightColor());
         }
         return true;

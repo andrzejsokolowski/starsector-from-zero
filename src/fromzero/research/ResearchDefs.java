@@ -24,7 +24,7 @@ public final class ResearchDefs {
     public static final String PATH = "data/config/from_zero/research.json";
 
     /** Bonus stats a node can raise. */
-    public static final Set<String> STATS = new HashSet<>(Arrays.asList("thrust", "tug", "crewPay", "profile",
+    public static final Set<String> STATS = new HashSet<>(Arrays.asList("thrust", "crewPay", "profile",
             "supplies", "modules", "research", "fabricate", "orderWeight", "burn",
             // 0.22.0: the frame limit (+1 frame each) and the fleet's stability.
             "frames", "stability",

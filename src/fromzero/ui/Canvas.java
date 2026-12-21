@@ -799,6 +799,38 @@ public abstract class Canvas implements CustomUIPanelPlugin {
         GL11.glEnd();
     }
 
+    /** 0.23.0: a filled polygon, corners in top-down panel coordinates (the caution tape's stripes). */
+    protected void poly(float[] xs, float[] ys, Color c, float alpha) {
+        GL11.glDisable(GL11.GL_TEXTURE_2D);
+        GL11.glColor4f(c.getRed() / 255f, c.getGreen() / 255f, c.getBlue() / 255f, c.getAlpha() / 255f * alpha);
+        GL11.glBegin(GL11.GL_POLYGON);
+        for (int i = 0; i < xs.length; i++) GL11.glVertex2f(glX(xs[i]), glY(ys[i], 0f));
+        GL11.glEnd();
+    }
+
+    /**
+     * 0.23.0 (the author: "Unable to operate yet ... kinda like yellow tape across the ship with this text"): a yellow
+     * band with black slanted stripes along its top and bottom edges. The text goes on it as a label.
+     */
+    protected void cautionTape(float x, float y, float w, float h, float alpha) {
+        Color yellow = new Color(242, 196, 24, 235);
+        Color black = new Color(16, 16, 16, 235);
+        quad(x, y, w, h, yellow, alpha);
+        float strip = Math.max(4f, h * 0.2f);
+        float step = strip * 2f;
+        for (float top : new float[] {y, y + h - strip}) {
+            for (float sx = x - strip; sx < x + w; sx += step) {
+                float l0 = Math.max(x, sx);
+                float r0 = Math.min(x + w, sx + strip);
+                float l1 = Math.max(x, sx + strip);
+                float r1 = Math.min(x + w, sx + 2f * strip);
+                if (r0 <= l0 && r1 <= l1) continue;
+                poly(new float[] {l0, Math.max(l0, r0), Math.max(l1, r1), l1},
+                        new float[] {top + strip, top + strip, top, top}, black, alpha);
+            }
+        }
+    }
+
     /** A rectangle with its two top corners cut, as the game's CutStyle.TOP buttons. */
     private void cutQuad(float x, float y, float w, float h, Color c, float alpha) {
         float k = Math.min(CUT, Math.min(w, h) / 3f);

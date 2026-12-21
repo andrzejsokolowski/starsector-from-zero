@@ -157,8 +157,7 @@ public final class Catalog {
     public final Map<String, Float> yardSpeed = new LinkedHashMap<>();
 
     // 0.5.0: the fleet's rules (FZ-30 drive bubble burn, FZ-52 other mods). 0.9.2 (FZ-61): burn is the slowest ship's
-    // plus 1 for every burnStep of thrust over weight; tugs add tugThrust by hull size.
-    public final Map<String, Float> tugThrust = new HashMap<>();
+    // plus 1 for every burnStep of thrust over weight. 0.23.0: no tugs (the author: "Remove the tug stuff completely").
     public float frameThrust;
     public float maxBurn;
     /** 0.11.1 (FZ-61 Changes): the base burn every fleet starts from (research and skills add to it). */
@@ -173,7 +172,6 @@ public final class Catalog {
     public int maxBurnLoss;
     /** 0.22.0: frames a fleet may have (owned plus on order) before research. */
     public int frameLimit = 4;
-    public final List<String> tugMods = new ArrayList<>();
     public final List<String> logisticsTags = new ArrayList<>();
     public final List<String> logisticsMods = new ArrayList<>();
     public final List<String> keepMults = new ArrayList<>();
@@ -324,10 +322,6 @@ public final class Catalog {
         c.sellFraction = (float) shop.getDouble("sellFraction");
 
         JSONObject fleet = frames.getJSONObject("fleet");
-        JSONObject tug = fleet.getJSONObject("tugThrust");
-        for (String size : new String[] {"FRIGATE", "DESTROYER", "CRUISER", "CAPITAL_SHIP"}) {
-            c.tugThrust.put(size, (float) tug.getDouble(size));
-        }
         c.frameThrust = (float) fleet.getDouble("frameThrust");
         c.bubbleBurn = (float) fleet.getDouble("bubbleBurn");
         JSONArray steps = fleet.getJSONArray("burnSteps");
@@ -343,7 +337,6 @@ public final class Catalog {
         if (c.frameLimit < 1) throw new JSONException("fleet.frameLimit: at least 1");
         c.maxBurn = (float) fleet.getDouble("maxBurn");
         c.baseBurn = (float) fleet.getDouble("baseBurn");
-        strings(fleet.getJSONArray("tugMods"), c.tugMods);
         strings(fleet.getJSONArray("logisticsTags"), c.logisticsTags);
         strings(fleet.getJSONArray("logisticsMods"), c.logisticsMods);
         strings(fleet.getJSONArray("keepMults"), c.keepMults);

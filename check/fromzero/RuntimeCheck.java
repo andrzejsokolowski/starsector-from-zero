@@ -238,8 +238,6 @@ public final class RuntimeCheck {
         expect("start frame blueprints", Arrays.asList("crate"), c.startBlueprints);
         expect("Orbital Works: every grade +1", 1, c.yardBonus.get("orbitalworks").grades);
         expect("Skunkworks: two good traits", 2, c.yardBonus.get("triheavy").goodTraits);
-        expect("tow cables are tugs", true, c.tugMods.contains("tow_cable"));
-        expect("a frigate tug's thrust", 150f, c.tugThrust.get("FRIGATE"));
         JSONObject graphics = json("data/config/settings.json").getJSONObject("graphics").getJSONObject("fz_frames");
         for (Catalog.Model m : c.allModels()) {
             expect("art key " + m.art + " is in settings.json", true, graphics.has(m.art));
@@ -268,11 +266,11 @@ public final class RuntimeCheck {
                 boolean exception = m.id.equals("cradle") || (m.id.equals("spindle") && Catalog.STEALTH.equals(p));
                 if (exception) continue;
                 if (m.tier <= 2 && !Catalog.MAINTENANCE.equals(p)) expect(m.id + " " + p + " at most C", true, g <= 3);
-                // 0.19.0: only tiers VI and VII go past B (the author on the Omega tier: "amazing stats").
-                // 0.19.1: Threat frames (tier V) have stealth A.
-                if (m.tier <= 5 && !(m.tier == 5 && Catalog.STEALTH.equals(p))) {
-                    expect(m.id + " " + p + " at most B", true, g <= 4);
-                }
+                // 0.19.0: tiers I to IV stay at B or under.
+                if (m.tier <= 4) expect(m.id + " " + p + " at most B", true, g <= 4);
+                // 0.23.0 (FZ-91 Changes 2, the author: "see how the frame scores don't exactly line up linearly?"): tier V
+                // reaches A and the V+ frame S, so each tier level scores above the one before it (the Cradle's S+ set it).
+                if (m.tier == 5) expect(m.id + " " + p + " at most " + (m.plus ? "S" : "A"), true, g <= (m.plus ? 6 : 5));
             }
         }
         expect("engines push more with a better grade", true, c.engineMult[7] > c.engineMult[0]);
@@ -404,7 +402,6 @@ public final class RuntimeCheck {
         expect("never above the top", 20f, fromzero.flotilla.Flotilla.burn(19f, 5000f, 1000f, st, loss, 20f));
         expect("tier I base burn 6", 6f, fromzero.flotilla.Flotilla.bubbleBase(1));
         expect("tier V base burn still 6", 6f, fromzero.flotilla.Flotilla.bubbleBase(5));
-        expect("a destroyer tug pushes 250", 250f, Catalog.get().tugThrust.get("DESTROYER"));
         Frame built = new Frame();
         built.model = "crate";
         // Engines D: 200 x 3.2 x 0.85.

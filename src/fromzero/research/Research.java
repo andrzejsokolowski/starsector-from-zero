@@ -113,6 +113,14 @@ public final class Research {
         return false;
     }
 
+    /** 0.23.0: the node that unlocks a frame model ("Tier N frames"), or null. */
+    public static ResearchDefs.Node frameNode(String modelId) {
+        for (ResearchDefs.Node n : ResearchDefs.get().nodes.values()) {
+            for (ResearchDefs.Effect e : n.effects) if (e.frames.contains(modelId)) return n;
+        }
+        return null;
+    }
+
     /** The node that names a fitting, or null. */
     public static ResearchDefs.Node fittingNode(String fittingId) {
         for (ResearchDefs.Node n : ResearchDefs.get().nodes.values()) {
@@ -210,9 +218,10 @@ public final class Research {
                     fromzero.frames.Catalog.Model m = fromzero.frames.Catalog.get().models.get(id);
                     names.add(m == null ? id : "Tier " + fromzero.frames.Catalog.tierName(m) + " " + m.name);
                 }
-                // 0.22.0 (the author on "to order at your colonies": "strictly wrong - You can buy frames up to tier
-                // III"): what it unlocks is building them in your own colonies' yards; merchants sell without it.
-                out.add("Unlock: building " + String.join(", ", names) + " frames in your colonies' yards.");
+                // 0.23.0 (the author: "research doesn't unlock buying them? ... We need to lock them behind research
+                // as well"): it unlocks buying them from merchants and building them in your colonies' yards.
+                out.add("Unlock: " + String.join(", ", names) + " frames, to buy from merchants and to build in your"
+                        + " colonies' yards.");
             }
             for (String id : e.fittings) {
                 fromzero.flotilla.Upgrades.Fitting f = null;

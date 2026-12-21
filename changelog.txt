@@ -1,3 +1,10 @@
+Version 0.23.0 (2026-12-21)
+- Buying a frame now needs its Tier N frames research, the same as building it. Merchants still list the others, taped off with "Unable to operate yet".
+- Tugs removed: ships with a Tow Cable no longer add thrust, the Tow Hooks research is gone, and Tow Cables are stripped like the other logistics hull mods.
+- Nanoforges are one cell bigger each way: S 3x3, M 4x4, L 5x5 without corners, XL 7x5. Same pictures, stretched to fit.
+- Frame grades rebalanced so each tier is stronger than the one before it (I, I+, II ... VII). Most tier II to VI frames got better grades; the Spindle and the Cradle's engines went down; tier V may now reach A and the V+ frame S.
+- The drive bubble now reads as a cap: your fleet can hold frames up to its tier.
+
 Version 0.22.0 (2026-12-21)
 - Frame limit: 4 frames at the start (orders count too), up to 8 with the new research Drive bubble capacity I to IV.
 - Extra burn from thrust over weight comes in steps: 1.2 times +1, 1.65 times +2, twice +3, 2.5 times +4, 3 times +5, 4 times +6. More weight than thrust costs up to -3.

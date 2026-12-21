@@ -232,9 +232,21 @@ public final class Merchants {
     }
 
     /** Pays for the listing and adds the frame to the flotilla. Null when it cannot be paid. */
+    /**
+     * 0.23.0 (the author: "So a player can just outright purchase a tier IV frame at game start? Preposterous. We need to
+     * lock them behind research as well"): why the fleet cannot run this model yet, or null once its "Tier N frames"
+     * node is done (the same blueprint that lets your yards build it).
+     */
+    public static String locked(Catalog.Model model) {
+        if (model == null || fromzero.yard.Yards.known(model)) return null;
+        fromzero.research.ResearchDefs.Node n = fromzero.research.Research.frameNode(model.id);
+        return n == null ? "Unable to operate yet." : "Unable to operate yet: research " + n.name + " first.";
+    }
+
     public static Frame buy(Shop s, Shop.Listing l, MarketAPI m) {
         Catalog.Model model = Catalog.get().model(l.model);
         if (model == null || !s.listings().contains(l)) return null;
+        if (locked(model) != null) return null;
         // 0.14.0 (FZ-31): the drive bubble's top tier.
         if (fromzero.frames.Bubble.cannotHold(model) != null) return null;
         if (Frames.cannotAdd() != null) return null;

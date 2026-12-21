@@ -50,14 +50,13 @@ public class FleetRules extends BaseHullMod implements HullModFleetEffect {
     /** The fleet's bubble burn the last time it was worked out, for the Fleet page. */
     public static volatile float lastBurn = -1f;
     /**
-     * The last drive bubble's parts, for the Fleet page. 0.9.2: thrust from tugs (lastShipThrust) and frames, the frames'
-     * weight, the slowest ship's burn and name, one line per tug.
+     * The last drive bubble's parts, for the Fleet page. 0.9.2: thrust from the frames, the frames'
+     * weight, the slowest ship's burn and name.
      */
-    public static volatile float lastShipThrust, lastFrameThrust, lastFrameWeight, lastSlowest;
+    public static volatile float lastFrameThrust, lastFrameWeight, lastSlowest;
     /** 0.11.1: the base burn (frames.json baseBurn plus research) the last time the bubble was worked out. */
     public static volatile float lastBase;
     public static volatile String lastSlowestName;
-    public static volatile List<String> lastTugLines = new ArrayList<>();
     /**
      * 0.13.0 (FZ-46): the ship that carries only shielded frames' cargo (and its own), so it should carry the hidden
      * Shielded Cargo Holds hull mod ({@code Upgrades.watchShield}). 0.21.0 (FZ-96): the fleet member id of the frames'
@@ -101,8 +100,6 @@ public class FleetRules extends BaseHullMod implements HullModFleetEffect {
                     }
                 }
             }
-            // Tugs keep their cable: they push the drive bubble.
-            out.removeAll(c.tugMods);
             for (String id : c.logisticsMods) if (!out.contains(id)) out.add(id);
             logisticsMods = out;
         }
@@ -259,32 +256,19 @@ public class FleetRules extends BaseHullMod implements HullModFleetEffect {
     /**
      * Drive bubble burn. 0.9.2 (FZ-61, the author: "thrust and weight as a multiple of one another ... 1000 thrust and 900
      * weight, then you essentially have +1 burn"): the base burn (0.11.1: 7 plus research), plus 1 for every 100 thrust over weight, minus
-     * 1 for every 100 weight over thrust. Thrust comes from the frames' engines and from tugs, weight from the frames and
+     * 1 for every 100 weight over thrust. Thrust comes from the frames' engines, weight from the frames and
      * their modules. Every ship is set to that burn, so fleetwide bonuses (Navigation, Sustained Burn, terrain) still apply
      * on top.
      */
     private static void bubble(List<FleetMemberAPI> members) {
         Catalog c = Catalog.get();
-        float tugs = 0f;
         float slowest = Float.MAX_VALUE;
         String slowestName = null;
         List<FleetMemberAPI> ships = new ArrayList<>();
-        List<String> tugLines = new ArrayList<>();
         for (FleetMemberAPI m : members) {
             if (m.isFighterWing() || m.getHullSpec() == null) continue;
             float burn = m.getStats().getMaxBurnLevel().getModifiedValue();
             if (burn <= 0f) continue;
-            for (String id : c.tugMods) {
-                if (m.getVariant() == null || !m.getVariant().hasHullMod(id)) continue;
-                Float push = c.tugThrust.get(m.getHullSpec().getHullSize().name());
-                // 0.10.0: research's Tug coupling.
-                if (push != null) push *= Math.max(0f, 1f + fromzero.research.Research.bonus("tug"));
-                if (push != null) {
-                    tugs += push;
-                    tugLines.add(m.getShipName() + " (" + m.getHullSpec().getHullName() + "): " + Math.round(push));
-                }
-                break;
-            }
             if (burn < slowest) {
                 slowest = burn;
                 slowestName = m.getShipName() + " (" + m.getHullSpec().getHullName() + ")";
@@ -293,8 +277,6 @@ public class FleetRules extends BaseHullMod implements HullModFleetEffect {
         }
         Flotilla.Totals t = Flotilla.totals(Frames.owned());
         // Kept for the Fleet page, which spells the sum out.
-        lastShipThrust = tugs;
-        lastTugLines = tugLines;
         lastFrameThrust = t.thrust;
         lastFrameWeight = t.weight;
         lastSlowest = slowest == Float.MAX_VALUE ? 0f : slowest;
@@ -310,7 +292,7 @@ public class FleetRules extends BaseHullMod implements HullModFleetEffect {
         // divided by weight.
         float base = Flotilla.bubbleBase(fromzero.frames.Bubble.now()) + fromzero.research.Research.bonus("burn");
         lastBase = base;
-        float b = Flotilla.burn(base, tugs + t.thrust, t.weight, c.burnSteps, c.maxBurnLoss,
+        float b = Flotilla.burn(base, t.thrust, t.weight, c.burnSteps, c.maxBurnLoss,
                 fromzero.Settings.burnCap(c.maxBurn));
         lastBurn = b;
         for (FleetMemberAPI m : ships) {
