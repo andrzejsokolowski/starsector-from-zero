@@ -490,17 +490,35 @@ public final class ModuleBoard {
         sy = wy + 4f;
         FrameCard.costIcons(p, t.cost, GamePlayer.INSTANCE, x + 10f, sy, w - 20f);
         // 0.12.0: the fabricator's work on the cost icons' row, at its right (a line less, for production modules).
-        p.label(FrameCard.num(t.work) + " crew-days to build", Misc.getGrayColor(), x + 10f, sy + 22f, w - 20f, 20f,
+        // 0.27.0 (FZ-111): and the days that is now.
+        float days = Workshop.buildDays(t);
+        String takes = days < 0f ? "" : ", " + dayText(days);
+        p.label(FrameCard.num(t.work) + " crew-days" + takes, Misc.getGrayColor(), x + 10f, sy + 22f, w - 20f, 20f,
                 Alignment.RMID, Fonts.DEFAULT_SMALL);
-        p.tip(x + 10f, sy + 22f, w - 20f, 20f, "Takes " + FrameCard.num(t.work) + " crew-days at a Module Fab.");
+        p.tip(x + 10f, sy + 22f, w - 20f, 20f, "Takes " + FrameCard.num(t.work) + " crew-days at a Module Fab"
+                + (days < 0f ? "." : ": " + dayText(days) + " at the fastest one you have for it."));
         // 0.9.2 (FZ-62, the author: "the queued small hauler text to go under the build, if possible, or above it next to
         // the metals cost"): on the cost line, at its right.
         if (queuedNote != null && t.id.equals(queuedNoteId)) {
             p.label(queuedNote, queuedNoteColor, x + 10f, sy + 2f, w - 20f, 20f, Alignment.RMID, Fonts.DEFAULT_SMALL);
         }
         String why = Workshop.cannotBuild(t);
-        p.button("mod_build:" + t.id, "Build", x + 10f, y + DETAIL_H - 34f, w - 20f, 26f, why == null);
-        if (why != null) p.tip(x + 10f, y + DETAIL_H - 34f, w - 20f, 26f, why);
+        // 0.27.0 (FZ-111): several at once.
+        float bw = w - 20f - 104f;
+        p.button("mod_build:" + t.id, "Build", x + 10f, y + DETAIL_H - 34f, bw, 26f, why == null);
+        if (why != null) p.tip(x + 10f, y + DETAIL_H - 34f, bw, 26f, why);
+        String whyMany = Workshop.cannotBuild(t, MANY);
+        p.button("mod_buildmany:" + t.id, "Build " + MANY, x + 16f + bw, y + DETAIL_H - 34f, 98f, 26f, whyMany == null);
+        if (whyMany != null) p.tip(x + 16f + bw, y + DETAIL_H - 34f, 98f, 26f, whyMany);
+    }
+
+    /** What the second Build button queues. */
+    private static final int MANY = 5;
+
+    /** "12 days", or "under a day". */
+    private static String dayText(float days) {
+        int d = (int) Math.ceil(days - 1e-3f);
+        return days < 1f ? "under a day" : d + (d == 1 ? " day" : " days");
     }
 
     /** A synergy that helps: green; one that hurts: red. */
@@ -568,14 +586,15 @@ public final class ModuleBoard {
             p.text((queueFirst + 1) + " to " + last + " of " + builds.size() + ": scroll", Misc.getGrayColor(), leftX,
                     y + fit * QUEUE_H, leftW);
         }
-        for (Build b : builds.subList(queueFirst, last)) {
+        for (int i = queueFirst; i < last; i++) {
+            Build b = builds.get(i);
             Modules.Type t = b.type();
             Module fab = Workshop.fabricatorOf(b);
             Frame on = fab == null ? null : Workshop.frameOf(fab);
             p.box(leftX, y, leftW, QUEUE_H - 4f, Canvas.ROW, fab != null ? Canvas.GOLD : Canvas.CARD_EDGE);
             p.picture(GridView.art(t), leftX + 4f, y + 4f, QUEUE_H - 12f, QUEUE_H - 12f);
             float tx = leftX + QUEUE_H;
-            float tw = leftW - QUEUE_H - 86f;
+            float tw = leftW - QUEUE_H - 86f - 30f;
             p.text(t.name + ": " + Math.round(100f * Math.min(1f, b.done / t.work)) + "%", Misc.getTextColor(), tx, y + 5f,
                     tw);
             String status;
@@ -584,7 +603,10 @@ public final class ModuleBoard {
             else status = (int) Math.ceil(Workshop.daysLeft(b)) + " days, "
                     + FrameCard.one(Flotilla.workRate(on, fab) * Workshop.share(b)) + " crew-days a day";
             p.text(status, Misc.getGrayColor(), tx, y + 24f, tw);
-            p.tip(leftX, y, leftW - 86f, QUEUE_H - 4f, FrameCard.num(b.done) + " of " + FrameCard.num(t.work)
+            p.button("mod_up:" + b.id, "^", leftX + leftW - 110f, y + 12f, 26f, QUEUE_H - 28f,
+                    fab == null && i > 0 && builds.get(i - 1).fab == null);
+            p.tip(leftX + leftW - 110f, y + 12f, 26f, QUEUE_H - 28f, UP_TIP);
+            p.tip(leftX, y, leftW - 116f, QUEUE_H - 4f, FrameCard.num(b.done) + " of " + FrameCard.num(t.work)
                     + " crew-days done.", on == null ? "Waits for a free Module Fab with crew that builds its size."
                     : "At the " + fab.type().name + " on " + on.name + ". Each of its crew does a crew-day of work a day.");
             if (b.done <= 0f) {
@@ -594,6 +616,9 @@ public final class ModuleBoard {
             y += QUEUE_H;
         }
     }
+
+    /** 0.27.0 (FZ-111): the ^ button of the module, research and production queues. */
+    static final String[] UP_TIP = {"To the top of the queue.", "Shift + click: one place up."};
 
     // ---- The right panel: this frame ----
 
@@ -661,7 +686,13 @@ public final class ModuleBoard {
         p.tip(x, ly, w, y - ly, "Sensor profile this frame adds (by its size)" + (sensor > 0 ? ", and sensor range." : "."));
         // 0.12.0 (FZ-67): the frame's labs and production modules, each with its AI core.
         List<Module> takers = new ArrayList<>();
-        for (Module mod : f.modules()) if (Modules.get().takesCore(mod.type())) takers.add(mod);
+        // 0.27.0 (FZ-110): and the ones that take a colony item, once Colony item sockets are researched.
+        boolean sockets = fromzero.flotilla.ColonyItems.on();
+        for (Module mod : f.modules()) {
+            if (Modules.get().takesCore(mod.type()) || (sockets && fromzero.flotilla.ColonyItems.takes(mod.type()))) {
+                takers.add(mod);
+            }
+        }
         // 0.15.0 (FZ-71): the previous and next frame buttons are at the panel's foot.
         float end = all.size() > 1 ? bottom - 34f : bottom;
         // 0.25.1 (FZ-103): the AI cores always have room for one line; the whole fleet's block gives way.
@@ -719,7 +750,7 @@ public final class ModuleBoard {
         }
         // A click puts in the next AI core. 0.25.1 (FZ-103): more modules than fit scroll.
         if (takers.isEmpty()) return;
-        p.section("AI cores", x, y, w);
+        p.section(sockets ? "AI cores and colony items" : "AI cores", x, y, w);
         y += Canvas.SECTION_H + 4f;
         int fit = Math.max(1, (int) ((end - y + 4f) / 30f));
         if (takers.size() > fit) fit = Math.max(1, (int) ((end - y - 14f) / 30f));
@@ -733,22 +764,46 @@ public final class ModuleBoard {
         }
         for (Module mod : takers.subList(coresFirst, last)) {
             String why = fromzero.flotilla.Cores.cannotChange(mod);
-            p.button("mcore:" + mod.id, "", x, y, w, 26f, why == null);
+            boolean socket = sockets && fromzero.flotilla.ColonyItems.takes(mod.type());
+            float cw = socket ? w - 30f : w;
+            p.button("mcore:" + mod.id, "", x, y, cw, 26f, why == null);
             // 0.26.0 (FZ-104): the one that works in it, which may be the core of a Nexus Relay touching it.
             String core = fromzero.flotilla.Rares.core(Workshop.frameOf(mod), mod);
             boolean relay = core != null && !core.equals(mod.core);
             if (core != null) p.picture(FrameCard.commodityIcon(core), x + 4f, y + 3f, 20f, 20f);
-            String name = mod.type().name + ": " + (core == null ? "no core" : fromzero.flotilla.Cores.name(core));
-            p.text(name, core == null ? Misc.getGrayColor() : Misc.getTextColor(), x + 28f, y + 4f, w - 32f);
+            String name = mod.type().name + (!Modules.get().takesCore(mod.type()) ? "" : ": "
+                    + (core == null ? "no core" : fromzero.flotilla.Cores.name(core)));
+            p.text(name, core == null ? Misc.getGrayColor() : Misc.getTextColor(), x + 28f, y + 4f, cw - 32f);
             List<String> tip = new ArrayList<>();
             if (core != null) {
                 tip.add(fromzero.flotilla.Cores.name(core) + (relay ? " of the Nexus Relay" : "") + ": "
                         + fromzero.flotilla.Cores.effectText(mod.type(), core) + ".");
             }
             tip.add(why == null ? "Click: the next AI core you have (or none). The old one goes back to your cargo." : why);
-            p.tip(x, y, w, 26f, tip.toArray(new String[0]));
+            p.tip(x, y, cw, 26f, tip.toArray(new String[0]));
+            if (socket) {
+                String none = fromzero.flotilla.ColonyItems.cannotChange(mod);
+                p.button("mitem:" + mod.id, mod.item == null ? "+" : "", x + w - 26f, y, 26f, 26f, none == null);
+                Modules.ColonyItem here = Modules.get().colonyItem(mod.item);
+                if (here != null) {
+                    p.picture(FrameCard.itemIcon(here.id), x + w - 24f, y + 2f, 22f, 22f);
+                    p.tip(x + w - 26f, y, 26f, 26f, fromzero.flotilla.ColonyItems.name(here.id) + ": "
+                            + fromzero.flotilla.ColonyItems.effectText(here, mod.type()) + ".",
+                            "Click: the next colony item you have (or none). The old one goes back to your cargo.");
+                } else {
+                    p.tip(x + w - 26f, y, 26f, 26f, none != null ? none
+                            : "Click: put in a colony item from your cargo.");
+                }
+            }
             y += 30f;
         }
+    }
+
+    /** "Beta Core and Catalytic Core": the AI core and colony item in a module, or "". */
+    private static String inside(Module m) {
+        String core = m.core == null ? "" : fromzero.flotilla.Cores.name(m.core);
+        String item = m.item == null ? "" : fromzero.flotilla.ColonyItems.name(m.item);
+        return core.isEmpty() || item.isEmpty() ? core + item : core + " and " + item;
     }
 
     static int lacking() {
@@ -885,11 +940,11 @@ public final class ModuleBoard {
                         scrapArmed = s.m;
                         p.say("Right click it again to scrap " + s.m.type().name + " for "
                                 + Extraction.list(Workshop.scrapValue(s.m.type())) + "."
-                                + (s.m.core == null ? "" : " Its " + fromzero.flotilla.Cores.name(s.m.core)
-                                        + " goes back to your cargo."), Misc.getHighlightColor());
+                                + (inside(s.m).isEmpty() ? "" : " Back to your cargo: " + inside(s.m) + "."),
+                                Misc.getHighlightColor());
                     } else {
                         Map<String, Float> value = Workshop.scrapValue(s.m.type());
-                        String core = s.m.core;
+                        String kept = inside(s.m);
                         Map<String, Float> stores = Workshop.scrap(s.m);
                         scrapArmed = null;
                         // 0.25.1 (FZ-103): it may be held with the left button; it is gone now.
@@ -897,10 +952,7 @@ public final class ModuleBoard {
                         hover = null;
                         if (stores != null) {
                             String where = Workshop.whereTo(stores, Workshop.overflow(value, stores));
-                            if (core != null) {
-                                where += (where.isEmpty() ? "" : ", ") + "its " + fromzero.flotilla.Cores.name(core)
-                                        + " into your cargo";
-                            }
+                            if (!kept.isEmpty()) where += (where.isEmpty() ? "" : ", ") + kept + " into your cargo";
                             Global.getSoundPlayer().playUISound("ui_cargo_metals_drop", 1f, 1f);
                             p.say("Scrapped " + s.m.type().name + ": " + where + ".", Misc.getPositiveHighlightColor());
                         }
@@ -994,10 +1046,12 @@ public final class ModuleBoard {
                     int off = State.get().stock().size() - before + (onFrame ? 0 : 1);
                     if (off > 0) p.say(off == 1 ? "1 module went to Your modules." : off + " modules went to Your modules.",
                             Misc.getHighlightColor());
+                } else {
+                    refused();
                 }
             } else if (inLeft(x, y) && onFrame) {
-                Workshop.toStock(m);
-                Global.getSoundPlayer().playUISound("ui_cargo_special_industrial_drop", 1f, 1f);
+                if (Workshop.toStock(m)) Global.getSoundPlayer().playUISound("ui_cargo_special_industrial_drop", 1f, 1f);
+                else refused();
             } else {
                 Global.getSoundPlayer().playUISound("ui_button_disabled_pressed", 1f, 1f);
             }
@@ -1010,9 +1064,26 @@ public final class ModuleBoard {
             } else {
                 Global.getSoundPlayer().playUISound("ui_button_disabled_pressed", 1f, 1f);
             }
+        } else if (ctrl() && view != null && State.get().stock().contains(m)) {
+            // 0.27.0 (FZ-111): straight onto this frame, where it first fits.
+            int[] at = Grid.firstFit(view.frame, m.type());
+            if (at != null && Workshop.place(m, view.frame, at[0], at[1], at[2], at[3])) {
+                Global.getSoundPlayer().playUISound("ui_cargo_special_industrial_drop", 1f, 1f);
+            } else if (at != null) {
+                refused();
+            } else {
+                Global.getSoundPlayer().playUISound("ui_button_disabled_pressed", 1f, 1f);
+                p.say("No room for it on " + view.frame.name + ".", Misc.getNegativeHighlightColor());
+            }
         }
         snap = null;
         p.rebuild();
+    }
+
+    /** 0.27.0 (FZ-110): the module stays where it was: crew live in the Quarters that would go. */
+    private void refused() {
+        Global.getSoundPlayer().playUISound("ui_button_disabled_pressed", 1f, 1f);
+        if (Workshop.refused != null) p.say(Workshop.refused, Misc.getNegativeHighlightColor());
     }
 
     private void turn() {
@@ -1080,7 +1151,11 @@ public final class ModuleBoard {
 
     // ---- Tooltips ----
 
-    private static boolean shift() {
+    private static boolean ctrl() {
+        return Keyboard.isKeyDown(Keyboard.KEY_LCONTROL) || Keyboard.isKeyDown(Keyboard.KEY_RCONTROL);
+    }
+
+    static boolean shift() {
         return Keyboard.isKeyDown(Keyboard.KEY_LSHIFT) || Keyboard.isKeyDown(Keyboard.KEY_RSHIFT);
     }
 
@@ -1109,10 +1184,11 @@ public final class ModuleBoard {
         if (f == null) {
             out.add(Canvas.iconLine(effectIcon(t), Canvas.green(effectLine(t, t.amount))));
             for (String[] line : produceLines(t, 1f)) out.add(Canvas.iconLine(line[0], line[1]));
-            out.add(Canvas.iconLine(FrameCard.WEIGHT_ICON, Canvas.red(FrameCard.num(t.weight))));
+            out.add(Canvas.iconLine(FrameCard.WEIGHT_ICON, Canvas.red(FrameCard.num(m.weight()))));
             if (t.crew > 0) out.add(Canvas.iconLine(FrameCard.EMBARKED_ICON, crewLine(t)));
             // 0.25.1 (FZ-103): a module in Your modules keeps its AI core.
             if (m.core != null) out.add("AI core: " + fromzero.flotilla.Cores.name(m.core) + ".");
+            if (m.item != null) out.add("Colony item: " + fromzero.flotilla.ColonyItems.name(m.item) + ".");
             // 0.25.0 (FZ-101, Scrap converters).
             if (fromzero.research.Perks.on("scrapConvert") && !t.rare && State.get().stock().contains(m)) {
                 out.add("Right click twice: scrap it for " + Extraction.list(Workshop.scrapValue(t)) + ".");
@@ -1135,11 +1211,15 @@ public final class ModuleBoard {
             // 0.26.0 (FZ-104): what the rare modules touching it do.
             boolean light = fromzero.flotilla.Rares.touches(f, m, fromzero.flotilla.Rares.WEIGHTLESS);
             out.add(Canvas.iconLine(FrameCard.WEIGHT_ICON, light ? Canvas.green("0") + " (Gravity Ring)"
-                    : Canvas.red(FrameCard.num(t.weight))));
+                    : Canvas.red(FrameCard.num(m.weight()))));
             if (fromzero.flotilla.Rares.mirrored(f, m)) out.add(Canvas.green("Works twice as well") + " (Fractal Mirror).");
             // 0.25.0 (FZ-101): Autonomous decks, Drone-assisted crews.
             if (fromzero.flotilla.Rares.touches(f, m, fromzero.flotilla.Rares.CREWLESS) && t.crew > 0) {
                 out.add(Canvas.iconLine(FrameCard.EMBARKED_ICON, Canvas.green("Needs no crew") + " (Swarm Nest)"));
+            } else if (fromzero.yard.Foremen.runner(m) != null) {
+                fromzero.yard.Foremen.Def by = fromzero.yard.Foremen.runner(m);
+                out.add(Canvas.iconLine(FrameCard.EMBARKED_ICON, Canvas.green("Needs no crew") + ": run by " + by.name()));
+                out.add(Canvas.green(by.fab.perk));
             } else if (t.crew > 0 && fromzero.research.Perks.autonomous(m)) {
                 out.add(Canvas.iconLine(FrameCard.EMBARKED_ICON, Canvas.green("Autonomous: works with no crew")));
             } else if (t.crew > 0) {
@@ -1158,12 +1238,26 @@ public final class ModuleBoard {
                         + (core.equals(works) ? "" : " (works as " + fromzero.flotilla.Cores.name(works) + ")") + ", "
                         + Canvas.green(fromzero.flotilla.Cores.effectText(t, works)) + ".");
             }
+            // 0.27.0 (FZ-110): the colony item on this frame that works for it.
+            Modules.ColonyItem item = fromzero.flotilla.ColonyItems.working(f, m);
+            if (item != null) {
+                out.add(fromzero.flotilla.ColonyItems.name(item.id) + ": "
+                        + Canvas.green(fromzero.flotilla.ColonyItems.effectText(item, t)) + ".");
+            }
             // 0.24.0 (FZ-100, Grown modules).
             float grown = fromzero.research.Perks.grown(m);
             if (grown > 0f) {
                 out.add("Grown on this frame: " + Canvas.green("+" + Math.round(grown * 100f) + "%") + " (" + m.months
                         + (m.months == 1 ? " month" : " months") + ").");
             }
+        }
+        // 0.27.0 (FZ-113): what the foreman who built it did.
+        if (m.weightShare != 0f || m.amountShare != 0f) {
+            fromzero.yard.Foremen.Def by = fromzero.yard.Foremen.def(m.builtBy);
+            String made = (m.weightShare == 0f ? "" : share(m.weightShare, true) + " weight")
+                    + (m.weightShare != 0f && m.amountShare != 0f ? ", " : "")
+                    + (m.amountShare == 0f ? "" : share(m.amountShare, false) + " output");
+            out.add("Built by " + (by == null ? "a foreman" : by.name()) + ": " + made + ".");
         }
         if (shift()) {
             List<Modules.Synergy> on = f == null ? new ArrayList<>() : Flotilla.synergies(f, m, all);
@@ -1184,8 +1278,16 @@ public final class ModuleBoard {
             out.add("Left click: add a crew. Right click: take one out.");
         } else if (f != null && m.assigned > 0) {
             out.add("Right click: take a crew out.");
+        } else if (f == null && view != null) {
+            out.add("Ctrl + click: put it on this frame.");
         }
         return out.toArray(new String[0]);
+    }
+
+    /** "+10%" in green or red; {@code less} when less is better. */
+    private static String share(float v, boolean less) {
+        String text = (v > 0f ? "+" : "-") + Math.round(Math.abs(v) * 100f) + "%";
+        return (v > 0f) != less ? Canvas.green(text) : Canvas.red(text);
     }
 
     /** What a fabricator's crew does now: its speed and its build. */
@@ -1255,10 +1357,18 @@ public final class ModuleBoard {
         } else if (a.startsWith("mod_build:")) {
             Modules.Type t = Modules.get().type(a.substring(10));
             if (t != null) {
-                Build b = Workshop.build(t);
-                queuedNoteId = t.id;
-                queuedNote = b == null ? "Could not be started." : "Queued: " + t.name + ".";
-                queuedNoteColor = b == null ? Misc.getNegativeHighlightColor() : Misc.getPositiveHighlightColor();
+                queue(t, 1);
+            }
+        } else if (a.startsWith("mod_buildmany:")) {
+            Modules.Type t = Modules.get().type(a.substring(14));
+            if (t != null) queue(t, MANY);
+        } else if (a.startsWith("mod_up:")) {
+            String id = a.substring(7);
+            for (Build b : State.get().builds()) {
+                if (b.id.equals(id)) {
+                    Workshop.moveUp(b, !shift());
+                    break;
+                }
             }
         } else if (a.startsWith("mod_cancel:")) {
             String id = a.substring(11);
@@ -1275,6 +1385,13 @@ public final class ModuleBoard {
                 p.say(now == null ? "AI core taken out: it is back in your cargo."
                         : fromzero.flotilla.Cores.name(now) + " put in.", Misc.getPositiveHighlightColor());
             }
+        } else if (a.startsWith("mitem:")) {
+            Module m = Workshop.find(a.substring(6));
+            if (m != null) {
+                String now = fromzero.flotilla.ColonyItems.cycle(m);
+                p.say(now == null ? "Colony item taken out: it is back in your cargo."
+                        : fromzero.flotilla.ColonyItems.name(now) + " put in.", Misc.getPositiveHighlightColor());
+            }
         } else if ("crew_fill".equals(a)) {
             int n = Workshop.fillAll();
             p.say("Put " + n + " crew into modules.", Misc.getPositiveHighlightColor());
@@ -1282,6 +1399,15 @@ public final class ModuleBoard {
             return false;
         }
         return true;
+    }
+
+    /** Queues {@code n} of a module and says so on its card. */
+    private void queue(Modules.Type t, int n) {
+        int done = 0;
+        for (int i = 0; i < n; i++) if (Workshop.build(t) != null) done++;
+        queuedNoteId = t.id;
+        queuedNote = done == 0 ? "Could not be started." : "Queued: " + (done > 1 ? done + " " : "") + t.name + ".";
+        queuedNoteColor = done == 0 ? Misc.getNegativeHighlightColor() : Misc.getPositiveHighlightColor();
     }
 
     /** The search line changed (every key while typing). */
@@ -1330,10 +1456,10 @@ public final class ModuleBoard {
         if (Modules.TRADE.equals(e)) return "Sells up to " + num(amount) + " goods a month automatically";
         if (Modules.PRODUCE.equals(e)) return "Makes " + goodsList(t.makes, t.amount > 0f ? amount / t.amount : 1f) + " a month";
         // 0.17.0 (FZ-32, FZ-75): mining and suction work on their own near the fleet.
-        if (Modules.MINE.equals(e)) return "Mines nearby planets and asteroids automatically";
+        if (Modules.MINE.equals(e)) return "Mines nearby surveyed planets and asteroids automatically";
         if (Modules.SIPHON.equals(e)) {
-            return t.clouds ? "Draws volatiles from gas giants, nebulae and hyperspace clouds"
-                    : "Draws volatiles from nearby gas giants and nebulae automatically";
+            return t.clouds ? "Draws volatiles from surveyed gas giants, nebulae and hyperspace clouds"
+                    : "Draws volatiles from nearby surveyed gas giants and nebulae automatically";
         }
         // 0.18.0 (FZ-82): what a Nanoforge builds on the Production page.
         if (Modules.NANOFORGE.equals(e)) return nanoforgeLine(t);

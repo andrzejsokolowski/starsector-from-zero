@@ -172,8 +172,15 @@ public class FleetRules extends BaseHullMod implements HullModFleetEffect {
             }
             boolean civilian = isCivilian(m);
             if (civilian && civOff) {
-                s.getCargoMod().modifyMult(ID, 0f, "Civilian hull (From Zero)");
-                s.getFuelMod().modifyMult(ID, 0f, "Civilian hull (From Zero)");
+                if (m == carrier) {
+                    // 0.27.0 (FZ-112): with only civilian ships in the fleet one of them carries the frames' space. Times
+                    // 0 would take that space too, so its own is taken off as a flat amount.
+                    takeOwn(s.getCargoMod(), m.getCargoCapacity());
+                    takeOwn(s.getFuelMod(), m.getFuelCapacity());
+                } else {
+                    s.getCargoMod().modifyMult(ID, 0f, "Civilian hull (From Zero)");
+                    s.getFuelMod().modifyMult(ID, 0f, "Civilian hull (From Zero)");
+                }
                 // No spare berths: room for its own crew only. Crew multipliers (Bulk Transport) scale the flat too.
                 float extra = m.getMaxCrew() - m.getMinCrew();
                 float crewMult = mult(s.getMaxCrewMod(), false);
@@ -185,8 +192,10 @@ public class FleetRules extends BaseHullMod implements HullModFleetEffect {
                 s.getCargoMod().modifyMult(ID, 0.5f, "Combat hull (From Zero)");
                 s.getFuelMod().modifyMult(ID, 0.5f, "Combat hull (From Zero)");
             }
-            if (m == carrier) addFrames(s, totals, carrierCargo);
-            if (m == rest) addCargo(s, totals.cargo - totals.shieldedCargo);
+            // 0.27.0 (FZ-110, Overflow holds): the room it opened for cargo over capacity (Perks.watch).
+            float open = fromzero.research.Perks.overflowRoom();
+            if (m == carrier) addFrames(s, totals, carrierCargo + (rest == null ? open : 0f));
+            if (m == rest) addCargo(s, totals.cargo - totals.shieldedCargo + open);
         }
         salvage(fleet, totals == null ? 0f : totals.salvage);
         if (totals != null && Settings.bubbleBurn()) bubble(members);
@@ -236,6 +245,12 @@ public class FleetRules extends BaseHullMod implements HullModFleetEffect {
         // 0.7.0: sensor range from modules (none has it yet). The fleet's range follows its best sensor strengths.
         float sensorMult = mult(s.getSensorStrength());
         if (t.sensor > 0 && sensorMult > 0) s.getSensorStrength().modifyFlat(FLOTILLA, t.sensor / sensorMult, "Frames");
+    }
+
+    /** 0.27.0: a civilian ship's own space off it as a flat amount, so what the frames add to it stays. */
+    private static void takeOwn(StatBonus b, float own) {
+        float k = mult(b, false);
+        if (own > 0f && k > 0f) b.modifyFlat(ID, -own / k, "Civilian hull (From Zero)");
     }
 
     /** Frames' cargo as a flat bonus on a ship, counted in full. */
@@ -345,8 +360,9 @@ public class FleetRules extends BaseHullMod implements HullModFleetEffect {
     }
 
     /**
-     * The leader ship carries the frames' space; while it is gone, the flagship does, or any combat ship. A civilian
-     * hull can't: with the civilian rule on, its space is multiplied by 0. 0.21.0 (FZ-96): with the leader ship turned
+     * The leader ship carries the frames' space (the game only adds up the space of ships, a fleet has none of its own);
+     * while it is gone, the flagship does, or any combat ship, and a civilian one only when there is no other (0.27.0,
+     * FZ-112: it loses its own space, not the frames'). 0.21.0 (FZ-96): with the leader ship turned
      * off in LunaLib, a leader ship left in the fleet is a ship like any other. 0.25.1 (FZ-103): never a mothballed
      * ship while there is another: the game counts no cargo, fuel or crew space on one.
      */

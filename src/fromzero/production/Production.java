@@ -342,14 +342,9 @@ public final class Production {
         return back;
     }
 
-    /** Moves a line one place up (-1) or down (+1). */
-    public static void move(ProdJob j, int dir) {
-        List<ProdJob> q = queue();
-        int i = q.indexOf(j);
-        int k = i + dir;
-        if (i < 0 || k < 0 || k >= q.size()) return;
-        q.set(i, q.get(k));
-        q.set(k, j);
+    /** 0.27.0 (FZ-111): a line goes to the front of the queue, or one place up. */
+    public static void moveUp(ProdJob j, boolean top) {
+        fromzero.flotilla.Workshop.moveUp(queue(), j, top);
         takeWaiting();
     }
 
@@ -393,6 +388,8 @@ public final class Production {
                 busy.add(f.id);
             }
         }
+        // 0.27.0 (FZ-111): what is being made stays first, the waiting ones keep their order.
+        q.sort(java.util.Comparator.comparing(j -> j.forge == null));
     }
 
     private static boolean canBuild(Module f, ProdJob j) {
@@ -448,7 +445,9 @@ public final class Production {
             String what = String.join(", ", parts);
             Color hl = Misc.getHighlightColor();
             Global.getSoundPlayer().playUISound("ui_cargo_special_industrial_drop", 1f, 1f);
-            Global.getSector().getCampaignUI().addMessage("Your Nanoforges built: " + what + ".", Misc.getTextColor(),
+            // 0.27.0 (FZ-111): the last one says so.
+            Global.getSector().getCampaignUI().addMessage("Your Nanoforges built: " + what + "."
+                    + (q.isEmpty() ? " Nothing left to build." : ""), Misc.getTextColor(),
                     what, what, hl, hl);
         }
     }

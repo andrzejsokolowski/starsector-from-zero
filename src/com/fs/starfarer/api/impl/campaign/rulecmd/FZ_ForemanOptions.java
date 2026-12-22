@@ -29,10 +29,10 @@ public class FZ_ForemanOptions extends BaseCommandPlugin {
         Foremen.Def d = Foremen.def(id);
         if (d == null || Foremen.isHired(id)) return false;
         dialog.getOptionPanel().addOption("Hire " + d.name() + " for " + Misc.getDGSCredits(d.hire), OPTION);
-        dialog.getOptionPanel().setTooltip(OPTION, d.perk);
+        dialog.getOptionPanel().setTooltip(OPTION, d.perk + "\n" + d.fab.perk);
         if (Global.getSector().getPlayerFleet().getCargo().getCredits().get() < d.hire) {
             dialog.getOptionPanel().setEnabled(OPTION, false);
-            dialog.getOptionPanel().setTooltip(OPTION, d.perk + "\nNot enough credits.");
+            dialog.getOptionPanel().setTooltip(OPTION, d.perk + "\n" + d.fab.perk + "\nNot enough credits.");
         }
         return true;
     }

@@ -6,7 +6,7 @@
 	"#decisions": "effect: stats (a share more or less of the frame's weight, fuelUse, profile, supplies or thrust), modules (a share on every module on the frame), worked (a share on its modules worked by crew), families (a share on its modules of those families), stability (on the fleet's stability), goods (used from the stores a month, like people's needs).",
 	"decisions": [
 		{"id": "double_shifts", "name": "Double shifts", "effect": {"worked": 0.2, "stability": -1}},
-		{"id": "drills", "name": "Drills", "effect": {"stability": 1, "worked": -0.25}},
+		{"id": "drills", "name": "Drills", "effect": {"stability": 1, "modules": -0.1}},
 		{"id": "extra_rations", "name": "Extra rations", "effect": {"stability": 0.5, "goods": {"food": 6}}},
 		{"id": "home_comforts", "name": "Home comforts", "effect": {"stability": 0.5, "goods": {"domestic_goods": 4}}},
 		{"id": "luxury_allotment", "name": "Luxury allotment", "effect": {"stability": 1, "goods": {"luxury_goods": 2}}},

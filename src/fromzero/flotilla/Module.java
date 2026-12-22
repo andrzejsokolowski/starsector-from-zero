@@ -18,11 +18,38 @@ public class Module {
     public int rot;
     /** 0.12.0 (FZ-67): the AI core in it (commodity id), or null. Labs and production modules only. */
     public String core;
+    /** 0.27.0 (FZ-110): the colony item in it (special item id), or null. Production and gathering modules only. */
+    public String item;
+    /** 0.27.0 (FZ-113): the foreman who built it (their id), or null, and the share more or less it weighs and does. */
+    public String builtBy;
+    public float weightShare;
+    public float amountShare;
     /** 0.24.0 (FZ-100, Grown modules): whole months on its current frame (0 in the stock; moving it starts over). */
     public int months;
 
     public Modules.Type type() {
         return Modules.get().type(type);
+    }
+
+    /** What it weighs: its type's weight, less or more when a foreman built it (0.27.0). */
+    public float weight() {
+        Modules.Type t = type();
+        return t == null ? 0f : weightShare == 0f ? t.weight : Math.round(t.weight * (1f + weightShare));
+    }
+
+    /** Its place, crew and months, for {@link #back}. */
+    int[] where() {
+        return new int[] {bay, x, y, rot, assigned, months};
+    }
+
+    /** Puts back what {@link #where} read. */
+    void back(int[] w) {
+        bay = w[0];
+        x = w[1];
+        y = w[2];
+        rot = w[3];
+        assigned = w[4];
+        months = w[5];
     }
 
     /** The cells it covers in its bay. */

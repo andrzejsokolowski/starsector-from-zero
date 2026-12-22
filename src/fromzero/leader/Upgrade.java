@@ -74,6 +74,8 @@ public final class Upgrade {
         if (index == l.index(currentHullId())) return "Your leader ship has this design now.";
         if (Leader.inFleet() == null) return "Your leader ship is not in your fleet.";
         if (Leader.dock() == null) return "Requires dock.";
+        // 0.27.0 (FZ-112): the new hull is whole, so changing the design was a free full repair.
+        if (Leader.inFleet().getStatus().needsRepairs()) return "Repair your leader ship first.";
         return null;
     }
 
@@ -85,7 +87,10 @@ public final class Upgrade {
         ShipHullSpecAPI spec = Global.getSettings().getHullSpec(step.hullId);
         if (spec == null) return "The hull " + step.hullId + " is missing.";
         FleetMemberAPI member = Leader.inFleet();
+        float cr = member.getRepairTracker().getCR();
         String changed = swap(member, spec);
+        // 0.27.0 (FZ-112): its combat readiness stays as it was.
+        member.getRepairTracker().setCR(Math.min(cr, member.getRepairTracker().getMaxCR()));
         if (step.rename != null) member.setShipName(step.rename);
         Leader.snapshot();
         fromzero.flotilla.Workshop.refreshFleet();

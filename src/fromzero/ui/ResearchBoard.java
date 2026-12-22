@@ -82,11 +82,15 @@ final class ResearchBoard {
             p.box(ix, y, iw, 40f, Canvas.ROW, Canvas.CARD_EDGE);
             float frac = Math.max(0f, Math.min(1f, j.progress / total));
             if (frac > 0f) p.box(ix + 1f, y + 36f, (iw - 2f) * frac, 3f, Misc.getPositiveHighlightColor(), null);
-            p.text(Research.name(j), i == 0 ? Misc.getTextColor() : Misc.getGrayColor(), ix + 6f, y + 2f, iw - 40f);
+            p.text(Research.name(j), i == 0 ? Misc.getTextColor() : Misc.getGrayColor(), ix + 6f, y + 2f, iw - 68f);
             int days = Research.daysLeft(j);
             String when = days < 0 ? "stopped" : days + (days == 1 ? " day" : " days");
             p.text(FrameCard.num(j.progress) + " / " + FrameCard.num(total) + ", " + when, Misc.getGrayColor(),
-                    ix + 6f, y + 18f, iw - 40f);
+                    ix + 6f, y + 18f, iw - 68f);
+            // 0.27.0 (FZ-111).
+            String stays = Research.cannotLead(j);
+            p.button("rup:" + i, "^", ix + iw - 56f, y + 8f, 24f, 24f, i > 0 && stays == null);
+            p.tip(ix + iw - 56f, y + 8f, 24f, 24f, stays == null ? ModuleBoard.UP_TIP : new String[] {stays});
             p.button("rcancel:" + i, "x", ix + iw - 28f, y + 8f, 24f, 24f, true);
             p.tip(ix + iw - 28f, y + 8f, 24f, 24f, j.progress <= 0f ? "Cancel: everything paid comes back."
                     : "Cancel: the progress and what was paid are lost.");
@@ -443,6 +447,10 @@ final class ResearchBoard {
                 p.say("Queued: " + n.name + ".", Misc.getPositiveHighlightColor());
                 Global.getSoundPlayer().playUISound("ui_button_pressed", 1f, 1f);
             }
+        } else if (a.startsWith("rup:")) {
+            int i = Integer.parseInt(a.substring(4));
+            List<ResearchJob> q = Research.queue();
+            if (i > 0 && i < q.size()) fromzero.flotilla.Workshop.moveUp(q, q.get(i), !ModuleBoard.shift());
         } else if (a.startsWith("rcancel:")) {
             int i = Integer.parseInt(a.substring(8));
             List<ResearchJob> q = Research.queue();

@@ -456,6 +456,28 @@ public final class Modules {
         return i >= 0 && i + 1 < cores.size() ? cores.get(i + 1) : c;
     }
 
+    /** 0.27.0 (FZ-110): a colony item production or gathering modules can hold (see {@link ColonyItems}). */
+    public static final class ColonyItem {
+        public String id;
+        public final List<String> families = new ArrayList<>();
+        /** Multiplies what every module of those families on the frame makes. */
+        public float makes = 1f;
+    }
+
+    public final List<ColonyItem> colonyItems = new ArrayList<>();
+
+    public ColonyItem colonyItem(String id) {
+        if (id == null) return null;
+        for (ColonyItem c : colonyItems) if (c.id.equals(id)) return c;
+        return null;
+    }
+
+    /** Whether this is a production module. */
+    public boolean produces(Type t) {
+        Family f = t == null ? null : family(t.family);
+        return f != null && PRODUCE.equals(f.effect);
+    }
+
     /** 0.12.0 (FZ-67): labs and production modules take an AI core. */
     public boolean takesCore(Type t) {
         if (t == null) return false;
@@ -824,6 +846,24 @@ public final class Modules {
                     throw new JSONException("cores[" + i + "]: uses, makes and research must be 0 or more");
                 }
                 m.cores.add(core);
+            }
+        }
+        JSONArray items = o.optJSONArray("colonyItems");
+        if (items != null) {
+            for (int i = 0; i < items.length(); i++) {
+                JSONObject c = items.getJSONObject(i);
+                ColonyItem item = new ColonyItem();
+                item.id = c.getString("id");
+                item.makes = (float) c.getDouble("makes");
+                JSONArray kinds = c.getJSONArray("families");
+                for (int k = 0; k < kinds.length(); k++) {
+                    if (!m.families.containsKey(kinds.getString(k))) {
+                        throw new JSONException("colonyItems[" + i + "]: no family " + kinds.getString(k));
+                    }
+                    item.families.add(kinds.getString(k));
+                }
+                if (item.makes < 1f) throw new JSONException("colonyItems[" + i + "]: makes must be 1 or more");
+                m.colonyItems.add(item);
             }
         }
         m.startEmbarked = start.getInt("embarked");

@@ -56,6 +56,8 @@ public final class Catalog {
         public Requirements order = Requirements.NONE;
         /** 0.19.0 (FZ-91): false from tier V up: an order takes only its materials, no credits. */
         public boolean credits = true;
+        /** 0.27.0 (FZ-110): what {@link #order}'s goods come to at the base game's prices. */
+        public float orderWorth;
     }
 
     public static final class Model {
@@ -67,7 +69,10 @@ public final class Catalog {
          * tier"): shown as III+, never sold by merchants, unlocked by the next tier's research node.
          */
         public boolean plus;
+        /** A merchant's price; an order's credits are a share of it. From tier V, where neither takes credits, what it costs. */
         public float price;
+        /** 0.27.0 (FZ-110): this many times the tier's goods for an order (plus frames from tier V). */
+        public float orderMult = 1f;
         public String desc;
         /** Sprite key in the "fz_frames" graphics category (data/config/settings.json). */
         public String art;
@@ -280,6 +285,7 @@ public final class Catalog {
             t.buy = Requirements.parse(o.optJSONArray("buy"), where + ".buy");
             t.order = Requirements.parse(o.optJSONArray("order"), where + ".order");
             t.credits = o.optBoolean("credits", true);
+            t.orderWorth = (float) o.getDouble("orderWorth");
             if (c.tiers.put(t.tier, t) != null) throw new JSONException(where + ": tier " + t.tier + " twice");
         }
 
@@ -293,6 +299,7 @@ public final class Catalog {
             m.tier = o.getInt("tier");
             m.plus = o.optBoolean("plus", false);
             m.price = (float) o.getDouble("price");
+            m.orderMult = (float) o.optDouble("orderMult", 1);
             // 0.22.0 (the author: "I don't like the flavour texts ... Get rid of all of them"): no model has one now.
             m.desc = o.optString("desc", "");
             m.art = o.getString("art");

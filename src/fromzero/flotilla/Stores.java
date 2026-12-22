@@ -25,7 +25,8 @@ import fromzero.req.Requirement;
 /**
  * 0.11.0 (FZ-25): the frames' own stores. One pool of goods for the fleet, room from Stores modules, separate from the
  * fleet's cargo. People use food, domestic and luxury goods (12 : 4 : 1); production modules use, make and need goods in
- * stock. Below a good's minimum it is bought at any market you dock at; above its maximum a Trading Post sells it.
+ * stock. Below a good's minimum it is bought at any market you dock at; above its maximum a Trading Post sells it. What is
+ * above the minimum also pays for builds, orders and research (0.27.0, {@code GamePlayer}).
  * Supplies made go to the fleet's cargo, fuel to its fuel. Stability is one number for the fleet; since 0.12.0 it speeds
  * production and research up or slows them down ({@link #work}), and at 0 brings mutinies ({@link Mutiny}).
  */
@@ -40,13 +41,15 @@ public final class Stores {
         public final Map<String, Float> made = new LinkedHashMap<>();
         /** Goods people use, by the share that was missing. */
         public final Map<String, Float> shortages = new LinkedHashMap<>();
+        /** 0.27.0 (FZ-111): the part of {@link #used} that production modules took. */
+        public final Map<String, Float> inputs = new LinkedHashMap<>();
+        /** 0.27.0: the kinds of production module that worked, by type id: the best share of full work any had. */
+        public final Map<String, Float> ran = new LinkedHashMap<>();
+        /** 0.27.0: the kinds with crew that made nothing, by type id, and why ("no ore in the stores"). */
+        public final Map<String, String> stopped = new LinkedHashMap<>();
         public float supplies;
         public float fuel;
     }
-
-    /** Last month's movement, a month's worth of ticks added up (transient: rebuilt as ticks run). */
-    private static Map<String, Float> monthUsed = new HashMap<>();
-    private static Map<String, Float> monthMade = new HashMap<>();
 
     // ---- The math (no game needed) ----
 
@@ -90,37 +93,65 @@ public final class Stores {
                 float useK = scale * Flotilla.coreUses(fr, m);
                 float makeK = scale * Flotilla.coreMakes(fr, m);
                 float eff = 1f;
+                // 0.27.0 (FZ-111): what holds it back most: a good that is short, or where there is no room.
+                String lacks = null;
+                String full = null;
                 for (Map.Entry<String, Float> u : type.uses.entrySet()) {
                     float need = u.getValue() * useK * f;
-                    if (need > 0f) eff = Math.min(eff, get(stock, u.getKey()) / need);
+                    float e = need > 0f ? get(stock, u.getKey()) / need : 1f;
+                    if (e < eff) {
+                        eff = e;
+                        lacks = u.getKey();
+                    }
                 }
-                // Tools are needed in stock for the module as built, whatever its core or the fleet's mood.
+                // Tools are needed in stock for the module as built, whatever its core, its bonuses (0.27.0) or the
+                // fleet's mood.
+                float strength = Flotilla.strength(fr, m);
                 for (Map.Entry<String, Float> u : type.tools.entrySet()) {
-                    float need = u.getValue() * base;
-                    if (need > 0f) eff = Math.min(eff, get(stock, u.getKey()) / need);
+                    float need = u.getValue() * strength;
+                    float e = need > 0f ? get(stock, u.getKey()) / need : 1f;
+                    if (e < eff) {
+                        eff = e;
+                        lacks = u.getKey();
+                    }
                 }
                 // Room for what it makes: in the stores, the fleet's cargo (supplies) or its tanks (fuel).
                 float intoStores = 0f;
                 for (Map.Entry<String, Float> mk : type.makes.entrySet()) {
                     float out = mk.getValue() * makeK * f;
                     if (Commodities.SUPPLIES.equals(mk.getKey())) {
-                        if (out > 0f) eff = Math.min(eff, suppliesRoom / out);
+                        if (out > 0f && suppliesRoom / out < eff) {
+                            eff = suppliesRoom / out;
+                            full = "no room in the cargo hold";
+                        }
                     } else if (Commodities.FUEL.equals(mk.getKey())) {
-                        if (out > 0f) eff = Math.min(eff, fuelRoom / out);
+                        if (out > 0f && fuelRoom / out < eff) {
+                            eff = fuelRoom / out;
+                            full = "the fuel tanks are full";
+                        }
                     } else {
                         intoStores += out;
                     }
                 }
                 float freed = 0f;
                 for (Map.Entry<String, Float> u : type.uses.entrySet()) freed += u.getValue() * useK * f;
-                if (intoStores > 0f) eff = Math.min(eff, (room + freed * Math.min(1f, eff)) / intoStores);
+                if (intoStores > 0f) {
+                    float e = (room + freed * Math.min(1f, eff)) / intoStores;
+                    if (e < eff) {
+                        eff = e;
+                        full = "no room in the stores";
+                    }
+                }
                 eff = Math.max(0f, Math.min(1f, eff));
+                if (eff < STOPPED) t.stopped.putIfAbsent(type.id, full != null ? full : "no " + name(lacks) + " in the stores");
+                else t.ran.merge(type.id, eff, Math::max);
                 if (eff <= 0f) continue;
                 for (Map.Entry<String, Float> u : type.uses.entrySet()) {
                     float take = u.getValue() * useK * f * eff;
                     put(stock, u.getKey(), Math.max(0f, get(stock, u.getKey()) - take));
                     room += take;
                     add(t.used, u.getKey(), take);
+                    add(t.inputs, u.getKey(), take);
                 }
                 for (Map.Entry<String, Float> mk : type.makes.entrySet()) {
                     float out = mk.getValue() * makeK * f * eff;
@@ -138,7 +169,28 @@ public final class Stores {
                 }
             }
         }
+        // Two of a kind, one of them short: that kind works.
+        t.stopped.keySet().removeAll(t.ran.keySet());
         return t;
+    }
+
+    /** Under this share of full work a production module counts as stopped. */
+    private static final float STOPPED = 0.01f;
+
+    /**
+     * 0.27.0 (FZ-111): the kinds of production module that stopped and were not said to yet ({@code known}, kept up to date
+     * here). A kind is news again only after it worked at half its full rate or more, so goods that trickle in don't
+     * repeat the message every few days.
+     */
+    public static List<String> newlyStopped(Tick t, List<String> known) {
+        known.removeIf(id -> !t.stopped.containsKey(id) && (!t.ran.containsKey(id) || t.ran.get(id) >= 0.5f));
+        List<String> out = new ArrayList<>();
+        for (String id : t.stopped.keySet()) {
+            if (known.contains(id)) continue;
+            known.add(id);
+            out.add(id);
+        }
+        return out;
     }
 
     /**
@@ -314,6 +366,48 @@ public final class Stores {
         return ids;
     }
 
+    /** 0.27.0 (FZ-111): what {@code id} the stores can give for a cost: whole units above its minimum. */
+    public static float spare(String id) {
+        return spare(get(stock(), id), min(id));
+    }
+
+    static float spare(float have, float min) {
+        return Math.max(0f, (float) Math.floor(have - min + 1e-3f));
+    }
+
+    public static void take(String id, float units) {
+        put(stock(), id, Math.max(0f, get(stock(), id) - units));
+    }
+
+    /**
+     * 0.27.0 (FZ-111, the author: "do ... 28"): what production really uses and makes a month as things are now: the next
+     * tick's work with today's goods and room, times the ticks of a month. Nothing is moved.
+     */
+    public static Tick rateNow() {
+        float f = tickShare();
+        CargoAPI cargo = Global.getSector().getPlayerFleet().getCargo();
+        Map<String, Float> stock = new HashMap<>(stock());
+        Tick t = run(Frames.owned(), Crew.embarked(), stock, Math.max(0f, capacity() - used(stock)), suppliesRoom(cargo),
+                fuelRoom(cargo), f, work());
+        for (Map<String, Float> m : java.util.Arrays.asList(t.used, t.made, t.inputs)) {
+            for (Map.Entry<String, Float> e : m.entrySet()) e.setValue(e.getValue() / f);
+        }
+        return t;
+    }
+
+    /** An economy tick's share of a month. */
+    private static float tickShare() {
+        return 1f / Global.getSettings().getFloat("economyIterPerMonth");
+    }
+
+    private static float suppliesRoom(CargoAPI cargo) {
+        return Math.max(0f, cargo.getMaxCapacity() - cargo.getSpaceUsed());
+    }
+
+    private static float fuelRoom(CargoAPI cargo) {
+        return Math.max(0f, cargo.getMaxFuel() - cargo.getFuel());
+    }
+
     /** What production modules use and make a month at full inputs, by commodity id. */
     public static Map<String, Float>[] productionRates() {
         @SuppressWarnings("unchecked")
@@ -345,6 +439,7 @@ public final class Stores {
         rest.addAll(s.stores().keySet());
         rest.addAll(s.stockMin().keySet());
         rest.addAll(s.stockMax().keySet());
+        rest.remove(ALL);
         Map<String, Float>[] rates = productionRates();
         rest.addAll(rates[0].keySet());
         rest.addAll(rates[1].keySet());
@@ -361,10 +456,21 @@ public final class Stores {
         return v == null ? 0f : v;
     }
 
-    /** The maximum, or -1 for none. */
+    /** 0.27.0 (FZ-111): the id in {@link State#stockMax} of the one maximum for every good without its own. */
+    public static final String ALL = "*";
+
+    /** The maximum, or -1 for none. 0.27.0: the good's own, else the one for every good. */
     public static float max(String id) {
-        Float v = State.get().stockMax().get(id);
-        return v == null ? -1f : v;
+        return max(State.get().stockMax().get(id), State.get().stockMax().get(ALL), min(id));
+    }
+
+    static float max(Float own, Float all, float min) {
+        return own != null ? own : all != null ? Math.max(all, min) : -1f;
+    }
+
+    /** Whether the good has a maximum of its own. */
+    public static boolean ownMax(String id) {
+        return State.get().stockMax().containsKey(id);
     }
 
     public static void setMin(String id, float v) {
@@ -385,34 +491,32 @@ public final class Stores {
         return Math.max(0f, Flotilla.totals(Frames.owned()).trade - State.get().soldThisMonth());
     }
 
-    public static float monthUsed(String id) {
-        return get(monthUsed, id);
-    }
-
-    public static float monthMade(String id) {
-        return get(monthMade, id);
-    }
-
     /** Each economy tick: its share of a month of people and production. */
     public static void economyTick() {
         CampaignFleetAPI fleet = Global.getSector().getPlayerFleet();
         if (fleet == null) return;
-        float f = 1f / Global.getSettings().getFloat("economyIterPerMonth");
         State s = State.get();
         CargoAPI cargo = fleet.getCargo();
-        float suppliesRoom = Math.max(0f, cargo.getMaxCapacity() - cargo.getSpaceUsed());
-        float fuelRoom = Math.max(0f, cargo.getMaxFuel() - cargo.getFuel());
         float room = Math.max(0f, capacity() - used(s.stores()));
-        Tick t = run(Frames.owned(), Crew.embarked(), s.stores(), room, suppliesRoom, fuelRoom, f, work());
+        Tick t = run(Frames.owned(), Crew.embarked(), s.stores(), room, suppliesRoom(cargo), fuelRoom(cargo), tickShare(),
+                work());
         if (t.supplies > 0f) cargo.addSupplies(t.supplies);
         if (t.fuel > 0f) cargo.addFuel(t.fuel);
         s.shortages().clear();
         s.shortages().putAll(t.shortages);
-        // A rolling month: last month's numbers fade as this month's come in.
-        for (Map.Entry<String, Float> e : new ArrayList<>(monthUsed.entrySet())) e.setValue(e.getValue() * (1f - f));
-        for (Map.Entry<String, Float> e : new ArrayList<>(monthMade.entrySet())) e.setValue(e.getValue() * (1f - f));
-        for (Map.Entry<String, Float> e : t.used.entrySet()) add(monthUsed, e.getKey(), e.getValue());
-        for (Map.Entry<String, Float> e : t.made.entrySet()) add(monthMade, e.getKey(), e.getValue());
+        // 0.27.0 (FZ-111): one message when production stops.
+        List<String> said = new ArrayList<>();
+        for (String id : newlyStopped(t, s.productionStopped())) said.add(stopLine(id, t.stopped.get(id)));
+        if (!said.isEmpty() && Global.getSector().getCampaignUI() != null) {
+            Global.getSector().getCampaignUI().addMessage("Production stopped: " + String.join("; ", said) + ".",
+                    Misc.getHighlightColor());
+        }
+    }
+
+    /** "Refinery (S), no ore in the stores". */
+    public static String stopLine(String typeId, String why) {
+        Modules.Type t = Modules.get().type(typeId);
+        return (t == null ? typeId : t.name) + ", " + why;
     }
 
     /** Each month: the Trading Posts may sell their full amount again. */
@@ -430,9 +534,11 @@ public final class Stores {
         boolean hostile = market.getFaction() != null
                 && market.getFaction().isHostileTo(Global.getSector().getPlayerFaction());
         if (hostile && !fromzero.research.Perks.on("hostileTrade")) return;
+        // 0.27.0 (FZ-111): your own colonies trade too: most have no open market. No tariff there.
+        boolean own = market.isPlayerOwned();
         SubmarketAPI open = market.getSubmarket(Submarkets.SUBMARKET_OPEN);
-        if (open == null || open.getCargo() == null) return;
-        CargoAPI marketCargo = open.getCargo();
+        CargoAPI marketCargo = open == null ? null : open.getCargo();
+        if (marketCargo == null && !own) return;
         CargoAPI cargo = Global.getSector().getPlayerFleet().getCargo();
         State s = State.get();
         Map<String, Float> stock = s.stores();
@@ -440,7 +546,7 @@ public final class Stores {
         float earned = sell(market, marketCargo, sold);
         float room = Math.max(0f, capacity() - used(stock));
         // 0.14.0 (FZ-26): Bulk buying and Customs clearance cut the tariff the stores pay.
-        float tariff = (market.getTariff() == null ? 0f : market.getTariff().getModifiedValue()) * buyTariffMult();
+        float tariff = own || market.getTariff() == null ? 0f : market.getTariff().getModifiedValue() * buyTariffMult();
         List<String> bought = new ArrayList<>();
         float spent = 0f;
         for (String id : goods()) {
@@ -462,7 +568,9 @@ public final class Stores {
                 price = market.getSupplyPrice(id, units, true) * (1f + tariff);
             }
             cargo.getCredits().subtract(price);
-            marketCargo.removeCommodity(id, Math.min(units, marketCargo.getCommodityQuantity(id)));
+            if (marketCargo != null) {
+                marketCargo.removeCommodity(id, Math.min(units, marketCargo.getCommodityQuantity(id)));
+            }
             put(stock, id, get(stock, id) + units);
             room -= units;
             spent += price;
@@ -498,7 +606,7 @@ public final class Stores {
             if (units < 1f) continue;
             float price = market.getDemandPrice(id, units, true) * sellShare();
             put(stock, id, get(stock, id) - units);
-            marketCargo.addCommodity(id, units);
+            if (marketCargo != null) marketCargo.addCommodity(id, units);
             cargo.getCredits().add(price);
             left -= units;
             s.setSoldThisMonth(s.soldThisMonth() + units);
@@ -557,8 +665,7 @@ public final class Stores {
     }
 
     /**
-     * 0.17.0 (FZ-32, FZ-75): goods from mining and suction go into the stores as far as there is room; returns what went in
-     * (counted in the month's made goods).
+     * 0.17.0 (FZ-32, FZ-75): goods from mining and suction go into the stores as far as there is room; returns what went in.
      */
     public static Map<String, Float> receive(Map<String, Float> goods) {
         Map<String, Float> stock = State.get().stores();
@@ -568,7 +675,6 @@ public final class Stores {
             float in = Math.min(room, g.getValue());
             if (in < 0.5f) continue;
             put(stock, g.getKey(), get(stock, g.getKey()) + in);
-            add(monthMade, g.getKey(), in);
             room -= in;
             took.put(g.getKey(), in);
         }

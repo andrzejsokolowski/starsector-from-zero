@@ -43,7 +43,11 @@ public final class ResearchDefs {
             // Autonomous decks, Machine discipline, Core recovery, Parallel scheduling (share), Twin assembly, Scrap
             // converters, Harvester swarms (share of rest days cut), Fabricator feedback (share), Swarm sentries.
             "fieldRefits", "droneCrews", "overflow", "officerSchool", "autonomous", "discipline", "coreRecovery",
-            "parallel", "twinAssembly", "scrapConvert", "harvest", "forgeFeedback", "sentries"));
+            "parallel", "twinAssembly", "scrapConvert", "harvest", "forgeFeedback", "sentries",
+            // 0.27.0 (FZ-110), production modules: Two shifts (share), Closed loops (share of the goods used), Production
+            // lines (share for each other one on the frame), Replicator works (Works levels), Substrate hands, Fractal
+            // works; Colony item sockets.
+            "works", "worksUses", "worksLines", "worksLevel", "worksCrew", "worksTwice", "colonyItems"));
 
     /** One way to open a ring: study an item (used up) or a weapon with a tag. */
     public static final class Study {

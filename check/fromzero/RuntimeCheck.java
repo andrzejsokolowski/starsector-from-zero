@@ -191,10 +191,38 @@ public final class RuntimeCheck {
         for (int t = 1; t <= 7; t++) expect("tier " + t + " orders cost credits", t <= 4, c.tier(t).credits);
         expect("AI-core markets sell tier IV", 4, c.shopAiMarketTier);
         // 0.19.1 (FZ-91 Changes): fragments by fleet points for every Omega-type ship, modded ones too.
-        expect("a Tesseract (40 points) drops 10 Fractal Fragments", 10, fromzero.frames.Fragments.amount(40f));
-        expect("a Facet (20 points) drops 5", 5, fromzero.frames.Fragments.amount(20f));
-        expect("a Shard (12 points) drops 3", 3, fromzero.frames.Fragments.amount(12f));
-        expect("Jaydee's Penrose (240 points) drops 60", 60, fromzero.frames.Fragments.amount(240f));
+        expect("a Tesseract (40 points) drops 27 Fractal Fragments", 27, fromzero.frames.Fragments.amount(40f));
+        expect("a Facet (20 points) drops 13", 13, fromzero.frames.Fragments.amount(20f));
+        expect("a Shard (12 points) drops 8", 8, fromzero.frames.Fragments.amount(12f));
+        expect("Jaydee's Penrose (240 points) drops the most, 100", 100, fromzero.frames.Fragments.amount(240f));
+        // 0.27.0 (FZ-110): what an order's goods are worth is written in the file; every frame sells for much less than
+        // it costs, and a tier's plus frame costs more than its plain ones.
+        Map<String, Float> base = new HashMap<>();
+        base.put("metals", 30f);
+        base.put("rare_metals", 200f);
+        base.put("heavy_machinery", 150f);
+        base.put(Catalog.FRAGMENT, 2000f);
+        base.put("threat_processing_unit", 15000f);
+        base.put("shrouded_substrate", 5000f);
+        for (int t = 1; t <= 7; t++) {
+            float worth = 0f;
+            for (Requirement r : c.tier(t).order.list()) {
+                worth += r instanceof Requirement.Item ? base.get(((Requirement.Item) r).id) * ((Requirement.Item) r).count
+                        : base.get(((Requirement.Commodity) r).id) * ((Requirement.Commodity) r).amount;
+            }
+            expect("tier " + t + ": orderWorth is what its goods come to", worth, c.tier(t).orderWorth);
+            float dearest = 0f;
+            for (Catalog.Model m : c.modelsOfTier(t)) if (!m.plus) dearest = Math.max(dearest, fromzero.frames.Frames.orderWorth(m));
+            for (Catalog.Model m : c.modelsOfTier(t)) {
+                float cost = fromzero.frames.Frames.orderWorth(m);
+                if (m.plus) expect(m.id + " costs more than the plain ones", true, cost > dearest);
+                float sells = fromzero.frames.Frames.sellValue(frame("sale", m.id));
+                expect(m.id + " sells for about 22% of its cost: " + sells + " of " + cost, true,
+                        sells > cost * 0.2f && sells < cost * 0.24f);
+            }
+        }
+        expect("an Ark costs 750,000 to order", 750000f, fromzero.frames.Frames.orderWorth(c.model("ark")));
+        expect("and sells for 165,000", 165000f, fromzero.frames.Frames.sellValue(frame("sale", "ark")));
         expect("never less than 1", 1, fromzero.frames.Fragments.amount(1f));
         expect("an omega-tagged hull of any faction counts", true,
                 fromzero.frames.Fragments.omegaType(Arrays.asList("omega", "no_autofit"), "omegaslaught", "pirates"));
@@ -251,7 +279,8 @@ public final class RuntimeCheck {
         String[] ids = {"raft", "crate", "spindle", "trellis", "barge", "caravel", "hulk", "clipper", "galleon", "longhaul",
             "carrack", "bulwark", "ark", "cradle", "reliquary", "leviathan", "maw", "chimera", "argosy", "trident"};
         // 0.21.8: the Argosy's grid follows its painted holds (core 10 by 11, top arm 4 by 7, bottom arm 4 by 6): 242.
-        int[] cells = {12, 13, 19, 22, 24, 36, 54, 52, 60, 64, 66, 84, 108, 55, 140, 182, 160, 192, 242, 199};
+        // 0.27.0 (FZ-110): the Trident's middle holds are 4 wide (3 before), so an XL module fits: 224.
+        int[] cells = {12, 13, 19, 22, 24, 36, 54, 52, 60, 64, 66, 84, 108, 55, 140, 182, 160, 192, 242, 224};
         for (int i = 0; i < ids.length; i++) expect(ids[i] + " cells", cells[i], c.model(ids[i]).grid.cells());
         // 0.7.0 (the author: "Nerf the crate into a 4x3 ... plus 1 in the top"): one cell behind the cockpit, a 4x3 hold.
         expect("crate has 2 bays", 2, c.model("crate").grid.bays.size());
@@ -813,30 +842,30 @@ public final class RuntimeCheck {
         expect("no autonomous module before the node", true, fromzero.research.Perks.autonomousIn(dr) == null);
         fromzero.research.Research.testDone = new ArrayList<>(Arrays.asList("f_autodeck"));
         expect("Autonomous decks: the Module Fab on its frame", drFab, fromzero.research.Perks.autonomousIn(dr));
-        // Overflow holds: 10% over capacity, no slowdown; 50% over, as if 25% over; fuel over capacity still counts.
-        expect("Overflow holds: 10% over, the game's x0.9 undone", 1f / 0.9f, fromzero.research.Perks.overflowMult(1.1f, 0.5f, 0.2f));
-        expect("Overflow holds: 50% over counts as 25% over", 0.75f / 0.5f, fromzero.research.Perks.overflowMult(1.5f, 0.5f, 0.2f));
-        expect("Overflow holds: fuel 30% over still slows", 1f, fromzero.research.Perks.overflowMult(1.1f, 1.3f, 0.2f));
-        expect("Overflow holds: under capacity nothing", 1f, fromzero.research.Perks.overflowMult(0.9f, 0.5f, 0.2f));
+        // Overflow holds (0.27.0, FZ-110): room for what is over capacity, up to 20% of it.
+        expect("Overflow holds: 100 over of 1000, 100 room", 100f, fromzero.research.Perks.overflowRoom(1100f, 1000f, 0.2f));
+        expect("Overflow holds: 500 over of 1000, 200 room", 200f, fromzero.research.Perks.overflowRoom(1500f, 1000f, 0.2f));
+        expect("Overflow holds: under capacity none", 0f, fromzero.research.Perks.overflowRoom(900f, 1000f, 0.2f));
+        expect("Overflow holds: none without the node", 0f, fromzero.research.Perks.overflowRoom(1500f, 1000f, 0f));
         // Core recovery: alpha very rarely, beta rarely, gamma often; a capital triples the odds.
-        expect("Core recovery: a roll of 0.01 is an alpha core", "alpha_core", fromzero.research.Perks.recoveredCore(0.01f, 1f));
-        expect("Core recovery: a roll of 0.05 is a beta core", "beta_core", fromzero.research.Perks.recoveredCore(0.05f, 1f));
-        expect("Core recovery: a roll of 0.2 is a gamma core", "gamma_core", fromzero.research.Perks.recoveredCore(0.2f, 1f));
+        expect("Core recovery: a roll of 0.004 is an alpha core", "alpha_core", fromzero.research.Perks.recoveredCore(0.004f, 1f));
+        expect("Core recovery: a roll of 0.02 is a beta core", "beta_core", fromzero.research.Perks.recoveredCore(0.02f, 1f));
+        expect("Core recovery: a roll of 0.1 is a gamma core", "gamma_core", fromzero.research.Perks.recoveredCore(0.1f, 1f));
         expect("Core recovery: a frigate's 0.5 is nothing", null, fromzero.research.Perks.recoveredCore(0.5f, 1f));
         expect("Core recovery: a capital's 0.5 is a gamma core", "gamma_core", fromzero.research.Perks.recoveredCore(0.5f, 3f));
-        // Officer school: the lowest skill up one grade, up to C.
+        // Officer school: the lowest skill up one grade, up to A (0.27.0, FZ-110).
         fromzero.captains.Captain low = new fromzero.captains.Captain();
         low.piloting = 1;
         low.operations = 4;
         low.charisma = 2;
         fromzero.captains.Captain good = new fromzero.captains.Captain();
-        good.piloting = 3;
-        good.operations = 5;
-        good.charisma = 3;
+        good.piloting = 5;
+        good.operations = 6;
+        good.charisma = 5;
         List<String> raised = fromzero.research.Perks.officerSchool(Arrays.asList(low, good));
         expect("Officer school: one captain raised", 1, raised.size());
         expect("Officer school: Piloting E to D", 2, low.piloting);
-        expect("Officer school: a captain at C or better stays", 3, good.piloting);
+        expect("Officer school: a captain at A or better stays", 5, good.piloting);
         // Machine discipline: a lab with an AI core stops mutinies.
         Frame lab = frame("md", "hulk");
         fromzero.flotilla.Module l = put(lab, "small_lab", 0, 0, 0, 0);
@@ -1272,12 +1301,13 @@ public final class RuntimeCheck {
         put(c, "salvage_s", 2, 0, 0, 0);
         put(c, "salvage_s", 2, 2, 0, 0);
         expect("two Salvage Bays side by side: +20% salvage", 20f, fromzero.flotilla.Flotilla.totals(list(c)).salvage);
-        // One XL Fuel Mixer: +20% on the frames' engines.
+        // One XL Fuel Mixer: 36 summed, 25 x (1 + ln 1.44) = +34.1% on the frames' engines.
         Frame d = frame("sd", "ark");
         put(d, "mixer_xl", 0, 0, 0, 0);
         fromzero.flotilla.Flotilla.Totals td = fromzero.flotilla.Flotilla.totals(list(d));
-        expect("a Fuel Mixer (XL): +20% thrust", 20f, td.mixture);
-        expect("the frames' thrust is 20% more", fromzero.flotilla.Flotilla.thrust(d) * 1.2f, td.thrust);
+        float richer = 25f * (1f + (float) Math.log(36f / 25f));
+        expect("a Fuel Mixer (XL): +34% thrust", richer, td.mixture);
+        expect("the frames' thrust is that much more", fromzero.flotilla.Flotilla.thrust(d) * (1f + richer / 100f), td.thrust);
         // All four together.
         fromzero.flotilla.Flotilla.Totals all = fromzero.flotilla.Flotilla.totals(list(a, b, c, d));
         expect("fleet: stability from decks", 8f, all.stability);
@@ -1361,8 +1391,54 @@ public final class RuntimeCheck {
         fromzero.flotilla.Stores.Tick t3 = fromzero.flotilla.Stores.run(list(g), 0, s2, 100f, 4f, 0f, 1f);
         expect("a full cargo hold: only what fits", 4f, t3.supplies);
         expect("and only the organics for it", 48f, s2.get("organics"));
+        // 0.27.0 (FZ-111): which kinds stand still, why, and that it is only said once.
+        List<String> told = new ArrayList<>();
+        s2.clear();
+        fromzero.flotilla.Stores.Tick t4 = fromzero.flotilla.Stores.run(list(g), 0, s2, 100f, 1000f, 0f, 1f);
+        expect("no organics: stopped", "no organics in the stores", t4.stopped.get(farm.id));
+        expect("said once", List.of(farm.id), fromzero.flotilla.Stores.newlyStopped(t4, told));
+        expect("not twice", List.of(), fromzero.flotilla.Stores.newlyStopped(t4, told));
+        s2.put("organics", 2f);
+        t4 = fromzero.flotilla.Stores.run(list(g), 0, s2, 100f, 1000f, 0f, 1f);
+        expect("a trickle is no restart", 1, told.size() + fromzero.flotilla.Stores.newlyStopped(t4, told).size());
+        s2.put("organics", 50f);
+        t4 = fromzero.flotilla.Stores.run(list(g), 0, s2, 100f, 0f, 0f, 1f);
+        expect("a full hold stops it too", "no room in the cargo hold", t4.stopped.get(farm.id));
+        t4 = fromzero.flotilla.Stores.run(list(g), 0, s2, 100f, 1000f, 0f, 1f);
+        fromzero.flotilla.Stores.newlyStopped(t4, told);
+        expect("full work: news again next time", true, t4.stopped.isEmpty() && told.isEmpty());
+        expect("its inputs are counted apart from the crew's", 10f, t4.inputs.get("organics"));
         mods.types.remove(farm.id);
+        List<String> line = new ArrayList<>(Arrays.asList("a", "b", "c", "d"));
+        fromzero.flotilla.Workshop.moveUp(line, "c", false);
+        expect("one place up", Arrays.asList("a", "c", "b", "d"), line);
+        fromzero.flotilla.Workshop.moveUp(line, "d", true);
+        expect("to the top", Arrays.asList("d", "a", "c", "b"), line);
+        checkTakeOver();
         checkProduction();
+    }
+
+    /** 0.27.0 (FZ-111): a new frame takes over the modules of the one it replaces, Quarters first. */
+    private static void checkTakeOver() {
+        Frame old = frame("to", "raft");
+        put(old, "small_stores", 1, 0, 0, 0);
+        fromzero.flotilla.Module q = put(old, "small_quarters", 0, 0, 0, 0);
+        q.months = 3;
+        Frame big = frame("tb", "hulk");
+        expect("everything fits a bigger frame", 0, fromzero.yard.Yards.takeOver(old, big));
+        expect("two modules moved", 2, big.modules().size());
+        expect("Quarters went first", "small_quarters", big.modules().get(0).type);
+        expect("a module that moved starts growing again", 0, q.months);
+        expect("nothing overlaps", true, fromzero.flotilla.Grid.valid(big));
+        Frame small = frame("ts", "raft");
+        int n = big.modules().size();
+        for (int[] at; (at = fromzero.flotilla.Grid.firstFit(big, fromzero.flotilla.Modules.get().type("small_hauler"))) != null;) {
+            put(big, "small_hauler", at[0], at[1], at[2], at[3]);
+            n++;
+        }
+        int left = fromzero.yard.Yards.takeOver(big, small);
+        expect("what doesn't fit a smaller one stays behind", n, left + small.modules().size());
+        expect("some of it did", true, left > 0 && !small.modules().isEmpty() && fromzero.flotilla.Grid.valid(small));
     }
 
     /** 0.12.0: the production modules (FZ-29), AI cores in them (FZ-67), stability's work share and mutinies (FZ-27). */
@@ -1380,17 +1456,17 @@ public final class RuntimeCheck {
         put(works, "refinery", 1, 0, 0, 0);
         Map<String, Float> ws = new HashMap<>();
         fromzero.flotilla.Stores.Tick wt = fromzero.flotilla.Stores.run(list(works), 0, ws, 500f, 0f, 0f, 1f);
-        expect("two production modules on a frame: Works +10% food", 13.2f, wt.made.get("food"));
+        expect("two production modules on a frame: Works +10% food", 22f, wt.made.get("food"));
         List<Frame> raft = list(raftA, raftB);
         expect("hydroponics crewed", 1, hydro.assigned);
-        expect("refinery crewed", 2, ref.assigned);
+        expect("refinery crewed", 1, ref.assigned);
         Map<String, Float> stock = new HashMap<>();
         stock.put("ore", 100f);
         stock.put("heavy_machinery", 4f);
         fromzero.flotilla.Stores.Tick t = fromzero.flotilla.Stores.run(raft, 0, stock, 500f, 0f, 0f, 1f);
-        expect("hydroponics: 12 food a month", 12f, t.made.get("food"));
-        expect("refinery: 16 metals from 24 ore", 16f, t.made.get("metals"));
-        expect("refinery used 24 ore", 24f, t.used.get("ore"));
+        expect("hydroponics: 20 food a month", 20f, t.made.get("food"));
+        expect("refinery: 28 metals from 40 ore", 28f, t.made.get("metals"));
+        expect("refinery used 40 ore", 40f, t.used.get("ore"));
         expect("heavy machinery is not used up", 4f, stock.get("heavy_machinery"));
         // Without its heavy machinery a refinery stops.
         stock.put("ore", 100f);
@@ -1404,29 +1480,29 @@ public final class RuntimeCheck {
         expect("stability 10: 125%", 1.25f, fromzero.flotilla.Stores.work(10f));
         stock.put("ore", 100f);
         t = fromzero.flotilla.Stores.run(raft, 0, stock, 500f, 0f, 0f, 1f, 0.75f);
-        expect("at stability 0 the refinery makes 12 metals", 12f, t.made.get("metals"));
-        expect("and uses 18 ore", 18f, t.used.get("ore"));
+        expect("at stability 0 the refinery makes 21 metals", 21f, t.made.get("metals"));
+        expect("and uses 30 ore", 30f, t.used.get("ore"));
         // AI cores.
         expect("four cores in the file", 4, mods.cores.size());
         ref.core = "gamma_core";
         stock.put("ore", 100f);
         t = fromzero.flotilla.Stores.run(raft, 0, stock, 500f, 0f, 0f, 1f);
-        expect("gamma: 15% less ore", 20.4f, t.used.get("ore"));
-        expect("gamma: the same metals", 16f, t.made.get("metals"));
+        expect("gamma: 15% less ore", 34f, t.used.get("ore"));
+        expect("gamma: 10% more metals", 30.8f, t.made.get("metals"));
         ref.core = "alpha_core";
         stock.put("ore", 100f);
         t = fromzero.flotilla.Stores.run(raft, 0, stock, 500f, 0f, 0f, 1f);
-        expect("alpha: 30% less ore", 16.8f, t.used.get("ore"));
-        expect("alpha: 25% more metals", 20f, t.made.get("metals"));
+        expect("alpha: 40% less ore", 24f, t.used.get("ore"));
+        expect("alpha: 60% more metals", 44.8f, t.made.get("metals"));
         ref.core = "omega_core";
         stock.put("ore", 100f);
         t = fromzero.flotilla.Stores.run(raft, 0, stock, 500f, 0f, 0f, 1f);
-        expect("omega: half the ore", 12f, t.used.get("ore"));
-        expect("omega: twice the metals", 32f, t.made.get("metals"));
-        expect("core text: gamma", "uses 15% less", fromzero.flotilla.Cores.effectText(mods.type("refinery"), "gamma_core"));
-        expect("core text: alpha", "uses 30% less, makes 25% more",
+        expect("omega: half the ore", 20f, t.used.get("ore"));
+        expect("omega: 150% more metals", 70f, t.made.get("metals"));
+        expect("core text: gamma", "uses 15% less, makes 10% more", fromzero.flotilla.Cores.effectText(mods.type("refinery"), "gamma_core"));
+        expect("core text: alpha", "uses 40% less, makes 60% more",
                 fromzero.flotilla.Cores.effectText(mods.type("refinery"), "alpha_core"));
-        expect("core text: omega", "uses half, makes twice as much",
+        expect("core text: omega", "uses half, makes 150% more",
                 fromzero.flotilla.Cores.effectText(mods.type("refinery"), "omega_core"));
         expect("core text: a lab", "+35% research", fromzero.flotilla.Cores.effectText(mods.type("small_lab"), "alpha_core"));
         expect("labs and production take cores", true, mods.takesCore(mods.type("small_lab"))
@@ -1438,6 +1514,42 @@ public final class RuntimeCheck {
         labs.modules().get(0).core = "beta_core";
         expect("beta core: +20% research", plain * 1.2f, fromzero.flotilla.Flotilla.totals(list(labs)).research);
         ref.core = null;
+        // 0.27.0 (FZ-110): the production research, colony items, and both on two refineries side by side.
+        stock.put("ore", 1000f);
+        fromzero.research.Research.testDone = new ArrayList<>(Arrays.asList("m_shifts"));
+        t = fromzero.flotilla.Stores.run(raft, 0, stock, 5000f, 0f, 0f, 1f);
+        expect("Two shifts: 15% more metals", 32.2f, t.made.get("metals"));
+        expect("Two shifts: from 15% more ore", 46f, t.used.get("ore"));
+        fromzero.research.Research.testDone = new ArrayList<>(Arrays.asList("m_loops"));
+        t = fromzero.flotilla.Stores.run(raft, 0, stock, 5000f, 0f, 0f, 1f);
+        expect("Closed loops: the same metals", 28f, t.made.get("metals"));
+        expect("Closed loops: from 20% less ore", 32f, t.used.get("ore"));
+        fromzero.research.Research.testDone = new ArrayList<>(Arrays.asList("m_fractal"));
+        t = fromzero.flotilla.Stores.run(raft, 0, stock, 5000f, 0f, 0f, 1f);
+        expect("Fractal works: twice the metals", 56f, t.made.get("metals"));
+        expect("Fractal works: with the same heavy machinery", 4f, stock.get("heavy_machinery"));
+        Frame line = frame("pn", "hulk");
+        for (int i = 0; i < 3; i++) put(line, "refinery", 0, 0, i * 2, 0);
+        expect("three refineries: Works 1", "Works 1", fromzero.flotilla.Flotilla.specialization(line).spec.name + " "
+                + fromzero.flotilla.Flotilla.specialization(line).level);
+        fromzero.research.Research.testDone = new ArrayList<>(Arrays.asList("m_lines"));
+        expect("Production lines: 4% for each of the two others", 0.08f,
+                fromzero.research.Perks.works(line, line.modules().get(0)));
+        fromzero.research.Research.testDone = new ArrayList<>(Arrays.asList("m_replicators"));
+        expect("Replicator works: two levels higher", 3, fromzero.flotilla.Flotilla.specialization(line).level);
+        fromzero.research.Research.testDone = new ArrayList<>(Arrays.asList("m_hands"));
+        expect("Substrate hands: a Supply Forge (L) needs 3 of 5", 3, fromzero.research.Perks.crewNeeded(mods.type("large_forge")));
+        expect("Substrate hands: a lab needs its whole crew", mods.type("large_lab").crew,
+                fromzero.research.Perks.crewNeeded(mods.type("large_lab")));
+        fromzero.research.Research.testDone = new ArrayList<>();
+        expect("a Refinery takes one kind of colony item", 1, fromzero.flotilla.ColonyItems.choices(mods.type("refinery")).size());
+        expect("a hauler takes none", false, fromzero.flotilla.ColonyItems.takes(mods.type("small_hauler")));
+        line.modules().get(0).item = "catalytic_core";
+        expect("a Catalytic Core works in every refinery on the frame", 1.5f,
+                fromzero.flotilla.Flotilla.coreMakes(line, line.modules().get(2)));
+        line.modules().get(1).item = "catalytic_core";
+        expect("a second one adds nothing", 1.5f, fromzero.flotilla.Flotilla.coreMakes(line, line.modules().get(2)));
+        expect("and nothing on another frame", 1f, fromzero.flotilla.Flotilla.coreMakes(raftB, ref));
         // Supplies and fuel go to the fleet, within its room.
         Frame forge = frame("pf", "crate");
         put(forge, "supply_forge", 1, 0, 0, 0);
@@ -1445,8 +1557,8 @@ public final class RuntimeCheck {
         s3.put("metals", 100f);
         s3.put("heavy_machinery", 10f);
         t = fromzero.flotilla.Stores.run(list(forge), 0, s3, 500f, 1000f, 0f, 1f);
-        expect("supply forge: 8 supplies for 15 metals", 8f, t.supplies);
-        expect("supply forge used 15 metals", 15f, t.used.get("metals"));
+        expect("supply forge: 16 supplies for 24 metals", 16f, t.supplies);
+        expect("supply forge used 24 metals", 24f, t.used.get("metals"));
         // Mutinies.
         expect("no mutiny above 0", 0f, fromzero.flotilla.Mutiny.chance(0));
         expect("day 1 at 0: 2%", 0.02f, fromzero.flotilla.Mutiny.chance(1));
@@ -1503,7 +1615,7 @@ public final class RuntimeCheck {
         expect("the Omega suction device takes twice as much and works clouds", "2.0 true",
                 mods.type("omega_suction").yield + " " + mods.type("omega_suction").clouds);
         expect("the plain suction device does not work clouds", false, mods.type("suction_device").clouds);
-        expect("the Organics Farm grows organics from nothing", "8.0 0",
+        expect("the Organics Farm grows organics from nothing", "14.0 0",
                 mods.type("organics_farm").makes.get("organics") + " " + mods.type("organics_farm").uses.size());
         // 0.17.0 (FZ-80): AI cores in storage modules: Beta +25%, Omega +200 then twice.
         expect("haulers, fuel tanks and stores are storage", "true true true false", mods.isStorage(mods.type("small_hauler"))
@@ -1891,14 +2003,14 @@ public final class RuntimeCheck {
         expect("miners without drugs do half", 0.5f, fromzero.flotilla.Stores.minersWork(shortOf));
         shortOf.put("drugs", 0.5f);
         expect("miners with half the drugs do three quarters", 0.75f, fromzero.flotilla.Stores.minersWork(shortOf));
-        // Drug Lab: 12 organics to 4 drugs a month.
+        // Drug Lab: 18 organics to 7 drugs a month.
         f = frame("lab", "argosy");
         put(f, "drug_lab", 0, 0, 0, 0);
         Map<String, Float> stock = new HashMap<>();
         stock.put("organics", 20f);
         fromzero.flotilla.Stores.run(list(f), 0, stock, 1000f, 1000f, 1000f, 1f);
-        expect("a Drug Lab's month: organics", 8f, stock.get("organics"));
-        expect("a Drug Lab's month: drugs", 4f, stock.get("drugs"));
+        expect("a Drug Lab's month: organics", 2f, stock.get("organics"));
+        expect("a Drug Lab's month: drugs", 7f, stock.get("drugs"));
         // Colonial Research Lab Modules beside Vaults of Knowledge's own centers.
         f = frame("colonial", "argosy");
         fromzero.flotilla.Module colonial = put(f, "colonial_lab", 0, 0, 0, 0);
@@ -1970,14 +2082,14 @@ public final class RuntimeCheck {
         Catalog.Model ark = c.model("ark");
         Requirements run = fromzero.frames.Derelicts.materials(ark, c.derelictFix, false);
         expect("an Ark runs again for 600 metals", 600f, goods(run, "metals"));
-        expect("and 80 heavy machinery", 80f, goods(run, "heavy_machinery"));
+        expect("and 300 heavy machinery", 300f, goods(run, "heavy_machinery"));
         expect("and no Threat Processing Units", 0L,
                 run.list().stream().filter(r -> r instanceof Requirement.Item).count());
         Requirements fix = fromzero.frames.Derelicts.materials(ark, c.derelictFix, true);
         expect("its repair takes one Threat Processing Unit", 1L, fix.list().stream()
                 .filter(r -> r instanceof Requirement.Item && ((Requirement.Item) r).count == 1).count());
         expect("no credits in either", 0f, run.credits() + fix.credits());
-        expect("a stripped Raft gives 25 metals", 25f,
+        expect("a stripped Raft gives 10 metals", 10f,
                 goods(fromzero.frames.Derelicts.materials(c.model("raft"), c.derelictStrip, false), "metals"));
         Frame f = frame("broken", "barge");
         float whole = fromzero.frames.Frames.sellValue(f);
@@ -2021,16 +2133,63 @@ public final class RuntimeCheck {
         // 0.19.0 (FZ-91, the author: "higher ships dont have a price to pay, they should only be built with materials"):
         Catalog.Model argosy = Catalog.get().model("argosy");
         expect("an Argosy order takes no credits", 0f, fromzero.yard.Yards.orderCost(argosy, null).credits());
-        expect("an Argosy order takes 20 Fractal Fragments", 20f,
+        expect("an Argosy order takes 70 Fractal Fragments", 70f,
                 goods(fromzero.yard.Yards.orderCost(argosy, null), Catalog.FRAGMENT));
-        expect("an Ark order takes 2 Threat Processing Units", true,
+        expect("an Ark order takes 5 Threat Processing Units", true,
                 fromzero.yard.Yards.orderCost(Catalog.get().model("ark"), null).list().stream()
                         .anyMatch(r -> r instanceof Requirement.Item && "threat_processing_unit".equals(((Requirement.Item) r).id)
-                                && ((Requirement.Item) r).count == 2));
+                                && ((Requirement.Item) r).count == 5));
+        expect("a Reliquary order takes 7", true,
+                fromzero.yard.Yards.orderCost(Catalog.get().model("reliquary"), null).list().stream()
+                        .anyMatch(r -> r instanceof Requirement.Item && ((Requirement.Item) r).count == 7));
         Catalog.YardBonus works = Catalog.get().yardBonus.get("orbitalworks");
         expect("Marta: Weight +1", 1, fromzero.yard.Yards.steps(null, marta).get("weight"));
         expect("Marta at Orbital Works: Weight +2", 2, fromzero.yard.Yards.steps(works, marta).get("weight"));
         expect("Orbital Works: Stealth +1", 1, fromzero.yard.Yards.steps(works, marta).get("stealth"));
+        // 0.27.0 (FZ-113): each of them running a Module Fab.
+        fromzero.flotilla.Modules mods = fromzero.flotilla.Modules.get();
+        for (fromzero.yard.Foremen.Def d : fromzero.yard.Foremen.all()) {
+            expect(d.id + " says what they do with a Module Fab", false, d.fab.perk.isEmpty());
+            for (String fam : d.fab.amounts.keySet()) expect(d.id + ": family " + fam, true, mods.families.containsKey(fam));
+            if (d.fab.module != null) expect(d.id + ": " + d.fab.module, true, mods.type(d.fab.module) != null);
+        }
+        Frame shop = frame("fs", "hulk");
+        fromzero.flotilla.Module fab = put(shop, "small_fabricator", 0, 0, 0, 0);
+        fab.assigned = 0;
+        fromzero.yard.Foremen.testRuns = new HashMap<>();
+        expect("a Module Fab without crew or foreman stands still", 0f, fromzero.flotilla.Flotilla.workRate(shop, fab));
+        expect("and needs its 3 crew", 3, fromzero.flotilla.Flotilla.totals(list(shop)).needed);
+        fromzero.yard.Foremen.testRuns.put(fab.id, "fw_chicomoztoc");
+        expect("a foreman runs it as its whole crew", 3f, fromzero.flotilla.Flotilla.workRate(shop, fab));
+        expect("and it needs no crew", 0, fromzero.flotilla.Flotilla.totals(list(shop)).needed);
+        fromzero.yard.Foremen.testRuns = null;
+        fromzero.flotilla.Module made = new fromzero.flotilla.Module();
+        made.type = "small_tank";
+        expect("a tank as built by your crew weighs 40", 40f, made.weight());
+        marta.fab.shape(made, 0f);
+        expect("Marta's tanks weigh 36", 36f, made.weight());
+        nyx.fab.shape(made, 0f);
+        expect("Nyx's tanks weigh 44", 44f, made.weight());
+        fromzero.yard.Foremen.def("fw_sindria").fab.shape(made, 0f);
+        Frame tanker = frame("fv", "hulk");
+        fromzero.flotilla.Module tank = put(tanker, "small_tank", 0, 0, 0, 0);
+        tank.amountShare = made.amountShare;
+        expect("Corin's tanks hold 66", 66f, fromzero.flotilla.Flotilla.effect(tanker, tank, list(tanker)));
+        fromzero.yard.Foremen.Def fen = fromzero.yard.Foremen.def("fw_fikenhild");
+        fen.fab.shape(made, 0.4f);
+        expect("Fen's luck", 0.1f, made.amountShare);
+        fen.fab.shape(made, 0.6f);
+        expect("Fen's bad luck", -0.1f, made.amountShare);
+        made.type = "small_quarters";
+        fen.fab.shape(made, 0.6f);
+        expect("Fen's Quarters are like any others", 0f, made.amountShare);
+        expect("Ada builds small modules twice as fast", 2f, ada.fab.speed(mods.type("small_tank")));
+        expect("and medium ones no faster", 1f, ada.fab.speed(mods.type("medium_fabricator")));
+        fromzero.flotilla.Build paid = new fromzero.flotilla.Build();
+        paid.paidGoods().put("metals", 400f);
+        paid.paidGoods().put("rare_metals", 40f);
+        expect("Dell: a quarter of the metals back", "{metals=100.0}", fromzero.flotilla.Workshop.refund(paid, dell.fab).toString());
+        expect("Varro: the rare metals back", "{rare_metals=40.0}", fromzero.flotilla.Workshop.refund(paid, varro.fab).toString());
         expect("Ione carries over with New Game Plus", true, fromzero.yard.Foremen.def("fw_ancyra").ngpCarry);
     }
 

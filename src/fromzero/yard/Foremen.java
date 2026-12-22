@@ -70,6 +70,8 @@ public final class Foremen {
         public boolean coinTrait;
         public String module;
         public boolean ngpCarry;
+        /** 0.27.0 (FZ-113): what they do while they run a Module Fab. */
+        public Fab fab = new Fab();
 
         public String name() {
             if (title != null && !title.isEmpty()) return title;
@@ -82,12 +84,57 @@ public final class Foremen {
         }
     }
 
+    /**
+     * 0.27.0 (FZ-113, the author: "the foremen idea is very cool"): a foreman without a frame order runs a Module Fab; this
+     * is their bonus to the modules it builds.
+     */
+    public static final class Fab {
+        public String perk = "";
+        /** Build time times this, for modules up to {@code maxRank} in size. */
+        public float days = 1f;
+        public int maxRank = 9;
+        /** Shares of what was paid, given back when a module is done. */
+        public float credits;
+        public float metals;
+        public boolean rareMetals;
+        /** The share more or less a module weighs, and does (by module family). */
+        public float weight;
+        public final Map<String, Float> amounts = new HashMap<>();
+        /** This share better or worse, even odds. */
+        public float coin;
+        /** With every so many modules, a free {@code module}. */
+        public int every;
+        public String module;
+
+        /** How many times faster a module of this type is built. */
+        public float speed(fromzero.flotilla.Modules.Type t) {
+            return t == null || fromzero.flotilla.Modules.sizeRank(t.size) > maxRank ? 1f : 1f / days;
+        }
+
+        /** Sets what a module built by them weighs and does; {@code luck} is 0 to 1. */
+        public void shape(fromzero.flotilla.Module m, float luck) {
+            fromzero.flotilla.Modules.Type t = m.type();
+            if (t == null) return;
+            m.weightShare = weight;
+            Float a = amounts.get(t.family);
+            m.amountShare = a == null ? 0f : a;
+            fromzero.flotilla.Modules.Family f = fromzero.flotilla.Modules.get().family(t.family);
+            // Quarters hold whole crews: 10% less would cost a small one a third or half of its room.
+            if (coin > 0f && (f == null || !fromzero.flotilla.Modules.HOUSING.equals(f.effect))) {
+                m.amountShare += luck < 0.5f ? coin : -coin;
+            }
+        }
+    }
+
     /** One foreman in this save. In the save: keep field names. */
     public static class Foreman {
         public String id;
         public PersonAPI person;
         public String marketId;
         public boolean hired;
+        /** 0.27.0 (FZ-113): the Module Fab they run (a module id), or null; and how many modules they built. */
+        public String fab;
+        public int made;
 
         public Def def() {
             return Foremen.def(id);
@@ -137,6 +184,25 @@ public final class Foremen {
             d.coinTrait = b.optBoolean("coinTrait", false);
             d.module = b.has("module") && !b.isNull("module") ? b.getString("module") : null;
             d.ngpCarry = b.optBoolean("ngpCarry", false);
+            JSONObject fo = f.getJSONObject("fab");
+            d.fab.perk = fo.getString("perk");
+            d.fab.days = (float) fo.optDouble("days", 1.0);
+            if (fo.has("maxSize")) d.fab.maxRank = fromzero.flotilla.Modules.sizeRank(fo.getString("maxSize"));
+            d.fab.credits = (float) fo.optDouble("credits", 0.0);
+            d.fab.metals = (float) fo.optDouble("metals", 0.0);
+            d.fab.rareMetals = fo.optBoolean("rareMetals", false);
+            d.fab.weight = (float) fo.optDouble("weight", 0.0);
+            JSONObject am = fo.optJSONObject("amounts");
+            if (am != null) {
+                for (java.util.Iterator<?> it = am.keys(); it.hasNext(); ) {
+                    String p = (String) it.next();
+                    d.fab.amounts.put(p, (float) am.getDouble(p));
+                }
+            }
+            d.fab.coin = (float) fo.optDouble("coin", 0.0);
+            d.fab.every = fo.optInt("every", 0);
+            d.fab.module = fo.has("module") ? fo.getString("module") : null;
+            if (d.fab.days <= 0f || d.fab.maxRank < 0) throw new JSONException(where + ": fab: bad days or maxSize");
             if (d.days <= 0f || d.credits < 0f || d.metals < 0f) throw new JSONException(where + ": multipliers must be above 0");
             if (out.put(d.id, d) != null) throw new JSONException(where + ": foreman id " + d.id + " twice");
         }
@@ -333,6 +399,63 @@ public final class Foremen {
         int n = 0;
         for (Job j : State.get().jobs()) if (id.equals(j.foreman)) n++;
         return n;
+    }
+
+    // ---- 0.27.0 (FZ-113): running a Module Fab ----
+
+    /** For the runtime check: Module Fab id to foreman id. */
+    public static Map<String, String> testRuns;
+
+    /** The foreman running this Module Fab now, or null. One with a frame order builds frames instead. */
+    public static Def runner(fromzero.flotilla.Module fab) {
+        if (fab == null || fab.type() == null || !fab.type().isFabricator()) return null;
+        if (testRuns != null) return def(testRuns.get(fab.id));
+        Foreman s = Global.getSector() == null ? null : chosenFor(fab.id);
+        return s == null || queued(s.id) > 0 ? null : s.def();
+    }
+
+    /** The hired foreman picked for this Module Fab, busy with a frame or not; or null. */
+    private static Foreman chosenFor(String fab) {
+        for (Foreman s : states().values()) if (s.hired && fab.equals(s.fab)) return s;
+        return null;
+    }
+
+    /** The Module Fab picked for this foreman, or null when none is or it is on no frame. */
+    public static fromzero.flotilla.Module fabOf(String id) {
+        Foreman s = get(id);
+        if (s == null || s.fab == null) return null;
+        for (fromzero.flotilla.Module fab : fromzero.flotilla.Workshop.fabricators()) if (s.fab.equals(fab.id)) return fab;
+        return null;
+    }
+
+    /** The Module Fabs this foreman can pick: every one on your frames no other foreman runs. */
+    public static List<fromzero.flotilla.Module> fabsFor(String id) {
+        List<fromzero.flotilla.Module> out = new ArrayList<>();
+        for (fromzero.flotilla.Module fab : fromzero.flotilla.Workshop.fabricators()) {
+            Foreman s = chosenFor(fab.id);
+            if (s == null || s.id.equals(id)) out.add(fab);
+        }
+        return out;
+    }
+
+    /** The next choice: none, then each Module Fab they can run. Returns it, or null for none. */
+    public static fromzero.flotilla.Module nextFab(String id) {
+        Foreman s = get(id);
+        if (s == null || !s.hired) return null;
+        List<fromzero.flotilla.Module> list = fabsFor(id);
+        int i = list.indexOf(fabOf(id)) + 1;
+        fromzero.flotilla.Module next = i < list.size() ? list.get(i) : null;
+        s.fab = next == null ? null : next.id;
+        fromzero.flotilla.Workshop.crewChanged();
+        return next;
+    }
+
+    /** They finished a module: true when a free one comes with it. */
+    public static boolean built(Def d) {
+        Foreman s = get(d.id);
+        if (s == null) return false;
+        s.made++;
+        return d.fab.every > 0 && d.fab.module != null && s.made % d.fab.every == 0;
     }
 
     // ---- New Game Plus - Renewed (Old Ione) ----

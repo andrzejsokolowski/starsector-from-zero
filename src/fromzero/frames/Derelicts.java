@@ -119,6 +119,7 @@ public final class Derelicts {
         Catalog c = Catalog.get();
         List<Requirement> out = new ArrayList<>();
         Catalog.Tier t = m == null ? null : c.tier(m.tier);
+        if (m != null) share *= m.orderMult;
         if (t != null) for (Requirement r : t.order.list()) {
             if (r instanceof Requirement.Commodity) {
                 Requirement.Commodity q = (Requirement.Commodity) r;

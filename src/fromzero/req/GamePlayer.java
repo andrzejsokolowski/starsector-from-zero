@@ -16,6 +16,8 @@ import com.fs.starfarer.api.fleet.FleetMemberType;
 import com.fs.starfarer.api.impl.campaign.DModManager;
 
 import fromzero.Feats;
+import fromzero.Settings;
+import fromzero.flotilla.Stores;
 
 /** The real player: the fleet's cargo, credits, ships and level. */
 public final class GamePlayer implements Player {
@@ -40,15 +42,23 @@ public final class GamePlayer implements Player {
         else cargo().getCredits().subtract(-amount);
     }
 
+    /** 0.27.0 (FZ-111): what the cargo holds and what the frames' stores can spare (above the good's minimum). */
     @Override
     public float commodity(String id) {
-        return cargo().getCommodityQuantity(id);
+        return cargo().getCommodityQuantity(id) + (Settings.logisticsHalf() ? Stores.spare(id) : 0f);
     }
 
     @Override
     public void addCommodity(String id, float amount) {
-        if (amount >= 0) cargo().addCommodity(id, amount);
-        else cargo().removeCommodity(id, -amount);
+        if (amount >= 0) {
+            cargo().addCommodity(id, amount);
+            return;
+        }
+        // 0.27.0 (FZ-111): the cargo first, the rest from the stores.
+        float fromCargo = Math.min(-amount, cargo().getCommodityQuantity(id));
+        if (fromCargo > 0f) cargo().removeCommodity(id, fromCargo);
+        float rest = -amount - fromCargo;
+        if (rest > 0f && Settings.logisticsHalf()) Stores.take(id, rest);
     }
 
     @Override

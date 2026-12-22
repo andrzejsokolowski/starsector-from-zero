@@ -68,6 +68,38 @@ public final class Workshop {
         return Flotilla.daysLeft(b, fab == null ? 0f : Flotilla.workRate(frameOf(fab), fab) * share(b));
     }
 
+    /** 0.27.0 (FZ-111): days {@code t} takes at the fastest Module Fab at work that builds it, or -1 with none. */
+    public static float buildDays(Modules.Type t) {
+        float best = 0f;
+        for (Module fab : fabricators()) {
+            if (!builds(fab, t)) continue;
+            fromzero.yard.Foremen.Def d = fromzero.yard.Foremen.runner(fab);
+            best = Math.max(best, Flotilla.workRate(frameOf(fab), fab) * (d == null ? 1f : d.fab.speed(t)));
+        }
+        return best <= 0f ? -1f : t.work / best;
+    }
+
+    /** 0.27.0 (FZ-111): why {@code n} of a module can't be started at once, or null when they can. */
+    public static String cannotBuild(Modules.Type t, int n) {
+        String why = cannotBuild(t);
+        if (why != null) return why;
+        return t.cost.scaled(n).met(GamePlayer.INSTANCE) ? null : "You can't pay for " + n + ".";
+    }
+
+    /** 0.27.0 (FZ-111): a build goes to the front of the queue, or one place up. */
+    public static void moveUp(Build b, boolean top) {
+        moveUp(State.get().builds(), b, top);
+        takeWaiting();
+    }
+
+    /** Moves {@code e} to the front of the list, or one place up. */
+    public static <T> void moveUp(List<T> list, T e, boolean top) {
+        int i = list.indexOf(e);
+        if (i <= 0) return;
+        list.remove(i);
+        list.add(top ? 0 : i - 1, e);
+    }
+
     public static Build build(Modules.Type t) {
         if (cannotBuild(t) != null || !t.cost.pay(GamePlayer.INSTANCE)) return null;
         Build b = new Build();
@@ -97,6 +129,8 @@ public final class Workshop {
         for (Module fab : fabricators()) if (Flotilla.workRate(frameOf(fab), fab) > 0f) able.add(fab);
         // 0.25.0 (FZ-101, Twin assembly): a Module Fab works two builds at once.
         handOut(State.get().builds(), able, fromzero.research.Perks.on("twinAssembly") ? 2 : 1);
+        // 0.27.0 (FZ-111): what is being worked on stays first, the waiting ones keep their order.
+        State.get().builds().sort(java.util.Comparator.comparing(b -> b.fab == null));
     }
 
     /**
@@ -140,12 +174,23 @@ public final class Workshop {
     /** Twin assembly: each of two builds on one Module Fab goes at this share of its speed. */
     public static final float TWIN_SPEED = 0.6f;
 
-    /** The share of its Module Fab's work a build gets: all of it, or 60% each while two share it (Twin assembly). */
+    /**
+     * The share of its Module Fab's work a build gets: all of it, or 60% each while two share it (Twin assembly). 0.27.0
+     * (FZ-113): more than all of it when the foreman running the Module Fab builds modules like it faster.
+     */
     public static float share(Build b) {
         if (b == null || b.fab == null) return 1f;
         int n = 0;
         for (Build o : State.get().builds()) if (b.fab.equals(o.fab)) n++;
-        return n > 1 ? TWIN_SPEED : 1f;
+        fromzero.yard.Foremen.Def d = fromzero.yard.Foremen.runner(fabricatorOf(b));
+        return (n > 1 ? TWIN_SPEED : 1f) * (d == null ? 1f : d.fab.speed(b.type()));
+    }
+
+    /** 0.27.0 (FZ-113): a module needs no crew now, or does again: its crew goes back to spare, and builds follow at once. */
+    public static void crewChanged() {
+        trimCrew();
+        takeWaiting();
+        refreshFleet();
     }
 
     /**
@@ -158,6 +203,7 @@ public final class Workshop {
         // 0.26.0 (FZ-104): a rare module can't be built again, so it can't be scrapped by a misclick either.
         if (m.type() != null && m.type().rare) return null;
         if (m.core != null) Cores.set(m, null);
+        if (m.item != null) ColonyItems.set(m, null);
         Map<String, Float> back = scrapValue(m.type());
         State.get().stock().remove(m);
         Map<String, Float> took = back.isEmpty() ? back : Stores.receive(back);
@@ -233,11 +279,56 @@ public final class Workshop {
         return null;
     }
 
+    /** Why the last {@link #placeOver} or {@link #toStock} moved nothing, or null: crew live in the Quarters. */
+    public static String refused;
+
+    /** "Crew live in these Quarters...", or null when {@code housing} is room enough for everyone embarked. */
+    public static String crewLeft(int embarked, int before, int after) {
+        if (after >= embarked || after >= before) return null;
+        return "Crew live there: disembark " + (embarked - after) + " first.";
+    }
+
+    /**
+     * 0.27.0 (FZ-110): a move that would leave embarked crew without a place to live is undone (Quarters could be taken
+     * off once the crew was in, for modules that work, and the crew stayed). Crew over the room for another reason
+     * (a frame destroyed) does not stop moves that take no room.
+     */
+    private static boolean housed(java.util.function.BooleanSupplier move) {
+        refused = null;
+        int embarked = State.get().getEmbarked();
+        List<Frame> frames = Frames.owned();
+        int before = Flotilla.totals(frames).housing;
+        List<List<Module>> were = new ArrayList<>();
+        java.util.Map<Module, int[]> at = new java.util.IdentityHashMap<>();
+        List<Module> stock = new ArrayList<>(State.get().stock());
+        for (Frame f : frames) {
+            were.add(new ArrayList<>(f.modules()));
+            for (Module m : f.modules()) at.put(m, m.where());
+        }
+        for (Module m : stock) at.put(m, m.where());
+        if (!move.getAsBoolean()) return false;
+        refused = crewLeft(embarked, before, Flotilla.totals(frames).housing);
+        if (refused == null) return true;
+        for (int i = 0; i < frames.size(); i++) {
+            frames.get(i).modules().clear();
+            frames.get(i).modules().addAll(were.get(i));
+        }
+        State.get().stock().clear();
+        State.get().stock().addAll(stock);
+        for (java.util.Map.Entry<Module, int[]> e : at.entrySet()) e.getKey().back(e.getValue());
+        refreshFleet();
+        return false;
+    }
+
     /**
      * Puts a module from the stock or from any frame at a place on a frame. Its crew stays with it when it moves between
      * frames. False, and nothing moves, when it does not fit there.
      */
     public static boolean place(Module m, Frame to, int bay, int x, int y, int rot) {
+        return housed(() -> put(m, to, bay, x, y, rot));
+    }
+
+    private static boolean put(Module m, Frame to, int bay, int x, int y, int rot) {
         Modules.Type t = m.type();
         if (t == null || to == null || !Grid.fits(to, t, bay, x, y, rot, m)) return false;
         Frame from = frameOf(m);
@@ -245,15 +336,23 @@ public final class Workshop {
         if (from == null && !State.get().stock().contains(m)) return false;
         if (from != null) from.modules().remove(m);
         else State.get().stock().remove(m);
+        java.util.Set<String> old = from == to && m.bay == bay ? cellKeys(m) : null;
         m.bay = bay;
         m.x = x;
         m.y = y;
         m.rot = ((rot % 4) + 4) % 4;
-        // 0.24.0 (FZ-100, Grown modules): a module that moves starts growing again.
-        m.months = 0;
+        // 0.24.0 (FZ-100, Grown modules): a module that moves starts growing again. 0.27.0 (FZ-112): not one put back
+        // where it was.
+        if (old == null || !old.equals(cellKeys(m))) m.months = 0;
         to.modules().add(m);
         refreshFleet();
         return true;
+    }
+
+    private static java.util.Set<String> cellKeys(Module m) {
+        java.util.Set<String> out = new java.util.HashSet<>();
+        for (int[] c : m.cells()) out.add(c[0] + "," + c[1]);
+        return out;
     }
 
     /**
@@ -261,19 +360,28 @@ public final class Workshop {
      * the bay's cells, sending any module under it to the stock. False, and nothing moves, when it is outside the bay.
      */
     public static boolean placeOver(Module m, Frame to, int bay, int x, int y, int rot) {
+        return housed(() -> putOver(m, to, bay, x, y, rot));
+    }
+
+    private static boolean putOver(Module m, Frame to, int bay, int x, int y, int rot) {
         Modules.Type t = m.type();
         if (t == null || to == null || !Grid.inBay(to, t, bay, x, y, rot)) return false;
         if (frameOf(m) == null && !State.get().stock().contains(m)) return false;
         for (Module under : Grid.under(to, t, bay, x, y, rot, m)) {
             to.modules().remove(under);
             under.assigned = 0;
+            under.months = 0;
             State.get().stock().add(under);
         }
-        return place(m, to, bay, x, y, rot);
+        return put(m, to, bay, x, y, rot);
     }
 
     /** Takes a module off its frame into the stock. Its crew becomes spare. */
     public static boolean toStock(Module m) {
+        return housed(() -> takeOff(m));
+    }
+
+    private static boolean takeOff(Module m) {
         Frame from = frameOf(m);
         if (from == null) return false;
         from.modules().remove(m);
@@ -288,9 +396,17 @@ public final class Workshop {
     public static void emptyFrame(Frame f) {
         for (Module m : new ArrayList<>(f.modules())) {
             m.assigned = 0;
+            m.months = 0;
             State.get().stock().add(m);
         }
         f.modules().clear();
+    }
+
+    /** 0.27.0 (FZ-110): why a frame can't be sold or destroyed now (crew live in its Quarters), or null. */
+    public static String cannotLeave(Frame f) {
+        List<Frame> rest = new ArrayList<>(Frames.owned());
+        rest.remove(f);
+        return crewLeft(State.get().getEmbarked(), Flotilla.totals(Frames.owned()).housing, Flotilla.totals(rest).housing);
     }
 
     /** Moves crew into (+) or out of (-) a module, within its size and the spare crew. */
@@ -345,28 +461,41 @@ public final class Workshop {
             float rate = Flotilla.workRate(frameOf(fab), fab);
             if (works.isEmpty() || rate <= 0f) continue;
             // 0.25.0 (FZ-101, Twin assembly): two builds at once, each at 60%.
-            float each = rate * (works.size() > 1 ? TWIN_SPEED : 1f);
-            for (Build work : works) {
-                work.done += each;
+            float[] each = new float[works.size()];
+            for (int i = 0; i < each.length; i++) each[i] = rate * share(works.get(i));
+            fromzero.yard.Foremen.Def foreman = fromzero.yard.Foremen.runner(fab);
+            for (int i = 0; i < each.length; i++) {
+                Build work = works.get(i);
+                work.done += each[i];
                 if (work.done < work.type().work) continue;
                 builds.remove(work);
                 Modules.Type t = work.type();
-                Module m = new Module();
-                m.id = State.get().newId("module");
-                m.type = t.id;
-                State.get().stock().add(m);
+                Module m = give(t.id);
+                String free = "";
+                if (foreman != null) {
+                    m.builtBy = foreman.id;
+                    foreman.fab.shape(m, Misc.random.nextFloat());
+                    if (fromzero.yard.Foremen.built(foreman) && give(foreman.fab.module) != null) {
+                        free = " A free " + Modules.get().type(foreman.fab.module).name + " came with it.";
+                    }
+                }
                 Color hl = Misc.getHighlightColor();
                 Global.getSoundPlayer().playUISound("ui_cargo_special_industrial_drop", 1f, 1f);
                 // 0.24.0 (FZ-100, Recursive fabs): part of the metals and heavy machinery comes back into the stores.
                 // 0.25.1 (FZ-103): what does not fit goes to the cargo.
-                Map<String, Float> back = refund(work);
+                Map<String, Float> back = refund(work, foreman == null ? null : foreman.fab);
+                float credits = foreman == null ? 0f : Math.round(work.paidCredits * foreman.fab.credits);
+                if (credits > 0f) GamePlayer.INSTANCE.addCredits(credits);
                 Map<String, Float> took = back.isEmpty() ? back : Stores.receive(back);
                 Map<String, Float> rest = overflow(back, took);
                 for (Map.Entry<String, Float> e : rest.entrySet()) GamePlayer.INSTANCE.addCommodity(e.getKey(), e.getValue());
                 String where = whereTo(took, rest);
-                String plus = where.isEmpty() ? "" : " Back from the build: " + where + ".";
-                Global.getSector().getCampaignUI().addMessage("Your crew built a " + t.name + "." + plus,
-                        Misc.getTextColor(), t.name, t.name, hl, hl);
+                if (credits > 0f) where = Misc.getDGSCredits(credits) + (where.isEmpty() ? "" : ", " + where);
+                // 0.27.0 (FZ-111): the last one says so.
+                String plus = free + (where.isEmpty() ? "" : " Back from the build: " + where + ".")
+                        + (builds.isEmpty() ? " Nothing left to build." : "");
+                Global.getSector().getCampaignUI().addMessage((foreman == null ? "Your crew" : foreman.name()) + " built a "
+                        + t.name + "." + plus, Misc.getTextColor(), t.name, t.name, hl, hl);
             }
         }
         takeWaiting();
@@ -374,15 +503,23 @@ public final class Workshop {
 
     /** 0.24.0 (FZ-100, Recursive fabs): the metals and heavy machinery a finished build gives back (empty without it). */
     public static Map<String, Float> refund(Build b) {
+        return refund(b, null);
+    }
+
+    /** 0.27.0 (FZ-113): the same with what the foreman running the Module Fab gives back (null for none). */
+    public static Map<String, Float> refund(Build b, fromzero.yard.Foremen.Fab by) {
         Map<String, Float> out = new java.util.LinkedHashMap<>();
-        float share = fromzero.research.Research.bonus("buildRefund");
-        if (share <= 0f) return out;
-        for (String id : new String[] {com.fs.starfarer.api.impl.campaign.ids.Commodities.METALS,
-                com.fs.starfarer.api.impl.campaign.ids.Commodities.HEAVY_MACHINERY}) {
-            Float paid = b.paidGoods().get(id);
-            if (paid != null && paid * share >= 1f) out.put(id, (float) Math.floor(paid * share));
-        }
+        float share = Math.max(0f, fromzero.research.Research.bonus("buildRefund"));
+        back(b, com.fs.starfarer.api.impl.campaign.ids.Commodities.METALS, share + (by == null ? 0f : by.metals), out);
+        back(b, com.fs.starfarer.api.impl.campaign.ids.Commodities.HEAVY_MACHINERY, share, out);
+        back(b, com.fs.starfarer.api.impl.campaign.ids.Commodities.RARE_METALS, by != null && by.rareMetals ? 1f : 0f, out);
         return out;
+    }
+
+    private static void back(Build b, String id, float share, Map<String, Float> out) {
+        Float paid = b.paidGoods().get(id);
+        float n = paid == null ? 0f : (float) Math.floor(paid * Math.min(1f, share) + 0.001f);
+        if (n >= 1f) out.put(id, n);
     }
 
     /** The fleet's cargo, fuel and crew space follow the modules at once. */

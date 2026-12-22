@@ -80,8 +80,8 @@ public final class Perks {
     private static Boolean lastStill;
 
     /**
-     * Twice a second: the fleet's numbers follow Go Dark, hyperspace and standing still at once when a node reads them;
-     * Overflow holds sets its burn multiplier.
+     * Twice a second: the fleet's numbers follow Go Dark, hyperspace and standing still at once when a node reads them, and
+     * Overflow holds opens the room the cargo needs.
      */
     public static void watch() {
         CampaignFleetAPI fleet = player();
@@ -95,8 +95,12 @@ public final class Perks {
         lastDark = dark;
         lastHyper = hyper;
         lastStill = stopped;
+        float room = overflowNeeded(fleet);
+        if (Math.abs(room - overflowRoom) > 0.5f) {
+            overflowRoom = room;
+            changed = true;
+        }
         if (changed) fromzero.flotilla.Workshop.refreshFleet();
-        overflow(fleet);
     }
 
     /** Each month: every module on a frame has been aboard one month longer; every 6th month, Officer school. */
@@ -113,11 +117,11 @@ public final class Perks {
 
     // ---- 0.25.0 (FZ-101, the author's midgame pick of 2026-12-21) ----
 
-    /** Officer school: the most a captain's worst skill is raised to (C). */
-    public static final int SCHOOL_MAX = 3;
+    /** Officer school: the most a captain's worst skill is raised to (A; C before 0.27.0, FZ-110). */
+    public static final int SCHOOL_MAX = 5;
 
     /**
-     * Officer school: each captain's worst skill goes up one grade, up to C. Returns "name: skill to grade" for each raised.
+     * Officer school: each captain's worst skill goes up one grade, up to A. Returns "name: skill to grade" for each raised.
      */
     public static java.util.List<String> officerSchool(java.util.List<fromzero.captains.Captain> captains) {
         java.util.List<String> out = new java.util.ArrayList<>();
@@ -140,10 +144,33 @@ public final class Perks {
         return out;
     }
 
-    /** Drone-assisted crews: the crew a module needs for full strength (one less, at least 1). */
+    /**
+     * The crew a module needs for full strength: Drone-assisted crews one less, 0.27.0 (FZ-110) Substrate hands half for
+     * production modules first; at least 1.
+     */
     public static int crewNeeded(fromzero.flotilla.Modules.Type t) {
         if (t == null || t.crew <= 1) return t == null ? 0 : t.crew;
-        return on("droneCrews") ? t.crew - 1 : t.crew;
+        int n = t.crew;
+        if (on("worksCrew") && fromzero.flotilla.Modules.get().produces(t)) n = (n + 1) / 2;
+        if (on("droneCrews")) n--;
+        return Math.max(1, n);
+    }
+
+    /** 0.27.0 (FZ-110), Production lines: the most the other production modules on a frame add. */
+    public static final float LINES_MAX = 0.4f;
+
+    /** What research adds to this production module's speed: Two shifts and Production lines (0 for other modules). */
+    public static float works(Frame f, Module m) {
+        fromzero.flotilla.Modules mods = fromzero.flotilla.Modules.get();
+        if (m == null || !mods.produces(m.type())) return 0f;
+        float b = Research.bonus("works");
+        float each = Research.bonus("worksLines");
+        if (each > 0f && f != null) {
+            int others = 0;
+            for (Module o : f.modules()) if (o != m && mods.produces(o.type())) others++;
+            b += Math.min(LINES_MAX, others * each);
+        }
+        return b;
     }
 
     /**
@@ -155,22 +182,25 @@ public final class Perks {
         Module best = null;
         for (Module m : f.modules()) {
             fromzero.flotilla.Modules.Type t = m.type();
-            // 0.26.0 (FZ-104): a module a Swarm Nest already runs leaves the place to another one.
-            if (t == null || t.crew <= 0 || nested(f, m)) continue;
+            // 0.26.0 (FZ-104): a module a Swarm Nest already runs leaves the place to another one. 0.27.0: a foreman's too.
+            if (t == null || t.crew <= 0 || nested(f, m) || fromzero.yard.Foremen.runner(m) != null) continue;
             if (best == null || t.crew > best.type().crew
                     || (t.crew == best.type().crew && m.assigned < best.assigned)) best = m;
         }
         return best;
     }
 
-    /** Works with no crew on its frame: Autonomous decks or, since 0.26.0 (FZ-104), a Swarm Nest next to it. */
+    /**
+     * Works with no crew on its frame: Autonomous decks, since 0.26.0 (FZ-104) a Swarm Nest next to it, since 0.27.0
+     * (FZ-113) a foreman running it.
+     */
     public static boolean autonomous(Module m) {
         return unmanned(frameOf(m), m);
     }
 
     /** The same for a module of this frame. */
     public static boolean unmanned(Frame f, Module m) {
-        return f != null && m != null && (nested(f, m) || autonomousIn(f) == m);
+        return f != null && m != null && (fromzero.yard.Foremen.runner(m) != null || nested(f, m) || autonomousIn(f) == m);
     }
 
     private static boolean nested(Frame f, Module m) {
@@ -196,10 +226,13 @@ public final class Perks {
         return false;
     }
 
-    /** Core recovery: chances for one Remnant ship of a frigate's size; bigger ships multiply them (see sizeFactor). */
-    public static final float CORE_GAMMA = 0.25f;
-    public static final float CORE_BETA = 0.06f;
-    public static final float CORE_ALPHA = 0.015f;
+    /**
+     * Core recovery: chances for one Remnant ship of a frigate's size; bigger ships multiply them (see sizeFactor). 0.27.0
+     * (FZ-110): 15%, 3% and 0.5% (25%, 6% and 1.5% before: a big Remnant fight gave an alpha core almost every time).
+     */
+    public static final float CORE_GAMMA = 0.15f;
+    public static final float CORE_BETA = 0.03f;
+    public static final float CORE_ALPHA = 0.005f;
     private static final java.util.Map<String, Integer> pendingCores = new java.util.LinkedHashMap<>();
 
     /** 0.25.1 (FZ-103): on every load, so nothing from another save's last battle is left over. */
@@ -208,6 +241,7 @@ public final class Perks {
         lastDark = null;
         lastHyper = null;
         lastStill = null;
+        overflowRoom = 0f;
     }
 
     public static float sizeFactor(com.fs.starfarer.api.combat.ShipAPI.HullSize size) {
@@ -262,37 +296,24 @@ public final class Perks {
     }
 
     /**
-     * Overflow holds: the game slows a fleet over capacity by 2 minus the worst of cargo, fuel, crew and ship count over
-     * their limits; the cargo counts against a 20% bigger hold. Returns the multiplier that brings the game's penalty to
-     * that, or 1.
+     * Overflow holds: the room opened for cargo over the capacity, up to {@code allowance} of it. 0.27.0 (FZ-110): real
+     * room, so the game neither slows the fleet nor takes extra supplies for it; before, only the slowdown was undone.
      */
-    public static float overflowMult(float cargoRatio, float otherRatio, float allowance) {
-        float game = Math.max(cargoRatio, otherRatio);
-        float ours = Math.max(cargoRatio / (1f + allowance), otherRatio);
-        float gameMult = game <= 1f ? 1f : Math.max(0f, Math.min(1f, 2f - game));
-        float ourMult = ours <= 1f ? 1f : Math.max(0f, Math.min(1f, 2f - ours));
-        if (gameMult <= 0f || gameMult >= 1f) return 1f;
-        return ourMult / gameMult;
+    public static float overflowRoom(float used, float capacity, float allowance) {
+        if (allowance <= 0f || capacity <= 0f) return 0f;
+        return (float) Math.ceil(Math.max(0f, Math.min(used - capacity, capacity * allowance)));
     }
 
-    private static final String OVERFLOW = "fz_overflow";
+    private static float overflowRoom;
 
-    private static void overflow(CampaignFleetAPI fleet) {
-        float allowance = Research.bonus("overflow");
-        if (allowance <= 0f) {
-            fleet.getStats().getFleetwideMaxBurnMod().unmodify(OVERFLOW);
-            return;
-        }
+    /** The room open now (FleetRules adds it to the ship that carries the frames' cargo). */
+    public static float overflowRoom() {
+        return on("overflow") ? overflowRoom : 0f;
+    }
+
+    private static float overflowNeeded(CampaignFleetAPI fleet) {
         com.fs.starfarer.api.campaign.CargoAPI c = fleet.getCargo();
-        float cargo = c.getSpaceUsed() / Math.max(1f, c.getMaxCapacity());
-        float other = c.getFuel() / Math.max(1f, c.getMaxFuel());
-        other = Math.max(other, (c.getMarines() + c.getTotalCrew()) / Math.max(1f, c.getMaxPersonnel()));
-        float ships = fleet.getFleetData().getNumMembers();
-        float max = Global.getSettings().getMaxShipsInFleet();
-        other = Math.max(other, (ships - max + ships) / max);
-        float k = overflowMult(cargo, other, allowance);
-        if (k > 1.0001f) fleet.getStats().getFleetwideMaxBurnMod().modifyMult(OVERFLOW, k, "Overflow holds");
-        else fleet.getStats().getFleetwideMaxBurnMod().unmodify(OVERFLOW);
+        return overflowRoom(c.getSpaceUsed(), c.getMaxCapacity() - overflowRoom(), Research.bonus("overflow"));
     }
 
     /** Each day: on the 7th, 14th, 21st and 28th the couriers sell. */

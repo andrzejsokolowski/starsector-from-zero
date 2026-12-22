@@ -986,3 +986,30 @@ from the idea list of 2026-12-22):
 - Your modules lays out every module and group name (`ModuleBoard.Shown.y` counts from the top of the list's contents,
   `stockY` adds the scroll) and `drawUnder` cuts them to the list with `clipOn`. A label that has to be cut can't be one of
   the panel's components, since the game draws those itself: make it with `createLabel` and draw it with `Canvas.drawLabel`.
+
+0.27.0 (FZ-110 balance, FZ-111 improvements, FZ-112 small things, FZ-113 foremen; the author's picks from the review on
+FZ-102). His balance rule: "tough at the beginning, insane at the very end".
+
+- Frame prices: `orderWorth` per tier in frames.json is what the tier's order goods are worth, `orderMult` 1.3 (more goods)
+  for Reliquary and Chimera. `Frames.orderWorth(model)` adds the credits of tiers I to IV (V to VII take goods only); a frame
+  sells for `sellFraction` 0.22 of it. Change the goods and `orderWorth` together. Derelicts take shares of the order goods:
+  `fixShare` 0.2, `stripShare` 0.1.
+- Production (modules.json): base numbers about break-even on unlock, then cores, the Works set bonus, the colony item and
+  the seven nodes multiply. Stats in `ResearchDefs`: works, worksUses, worksLines, worksLevel, worksCrew, worksTwice,
+  colonyItems. The machinery a module needs in the stores counts the module as built, without the bonuses.
+- `flotilla/ColonyItems`: `Module.item`, families and strength in modules.json `colonyItems`; the best one on a frame counts
+  for every module of its families there (`ColonyItems.makes`). `Extraction` uses it for the bore and the dynamo.
+- `yard/Foremen.Fab`, `runner(fab)`, `fabOf(foreman)`: a hired foreman without a frame order runs one Module Fab (`fab` in foremen.json). Any order given to
+  the foreman sends the Module Fab back to its crew. Bonuses are settled when a module is finished: refunds go to the stores
+  (`Workshop.refund`), weight and strength stay on the module (`Module.weightShare`, `amountShare`, `builtBy`).
+- `Yards.takeOver`: an order with `Job.replaces` moves modules, crew and captain when the new frame arrives; what does not
+  fit goes to Your modules, and the old frame is sold.
+- `req/GamePlayer` pays from the cargo, then from the stores down to the minimum. `Stores.docked` also trades at the
+  player's own colonies, tariff 0. `Stores.rateNow()` is what is really made; `Stores.newlyStopped` decides the messages.
+- `Workshop.moveUp(list, e, top)` is the ^ of all three queues. Text that shares a row with a ^ must fit on one line.
+- `FleetRules`: the game has no cargo or fuel stat for a fleet or a player, so the frames' space sits on one ship. A civilian
+  carrier loses its own space as a flat number, never by a multiplier that would also remove the frames'.
+- `Workshop.housed(move)`: a move that would leave embarked crew without quarters is undone (`Workshop.refused` is the text).
+  `Workshop.cellKeys` keeps the months of a module put back on its own cells. `Upgrade.cannotPick`: a damaged leader ship
+  has to be repaired first. `Extraction` skips planets that are not fully surveyed.
+- Rejected: a list of places to mine ("probably bloat").

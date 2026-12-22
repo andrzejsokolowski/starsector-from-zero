@@ -480,14 +480,28 @@ public final class Research {
         if (j.isStudy()) {
             if (!s.studied().contains(j.id)) s.studied().add(j.id);
             ResearchDefs.Ring r = ResearchDefs.get().ring(j.id);
-            message("Study done" + (r != null && ringOpen(r) ? ": " + r.name + " research is open." : "."));
+            message("Study done" + (r != null && ringOpen(r) ? ": " + r.name + " research is open." : ".") + idle());
             return;
         }
         ResearchDefs.Node n = ResearchDefs.get().node(j.id);
         if (n == null || s.researched().contains(n.id)) return;
         s.researched().add(n.id);
         apply(n, s);
-        message("Researched: " + n.name + ". " + String.join(" ", effectLines(n)));
+        message("Researched: " + n.name + ". " + String.join(" ", effectLines(n)) + idle());
+    }
+
+    /** 0.27.0 (FZ-111): the last entry of the queue says so. */
+    private static String idle() {
+        return queue().isEmpty() ? " Nothing left to research." : "";
+    }
+
+    /** 0.27.0 (FZ-111): why an entry can't go to the front of the queue (something before it opens it), or null. */
+    public static String cannotLead(ResearchJob j) {
+        if (j.isStudy()) return null;
+        ResearchDefs.Node n = ResearchDefs.get().node(j.id);
+        if (n == null) return null;
+        for (String need : n.needs) if (!isDone(need)) return "Needs " + ResearchDefs.get().node(need).name + " first.";
+        return ringOpen(ResearchDefs.get().ring(n.ring)) ? null : "Its research tier is not open yet.";
     }
 
     /** 0.21.8: a new game starts with the nodes marked startDone researched, their effects applied (Tier I frames). */

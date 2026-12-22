@@ -1,3 +1,29 @@
+Version 0.27.0 (2026-12-22)
+- Production is much stronger. Production modules make more and most need less crew, AI cores and the Works specialization do more, and the difference grows with research: about break-even at the start, very profitable at the end.
+- Colony items work in production modules, Mining Drone Bays and Suction Devices, after new research: Soil Nanites, Catalytic Core, Biofactory Embryo, Synchrotron Core, Corrupted and Pristine Nanoforge, Autonomous Mantle Bore and Plasma Dynamo. One works for every module of its kind on the frame.
+- Seven new research nodes for production: Two shifts, Closed loops, Colony item sockets, Production lines, Replicator works, Substrate hands and Fractal works.
+- Foremen without a frame order can run a Module Fab. It then needs no crew, and the foreman's bonus works on the modules built there.
+- A frame order can replace a frame you have. The old frame works until the new one is delivered, then its modules, crew and captain move over.
+- Costs are paid from your cargo first, then from the stores, down to each good's minimum.
+- The stores buy and sell at your own colonies too, without tariffs.
+- A message says when production stops, when there is nothing left to build and when there is nothing left to research. Stores shows what your modules really made and which ones are stopped.
+- Ctrl + click puts a module on the frame you are looking at. Build 5 queues five modules at once. ^ moves a line to the top of a queue, Shift + ^ moves it up by one. One button sets the same maximum for every good. Build times are also shown in days.
+- Frames sell for about 22% of what they cost to order, and orders of tier V to VII frames take far more goods.
+- Derelict frames: repairs take 20% of the frame's order materials instead of 40%, stripping gives 10% instead of 25%.
+- Omega ships leave far more Fractal Fragments (27 from a Tesseract instead of 10). Seraph needs 4 Omega ships destroyed instead of 10, Alpha Omega 10 instead of 30.
+- Sentinel costs 400,000 credits instead of 700,000.
+- The Trident frame has room for an XL module.
+- Fuel Mixer (M) gives 12 instead of 6, Fuel Mixer (XL) 36 instead of 20.
+- Overflow holds: cargo up to 20% over capacity does not cost extra supplies either.
+- Core recovery: gamma cores 15% instead of 25%, beta cores 3% instead of 6%, alpha cores 0.5% instead of 1.5%.
+- Officer school raises skills up to A instead of C.
+- Drills: 10% less from every module on the frame instead of slower work.
+- Mining and suction only use planets you have fully surveyed.
+- Quarters that crew live in can't be taken off a frame.
+- Fixed: picking a leader design you already reached repaired the leader ship for free.
+- Fixed: a module dropped back on the same cells lost its months for Grown modules.
+- Fixed: with only civilian ships in the fleet, the frames' cargo and fuel space counted for nothing.
+
 Version 0.26.1 (2026-12-22)
 - Fixed: while scrolling Your modules, modules and group names only partly in view disappeared and left a gap. They are now cut off at the edge of the list, and you can hover and drag the part you see.
 

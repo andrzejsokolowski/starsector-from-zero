@@ -114,15 +114,19 @@ public final class Yards {
             lines.add(new Requirement.Credits(Frames.round(model.price * c.orderPriceMult * creditMult)));
         }
         for (Requirement r : c.tier(model.tier).order.list()) {
-            if (foreman != null && r instanceof Requirement.Commodity) {
+            // 0.27.0 (FZ-110): from tier V a plus frame takes more goods, as it has no credits to cost more in.
+            if (r instanceof Requirement.Commodity) {
                 Requirement.Commodity m = (Requirement.Commodity) r;
-                if (foreman.noRareMetals && "rare_metals".equals(m.id)) continue;
-                if ("metals".equals(m.id) && foreman.metals != 1f) {
-                    lines.add(new Requirement.Commodity(m.id, Math.round(m.amount * foreman.metals)));
-                    continue;
-                }
+                float amount = m.amount * model.orderMult;
+                if (foreman != null && foreman.noRareMetals && "rare_metals".equals(m.id)) continue;
+                if (foreman != null && "metals".equals(m.id)) amount *= foreman.metals;
+                lines.add(new Requirement.Commodity(m.id, Math.round(amount)));
+            } else if (r instanceof Requirement.Item && model.orderMult != 1f) {
+                Requirement.Item m = (Requirement.Item) r;
+                lines.add(new Requirement.Item(m.id, (int) Math.ceil(m.count * model.orderMult - 0.001f)));
+            } else {
+                lines.add(r);
             }
-            lines.add(r);
         }
         return Requirements.of(lines.toArray(new Requirement[0]));
     }
@@ -161,13 +165,26 @@ public final class Yards {
     }
 
     public static String cannotOrder(Catalog.Model model, MarketAPI yard, String foremanId) {
+        return cannotOrder(model, yard, foremanId, null);
+    }
+
+    /** 0.27.0 (FZ-111): frames no other order replaces already. */
+    public static List<Frame> replaceable() {
+        List<Frame> out = new ArrayList<>(Frames.owned());
+        for (Job j : State.get().jobs()) out.remove(j.replaced());
+        return out;
+    }
+
+    /** 0.27.0 (FZ-111): with the frame (id) the new one replaces, or null; the frame limit doesn't stop such an order. */
+    public static String cannotOrder(Catalog.Model model, MarketAPI yard, String foremanId, String replaces) {
         if (yard == null) return "You don't own a colony with Heavy Industry.";
         if (!known(model)) return "You do not have its blueprint.";
         // 0.14.0 (FZ-31): the drive bubble's top tier.
         String bubble = fromzero.frames.Bubble.cannotHold(model);
         if (bubble != null) return bubble;
-        String limit = fromzero.frames.Frames.cannotAdd();
-        if (limit != null) return limit;
+        if (replaces != null && !replaceable().contains(Frames.find(replaces))) return "That frame is already being replaced.";
+        String limit = replaces != null ? null : fromzero.frames.Frames.cannotAdd();
+        if (limit != null) return limit + " Choose a frame it replaces.";
         if (foremanId != null && !Foremen.isHired(foremanId)) return "That foreman does not work for you.";
         if (maxTier(yard) < model.tier) {
             return yard.getName() + " builds up to tier " + Catalog.roman(maxTier(yard)) + ". Orbital Works or a nanoforge builds every"
@@ -185,7 +202,11 @@ public final class Yards {
 
     /** An order at the colony, built by its own yard (foremanId null) or by a hired foreman. */
     public static Job order(Catalog.Model model, MarketAPI yard, String foremanId) {
-        if (cannotOrder(model, yard, foremanId) != null) return null;
+        return order(model, yard, foremanId, null);
+    }
+
+    public static Job order(Catalog.Model model, MarketAPI yard, String foremanId, String replaces) {
+        if (cannotOrder(model, yard, foremanId, replaces) != null) return null;
         Foremen.Def fd = Foremen.def(foremanId);
         Requirements cost = orderCost(model, fd);
         if (!cost.pay(GamePlayer.INSTANCE)) return null;
@@ -195,6 +216,7 @@ public final class Yards {
         j.model = model.id;
         j.marketId = yard.getId();
         j.foreman = foremanId;
+        j.replaces = replaces;
         j.days = orderDays(model, fd, yard);
         for (Requirement r : cost.list()) {
             if (r instanceof Requirement.Credits) j.paidCredits += ((Requirement.Credits) r).amount;
@@ -309,10 +331,66 @@ public final class Yards {
             mod.type = fd.module;
             State.get().stock().add(mod);
         }
+        // 0.27.0 (FZ-111): it takes over from the frame it replaces.
+        Frame old = j.replaced();
+        String took = "";
+        if (old != null) {
+            float back = replacedValue(old);
+            int left = takeOver(old, f);
+            took = " It replaces the " + (old.model() == null ? "" : old.model().name + " ") + old.name + ", sold for "
+                    + Misc.getDGSCredits(back) + "."
+                    + (left == 0 ? "" : left == 1 ? " 1 module went to Your modules." : " " + left + " modules went to Your modules.");
+            fromzero.captains.Captain c = fromzero.captains.Captains.of(old);
+            if (c != null) {
+                fromzero.captains.Captains.assign(c, f.id);
+                f.decisions().addAll(old.decisions());
+                f.decisionTaken().putAll(old.decisionTaken());
+            }
+            Frames.remove(old, back);
+        }
         Color hl = Misc.getHighlightColor();
-        Global.getSector().getCampaignUI().addMessage("The " + model.name + " " + f.name + " is ready at " + where + ".",
+        Global.getSector().getCampaignUI().addMessage("The " + model.name + " " + f.name + " is ready at " + where + "." + took,
                 Misc.getTextColor(), model.name + " " + f.name, where, hl, hl);
         return f;
+    }
+
+    /** 0.27.0 (FZ-111): the credits a replaced frame brings: its sell value and what taking its fittings off gives back. */
+    public static float replacedValue(Frame old) {
+        float v = Frames.sellValue(old);
+        for (fromzero.flotilla.Upgrades.Fitting ft : fromzero.flotilla.Upgrades.get().fittingsOn(old)) {
+            v += fromzero.flotilla.Upgrades.refund(old, ft);
+        }
+        return v;
+    }
+
+    /**
+     * 0.27.0 (FZ-111): the old frame's modules, with their crew, move to where they fit on the new one: Quarters first (crew
+     * live there), then the biggest. Returns how many stay on the old one.
+     */
+    public static int takeOver(Frame old, Frame to) {
+        List<fromzero.flotilla.Module> mods = new ArrayList<>(old.modules());
+        mods.removeIf(m -> m.type() == null);
+        mods.sort((a, b) -> {
+            int h = Boolean.compare(housing(b), housing(a));
+            return h != 0 ? h : Integer.compare(b.type().size(), a.type().size());
+        });
+        for (fromzero.flotilla.Module m : mods) {
+            int[] at = fromzero.flotilla.Grid.firstFit(to, m.type());
+            if (at == null) continue;
+            old.modules().remove(m);
+            m.bay = at[0];
+            m.x = at[1];
+            m.y = at[2];
+            m.rot = at[3];
+            m.months = 0;
+            to.modules().add(m);
+        }
+        return old.modules().size();
+    }
+
+    private static boolean housing(fromzero.flotilla.Module m) {
+        fromzero.flotilla.Modules.Family fam = fromzero.flotilla.Modules.get().family(m.type().family);
+        return fam != null && fromzero.flotilla.Modules.HOUSING.equals(fam.effect);
     }
 
     /** Grade steps from the colony's bonus and the foreman's: every grade from the colony, the listed ones from them. */

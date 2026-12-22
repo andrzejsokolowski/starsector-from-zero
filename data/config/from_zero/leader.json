@@ -22,7 +22,7 @@
 			{"feat": "remnant_capitals", "atLeast": 1},
 			{"anyOf": 2, "of": [{"feat": "systems", "atLeast": 30}, {"feat": "battles", "atLeast": 20}, {"feat": "kills", "atLeast": 100}]}]},
 		{"id": "fz_leader_t7", "era": "remnant", "rename": "Ergo Sum", "cost": [
-			{"credits": 700000}, {"commodity": "metals", "amount": 2000}, {"commodity": "heavy_machinery", "amount": 300}, {"commodity": "rare_metals", "amount": 400}, {"commodity": "beta_core", "amount": 4}, {"item": "cryoarithmetic_engine", "count": 1}, {"ship": "radiant", "count": 1},
+			{"credits": 400000}, {"commodity": "metals", "amount": 2000}, {"commodity": "heavy_machinery", "amount": 300}, {"commodity": "rare_metals", "amount": 400}, {"commodity": "beta_core", "amount": 4}, {"item": "cryoarithmetic_engine", "count": 1}, {"ship": "radiant", "count": 1},
 			{"feat": "remnant_capitals", "atLeast": 5}, {"feat": "remnant_nexus", "atLeast": 1},
 			{"anyOf": 2, "of": [{"feat": "systems", "atLeast": 40}, {"feat": "battles", "atLeast": 28}, {"feat": "kills", "atLeast": 150}]}]},
 		{"id": "fz_leader_t8", "era": "threat", "rename": "Von Neumann", "cost": [
@@ -39,10 +39,10 @@
 			{"feat": "dweller_maws", "atLeast": 3}, {"feat": "battles", "atLeast": 65}, {"feat": "kills", "atLeast": 400}]},
 		{"id": "fz_leader_t12", "era": "omega", "rename": "Higgs", "cost": [
 			{"credits": 4000000}, {"commodity": "metals", "amount": 7000}, {"commodity": "heavy_machinery", "amount": 1000}, {"commodity": "rare_metals", "amount": 2000}, {"commodity": "fz_fractal_fragment", "amount": 40},
-			{"feat": "tesseract", "atLeast": 1}, {"feat": "omega", "atLeast": 10}, {"feat": "battles", "atLeast": 75}, {"feat": "kills", "atLeast": 500}]},
+			{"feat": "tesseract", "atLeast": 1}, {"feat": "omega", "atLeast": 4}, {"feat": "battles", "atLeast": 75}, {"feat": "kills", "atLeast": 500}]},
 		{"id": "fz_leader_t13", "era": "omega", "rename": "Alpha Omega", "cost": [
 			{"credits": 7777777}, {"commodity": "metals", "amount": 7777}, {"commodity": "heavy_machinery", "amount": 777}, {"commodity": "rare_metals", "amount": 2777}, {"commodity": "fz_fractal_fragment", "amount": 77},
 			{"flag": "$gaATG_missionCompleted", "text": "At the Gates completed"},
-			{"feat": "tesseract", "atLeast": 4}, {"feat": "omega", "atLeast": 30}, {"feat": "battles", "atLeast": 90}, {"feat": "kills", "atLeast": 700}]}
+			{"feat": "tesseract", "atLeast": 4}, {"feat": "omega", "atLeast": 10}, {"feat": "battles", "atLeast": 90}, {"feat": "kills", "atLeast": 700}]}
 	]
 }

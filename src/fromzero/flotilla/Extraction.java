@@ -95,7 +95,8 @@ public final class Extraction {
                 boolean mine = Modules.MINE.equals(fam.effect);
                 boolean siphon = Modules.SIPHON.equals(fam.effect);
                 if (!mine && !siphon) continue;
-                float s = Stores.scale(f, m, frames) * t.yield;
+                // 0.27.0 (FZ-110): the frame's Autonomous Mantle Bore or Plasma Dynamo.
+                float s = Stores.scale(f, m, frames) * t.yield * ColonyItems.makes(f, m);
                 if (s <= 0f) continue;
                 if (mine) k[0] += m.assigned > 0 ? s * miners : s;
                 if (siphon) k[1] += s;
@@ -171,6 +172,9 @@ public final class Extraction {
                 MarketAPI market = p.getMarket();
                 // Someone else's colony is not ours to strip.
                 if (market != null && !market.isPlanetConditionMarketOnly() && !market.isPlayerOwned()) continue;
+                // 0.27.0 (FZ-112): what an unsurveyed planet holds is not known yet.
+                if (market != null && market.isPlanetConditionMarketOnly()
+                        && market.getSurveyLevel() != MarketAPI.SurveyLevel.FULL) continue;
                 Set<String> conditions = conditions(market);
                 if (p.isGasGiant()) {
                     if (siphon > 0f) {

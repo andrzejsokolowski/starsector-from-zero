@@ -453,11 +453,14 @@ final class ProductionBoard {
             Float e = eta.get(j.id);
             String status;
             Color sc = Misc.getGrayColor();
+            String tip = f != null ? "Being made at your Nanoforge (" + Production.sizeLetter(f) + "); the time is until the last one is done."
+                    : "Waiting for a free nanoforge capable of building it. The time is an estimate.";
             if (f != null && Production.waitingForCredits(j)) {
                 status = "Waiting for credits";
                 sc = Misc.getNegativeHighlightColor();
             } else if (e == null || Float.isInfinite(e)) {
-                status = it == null ? "Unknown item" : "Needs a crewed " + Production.smallestFor(it.cls) + " or bigger";
+                status = it == null ? "Unknown item" : "Needs a Nanoforge (" + Production.smallestFor(it.cls) + ")";
+                if (it != null) tip = "Waiting for a Nanoforge (" + Production.smallestFor(it.cls) + ") or bigger with crew.";
                 sc = Misc.getNegativeHighlightColor();
             } else if (f != null) {
                 status = "Nanoforge " + Production.sizeLetter(f) + ": " + days(e) + " days";
@@ -465,15 +468,14 @@ final class ProductionBoard {
                 status = "Waiting: about " + days(e) + " days";
             }
             p.text(status, sc, x + 44f, yy + 20f, w - 104f);
-            p.tip(x, yy, w - 60f, QUEUE_ROW - 4f, (it == null ? j.spec : it.name) + (j.count > 1 ? ", " + j.count + " to make." : "."),
-                    f != null ? "Being made at your Nanoforge (" + Production.sizeLetter(f) + "); the time is until the last one is done."
-                            : "Waiting for a free nanoforge capable of building it. The time is an estimate.");
+            p.tip(x, yy, w - 60f, QUEUE_ROW - 4f, (it == null ? j.spec : it.name) + (j.count > 1 ? ", " + j.count + " to make." : "."), tip);
             if (it != null && j.done > 0f) {
                 float frac = Math.max(0f, Math.min(1f, j.done / Production.work(it.value)));
                 p.box(x + 44f, yy + QUEUE_ROW - 9f, (w - 104f) * Math.max(0.03f, frac), 2f, Misc.getPositiveHighlightColor(), null);
             }
-            p.button("pup:" + j.id, "^", x + w - 56f, yy + 9f, 24f, 24f, i > 0);
-            p.tip(x + w - 56f, yy + 9f, 24f, 24f, "Move it up the queue.");
+            p.button("pup:" + j.id, "^", x + w - 56f, yy + 9f, 24f, 24f,
+                    j.forge == null && i > 0 && q.get(i - 1).forge == null);
+            p.tip(x + w - 56f, yy + 9f, 24f, 24f, ModuleBoard.UP_TIP);
             p.button("pcancel:" + j.id, "x", x + w - 28f, yy + 9f, 24f, 24f, true);
             p.tip(x + w - 28f, yy + 9f, 24f, 24f, j.paid > 0f ? "Cancel: the credits for the work not done yet come back."
                     : "Cancel: nothing was paid yet.");
@@ -492,7 +494,7 @@ final class ProductionBoard {
         }
         float ty = bottom - totalsH + 4f;
         p.marked("Still to pay: " + Canvas.yellow(Misc.getDGSCredits(Production.costLeft())), Misc.getTextColor(), x, ty, w);
-        String when = q.isEmpty() ? "Nothing to build." : stuck ? "Some lines wait for a Nanoforge that builds them."
+        String when = q.isEmpty() ? "Nothing to build." : stuck ? "Some lines need a Nanoforge."
                 : "All done in about " + days(done) + " days.";
         p.text(when, stuck ? Misc.getNegativeHighlightColor() : Misc.getGrayColor(), x, ty + 20f, w);
     }
@@ -577,7 +579,7 @@ final class ProductionBoard {
             }
         } else if (a.startsWith("pup:")) {
             ProdJob j = job(a.substring(4));
-            if (j != null) Production.move(j, -1);
+            if (j != null) Production.moveUp(j, !ModuleBoard.shift());
         } else {
             return false;
         }

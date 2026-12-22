@@ -11,7 +11,7 @@ import com.fs.starfarer.api.fleet.FleetMemberAPI;
  * 0.19.1 (FZ-91 Changes, the author: "give the player X amount per tesseract (or any other modded omega-like ships) ...
  * jaydee piracy has the penrose, which is a bigger teseract - IT should drop more ... Pretty much every ship that has that
  * type should award the omega credits"): every Omega-type ship destroyed or disabled, whoever flies it, gives its fleet
- * points divided by frames.json fragments.perFleetPoints (Tesseract 40 points: 10). Omega-type: a hull tag in
+ * points divided by frames.json fragments.perFleetPoints (Tesseract 40 points: 27). Omega-type: a hull tag in
  * fragments.tags (the base game and its modded kin tag them omega), a base hull id in fragments.hulls (Jaydee's Penrose has
  * no omega tag), or a fleet of a faction in fragments.factions.
  */

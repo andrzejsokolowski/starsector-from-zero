@@ -24,6 +24,8 @@ public class Job {
     public String marketId;
     /** 0.6.0 (FZ-54): the hired foreman who builds it, or null for the colony's own yard. */
     public String foreman;
+    /** 0.27.0 (FZ-111): the frame (id) the new one takes the place of when it is ready, or null. */
+    public String replaces;
     public int days;
     /** Days of work done. 0 means it has not started and can be cancelled for everything back. */
     public int done;
@@ -44,5 +46,10 @@ public class Job {
 
     public boolean isOrder() {
         return ORDER.equals(kind);
+    }
+
+    /** The frame it replaces while that one is still in the fleet, or null. */
+    public fromzero.frames.Frame replaced() {
+        return fromzero.frames.Frames.find(replaces);
     }
 }

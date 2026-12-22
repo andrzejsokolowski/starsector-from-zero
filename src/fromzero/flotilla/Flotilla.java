@@ -122,7 +122,7 @@ public final class Flotilla {
     public static float weight(Frame f) {
         float w = frameWeight(f);
         // 0.26.0 (FZ-104): modules touching a Gravity Ring weigh nothing.
-        for (Module m : f.modules()) if (m.type() != null && !Rares.touches(f, m, Rares.WEIGHTLESS)) w += m.type().weight;
+        for (Module m : f.modules()) if (m.type() != null && !Rares.touches(f, m, Rares.WEIGHTLESS)) w += m.weight();
         return w;
     }
 
@@ -206,7 +206,11 @@ public final class Flotilla {
         int slack = (int) Math.ceil(Grid.cells(f) * mods.specializationSlack - 1e-6);
         if (total - top[0] > slack) return null;
         Modules.Specialization sp = mods.specialization(best);
-        return sp == null ? null : new Spec(sp, top[2] + 1);
+        if (sp == null) return null;
+        // 0.27.0 (FZ-110): Replicator works.
+        int level = top[2] + 1;
+        if ("production".equals(best)) level += Math.round(fromzero.research.Research.bonus("worksLevel"));
+        return new Spec(sp, Math.min(level, sp.levels.length));
     }
 
     /** The set bonus for this module: its share when the frame's specialization is the module's category. */
@@ -229,7 +233,7 @@ public final class Flotilla {
         // 0.26.0 (FZ-104): times its amount (1 but for the Fragment Fab, whose crew does more).
         return fab.type().output() * s * Math.max(0f, 1f + (f == null ? 0f : specBonus(f, fab) + traitBonus(f, fab))
                 + fromzero.research.Research.bonus("fabricate") + fromzero.research.Research.bonus("modules")
-                + fromzero.research.Perks.grown(fab))
+                + fromzero.research.Perks.grown(fab) + fab.amountShare)
                 * Math.max(1f, 1f + fromzero.research.Research.bonus("buildSpeed"));
     }
 
@@ -378,8 +382,12 @@ public final class Flotilla {
         // 0.10.0: research's "every module" nodes lift the same way (labs and fabricators too: their points and speed).
         // 0.24.0 (FZ-100, Grown modules): what the module gained on its frame.
         float lift = 1f + bonus(f, m, all) + specBonus(f, m) + traitBonus(f, m)
-                + fromzero.research.Research.bonus("modules") + fromzero.research.Perks.grown(m);
+                + fromzero.research.Research.bonus("modules") + fromzero.research.Perks.grown(m)
+                // 0.27.0: Two shifts and Production lines (FZ-110); the foreman who built it (FZ-113).
+                + fromzero.research.Perks.works(f, m) + m.amountShare;
         float base = t.amount * lift + flat(f, m, all);
+        // 0.27.0: Fractal works.
+        if (Modules.get().produces(t) && fromzero.research.Perks.on("worksTwice")) base *= 2f;
         // 0.17.0 (FZ-80): an AI core in a storage module: its flat amount, then its multiplier.
         Modules.Core c = Modules.get().effectiveCore(Rares.core(f, m));
         if (c != null && c.storage > 0f && Modules.get().isStorage(t)) base = (base + c.storageFlat) * c.storage;
@@ -394,16 +402,19 @@ public final class Flotilla {
         return c == null ? 1f : c.research;
     }
 
-    /** 0.12.0 (FZ-67): a production module's AI core on the goods it uses (1 with none). */
+    /**
+     * 0.12.0 (FZ-67): what a production module's AI core does to the goods it uses (1 with none). 0.27.0 (FZ-110): and
+     * Closed loops.
+     */
     public static float coreUses(Frame f, Module m) {
         Modules.Core c = Modules.get().effectiveCore(Rares.core(f, m));
-        return c == null ? 1f : c.uses;
+        return (c == null ? 1f : c.uses) * Math.max(0f, 1f + fromzero.research.Research.bonus("worksUses"));
     }
 
-    /** 0.12.0 (FZ-67): a production module's AI core on the goods it makes (1 with none). */
+    /** What its AI core does to the goods it makes (1 with none). 0.27.0 (FZ-110): and the frame's colony item. */
     public static float coreMakes(Frame f, Module m) {
         Modules.Core c = Modules.get().effectiveCore(Rares.core(f, m));
-        return c == null ? 1f : c.makes;
+        return (c == null ? 1f : c.makes) * ColonyItems.makes(f, m);
     }
 
     public static Totals totals(List<Frame> frames) {

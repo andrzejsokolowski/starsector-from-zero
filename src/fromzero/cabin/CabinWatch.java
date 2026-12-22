@@ -157,7 +157,6 @@ public final class CabinWatch implements EveryFrameScript, ColonyInteractionList
             // 0.26.0 (FZ-108): Colonial Research Lab Modules work in Vaults of Knowledge's research.
             fromzero.flotilla.ColonialLabs.watch();
             if (fromzero.Settings.logisticsHalf()) fromzero.research.Perks.watch();
-            else fleet.getStats().getFleetwideMaxBurnMod().unmodify("fz_overflow");
         } catch (RuntimeException e) {
             LOG.error("From Zero: the cabin's fleet effects failed", e);
         }

@@ -196,11 +196,19 @@ final class StoresBoard {
         p.label("Minimum", head, cMin, ry, 150f, 18f, Alignment.MID, Fonts.DEFAULT_SMALL);
         p.label("Maximum", head, cMax, ry, 150f, 18f, Alignment.MID, Fonts.DEFAULT_SMALL);
         String keys = "Click the number to type one. + and - change it by 10, by 1 with Ctrl, by 100 with Shift.";
-        p.tip(cMin, ry, 150f, 18f, "Below it, the good is bought at any market you dock at.", keys);
+        p.tip(cMin, ry, 150f, 18f, "Below it, the good is bought at any market you dock at. Your own colonies take no tariff.",
+                "What you pay with (builds, orders, research) comes from the stores too, down to this.", keys);
         p.tip(cMax, ry, 150f, 18f, "Above it, a Trading Post sells the good while docked.", keys);
         ry += 24f;
 
+        // 0.27.0 (FZ-111): one maximum for every good.
+        p.text("Every good without its own maximum", Misc.getGrayColor(), cName, ry + 4f, cMin - cName);
+        limit(Stores.ALL, "max", Stores.max(Stores.ALL), cMax, ry);
+        ry += ROW_H + 2f;
+
+        // 0.27.0 (FZ-111): what is really used and made with the goods and room there are.
         Map<String, Float>[] rates = Stores.productionRates();
+        Stores.Tick real = Stores.rateNow();
         List<String> goods = Stores.goods();
         int fit = Math.max(1, (int) ((height - ry - 34f) / ROW_H));
         skip = Math.max(0, Math.min(skip, goods.size() - fit));
@@ -222,11 +230,14 @@ final class StoresBoard {
                 p.text(FrameCard.num(have), below ? Misc.getNegativeHighlightColor() : Misc.getTextColor(), cStock,
                         gy + 4f, 80f);
             }
-            float useRate = get(people, id) + get(rates[0], id);
-            float makeRate = get(rates[1], id);
+            float useRate = get(people, id) + get(real.inputs, id);
+            float makeRate = get(real.made, id);
+            float full = get(rates[1], id);
+            boolean held = makeRate < full * 0.99f;
             p.text(useRate > 0f ? FrameCard.one(useRate) : "-", Misc.getGrayColor(), cUsed, gy + 4f, 90f);
-            p.text(makeRate > 0f ? FrameCard.one(makeRate) : "-", makeRate > 0f ? Misc.getPositiveHighlightColor()
-                    : Misc.getGrayColor(), cMade, gy + 4f, 90f);
+            p.text(full > 0f ? FrameCard.one(makeRate) : "-", full <= 0f ? Misc.getGrayColor()
+                    : held ? Misc.getNegativeHighlightColor() : Misc.getPositiveHighlightColor(), cMade, gy + 4f, 90f);
+            if (held) p.tip(cMade, gy, 90f, ROW_H - 3f, heldLines(id, full, real));
             float trend = makeRate - useRate;
             boolean flat = Math.abs(trend) < 0.05f;
             p.text(flat ? "-" : (trend > 0f ? "+" : "") + FrameCard.one(trend), flat ? Misc.getGrayColor()
@@ -253,9 +264,22 @@ final class StoresBoard {
         boolean typing = p.typingLine(key);
         p.button(key, "", x + 30f, y + 2f, 90f, 22f, true);
         String text = typing ? p.typedNow() + "_" : v < 0f ? "none" : FrameCard.num(v);
-        p.label(text, !typing && v < 0f ? Misc.getGrayColor() : Misc.getTextColor(), x + 30f, y + 2f, 90f, 22f,
+        // 0.27.0 (FZ-111): the maximum for every good is gray on a good that has none of its own.
+        boolean shared = "max".equals(which) && !Stores.ownMax(id);
+        p.label(text, !typing && (v < 0f || shared) ? Misc.getGrayColor() : Misc.getTextColor(), x + 30f, y + 2f, 90f, 22f,
                 Alignment.MID, Fonts.DEFAULT_SMALL);
         p.button("st_" + which + "_up:" + id, "+", x + 124f, y + 2f, 26f, 22f, true);
+    }
+
+    /** 0.27.0 (FZ-111): why less of a good is made than its modules can: the modules that stand still and what they lack. */
+    private static String[] heldLines(String id, float full, Stores.Tick now) {
+        java.util.List<String> out = new java.util.ArrayList<>();
+        out.add("At full work, your modules make " + FrameCard.one(full) + " a month.");
+        for (Map.Entry<String, String> e : now.stopped.entrySet()) {
+            Modules.Type t = Modules.get().type(e.getKey());
+            if (t != null && t.makes.containsKey(id)) out.add(Canvas.red("Stopped") + ": " + Stores.stopLine(t.id, e.getValue()) + ".");
+        }
+        return out.toArray(new String[0]);
     }
 
     static final String TYPE = "st_type:";

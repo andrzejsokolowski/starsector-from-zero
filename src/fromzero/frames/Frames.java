@@ -34,9 +34,14 @@ public final class Frames {
         return Catalog.get().frameLimit + Math.round(fromzero.research.Research.bonus("frames"));
     }
 
-    /** Frames owned plus frames on order at your colonies: what the limit counts. */
+    /**
+     * Frames owned plus frames on order at your colonies: what the limit counts. 0.27.0 (FZ-111): an order that replaces
+     * a frame of yours takes that one's place.
+     */
     public static int counted() {
-        return owned().size() + State.get().jobs().size();
+        int n = owned().size();
+        for (fromzero.yard.Job j : State.get().jobs()) if (j.replaced() == null) n++;
+        return n;
     }
 
     /** Why one more frame cannot be bought or ordered now, or null when it can. */
@@ -127,10 +132,21 @@ public final class Frames {
         if (!n.isEmpty()) f.name = n;
     }
 
+    /** 0.27.0 (FZ-110): what ordering this model costs, credits and goods (goods at the base game's prices). */
+    public static float orderWorth(Catalog.Model m) {
+        Catalog c = Catalog.get();
+        Catalog.Tier t = c.tier(m.tier);
+        return (t.credits ? m.price * c.orderPriceMult : 0f) + t.orderWorth * m.orderMult;
+    }
+
+    /**
+     * 0.27.0 (FZ-110, the author: "frames should all sell at a loss, a very big one"): a share of what ordering it costs. Half
+     * the list price before, and from tier V the goods for an order cost less than that.
+     */
     public static float sellValue(Frame f) {
         Catalog.Model m = f.model();
         // 0.26.0 (FZ-105): a damaged frame is worth a share of that.
-        return m == null ? 0f : round(m.price * Catalog.get().sellFraction * (f.damaged() ? Catalog.get().derelictSell : 1f));
+        return m == null ? 0f : round(orderWorth(m) * Catalog.get().sellFraction * (f.damaged() ? Catalog.get().derelictSell : 1f));
     }
 
     /** Takes the frame out of the fleet and pays {@code value} credits. Its modules go to Your modules (0.4.0). */

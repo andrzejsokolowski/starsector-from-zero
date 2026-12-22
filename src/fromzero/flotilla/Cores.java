@@ -111,7 +111,7 @@ public final class Cores {
         }
         List<String> parts = new ArrayList<>();
         if (c.uses < 1f) parts.add(c.uses <= 0.5f ? "uses half" : "uses " + pct(1f - c.uses) + " less");
-        if (c.makes > 1f) parts.add(c.makes >= 2f ? "makes twice as much" : "makes " + pct(c.makes - 1f) + " more");
+        if (c.makes > 1f) parts.add("makes " + pct(c.makes - 1f) + " more");
         return String.join(", ", parts);
     }
 

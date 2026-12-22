@@ -313,6 +313,14 @@ public final class State {
         soldThisMonth = Math.max(0f, units);
     }
 
+    /** 0.27.0 (FZ-111): the kinds of production module (type ids) the player was told have stopped. */
+    private List<String> productionStopped;
+
+    public List<String> productionStopped() {
+        if (productionStopped == null) productionStopped = new ArrayList<>();
+        return productionStopped;
+    }
+
     /** 0.12.0 (FZ-27): days in a row the fleet's stability has been at 0 (0 when it is above). */
     private int stabilityZeroDays;
 
