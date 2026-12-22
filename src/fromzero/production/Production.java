@@ -49,9 +49,12 @@ public final class Production {
     /** Below this an item still takes this much work, so nothing is made for free in no time. */
     public static final float MIN_VALUE = 500f;
 
-    /** The Production page is open once a finished node raises the "production" stat. */
+    /**
+     * The Production page is open once a finished node raises the "production" stat, or while a Nanoforge is on your frames
+     * (0.26.0, FZ-104: a found one works without the research).
+     */
     public static boolean unlocked() {
-        return Research.bonus("production") > 0f;
+        return Research.bonus("production") > 0f || (Global.getSector() != null && !forges().isEmpty());
     }
 
     // ---- Plain math (RuntimeCheck) ----
@@ -62,9 +65,12 @@ public final class Production {
         return hullSizeRank <= 0 ? 0 : hullSizeRank <= 2 ? 1 : 2;
     }
 
-    /** A Nanoforge builds every class up to its own size: S class 0, M up to 1, L and XL everything. */
+    /**
+     * A Nanoforge builds every class up to its own size: S class 0, M up to 1, L and XL everything. 0.26.0: the Domain
+     * Nanoforge (M) builds as an L.
+     */
     public static boolean builds(Modules.Type forge, int cls) {
-        return forge != null && forge.nanoforge && Modules.sizeRank(forge.size) >= cls;
+        return forge != null && forge.nanoforge && forge.forgeRank() >= cls;
     }
 
     /** "S", "M" or "L": the smallest Nanoforge that builds this class. */

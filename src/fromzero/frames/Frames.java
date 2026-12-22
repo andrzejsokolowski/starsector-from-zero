@@ -129,7 +129,8 @@ public final class Frames {
 
     public static float sellValue(Frame f) {
         Catalog.Model m = f.model();
-        return m == null ? 0f : round(m.price * Catalog.get().sellFraction);
+        // 0.26.0 (FZ-105): a damaged frame is worth a share of that.
+        return m == null ? 0f : round(m.price * Catalog.get().sellFraction * (f.damaged() ? Catalog.get().derelictSell : 1f));
     }
 
     /** Takes the frame out of the fleet and pays {@code value} credits. Its modules go to Your modules (0.4.0). */

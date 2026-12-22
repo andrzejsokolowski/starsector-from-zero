@@ -7,6 +7,11 @@ FireAll PopulateOptions","After a short wait, your connection request is accepte
 fz_merchant_option,PopulateOptions,"$isPerson
 $fz_frameMerchant",,,10:fz_open_shop:Show me your frames.,
 fz_open_shop_selected,DialogOptionSelected,$option == fz_open_shop,FZ_OpenFrameShop,,
+# 0.26.0 derelict frames adrift in space (frames/Derelicts.java).
+fz_derelict_open,OpenInteractionDialog,$customType == fz_derelict_frame score:1000,"ShowDefaultVisual
+FZ_DerelictFrame describe",,"0:fz_derelict_look:Look it over
+10:defaultLeave:Leave"
+fz_derelict_look_selected,DialogOptionSelected,$option == fz_derelict_look,FZ_DerelictFrame look,,
 # 0.6.0 frame-wright foremen (yard/Foremen.java, foremen.json): one each, in their market's comm directory until hired.
 fz_foreman_greeting,PickGreeting,"$fz_isForeman score:5","ShowPersonVisual
 FireAll PopulateOptions","After a short wait, your connection request is accepted.

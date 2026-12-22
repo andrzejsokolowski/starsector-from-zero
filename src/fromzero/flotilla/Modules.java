@@ -58,6 +58,10 @@ public final class Modules {
     public static final String MIXTURE = "mixture";
     /** 0.20.0 (FZ-34): percent more salvage (derelicts, debris and battles). */
     public static final String SALVAGE = "salvage";
+    /** 0.26.0 (FZ-104): a rare module that does nothing but its rule (see {@link Rares}). */
+    public static final String RULE = "rule";
+    /** 0.26.0 (FZ-108): counts as a Vaults of Knowledge Research Facility. */
+    public static final String COLONIAL = "colonial";
 
     /**
      * 0.17.0 (FZ-32, FZ-75): what mining and suction modules get from one visit at full strength, and how long each place
@@ -133,7 +137,8 @@ public final class Modules {
      * Medium Fabricator can be built by a Small one; before this nothing could build it).
      */
     public static boolean fabricatorBuilds(Type fab, Type t) {
-        if (fab == null || fab.builds == null || t == null) return false;
+        // 0.26.0 (FZ-104, the author: "No possibility of making them yourself"): no Module Fab builds a rare module.
+        if (fab == null || fab.builds == null || t == null || t.rare) return false;
         int r = sizeRank(fab.builds);
         return r >= sizeRank(t.size) || (t.isFabricator() && sizeRank(t.size) == r + 1);
     }
@@ -144,7 +149,7 @@ public final class Modules {
         String sizes = r <= 0 ? "Builds S modules" : r == 1 ? "Builds S and M modules"
                 : r >= SIZES.length - 1 ? "Builds modules of every size" : "Builds S, M and L modules";
         for (Type t : allTypes()) {
-            if (t.isFabricator() && sizeRank(t.size) == r + 1) return sizes + " and the " + t.name;
+            if (!t.rare && t.isFabricator() && sizeRank(t.size) == r + 1) return sizes + " and the " + t.name;
         }
         return sizes;
     }
@@ -158,7 +163,7 @@ public final class Modules {
         public String name;
         public String effect;
         public String desc;
-        /** The Build list category it shows under. */
+        /** The Build list category it shows under; null for the rare modules that belong to none (0.26.0). */
         public String category;
     }
 
@@ -182,6 +187,16 @@ public final class Modules {
         public boolean isFabricator() {
             return builds != null;
         }
+
+        /** 0.26.0: the size rank of Nanoforge it builds as: its own size, or modules.json "forges". */
+        public int forgeRank() {
+            return sizeRank(forges == null ? size : forges);
+        }
+
+        /** 0.26.0: what it does at full crew, to compare modules of one family: mining by its take, a Module Fab by its work. */
+        public float output() {
+            return amount * yield * (isFabricator() ? crew : 1);
+        }
         public Requirements cost = Requirements.NONE;
         /** 0.17.0: for mining and suction modules, their take as a multiple of modules.json "extraction". */
         public float yield = 1f;
@@ -198,6 +213,24 @@ public final class Modules {
         public final Map<String, Float> uses = new LinkedHashMap<>();
         public final Map<String, Float> makes = new LinkedHashMap<>();
         public final Map<String, Float> tools = new LinkedHashMap<>();
+        /** 0.26.0 (FZ-104): found, never built: no blueprint, no cost, no scrapping. */
+        public boolean rare;
+        /** 0.26.0: what a rare module does to the modules around it (one of {@link Rares#RULES}), or null. */
+        public String rule;
+        /** 0.26.0: the rule as its card says it, or null. */
+        public String ruleText;
+        /** 0.26.0: what a rare module costs as an item. */
+        public float value;
+        /**
+         * 0.26.0 (FZ-104 Changes 2, the author: "They should have improved effects, efficiency or the same effects but at a
+         * smaller landprint"): the buildable module this rare one does the work of, or null, and how many of them.
+         */
+        public String like;
+        public int likeCount = 1;
+        /** 0.26.0: the size of Nanoforge it builds as, when that is not its own size; or null. */
+        public String forges;
+        /** 0.26.0 (FZ-108): only with this mod on (null: always). */
+        public String mod;
         /** The cells as drawn, unturned: {x, y} from the top left. */
         public int[][] shape;
         /** Columns and rows of the shape as drawn. */
@@ -287,6 +320,21 @@ public final class Modules {
         public int bay, x, y, rot;
     }
 
+    /** 0.26.0 (FZ-104): where rare modules turn up: a chance, and the modules by weight. */
+    public static final class Find {
+        /** For one place explored or one ship destroyed. */
+        public float chance;
+        public final Map<String, Float> modules = new LinkedHashMap<>();
+    }
+
+    /** By source, see {@link RareFinds}: a place (research, habitat, mining, ruins_vast) or a ship's kind and size. */
+    public final Map<String, Find> finds = new LinkedHashMap<>();
+
+    /** 0.26.0 (FZ-108): takes out the module types of mods that are off. */
+    public void keepMods(java.util.function.Predicate<String> on) {
+        types.values().removeIf(t -> t.mod != null && !on.test(t.mod));
+    }
+
     public final Map<String, Family> families = new LinkedHashMap<>();
     public final Map<String, Type> types = new LinkedHashMap<>();
     public final List<Synergy> synergies = new ArrayList<>();
@@ -306,6 +354,12 @@ public final class Modules {
     public final List<String> startSpare = new ArrayList<>();
     /** 0.11.0 (FZ-25): what one embarked crew unit uses up a month, by commodity id (12 : 4 : 1, the author). */
     public final Map<String, Float> people = new LinkedHashMap<>();
+    /**
+     * 0.26.0 (FZ-107, the author: "miners need drugs because they're all addicted"): what one crew unit working in a
+     * Mining Drone Bay uses a month, and the share of the mining lost with none of it.
+     */
+    public final Map<String, Float> minerGoods = new LinkedHashMap<>();
+    public float minerShort;
     public final Map<String, Float> startStock = new LinkedHashMap<>();
     public final Map<String, Float> startMin = new LinkedHashMap<>();
     /** What a Trading Post gets for a unit, as a share of what the market would pay you. */
@@ -405,6 +459,8 @@ public final class Modules {
     /** 0.12.0 (FZ-67): labs and production modules take an AI core. */
     public boolean takesCore(Type t) {
         if (t == null) return false;
+        // 0.26.0 (FZ-104): the Nexus Relay holds a core for the modules touching it.
+        if (Rares.SHARE_CORE.equals(t.rule)) return true;
         Family f = family(t.family);
         if (f != null && (RESEARCH.equals(f.effect) || PRODUCE.equals(f.effect))) return true;
         // 0.17.0 (FZ-80): storage modules once Spatial quantum compression is researched.
@@ -476,10 +532,12 @@ public final class Modules {
                     && !RESEARCH.equals(fam.effect) && !STORES.equals(fam.effect) && !TRADE.equals(fam.effect)
                     && !PRODUCE.equals(fam.effect) && !MINE.equals(fam.effect) && !SIPHON.equals(fam.effect)
                     && !NANOFORGE.equals(fam.effect) && !STABILITY.equals(fam.effect) && !MAINTENANCE.equals(fam.effect)
-                    && !RECYCLE.equals(fam.effect) && !MIXTURE.equals(fam.effect) && !SALVAGE.equals(fam.effect)) {
+                    && !RECYCLE.equals(fam.effect) && !MIXTURE.equals(fam.effect) && !SALVAGE.equals(fam.effect)
+                    && !RULE.equals(fam.effect) && !COLONIAL.equals(fam.effect)) {
                 throw new JSONException("families[" + i + "]: unknown effect " + fam.effect);
             }
             fam.category = f.optString("category", "storage");
+            if (fam.category.isEmpty()) fam.category = null;
             m.families.put(fam.id, fam);
         }
         JSONArray mods = o.getJSONArray("modules");
@@ -517,9 +575,52 @@ public final class Modules {
             goods(t.optJSONObject("uses"), type.uses, where + ".uses");
             goods(t.optJSONObject("makes"), type.makes, where + ".makes");
             goods(t.optJSONObject("tools"), type.tools, where + ".tools");
+            // 0.26.0 (FZ-104, FZ-108): rare modules and their rules, and modules of other mods.
+            type.rare = t.optBoolean("rare", false);
+            type.rule = t.has("rule") && !t.isNull("rule") ? t.getString("rule") : null;
+            type.ruleText = t.has("ruleText") && !t.isNull("ruleText") ? t.getString("ruleText") : null;
+            type.value = (float) t.optDouble("value", 0);
+            type.mod = t.has("mod") && !t.isNull("mod") ? t.getString("mod") : null;
+            type.like = t.has("like") && !t.isNull("like") ? t.getString("like") : null;
+            type.likeCount = t.optInt("likeCount", 1);
+            type.forges = t.has("forges") && !t.isNull("forges") ? t.getString("forges") : null;
+            if (type.forges != null && (!type.nanoforge || sizeRank(type.forges) < 0)) {
+                throw new JSONException(where + ": forges is a size, and only for a Nanoforge");
+            }
+            if (type.like != null && !type.rare) throw new JSONException(where + ": like is for rare modules");
+            if (type.rule != null && !Rares.RULES.contains(type.rule)) throw new JSONException(where + ": no rule " + type.rule);
+            if ((type.rule == null) != (type.ruleText == null)) throw new JSONException(where + ": rule and ruleText go together");
+            if (RULE.equals(m.families.get(type.family).effect) && type.rule == null) {
+                throw new JSONException(where + ": needs a rule");
+            }
+            if (type.rare && (type.value <= 0f || !type.cost.isEmpty())) {
+                throw new JSONException(where + ": a rare module has a value and no cost");
+            }
             parseShape(type, t.getJSONArray("shape"), where + ".shape");
             if (type.weight <= 0 || type.crew < 0 || type.work <= 0) throw new JSONException(where + ": bad numbers");
             if (m.types.put(type.id, type) != null) throw new JSONException(where + ": module id " + type.id + " twice");
+        }
+        for (Type t : m.types.values()) {
+            if (t.like == null) continue;
+            Type other = m.types.get(t.like);
+            if (other == null || other.rare || !other.family.equals(t.family)) {
+                throw new JSONException(t.id + ": like is a buildable module of its family");
+            }
+        }
+        JSONObject finds = o.optJSONObject("finds");
+        if (finds != null) {
+            for (java.util.Iterator<?> it = finds.keys(); it.hasNext();) {
+                String source = (String) it.next();
+                JSONObject s = finds.getJSONObject(source);
+                Find find = new Find();
+                find.chance = (float) s.getDouble("chance");
+                goods(s.getJSONObject("modules"), find.modules, "finds." + source + ".modules");
+                for (String id : find.modules.keySet()) {
+                    Type t = m.types.get(id);
+                    if (t == null || !t.rare) throw new JSONException("finds." + source + ": no rare module " + id);
+                }
+                m.finds.put(source, find);
+            }
         }
         JSONArray syn = o.getJSONArray("synergies");
         for (int i = 0; i < syn.length(); i++) {
@@ -635,6 +736,9 @@ public final class Modules {
         JSONObject stores = o.optJSONObject("stores");
         if (stores != null) {
             goods(stores.optJSONObject("people"), m.people, "stores.people");
+            // 0.26.0 (FZ-107): the miners' drugs.
+            goods(stores.optJSONObject("miners"), m.minerGoods, "stores.miners");
+            m.minerShort = (float) stores.optDouble("minersShort", 0);
             goods(stores.optJSONObject("startStock"), m.startStock, "stores.startStock");
             goods(stores.optJSONObject("startMin"), m.startMin, "stores.startMin");
             m.sellShare = (float) stores.optDouble("sellShare", 0.6);
@@ -739,6 +843,8 @@ public final class Modules {
             m.categories.add(cat);
         }
         for (Family f : m.families.values()) {
+            // 0.26.0 (FZ-104): the rare rule modules show under no category and count for no set bonus.
+            if (f.category == null && RULE.equals(f.effect)) continue;
             if (m.category(f.category) == null) throw new JSONException("family " + f.id + ": no category " + f.category);
         }
         for (Specialization sp : m.specializations) {

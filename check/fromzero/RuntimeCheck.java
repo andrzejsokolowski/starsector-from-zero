@@ -42,6 +42,8 @@ public final class RuntimeCheck {
         checkGrades();
         checkTraitRolls();
         checkModules();
+        checkRares();
+        checkDerelicts();
         checkForemen();
         checkCabin();
         checkResearch();
@@ -516,7 +518,10 @@ public final class RuntimeCheck {
             if (!Catalog.get().startBlueprints.contains(m)) expect("a node unlocks ordering " + m, true, frames.contains(m));
         }
         for (fromzero.flotilla.Modules.Type t : fromzero.flotilla.Modules.get().allTypes()) {
-            if (!fromzero.flotilla.Modules.get().startBlueprints.contains(t.id)) {
+            // 0.26.0 (FZ-104): a rare module is found; no node unlocks it.
+            if (t.rare) {
+                expect("no node unlocks " + t.id, false, blueprints.contains(t.id));
+            } else if (!fromzero.flotilla.Modules.get().startBlueprints.contains(t.id)) {
                 expect("a node unlocks " + t.id, true, blueprints.contains(t.id));
             }
         }
@@ -1471,9 +1476,11 @@ public final class RuntimeCheck {
         // 0.16.0 (FZ-72): ten large modules; 0.16.1 (FZ-74): six XL ones; 0.17.0: Organics Farm, Mining Rig, two suction.
         // 0.18.0 (FZ-82): four Nanoforges, all crewed.
         // 0.20.0 (FZ-84, FZ-34): 4 Entertainment Decks and 18 fleet support modules, all crewed.
-        expect("sixty-five modules", 65, mods.types.size());
+        // 0.26.0 (FZ-104, FZ-107, FZ-108): the Drug Lab, the Colonial Research Lab Module and fourteen rare ones.
+        expect("eighty-one modules", 81, mods.types.size());
+        expect("fourteen rare modules", 14, (int) mods.allTypes().stream().filter(x -> x.rare).count());
         expect("fabricators, labs, the Trading Post, production, mining, suction, Nanoforges, entertainment and fleet"
-                + " support modules need crew", 47,
+                + " support modules need crew", 54,
                 (int) mods.allTypes().stream().filter(x -> x.crew > 0).count());
         // 0.17.0 (FZ-32, FZ-75): what a visit gives.
         fromzero.flotilla.Modules.Extract ex = mods.extract;
@@ -1751,6 +1758,239 @@ public final class RuntimeCheck {
                         + "\"salaryShare\":0.5,\"start\":{\"frame\":\"raft\",\"modules\":[],\"embarked\":0}}"), null));
     }
 
+    /** 0.26.0 (FZ-104, FZ-107, FZ-108): each rare module's rule, where they are found, miners' drugs, Colonial labs. */
+    private static void checkRares() {
+        fromzero.flotilla.Modules mods = fromzero.flotilla.Modules.get();
+        fromzero.research.Research.testDone = new ArrayList<>();
+        for (fromzero.flotilla.Modules.Type t : mods.allTypes()) {
+            if (!t.rare) continue;
+            expect(t.id + " is worth something", true, t.value > 0f);
+            boolean found = false;
+            for (fromzero.flotilla.Modules.Find f : mods.finds.values()) found |= f.modules.containsKey(t.id);
+            expect(t.id + " can be found", true, found);
+            // The author: "No possibility of making them yourself. They should have improved effects, efficiency or the same
+            // effects but at a smaller landprint".
+            expect(t.id + " is no start blueprint", false, mods.startBlueprints.contains(t.id));
+            for (fromzero.flotilla.Modules.Type fab : mods.allTypes()) {
+                if (fab.isFabricator()) {
+                    expect(fab.id + " does not build " + t.id, false, fromzero.flotilla.Modules.fabricatorBuilds(fab, t));
+                }
+            }
+            expect(t.id + " has a rule or is a better version of another module", true, t.rule != null || t.like != null);
+            if (t.like == null) continue;
+            fromzero.flotilla.Modules.Type o = mods.type(t.like);
+            int n = t.likeCount;
+            expect(t.id + " does the work of " + n + " " + o.id, o.output() * n, t.output());
+            expect(t.id + " takes less room", true, t.shape.length < o.shape.length * n);
+            expect(t.id + " weighs less", true, t.weight < o.weight * n);
+            expect(t.id + " needs less crew, or none", true, t.crew < o.crew * n || t.crew == 0);
+            expect(t.id + " is no bigger in size", true, fromzero.flotilla.Modules.sizeRank(t.size)
+                    <= fromzero.flotilla.Modules.sizeRank(o.size));
+        }
+        fromzero.flotilla.Modules.Type domain = mods.type("domain_nanoforge");
+        expect("the Domain Nanoforge builds capitals", true, fromzero.production.Production.builds(domain, 2));
+        expect("the Domain Nanoforge builds 25% cheaper", 75000f, fromzero.production.Production.price(100000f, domain));
+        expect("the Fragment Fab builds large modules", true, fromzero.flotilla.Modules.fabricatorBuilds(
+                mods.type("fragment_fab"), mods.type("large_hauler")));
+        expect("a Module Fab (S) names the Module Fab (M), not the Fragment Fab", "Builds S modules and the Module Fab (M)",
+                mods.buildsLine(mods.type("small_fabricator")));
+        Frame better = frame("better", "argosy");
+        fromzero.flotilla.Module fragment = put(better, "fragment_fab", 0, 0, 0, 0);
+        expect("the Fragment Fab's full crew: 10 crew-days a day", 10f, fromzero.flotilla.Flotilla.workRate(better, fragment));
+        fragment.assigned = 2;
+        expect("half its crew: 5", 5f, fromzero.flotilla.Flotilla.workRate(better, fragment));
+        put(better, "auto_drones", 0, 3, 0, 0);
+        expect("the Autonomous Drone Bay mines three times as much with no crew", 3f,
+                fromzero.flotilla.Extraction.strength(list(better))[0]);
+        expect("and also with no drugs", 3f, fromzero.flotilla.Extraction.strength(list(better), 0.5f)[0]);
+        expect("and asks for none", null, fromzero.flotilla.Stores.needs(list(better), 5).get("drugs"));
+        for (Map.Entry<String, fromzero.flotilla.Modules.Find> e : mods.finds.entrySet()) {
+            expect(e.getKey() + " has a chance", true, e.getValue().chance > 0f && e.getValue().chance <= 1f);
+            for (String id : e.getValue().modules.keySet()) {
+                expect(e.getKey() + " gives a rare module", true, mods.type(id) != null && mods.type(id).rare);
+            }
+        }
+        // Gravity Ring: what touches it weighs nothing, also in its middle; what does not weighs as usual.
+        Frame f = frame("ring", "argosy");
+        put(f, "gravity_ring", 0, 0, 0, 0);
+        float base = fromzero.flotilla.Flotilla.weight(f);
+        put(f, "medium_hauler", 0, 3, 0, 0);
+        put(f, "pocket_lab", 0, 1, 1, 0);
+        expect("Gravity Ring: a touching hauler and the lab in its middle weigh nothing", base,
+                fromzero.flotilla.Flotilla.weight(f));
+        put(f, "small_lab", 0, 6, 5, 0);
+        expect("Gravity Ring: a lab away from it weighs 90", base + 90f, fromzero.flotilla.Flotilla.weight(f));
+        // Swarm Nest: no crew for what touches it.
+        f = frame("nest", "argosy");
+        put(f, "swarm_nest", 0, 0, 0, 0);
+        fromzero.flotilla.Module near = put(f, "small_fabricator", 0, 0, 3, 2);
+        fromzero.flotilla.Module far = put(f, "small_lab", 0, 6, 6, 0);
+        near.assigned = 0;
+        far.assigned = 0;
+        expect("Swarm Nest: the nest touches the Module Fab", true,
+                fromzero.flotilla.Grid.touching(f.modules().get(0), near));
+        expect("Swarm Nest: full strength with no crew", 1f, fromzero.flotilla.Flotilla.strength(f, near));
+        expect("Swarm Nest: a full crew's work", 3f, fromzero.flotilla.Flotilla.workRate(f, near));
+        expect("Swarm Nest: not away from it", 0f, fromzero.flotilla.Flotilla.strength(f, far));
+        expect("Swarm Nest: only the other lab asks for crew", 3, fromzero.flotilla.Flotilla.totals(list(f)).needed);
+        // Nexus Relay: its core works in what touches it; a better core of the module's own stays.
+        f = frame("relay", "argosy");
+        fromzero.flotilla.Module relay = put(f, "nexus_relay", 0, 0, 0, 0);
+        near = put(f, "small_lab", 0, 0, 2, 0);
+        far = put(f, "small_lab", 0, 6, 6, 0);
+        expect("Nexus Relay: takes a core", true, mods.takesCore(relay.type()));
+        expect("Nexus Relay: touches the lab", true, fromzero.flotilla.Grid.touching(relay, near));
+        relay.core = "beta_core";
+        expect("Nexus Relay: the touching lab works with its core", "beta_core", fromzero.flotilla.Rares.core(f, near));
+        expect("Nexus Relay: not away from it", null, fromzero.flotilla.Rares.core(f, far));
+        expect("Nexus Relay: more research", true, fromzero.flotilla.Flotilla.coreResearch(f, near) > 1f);
+        near.core = "alpha_core";
+        expect("Nexus Relay: the better core counts", "alpha_core", fromzero.flotilla.Rares.core(f, near));
+        near.core = "gamma_core";
+        expect("Nexus Relay: also over a worse one", "beta_core", fromzero.flotilla.Rares.core(f, near));
+        // Fractal Mirror: the biggest module touching it, once.
+        f = frame("mirror", "argosy");
+        near = put(f, "medium_hauler", 0, 2, 0, 0);
+        fromzero.flotilla.Module small = put(f, "small_tank", 0, 0, 2, 0);
+        float cargo = fromzero.flotilla.Flotilla.totals(list(f)).cargo;
+        float fuel = fromzero.flotilla.Flotilla.totals(list(f)).fuel;
+        fromzero.flotilla.Module mirror = put(f, "fractal_mirror", 0, 0, 0, 0);
+        expect("Fractal Mirror: touches the tank", true, fromzero.flotilla.Grid.touching(mirror, small));
+        expect("Fractal Mirror: twice the hauler", cargo * 2f, fromzero.flotilla.Flotilla.totals(list(f)).cargo);
+        expect("Fractal Mirror: the smaller tank as before", fuel, fromzero.flotilla.Flotilla.totals(list(f)).fuel);
+        put(f, "fractal_mirror", 0, 4, 0, 0);
+        expect("Fractal Mirror: a second one adds nothing", cargo * 2f, fromzero.flotilla.Flotilla.totals(list(f)).cargo);
+        // Veil Organ, and rule modules count for no set bonus and break none.
+        f = frame("veil", "argosy");
+        put(f, "small_hauler", 0, 5, 0, 0);
+        put(f, "small_hauler", 0, 7, 0, 0);
+        expect("the frame has a profile", true, fromzero.flotilla.Flotilla.profile(f) > 0f);
+        put(f, "veil_organ", 0, 0, 0, 0);
+        put(f, "gravity_ring", 0, 0, 4, 0);
+        put(f, "swarm_nest", 0, 4, 4, 0);
+        put(f, "nexus_relay", 0, 0, 8, 0);
+        put(f, "fractal_mirror", 0, 8, 8, 0);
+        expect("Veil Organ: no profile", 0f, fromzero.flotilla.Flotilla.profile(f));
+        fromzero.flotilla.Flotilla.Spec spec = fromzero.flotilla.Flotilla.specialization(f);
+        expect("28 cells of rule modules leave the Freighter", "freighter", spec == null ? null : spec.spec.id);
+        // Cryo Quarters: 10 housed, and they eat nothing.
+        f = frame("cryo", "argosy");
+        put(f, "cryo_quarters", 0, 0, 0, 0);
+        expect("Cryo Quarters house 10", 10, fromzero.flotilla.Flotilla.totals(list(f)).housing);
+        expect("Cryo Quarters: 12 embarked eat as 2", 2f * mods.people.get("food"),
+                fromzero.flotilla.Stores.needs(list(f), 12).get("food"));
+        expect("Cryo Quarters: 4 embarked eat nothing", 0f, fromzero.flotilla.Stores.needs(list(f), 4).get("food"));
+        // Miners' drugs, and what is short.
+        f = frame("mine", "argosy");
+        expect("no miners, no drugs", null, fromzero.flotilla.Stores.needs(list(f), 5).get("drugs"));
+        put(f, "mining_rig", 0, 0, 0, 0);
+        expect("3 miners use 1.5 drugs a month", 1.5f, fromzero.flotilla.Stores.needs(list(f), 5).get("drugs"));
+        Map<String, Float> shortOf = new HashMap<>();
+        expect("miners with drugs work fully", 1f, fromzero.flotilla.Stores.minersWork(shortOf));
+        shortOf.put("drugs", 1f);
+        expect("miners without drugs do half", 0.5f, fromzero.flotilla.Stores.minersWork(shortOf));
+        shortOf.put("drugs", 0.5f);
+        expect("miners with half the drugs do three quarters", 0.75f, fromzero.flotilla.Stores.minersWork(shortOf));
+        // Drug Lab: 12 organics to 4 drugs a month.
+        f = frame("lab", "argosy");
+        put(f, "drug_lab", 0, 0, 0, 0);
+        Map<String, Float> stock = new HashMap<>();
+        stock.put("organics", 20f);
+        fromzero.flotilla.Stores.run(list(f), 0, stock, 1000f, 1000f, 1000f, 1f);
+        expect("a Drug Lab's month: organics", 8f, stock.get("organics"));
+        expect("a Drug Lab's month: drugs", 4f, stock.get("drugs"));
+        // Colonial Research Lab Modules beside Vaults of Knowledge's own centers.
+        f = frame("colonial", "argosy");
+        fromzero.flotilla.Module colonial = put(f, "colonial_lab", 0, 0, 0, 0);
+        expect("one Colonial Research Lab", 1f, fromzero.flotilla.Flotilla.totals(list(f)).colonial);
+        colonial.assigned = 5;
+        expect("half the crew, half a lab", 0.5f, fromzero.flotilla.Flotilla.totals(list(f)).colonial);
+        expect("half the crew, the whole flat cost", 1, fromzero.flotilla.Flotilla.totals(list(f)).colonialModules);
+        colonial.assigned = 0;
+        expect("no crew, no cost", 0, fromzero.flotilla.Flotilla.totals(list(f)).colonialModules);
+        colonial.assigned = 5;
+        expect("one lab alone adds no speed", 0f, fromzero.flotilla.ColonialLabs.speed(0, 1f));
+        expect("a second lab +10%", 0.1f, fromzero.flotilla.ColonialLabs.speed(0, 2f));
+        expect("a lab beside one center +10%", 0.1f, fromzero.flotilla.ColonialLabs.speed(1, 1f));
+        expect("two labs beside seven centers: 8 count", 0.1f, fromzero.flotilla.ColonialLabs.speed(7, 2f));
+        expect("a lab beside eight centers adds nothing", 0f, fromzero.flotilla.ColonialLabs.speed(8, 1f));
+        // Where they turn up.
+        com.fs.starfarer.api.combat.ShipAPI.HullSize cruiser = com.fs.starfarer.api.combat.ShipAPI.HullSize.CRUISER;
+        expect("a Remnant station", "remnant_station",
+                fromzero.flotilla.RareFinds.shipSource("remnant", false, true, cruiser));
+        expect("a Dweller cruiser", "dweller_cruiser",
+                fromzero.flotilla.RareFinds.shipSource("dweller", false, false, cruiser));
+        expect("an Omega cruiser in a Remnant fleet", "omega_cruiser",
+                fromzero.flotilla.RareFinds.shipSource("remnant", true, false, cruiser));
+        expect("a pirate gives none", null, fromzero.flotilla.RareFinds.shipSource("pirates", false, false, cruiser));
+        expect("a research station", "research", fromzero.flotilla.RareFinds.placeSource("station_research_remnant", null));
+        expect("vast ruins", "ruins_vast", fromzero.flotilla.RareFinds.placeSource(null, Arrays.asList("hot", "ruins_vast")));
+        expect("no ruins, nothing", null, fromzero.flotilla.RareFinds.placeSource(null, Arrays.asList("hot")));
+        java.util.Random random = new java.util.Random(1L);
+        int found = 0;
+        for (int i = 0; i < 10000; i++) if (fromzero.flotilla.RareFinds.roll(mods, "research", random) != null) found++;
+        expect("about 15% of research stations", true, found > 1350 && found < 1650);
+        expect("an unknown place gives nothing", null, fromzero.flotilla.RareFinds.roll(mods, "relay", random));
+    }
+
+    /** 0.26.0 (FZ-105): what derelict frames are like and what they cost. */
+    private static void checkDerelicts() {
+        Catalog c = Catalog.get();
+        fromzero.research.Research.testDone = new ArrayList<>();
+        expect("twelve derelicts", 12, c.derelictTiers.values().stream().mapToInt(Integer::intValue).sum());
+        java.util.Random random = new java.util.Random(7L);
+        int aboard = 0;
+        int rolled = 0;
+        for (int tier : c.derelictTiers.keySet()) {
+            boolean plus = false;
+            boolean plain = false;
+            for (int i = 0; i < 400; i++) {
+                Frame f = fromzero.frames.Derelicts.roll(random, tier);
+                rolled++;
+                expect("a derelict of its tier", tier, f.model().tier);
+                plus |= f.model().plus;
+                plain |= !f.model().plus;
+                expect("a derelict is damaged", true, f.damaged());
+                int maint = Frame.grade(f.model(), f.traits(), null, Catalog.MAINTENANCE);
+                expect("its Maintenance is 2 or 3 grades worse, as far as it goes", true,
+                        maint == 0 || f.damage().get(Catalog.MAINTENANCE) >= Math.min(2, maint));
+                for (Catalog.Property p : c.properties.values()) {
+                    int whole = Frame.grade(f.model(), f.traits(), null, p.id);
+                    int lost = f.damage().getOrDefault(p.id, 0);
+                    expect("damage shows in the grade", whole - lost, f.grade(p.id));
+                    expect("damage never goes under F", true, whole - lost >= 0);
+                }
+                if (!f.modules().isEmpty()) aboard++;
+                expect("what is aboard fits", true, fromzero.flotilla.Grid.valid(f));
+            }
+            expect("tier " + tier + " derelicts: plain ones", true, plain);
+            expect("tier " + tier + " derelicts: plus ones too", true, plus);
+        }
+        expect("about 40% with a module aboard", true, aboard > rolled * 0.34f && aboard < rolled * 0.46f);
+        Catalog.Model ark = c.model("ark");
+        Requirements run = fromzero.frames.Derelicts.materials(ark, c.derelictFix, false);
+        expect("an Ark runs again for 600 metals", 600f, goods(run, "metals"));
+        expect("and 80 heavy machinery", 80f, goods(run, "heavy_machinery"));
+        expect("and no Threat Processing Units", 0L,
+                run.list().stream().filter(r -> r instanceof Requirement.Item).count());
+        Requirements fix = fromzero.frames.Derelicts.materials(ark, c.derelictFix, true);
+        expect("its repair takes one Threat Processing Unit", 1L, fix.list().stream()
+                .filter(r -> r instanceof Requirement.Item && ((Requirement.Item) r).count == 1).count());
+        expect("no credits in either", 0f, run.credits() + fix.credits());
+        expect("a stripped Raft gives 25 metals", 25f,
+                goods(fromzero.frames.Derelicts.materials(c.model("raft"), c.derelictStrip, false), "metals"));
+        Frame f = frame("broken", "barge");
+        float whole = fromzero.frames.Frames.sellValue(f);
+        float supplies = fromzero.flotilla.Flotilla.supplies(f);
+        f.damage().put(Catalog.ENGINES, 1);
+        expect("a damaged frame sells for less", true, fromzero.frames.Frames.sellValue(f) < whole * 0.3f);
+        f.damage().put(Catalog.MAINTENANCE, 1);
+        expect("worse Maintenance costs more supplies, or it was at F already", true,
+                fromzero.flotilla.Flotilla.supplies(f) >= supplies);
+        f.damage().clear();
+        expect("repaired: the old worth", whole, fromzero.frames.Frames.sellValue(f));
+    }
+
     /** 0.6.0 (FZ-54): the foremen file and what their bonuses do to an order. */
     private static void checkForemen() throws Exception {
         fromzero.yard.Foremen.parse(json(fromzero.yard.Foremen.PATH));
@@ -1838,6 +2078,9 @@ public final class RuntimeCheck {
         f.name = "Hope";
         f.traits().add("frugal");
         f.steps().put("fuel", 2);
+        // 0.26.0 (FZ-105): a derelict's damage, and that the Sector has its derelicts.
+        f.damage().put("maintenance", 2);
+        state.setDerelictsPlaced(true);
         // 0.13.0: fittings and decisions with when each was taken (clock timestamps are negative).
         f.fittings().add("efficiency_overhaul");
         f.decisions().add("drills");
@@ -1923,6 +2166,8 @@ public final class RuntimeCheck {
         expect("module place survives", "2,1,3,1", back0.bay + "," + back0.x + "," + back0.y + "," + back0.rot);
         expect("stock survives", "medium_hauler", loaded.stock().get(0).type);
         expect("frame step survives", 2, loaded.frames().get(0).steps().get("fuel"));
+        expect("damage survives", 2, loaded.frames().get(0).damage().get("maintenance"));
+        expect("derelicts placed survives", true, loaded.derelictsPlaced());
         expect("fittings survive", Arrays.asList("efficiency_overhaul"), loaded.frames().get(0).fittings());
         expect("decisions survive", Arrays.asList("drills"), loaded.frames().get(0).decisions());
         expect("decision time survives", -4242L, loaded.frames().get(0).decisionTaken().get("drills"));
@@ -1980,13 +2225,31 @@ public final class RuntimeCheck {
         JSONArray items = csv("data/campaign/special_items.csv");
         JSONArray shared = csv("data/config/oddisz_commons/furniture.csv");
         Set<String> itemIds = new HashSet<>();
+        Map<String, JSONObject> rareItems = new HashMap<>();
         for (int i = 0; i < items.length(); i++) {
             JSONObject row = items.getJSONObject(i);
+            // 0.26.0 (FZ-104): a module as cargo is no furniture.
+            if (fromzero.flotilla.ModuleItem.ID.equals(row.getString("id"))) continue;
+            if (row.getString("id").startsWith(fromzero.flotilla.ModuleItem.RARE)) {
+                rareItems.put(row.getString("id").substring(fromzero.flotilla.ModuleItem.RARE.length()), row);
+                continue;
+            }
             itemIds.add(row.getString("id"));
             expect(row.getString("id") + " is shared furniture", "oddiszcommons.furniture.FurnitureItemPlugin",
                     row.getString("plugin"));
             expect(row.getString("id") + " is one cargo space", "1", row.getString("cargo space"));
         }
+        // 0.26.0 (FZ-104): each rare module is an item of its own, with its own inventory icon.
+        for (fromzero.flotilla.Modules.Type t : fromzero.flotilla.Modules.get().allTypes()) {
+            JSONObject row = rareItems.remove(t.id);
+            expect(t.id + ": an item only for a rare module", t.rare, row != null);
+            if (row == null) continue;
+            expect(t.id + ": the item's name", t.name, row.getString("name"));
+            expect(t.id + ": the item's plugin", "fromzero.flotilla.ModuleItem", row.getString("plugin"));
+            expect(t.id + ": its own icon", "graphics/icons/cargo/from_zero/rare_" + t.id + ".png", row.getString("icon"));
+            expect(t.id + ": the icon file", true, new java.io.File(row.getString("icon")).isFile());
+        }
+        expect("items for unknown rare modules", 0, rareItems.size());
         Set<String> sharedIds = new HashSet<>();
         for (int i = 0; i < shared.length(); i++) {
             JSONObject row = shared.getJSONObject(i);

@@ -99,6 +99,15 @@ final class StoresBoard {
         }
         java.util.List<String> useTip = new java.util.ArrayList<>();
         useTip.add("Every embarked crew unit (" + Crew.embarked() + " now) uses these from the stores.");
+        // 0.26.0 (FZ-107): the miners' drugs, and what a shortage costs.
+        java.util.List<fromzero.frames.Frame> owned = fromzero.frames.Frames.owned();
+        int miners = Stores.miners(owned);
+        if (miners > 0) for (Map.Entry<String, Float> e : mods.minerGoods.entrySet()) {
+            useTip.add("Mining Drone Bay crews use " + FrameCard.one(e.getValue() * miners) + " " + Stores.name(e.getKey())
+                    + ". Without it they mine " + Math.round(mods.minerShort * 100f) + "% less.");
+        }
+        int fed = fromzero.flotilla.Rares.fed(owned);
+        if (fed > 0) useTip.add("The crew in Cryo Quarters (" + fed + ") use nothing.");
         // 0.13.0 (FZ-64): decisions such as Extra rations use goods too.
         for (Map.Entry<String, Float> e : Stores.decisionGoods(fromzero.frames.Frames.owned()).entrySet()) {
             useTip.add("Decisions use " + FrameCard.one(e.getValue()) + " " + Stores.name(e.getKey()) + " of that.");

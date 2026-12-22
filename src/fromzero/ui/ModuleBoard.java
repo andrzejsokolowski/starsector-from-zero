@@ -38,7 +38,7 @@ import fromzero.req.GamePlayer;
  * grades and specialization are here; Your modules are packed by category at one size; synergies show in the module card
  * and, while Shift is held, in tooltips.
  */
-final class ModuleBoard {
+public final class ModuleBoard {
 
     private static final float M = 20f;
     private static final float GAP = 8f;
@@ -234,9 +234,16 @@ final class ModuleBoard {
         }
         float x0 = leftX + 8f;
         float cy = y + 6f - stockScroll;
-        for (Modules.Category cat : Modules.get().categories) {
+        // 0.26.0 (FZ-104): the rare modules that belong to no category come last.
+        List<Modules.Category> groups = new ArrayList<>(Modules.get().categories);
+        Modules.Category rares = new Modules.Category();
+        rares.name = "Rare";
+        groups.add(rares);
+        for (Modules.Category cat : groups) {
             List<Module> group = new ArrayList<>();
-            for (Module m : stock) if (m.type() != null && cat.id.equals(Modules.get().categoryOf(m.type()))) group.add(m);
+            for (Module m : stock) {
+                if (m.type() != null && java.util.Objects.equals(cat.id, Modules.get().categoryOf(m.type()))) group.add(m);
+            }
             if (group.isEmpty()) continue;
             // Big ones first, the same kind together: they pack tighter.
             group.sort((a, b) -> {
@@ -496,8 +503,8 @@ final class ModuleBoard {
         // 0.25.0 (FZ-101, Drone-assisted crews): the crew it needs for full strength.
         int crew = fromzero.research.Perks.crewNeeded(t);
         if (t.isFabricator()) {
-            return crew == t.crew ? "Crew " + crew + ": each one does a crew-day of work a day"
-                    : "Crew " + crew + ": the work of " + t.crew + " crew-days a day";
+            return crew == t.crew && t.amount == 1f ? "Crew " + crew + ": each one does a crew-day of work a day"
+                    : "Crew " + crew + ": the work of " + FrameCard.num(t.output()) + " crew-days a day";
         }
         if (Modules.RESEARCH.equals(Modules.get().family(t.family).effect)) {
             return "Crew " + crew + ": scientists";
@@ -708,13 +715,16 @@ final class ModuleBoard {
         for (Module mod : takers.subList(coresFirst, last)) {
             String why = fromzero.flotilla.Cores.cannotChange(mod);
             p.button("mcore:" + mod.id, "", x, y, w, 26f, why == null);
-            if (mod.core != null) p.picture(FrameCard.commodityIcon(mod.core), x + 4f, y + 3f, 20f, 20f);
-            String name = mod.type().name + ": " + (mod.core == null ? "no core" : fromzero.flotilla.Cores.name(mod.core));
-            p.text(name, mod.core == null ? Misc.getGrayColor() : Misc.getTextColor(), x + 28f, y + 4f, w - 32f);
+            // 0.26.0 (FZ-104): the one that works in it, which may be the core of a Nexus Relay touching it.
+            String core = fromzero.flotilla.Rares.core(Workshop.frameOf(mod), mod);
+            boolean relay = core != null && !core.equals(mod.core);
+            if (core != null) p.picture(FrameCard.commodityIcon(core), x + 4f, y + 3f, 20f, 20f);
+            String name = mod.type().name + ": " + (core == null ? "no core" : fromzero.flotilla.Cores.name(core));
+            p.text(name, core == null ? Misc.getGrayColor() : Misc.getTextColor(), x + 28f, y + 4f, w - 32f);
             List<String> tip = new ArrayList<>();
-            if (mod.core != null) {
-                tip.add(fromzero.flotilla.Cores.name(mod.core) + ": " + fromzero.flotilla.Cores.effectText(mod.type(), mod.core)
-                        + ".");
+            if (core != null) {
+                tip.add(fromzero.flotilla.Cores.name(core) + (relay ? " of the Nexus Relay" : "") + ": "
+                        + fromzero.flotilla.Cores.effectText(mod.type(), core) + ".");
             }
             tip.add(why == null ? "Click: the next AI core you have (or none). The old one goes back to your cargo." : why);
             p.tip(x, y, w, 26f, tip.toArray(new String[0]));
@@ -727,7 +737,7 @@ final class ModuleBoard {
         for (Frame f : Frames.owned()) {
             for (Module m : f.modules()) {
                 Modules.Type t = m.type();
-                int need = t == null || fromzero.research.Perks.autonomousIn(f) == m ? 0
+                int need = t == null || fromzero.research.Perks.unmanned(f, m) ? 0
                         : fromzero.research.Perks.crewNeeded(t);
                 if (need > m.assigned) n += need - m.assigned;
             }
@@ -837,7 +847,8 @@ final class ModuleBoard {
             }
             if (tab == Tab.STOCK && fromzero.research.Perks.on("scrapConvert")) {
                 Shown s = stockAt(x, y);
-                if (s != null) {
+                // 0.26.0 (FZ-104): rare modules can't be scrapped.
+                if (s != null && !s.m.type().rare) {
                     if (scrapArmed != s.m) {
                         scrapArmed = s.m;
                         p.say("Right click it again to scrap " + s.m.type().name + " for "
@@ -1058,6 +1069,8 @@ final class ModuleBoard {
         List<Frame> all = Frames.owned();
         List<String> out = new ArrayList<>();
         out.add(t.name);
+        if (t.rare) out.add(Canvas.yellow("Rare") + ": can't be built or scrapped.");
+        if (t.like != null) out.add(likeLine(t));
         // 0.8.0 (the author: "Instead of saying weight 7, you can use the icon in the tooltips"): icons in front.
         boolean produce = Modules.PRODUCE.equals(Modules.get().family(t.family) == null ? null
                 : Modules.get().family(t.family).effect);
@@ -1069,7 +1082,7 @@ final class ModuleBoard {
             // 0.25.1 (FZ-103): a module in Your modules keeps its AI core.
             if (m.core != null) out.add("AI core: " + fromzero.flotilla.Cores.name(m.core) + ".");
             // 0.25.0 (FZ-101, Scrap converters).
-            if (fromzero.research.Perks.on("scrapConvert") && State.get().stock().contains(m)) {
+            if (fromzero.research.Perks.on("scrapConvert") && !t.rare && State.get().stock().contains(m)) {
                 out.add("Right click twice: scrap it for " + Extraction.list(Workshop.scrapValue(t)) + ".");
             }
         } else {
@@ -1078,16 +1091,24 @@ final class ModuleBoard {
             float work = produce ? fromzero.flotilla.Stores.work() : 1f;
             boolean lab = Modules.get().family(t.family) != null
                     && Modules.RESEARCH.equals(Modules.get().family(t.family).effect);
-            float shown = produce ? e * Flotilla.coreMakes(m) * work
-                    : lab ? e * Flotilla.coreResearch(m) * fromzero.flotilla.Stores.work() : e;
+            float shown = produce ? e * Flotilla.coreMakes(f, m) * work
+                    : lab ? e * Flotilla.coreResearch(f, m) * fromzero.flotilla.Stores.work() : e;
             out.add(Canvas.iconLine(effectIcon(t), Canvas.green(effectLine(t, shown))));
             if (produce) {
-                float useK = (t.amount > 0f ? e / t.amount : 1f) * Flotilla.coreUses(m) * work;
+                float useK = (t.amount > 0f ? e / t.amount : 1f) * Flotilla.coreUses(f, m) * work;
                 for (String[] line : produceLines(t, useK)) out.add(Canvas.iconLine(line[0], line[1]));
+            } else {
+                for (String[] line : extraLines(t, m.assigned)) out.add(Canvas.iconLine(line[0], line[1]));
             }
-            out.add(Canvas.iconLine(FrameCard.WEIGHT_ICON, Canvas.red(FrameCard.num(t.weight))));
+            // 0.26.0 (FZ-104): what the rare modules touching it do.
+            boolean light = fromzero.flotilla.Rares.touches(f, m, fromzero.flotilla.Rares.WEIGHTLESS);
+            out.add(Canvas.iconLine(FrameCard.WEIGHT_ICON, light ? Canvas.green("0") + " (Gravity Ring)"
+                    : Canvas.red(FrameCard.num(t.weight))));
+            if (fromzero.flotilla.Rares.mirrored(f, m)) out.add(Canvas.green("Works twice as well") + " (Fractal Mirror).");
             // 0.25.0 (FZ-101): Autonomous decks, Drone-assisted crews.
-            if (fromzero.research.Perks.autonomous(m)) {
+            if (fromzero.flotilla.Rares.touches(f, m, fromzero.flotilla.Rares.CREWLESS) && t.crew > 0) {
+                out.add(Canvas.iconLine(FrameCard.EMBARKED_ICON, Canvas.green("Needs no crew") + " (Swarm Nest)"));
+            } else if (t.crew > 0 && fromzero.research.Perks.autonomous(m)) {
                 out.add(Canvas.iconLine(FrameCard.EMBARKED_ICON, Canvas.green("Autonomous: works with no crew")));
             } else if (t.crew > 0) {
                 out.add(Canvas.iconLine(FrameCard.EMBARKED_ICON, "Crew " + m.assigned + " / "
@@ -1096,10 +1117,13 @@ final class ModuleBoard {
             if (t.isFabricator()) out.addAll(fabricatorLines(f, m));
             if (Modules.get().takesCore(t)) {
                 // 0.24.0 (FZ-100, Tesseract logic): the core may work as the next one up.
-                String works = m.core == null || Modules.get().effectiveCore(m.core) == null ? m.core
-                        : Modules.get().effectiveCore(m.core).id;
-                out.add(m.core == null ? "No AI core." : "AI core: " + fromzero.flotilla.Cores.name(m.core)
-                        + (m.core.equals(works) ? "" : " (works as " + fromzero.flotilla.Cores.name(works) + ")") + ", "
+                // 0.26.0 (FZ-104): or it is the one in a Nexus Relay touching the module.
+                String core = fromzero.flotilla.Rares.core(f, m);
+                String works = core == null || Modules.get().effectiveCore(core) == null ? core
+                        : Modules.get().effectiveCore(core).id;
+                out.add(core == null ? "No AI core." : "AI core: " + fromzero.flotilla.Cores.name(core)
+                        + (core.equals(m.core) ? "" : " of the Nexus Relay")
+                        + (core.equals(works) ? "" : " (works as " + fromzero.flotilla.Cores.name(works) + ")") + ", "
                         + Canvas.green(fromzero.flotilla.Cores.effectText(t, works)) + ".");
             }
             // 0.24.0 (FZ-100, Grown modules).
@@ -1120,7 +1144,7 @@ final class ModuleBoard {
             if (s != null && Flotilla.specBonus(f, m) != 0f) {
                 out.add(Canvas.green(FrameCard.specName(s) + ": " + FrameCard.specBonusText(s.spec, s.level)));
             }
-        } else {
+        } else if (!synergiesOf(t).isEmpty() || (f != null && Flotilla.specBonus(f, m) != 0f)) {
             out.add(Canvas.yellow("Hold Shift") + " to see synergies.");
         }
         // 0.8.0 (the author: "get rid of the tutorializing text ... People know how to do it"): no drag hints.
@@ -1256,6 +1280,11 @@ final class ModuleBoard {
     static String effectLine(Modules.Type t, float amount) {
         Modules.Family fam = Modules.get().family(t.family);
         String e = fam == null ? "" : fam.effect;
+        // 0.26.0 (FZ-104, FZ-108).
+        if (Modules.RULE.equals(e)) return t.ruleText;
+        if (Modules.COLONIAL.equals(e)) {
+            return "Counts as " + FrameCard.short1(amount) + " Research Facilit" + (amount == 1f ? "y" : "ies");
+        }
         if (Modules.CARGO.equals(e)) return "+" + num(amount) + " cargo";
         if (Modules.FUEL.equals(e)) return "+" + num(amount) + " fuel";
         if (Modules.CREW.equals(e)) return "+" + num(amount) + " crew space";
@@ -1287,7 +1316,7 @@ final class ModuleBoard {
 
     /** 0.18.0 (FZ-82): "Builds weapons, fighter wings and frigates" and up by size. */
     static String nanoforgeLine(Modules.Type t) {
-        int r = Modules.sizeRank(t.size);
+        int r = t.forgeRank();
         if (r <= 0) return "Builds weapons, fighter wings and frigates";
         if (r == 1) return "Builds weapons, wings, frigates, destroyers and cruisers";
         return "Builds every ship, weapon and fighter wing";
@@ -1333,12 +1362,65 @@ final class ModuleBoard {
             out.add(new String[] {FrameCard.commodityIcon(t.tools.keySet().iterator().next()),
                     "Needs " + goodsList(t.tools, 1f) + " in stock"});
         }
+        out.addAll(extraLines(t, t.crew));
+        return out;
+    }
+
+    /** 0.26.0 (FZ-104): what a module does, for its cargo item's tooltip. */
+    public static List<String> itemLines(Modules.Type t) {
+        List<String> out = new ArrayList<>();
+        out.add(effectLine(t, t.amount));
+        if (t.nanoforge && t.costMult < 1f) out.add("Builds " + Math.round((1f - t.costMult) * 100f) + "% cheaper");
+        if (t.ruleText != null && !t.ruleText.equals(out.get(0))) out.add(t.ruleText);
+        if (t.like != null) out.add(likeLine(t));
+        return out;
+    }
+
+    /**
+     * 0.26.0 (FZ-104 Changes 2): what a rare module is better than: "Does the work of a Module Fab (L): 6 cells instead of
+     * 10, 4 crew instead of 10".
+     */
+    static String likeLine(Modules.Type t) {
+        Modules.Type o = Modules.get().type(t.like);
+        int n = t.likeCount;
+        String line = "Does the work of " + (n > 1 ? n + "x " : "a ") + o.name + ": " + t.shape.length
+                + (t.shape.length == 1 ? " cell" : " cells") + " instead of " + o.shape.length * n;
+        return t.crew < o.crew * n ? line + ", " + (t.crew == 0 ? "no" : String.valueOf(t.crew)) + " crew instead of " + o.crew * n : line;
+    }
+
+    /**
+     * 0.26.0: lines a module on a frame shows too: a rare module's rule beside its plain effect (FZ-104), the miners' drugs
+     * for {@code crew} units (FZ-107), a Colonial Research Lab Module's upkeep (FZ-108).
+     */
+    static List<String[]> extraLines(Modules.Type t, int crew) {
+        List<String[]> out = new ArrayList<>();
+        Modules mods = Modules.get();
+        String effect = mods.family(t.family) == null ? "" : mods.family(t.family).effect;
+        if (t.ruleText != null && !Modules.RULE.equals(effect)) {
+            out.add(new String[] {null, Canvas.green(t.ruleText)});
+        }
+        if (Modules.MINE.equals(effect) && !mods.minerGoods.isEmpty() && crew > 0) {
+            out.add(new String[] {FrameCard.commodityIcon(mods.minerGoods.keySet().iterator().next()),
+                    Canvas.red("Its crew uses " + goodsList(mods.minerGoods, crew) + " a month") + "; without them, -"
+                            + Math.round(mods.minerShort * 100f) + "% ore"});
+        }
+        if (Modules.COLONIAL.equals(effect)) {
+            out.add(new String[] {null, Canvas.red(num(fromzero.flotilla.ColonialLabs.UPKEEP) + " credits a month")});
+            out.add(new String[] {null, "Without a Research Facility on a colony, it takes Research Databanks from your cargo"});
+        }
         return out;
     }
 
     static String effectIcon(Modules.Type t) {
         Modules.Family fam = Modules.get().family(t.family);
         String e = fam == null ? "" : fam.effect;
+        // 0.26.0 (FZ-104, FZ-108): the rare modules by what their rule changes.
+        if (fromzero.flotilla.Rares.WEIGHTLESS.equals(t.rule)) return FrameCard.WEIGHT_ICON;
+        if (fromzero.flotilla.Rares.SHARE_CORE.equals(t.rule)) return FrameCard.commodityIcon("gamma_core");
+        if (fromzero.flotilla.Rares.CREWLESS.equals(t.rule)) return FrameCard.EMBARKED_ICON;
+        if (fromzero.flotilla.Rares.UNSEEN.equals(t.rule)) return FrameCard.PROFILE_ICON;
+        if (Modules.RULE.equals(e)) return null;
+        if (Modules.COLONIAL.equals(e)) return FrameCard.commodityIcon("gamma_core");
         if (Modules.CARGO.equals(e)) return FrameCard.CARGO_ICON;
         if (Modules.FUEL.equals(e)) return FrameCard.FUEL_ICON;
         if (Modules.CREW.equals(e)) return FrameCard.CREW_ICON;

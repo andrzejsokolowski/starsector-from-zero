@@ -155,18 +155,33 @@ public final class Perks {
         Module best = null;
         for (Module m : f.modules()) {
             fromzero.flotilla.Modules.Type t = m.type();
-            if (t == null || t.crew <= 0) continue;
+            // 0.26.0 (FZ-104): a module a Swarm Nest already runs leaves the place to another one.
+            if (t == null || t.crew <= 0 || nested(f, m)) continue;
             if (best == null || t.crew > best.type().crew
                     || (t.crew == best.type().crew && m.assigned < best.assigned)) best = m;
         }
         return best;
     }
 
-    /** Autonomous decks: whether this module is its frame's autonomous one. */
+    /** Works with no crew on its frame: Autonomous decks or, since 0.26.0 (FZ-104), a Swarm Nest next to it. */
     public static boolean autonomous(Module m) {
-        if (m == null || !on("autonomous") || Global.getSector() == null) return false;
-        for (Frame f : Frames.owned()) if (f.modules().contains(m)) return autonomousIn(f) == m;
-        return false;
+        return unmanned(frameOf(m), m);
+    }
+
+    /** The same for a module of this frame. */
+    public static boolean unmanned(Frame f, Module m) {
+        return f != null && m != null && (nested(f, m) || autonomousIn(f) == m);
+    }
+
+    private static boolean nested(Frame f, Module m) {
+        return fromzero.flotilla.Rares.touches(f, m, fromzero.flotilla.Rares.CREWLESS);
+    }
+
+    /** The owned frame a module sits on; null when it is on none, or no game is running. */
+    public static Frame frameOf(Module m) {
+        if (m == null || Global.getSector() == null) return null;
+        for (Frame f : Frames.owned()) if (f.modules().contains(m)) return f;
+        return null;
     }
 
     /** Machine discipline: no mutinies while a lab or production module (not a storage one) holds an AI core. */

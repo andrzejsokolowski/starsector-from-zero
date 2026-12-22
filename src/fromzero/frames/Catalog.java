@@ -140,6 +140,15 @@ public final class Catalog {
     public final List<String> fragmentHulls = new ArrayList<>();
     public final List<String> fragmentFactions = new ArrayList<>();
     public static final String FRAGMENT = "fz_fractal_fragment";
+    /** 0.26.0 (FZ-105): derelict frames by tier, and what getting one running, repairing and stripping it comes to. */
+    public final Map<Integer, Integer> derelictTiers = new java.util.TreeMap<>();
+    public float derelictPlus;
+    public float derelictModule;
+    public float derelictRare;
+    public float derelictFix;
+    public float derelictStrip;
+    public float derelictSell = 1f;
+    public final List<String> derelictBasics = new ArrayList<>();
     public float traitPriceStep;
     public float sellFraction;
 
@@ -317,6 +326,22 @@ public final class Catalog {
             strings(frag.getJSONArray("tags"), c.fragmentTags);
             strings(frag.getJSONArray("hulls"), c.fragmentHulls);
             strings(frag.getJSONArray("factions"), c.fragmentFactions);
+        }
+        JSONObject der = frames.optJSONObject("derelicts");
+        if (der != null) {
+            JSONObject byTier = der.getJSONObject("tiers");
+            for (java.util.Iterator<?> it = byTier.keys(); it.hasNext();) {
+                String k = (String) it.next();
+                if (c.tier(Integer.parseInt(k)) == null) throw new JSONException("derelicts.tiers: no tier " + k);
+                c.derelictTiers.put(Integer.parseInt(k), byTier.getInt(k));
+            }
+            c.derelictPlus = (float) der.getDouble("plusChance");
+            c.derelictModule = (float) der.getDouble("moduleChance");
+            c.derelictRare = (float) der.getDouble("rareModuleChance");
+            c.derelictFix = (float) der.getDouble("fixShare");
+            c.derelictStrip = (float) der.getDouble("stripShare");
+            c.derelictSell = (float) der.getDouble("sellShare");
+            strings(der.getJSONArray("basics"), c.derelictBasics);
         }
         c.traitPriceStep = (float) shop.getDouble("traitPriceStep");
         c.sellFraction = (float) shop.getDouble("sellFraction");

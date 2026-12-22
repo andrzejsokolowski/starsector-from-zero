@@ -1,3 +1,12 @@
+Version 0.26.0 (2026-12-22)
+- Rare modules: fourteen modules you can only find, never build. They turn up in ruins, research stations, orbital habitats and mining stations, and in what Remnant, Threat, Dweller and Omega ships leave behind. Each is an item in the loot: right-click it in your cargo to move it to Your modules, or sell it.
+- Eight rare modules do the work of a bigger module: Pocket Lab (S), Antimatter Tank (S), Folded Hold (M), Autonomous Drone Bay (M), Remnant Radar Array (M), Domain Nanoforge (M), Fragment Fab (M) and Maw Organ (M). The tooltip says which one, and what you save in cells and crew.
+- Six rare modules have a rule of their own: Cryo Quarters (its crew uses no food, domestic or luxury goods), Gravity Ring (modules touching it weigh nothing), Nexus Relay (its AI core also works in every module touching it), Swarm Nest (modules touching it need no crew), Veil Organ (its frame has no sensor profile) and Fractal Mirror (the biggest module touching it works twice as well).
+- Derelict frames: 12 damaged frames drift in systems without colonies. Get one running for part of its materials, or strip it for parts. A damaged frame has worse grades until you repair it on the Frames page, which needs a dock and that tier's frames research.
+- New module: Drug Lab (S), turns organics into recreational drugs, 15% more next to a fuel tank. Midline research.
+- Mining Drone Bays now use recreational drugs. With none in the stores they mine half as much.
+- New module with Ashes of the Domain - Vaults of Knowledge: Colonial Research Lab Module (L). It counts as one more Research Facility, or does the research itself when you have no colony with one. 20,000 credits a month while crewed.
+
 Version 0.25.1 (2026-12-22)
 - Fixed: a leader ship stored at an abandoned station counted as lost, so Bring it back made a second one.
 - Fixed: Bring it back returned copies of weapons and fighters you already had back. The leader ship now returns with its hull mods and S-mods, without weapons, fighters and hull mods that use up an item, and the fee is the hull's price only.

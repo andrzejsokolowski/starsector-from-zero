@@ -264,6 +264,11 @@ final class FrameCard {
             // tooltip instead of the text that's there").
             if (owned != null) addIf(out, fleetBurnLine());
         }
+        // 0.26.0 (FZ-105): what a derelict's damage takes off.
+        if (owned != null && owned.damaged() && owned.damage.getOrDefault(property, 0) > 0) {
+            int lost = owned.damage.get(property);
+            out.add("Damage: " + Canvas.red("-" + lost + (lost == 1 ? " grade" : " grades")) + ".");
+        }
         // 0.13.0 (FZ-46, FZ-64): what the frame's fittings and decisions change, and the number with them.
         if (owned != null) {
             String stat = upgradeStat(property);
@@ -351,8 +356,18 @@ final class FrameCard {
                 y += TRAIT_ICON + 8f;
             }
         }
+        // 0.26.0 (FZ-105): a derelict's damage in one line.
+        if (owned != null && owned.damaged()) {
+            StringBuilder sb = new StringBuilder();
+            for (Catalog.Property prop : cat.properties.values()) {
+                int lost = owned.damage.getOrDefault(prop.id, 0);
+                if (lost > 0) sb.append(sb.length() == 0 ? "" : ", ").append(prop.name).append(" -").append(lost);
+            }
+            c.highlighted("Damaged: " + sb, Misc.getGrayColor(), Misc.getNegativeHighlightColor(), x, y, w, sb.toString());
+            y += 20f;
+        }
         // 0.11.0 (FZ-28): an owned frame's captain.
-        if (owned != null) {
+        if (owned != null && fromzero.frames.Frames.find(owned.id) != null) {
             fromzero.captains.Captain cap = fromzero.captains.Captains.of(owned);
             if (cap != null) {
                 c.highlighted("Captain: " + cap.name(), Misc.getGrayColor(), Misc.getTextColor(), x, y, w, cap.name());
@@ -415,7 +430,7 @@ final class FrameCard {
     /**
      * A cost list as the game shows goods: credits with the credit sign, goods and items as their cargo icon with the
      * amount (red when you lack it, the details in the tooltip). Kinds without an icon (feats, level, story points,
-     * flags, groups) follow as lines. Returns the height used.
+     * flags, groups) follow as lines. Returns the height used. 0.26.0: with no player it is a list of goods you get.
      */
     static float costIcons(Canvas c, Requirements r, Player p, float x, float y, float w) {
         float cx = x;
@@ -445,14 +460,15 @@ final class FrameCard {
                 cx = x;
                 cy += ICON + 6f;
             }
-            Color col = q.met(p) ? Misc.getHighlightColor() : Misc.getNegativeHighlightColor();
+            Color col = p == null || q.met(p) ? Misc.getHighlightColor() : Misc.getNegativeHighlightColor();
             float tx = cx;
             if (icon != null) {
                 c.picture(icon, cx, cy, ICON, ICON);
                 tx = cx + ICON + 4f;
             }
             c.text(amount, col, tx, cy + 4f, slot);
-            c.tip(cx, cy, slot - 8f, ICON, q.text(p));
+            c.tip(cx, cy, slot - 8f, ICON, p != null ? q.text(p)
+                    : fromzero.req.GamePlayer.INSTANCE.commodityName(((Requirement.Commodity) q).id) + ": " + amount);
             cx += slot;
             any = true;
             // 0.8.0 (FZ-57, Kaysaar: "display credits seperatly in its own row and then underneath resources").

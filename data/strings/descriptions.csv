@@ -1,5 +1,6 @@
 id,type,text1,text2,text3,text4,text5,notes
 fz_fractal_fragment,RESOURCE,A shard broken off an Omega ship. Under the light it keeps folding into smaller copies of itself. Frame yards will not touch a tier VII frame without them.,,,,,
+fz_derelict_frame,CUSTOM,"A frame adrift without power. It can be got running again or stripped for parts.",,,,,
 fz_leader_t0,SHIP,"A bare frame with one gun mount, no shield and little thrust. Everything else has to be built onto it.",,,,,
 fz_leader_t1,SHIP,Low-tech armor plating over the Zero's open frame.,,,,,
 fz_leader_t2,SHIP,"A midline hull around the Rivet: a new nose, new engines and a front shield.",,,,,

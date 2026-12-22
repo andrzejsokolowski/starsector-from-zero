@@ -48,6 +48,8 @@ public class FromZeroModPlugin extends BaseModPlugin {
             // 0.12.0 (FZ-67): the Omega core and its research only with Omega Core Everywhere.
             fromzero.research.ResearchDefs.get().keepMods(id -> Global.getSettings().getModManager().isModEnabled(id));
             Modules.get().cores.removeIf(c -> c.mod != null && !Global.getSettings().getModManager().isModEnabled(c.mod));
+            // 0.26.0 (FZ-108): the Colonial Research Lab Module only with Vaults of Knowledge.
+            Modules.get().keepMods(id -> Global.getSettings().getModManager().isModEnabled(id));
             // 0.11.0 (FZ-28): frame captains.
             fromzero.captains.CaptainDefs.set(fromzero.captains.CaptainDefs.parse(
                     Global.getSettings().getMergedJSON(fromzero.captains.CaptainDefs.PATH),
@@ -80,6 +82,9 @@ public class FromZeroModPlugin extends BaseModPlugin {
         });
         Clock.onTick(() -> {
             if (Settings.logisticsHalf()) fromzero.captains.Captains.economyTick();
+        });
+        Clock.onTick(() -> {
+            if (Settings.logisticsHalf()) fromzero.flotilla.ColonialLabs.economyTick();
         });
         // 0.11.0 (FZ-25): the frames' stores: people and production every economy tick, Trading Posts each month.
         Clock.onTick(() -> {
@@ -142,12 +147,16 @@ public class FromZeroModPlugin extends BaseModPlugin {
         fromzero.research.Perks.clear();
         fromzero.production.Production.clear();
         fromzero.flotilla.Extraction.clear();
+        fromzero.flotilla.RareFinds.clear();
+        fromzero.flotilla.ColonialLabs.clear();
         if (logistics) {
             Merchants.update(new Random());
             fromzero.yard.Foremen.place(new Random());
             if (newGame) fromzero.yard.Foremen.carryIn();
             Workshop.tidy();
             Workshop.giveStart();
+            // 0.26.0 (FZ-105): the derelict frames adrift in the Sector.
+            fromzero.frames.Derelicts.place(new Random());
         }
         // Frame merchants and foremen leave the comm directories while the half is off, and come back with it.
         Merchants.setHidden(!logistics);
@@ -158,6 +167,11 @@ public class FromZeroModPlugin extends BaseModPlugin {
         else if (!Manage.hasPage(MOD_ID)) addPage();
         // The fleet rules follow the halves at once (with frames and logistics off, the base game's numbers come back).
         Workshop.refreshFleet();
+    }
+
+    @Override
+    public void beforeGameSave() {
+        fromzero.flotilla.ColonialLabs.beforeSave();
     }
 
     private static final Clock.Daily DAILY = () -> {

@@ -72,6 +72,17 @@ public final class State {
     /** 0.3.0: true once this game has handed out its starting frame. */
     private boolean flotillaGiven;
 
+    /** 0.26.0 (FZ-105): true once this game has its derelict frames. */
+    private boolean derelictsPlaced;
+
+    public boolean derelictsPlaced() {
+        return derelictsPlaced;
+    }
+
+    public void setDerelictsPlaced(boolean placed) {
+        derelictsPlaced = placed;
+    }
+
     /** The state of the current game, made on first use. */
     public static State get() {
         Map<String, Object> data = Global.getSector().getPersistentData();

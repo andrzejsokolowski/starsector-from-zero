@@ -158,6 +158,8 @@ public final class Feats {
                 fromzero.frames.Fragments.killed(m, faction);
                 // 0.25.0 (FZ-101, Core recovery): Remnant ships may leave an AI core for the Salvage Bays.
                 fromzero.research.Perks.killed(m, faction);
+                // 0.26.0 (FZ-104): some leave a rare module.
+                fromzero.flotilla.RareFinds.killed(m, faction);
                 if ("tesseract".equals(hull)) add(TESSERACT, 1);
                 if ("dweller".equals(faction) || (hull != null && hull.startsWith("shrouded_"))) add(DWELLER, 1);
             }

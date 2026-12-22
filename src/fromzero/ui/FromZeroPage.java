@@ -295,6 +295,9 @@ public final class FromZeroPage implements ManagePage {
                 stopTyping();
             } else if ("rename_cancel".equals(a)) {
                 stopTyping();
+            } else if ("repair".equals(a)) {
+                Frame f = selected();
+                if (f != null && fromzero.frames.Derelicts.repair(f)) message = "Repaired the " + f.name + ".";
             } else if ("sell".equals(a) || "destroy".equals(a)) {
                 sellOrDestroy(a);
             } else if (a.startsWith("yard:")) {
@@ -572,7 +575,17 @@ public final class FromZeroPage implements ManagePage {
             // 0.7.0 (FZ-55, the author: "inform the player about how this works, like in the frame menu").
             sy = FrameCard.specializationLine(this, sel, sx, sy, sheetW);
             sy += 8f;
-            button("open_modules", "Modules", sx, sy, sheetW, 32f, true);
+            // 0.26.0 (FZ-105): a derelict frame is repaired here.
+            float mw = sel.damaged() ? (sheetW - 10f) / 2f : sheetW;
+            button("open_modules", "Modules", sx, sy, mw, 32f, true);
+            if (sel.damaged()) {
+                String no = fromzero.frames.Derelicts.cannotRepair(sel);
+                button("repair", "Repair", sx + mw + 10f, sy, mw, 32f, no == null);
+                fromzero.req.Requirements cost = fromzero.frames.Derelicts.repairCost(sel);
+                String[] why = no == null ? new String[] {"Every grade back to full."}
+                        : new String[] {"Every grade back to full.", no};
+                tip(sx + mw + 10f, sy, mw, 32f, FrameCard.tipLines(cost, GamePlayer.INSTANCE, why));
+            }
             sy += 42f;
             // 0.13.0 (FZ-46, FZ-64): its fittings and decisions.
             sy = upgrades.sheet(sel, sx, sy, sheetW);

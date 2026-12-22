@@ -59,6 +59,10 @@ public final class Flotilla {
          * {@link #fuelUse}), more thrust from the frames' engines (already in {@link #thrust}), more salvage.
          */
         public float maintenance, recycle, mixture, salvage;
+        /** 0.26.0 (FZ-108): Vaults of Knowledge Research Facilities the Colonial Research Labs count as. */
+        public float colonial;
+        /** Colonial Research Lab Modules with crew at work, each counted whole. */
+        public int colonialModules;
         /** 0.20.1 (FZ-34 Changes): what the modules add up to before diminishing returns. */
         public float sensorSum, maintenanceSum, recycleSum, mixtureSum, salvageSum;
     }
@@ -117,7 +121,8 @@ public final class Flotilla {
     /** The frame and every module on it. */
     public static float weight(Frame f) {
         float w = frameWeight(f);
-        for (Module m : f.modules()) if (m.type() != null) w += m.type().weight;
+        // 0.26.0 (FZ-104): modules touching a Gravity Ring weigh nothing.
+        for (Module m : f.modules()) if (m.type() != null && !Rares.touches(f, m, Rares.WEIGHTLESS)) w += m.type().weight;
         return w;
     }
 
@@ -126,6 +131,8 @@ public final class Flotilla {
     }
 
     public static float profile(Frame f) {
+        // 0.26.0 (FZ-104): the Veil Organ.
+        if (Rares.has(f, Rares.UNSEEN)) return 0f;
         return Frame.profile(f.model(), f.grade(Catalog.STEALTH))
                 * Math.max(0f, 1f + fromzero.research.Research.bonus("profile"))
                 * Math.max(0f, 1f + upgrade(f, Upgrades.PROFILE));
@@ -214,11 +221,13 @@ public final class Flotilla {
      */
     public static float workRate(Frame f, Module fab) {
         // 0.25.0 (FZ-101): its full crew's work at its strength, so Autonomous decks and Drone-assisted crews count.
-        float s = fab == null ? 0f : strength(fab);
+        float s = fab == null ? 0f : strength(f, fab);
         if (s <= 0f) return 0f;
+        if (Rares.mirrored(f, fab)) s *= 2f;
         // 0.24.0 (FZ-100, Time-folded workshops): builds take a third of the time (buildSpeed 2: three times the work).
         // 0.25.1 (FZ-103): research's "every module" nodes and Grown modules count here too, as in effect().
-        return fab.type().crew * s * Math.max(0f, 1f + (f == null ? 0f : specBonus(f, fab) + traitBonus(f, fab))
+        // 0.26.0 (FZ-104): times its amount (1 but for the Fragment Fab, whose crew does more).
+        return fab.type().output() * s * Math.max(0f, 1f + (f == null ? 0f : specBonus(f, fab) + traitBonus(f, fab))
                 + fromzero.research.Research.bonus("fabricate") + fromzero.research.Research.bonus("modules")
                 + fromzero.research.Perks.grown(fab))
                 * Math.max(1f, 1f + fromzero.research.Research.bonus("buildSpeed"));
@@ -267,11 +276,17 @@ public final class Flotilla {
 
     /** 0 to 1: the share of its crew the module has. Modules that need nobody always work fully. */
     public static float strength(Module m) {
+        return strength(fromzero.research.Perks.frameOf(m), m);
+    }
+
+    /** The same for a module of this frame. */
+    public static float strength(Frame f, Module m) {
         Modules.Type t = m.type();
         if (t == null) return 0f;
         if (t.crew <= 0) return 1f;
         // 0.25.0 (FZ-101): Autonomous decks (one module a frame needs nobody), Drone-assisted crews (one crew less).
-        if (fromzero.research.Perks.autonomous(m)) return 1f;
+        // 0.26.0 (FZ-104): next to a Swarm Nest nobody is needed.
+        if (fromzero.research.Perks.unmanned(f, m)) return 1f;
         return Math.max(0f, Math.min(1f, m.assigned / (float) fromzero.research.Perks.crewNeeded(t)));
     }
 
@@ -366,26 +381,28 @@ public final class Flotilla {
                 + fromzero.research.Research.bonus("modules") + fromzero.research.Perks.grown(m);
         float base = t.amount * lift + flat(f, m, all);
         // 0.17.0 (FZ-80): an AI core in a storage module: its flat amount, then its multiplier.
-        Modules.Core c = Modules.get().effectiveCore(m.core);
+        Modules.Core c = Modules.get().effectiveCore(Rares.core(f, m));
         if (c != null && c.storage > 0f && Modules.get().isStorage(t)) base = (base + c.storageFlat) * c.storage;
-        return Math.max(0f, base * strength(m));
+        // 0.26.0 (FZ-104): the Fractal Mirror.
+        if (Rares.mirrored(f, m)) base *= 2f;
+        return Math.max(0f, base * strength(f, m));
     }
 
     /** 0.12.0 (FZ-67): a lab's AI core on its research (1 with none). */
-    public static float coreResearch(Module m) {
-        Modules.Core c = Modules.get().effectiveCore(m.core);
+    public static float coreResearch(Frame f, Module m) {
+        Modules.Core c = Modules.get().effectiveCore(Rares.core(f, m));
         return c == null ? 1f : c.research;
     }
 
     /** 0.12.0 (FZ-67): a production module's AI core on the goods it uses (1 with none). */
-    public static float coreUses(Module m) {
-        Modules.Core c = Modules.get().effectiveCore(m.core);
+    public static float coreUses(Frame f, Module m) {
+        Modules.Core c = Modules.get().effectiveCore(Rares.core(f, m));
         return c == null ? 1f : c.uses;
     }
 
     /** 0.12.0 (FZ-67): a production module's AI core on the goods it makes (1 with none). */
-    public static float coreMakes(Module m) {
-        Modules.Core c = Modules.get().effectiveCore(m.core);
+    public static float coreMakes(Frame f, Module m) {
+        Modules.Core c = Modules.get().effectiveCore(Rares.core(f, m));
         return c == null ? 1f : c.makes;
     }
 
@@ -408,7 +425,7 @@ public final class Flotilla {
                 Modules.Type type = m.type();
                 if (type == null) continue;
                 t.working += m.assigned;
-                t.needed += fromzero.research.Perks.autonomousIn(f) == m ? 0
+                t.needed += fromzero.research.Perks.unmanned(f, m) ? 0
                         : Math.max(0, fromzero.research.Perks.crewNeeded(type));
                 Modules.Family fam = Modules.get().family(type.family);
                 float e = effect(f, m, frames);
@@ -420,7 +437,7 @@ public final class Flotilla {
                 else if (Modules.CREW.equals(fam.effect)) t.crew += e;
                 else if (Modules.HOUSING.equals(fam.effect)) t.housing += (int) Math.floor(e);
                 else if (Modules.SENSOR.equals(fam.effect)) t.sensor += e;
-                else if (Modules.RESEARCH.equals(fam.effect)) t.research += e * coreResearch(m);
+                else if (Modules.RESEARCH.equals(fam.effect)) t.research += e * coreResearch(f, m);
                 else if (Modules.STORES.equals(fam.effect)) t.stores += e;
                 else if (Modules.TRADE.equals(fam.effect)) t.trade += e;
                 else if (Modules.STABILITY.equals(fam.effect)) t.stability += e;
@@ -428,6 +445,10 @@ public final class Flotilla {
                 else if (Modules.RECYCLE.equals(fam.effect)) t.recycle += e;
                 else if (Modules.MIXTURE.equals(fam.effect)) t.mixture += e;
                 else if (Modules.SALVAGE.equals(fam.effect)) t.salvage += e;
+                else if (Modules.COLONIAL.equals(fam.effect)) {
+                    t.colonial += e;
+                    if (e > 0f) t.colonialModules++;
+                }
             }
         }
         t.housing = Math.max(0, t.housing);
@@ -473,10 +494,9 @@ public final class Flotilla {
     public static int fill(int spare, List<Frame> frames) {
         int placed = 0;
         for (Frame f : frames) {
-            Module auto = fromzero.research.Perks.autonomousIn(f);
             for (Module m : f.modules()) {
                 Modules.Type t = m.type();
-                if (t == null || t.crew <= 0 || m == auto) continue;
+                if (t == null || t.crew <= 0 || fromzero.research.Perks.unmanned(f, m)) continue;
                 int want = fromzero.research.Perks.crewNeeded(t) - m.assigned;
                 int give = Math.min(want, spare - placed);
                 if (give > 0) {

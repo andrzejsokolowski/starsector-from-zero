@@ -80,6 +80,11 @@ public final class Extraction {
      * works (crew, synergies, set bonus, traits, captain, research) times its yield.
      */
     public static float[] strength(List<Frame> frames) {
+        return strength(frames, 1f);
+    }
+
+    /** 0.26.0 (FZ-107): the same with the share of their work the miners do; bays with no crew aboard need no drugs. */
+    public static float[] strength(List<Frame> frames, float miners) {
         float[] k = new float[3];
         Modules mods = Modules.get();
         for (Frame f : frames) {
@@ -92,7 +97,7 @@ public final class Extraction {
                 if (!mine && !siphon) continue;
                 float s = Stores.scale(f, m, frames) * t.yield;
                 if (s <= 0f) continue;
-                if (mine) k[0] += s;
+                if (mine) k[0] += m.assigned > 0 ? s * miners : s;
                 if (siphon) k[1] += s;
                 if (siphon && t.clouds) k[2] += s;
             }
@@ -139,7 +144,7 @@ public final class Extraction {
         CampaignFleetAPI fleet = Global.getSector().getPlayerFleet();
         if (fleet == null || fleet.getContainingLocation() == null) return;
         List<Frame> frames = Frames.owned();
-        float[] k = strength(frames);
+        float[] k = strength(frames, Stores.minersWork(State.get().shortages()));
         float work = Stores.work();
         float mine = k[0] * work;
         float siphon = k[1] * work;

@@ -957,3 +957,26 @@ the shape to be more circular too"):
 - Cleared on every load: `Perks.clear`, `Production.clear`, `Extraction.clear` (statics that belong to one save).
 - Halves: Core recovery needs Frames and logistics; Fractal Fragments either half, since the leader line costs them too;
   `Research.shown("cabin")` hides the Cabin branch without the leader ship.
+
+0.26.0 (FZ-104 rare modules, FZ-105 derelict frames, FZ-107 Drug Lab, FZ-108 Colonial Research Lab Module; the author's picks
+from the idea list of 2026-12-22):
+
+- Rare modules (`rare` in modules.json): never in the Build list, no blueprint, no research, `Modules.fabricatorBuilds` false,
+  not scrapped. The author: "I want rare modules to be unique - No possibility of making them yourself. They should have
+  improved effects, efficiency or the same effects but at a smaller landprint." Eight have `like` (the module whose work they
+  do, `likeCount` of them; `forges` for the Nanoforge class): RuntimeCheck compares each with it (same work, fewer cells, less
+  weight, never more crew), `ModuleBoard.likeLine` writes the tooltip line. Six have a rule in `flotilla/Rares`.
+- Finds: modules.json `finds` (chance and weights by place or wreck), `flotilla/RareFinds`, always through a loot screen.
+  Items: `flotilla/ModuleItem` (special_items.csv `fz_rare_<id>`, one icon each; any other module is the plate icon with its
+  grid picture). Right-click in the cargo puts it into Your modules.
+- Derelict frames: `frames/Derelicts` (placed once a campaign, damage as grade steps, costs in frames.json),
+  `frames/DerelictEntity` (custom entity drawn as the frame), `ui/DerelictScreen`, `FZ_DerelictFrame` in rules.csv. Repair
+  needs a dock (or Field refits) and the tier's frames research.
+- Drug Lab: `Stores.minersWork` (Mining Drone Bay crews use drugs, modules.json `stores.miners`; half the yield without).
+- Colonial Research Lab Module: `mod` aotd_vok hides the module and its node without Vaults of Knowledge. Only
+  `compat/VokResearch` names that mod's classes. A running cost is one flat amount (`ColonialLabs.UPKEEP` for each lab with
+  crew at work), never a formula: the author asked for that.
+- Pictures: Gemini, one chat a module: a footprint sketch plus a style sheet (ships of the enemy that made it) for the grid
+  picture, then the icon in the same chat with nine base game item icons attached ("a 3D object seen in perspective from the
+  front left and slightly above", else it stands the top-down picture upright). `art-source/modules/despill.py` takes the
+  magenta background's pink off an icon with no purple of its own.

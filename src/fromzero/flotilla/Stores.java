@@ -87,8 +87,8 @@ public final class Stores {
                 if (base <= 0f) continue;
                 float scale = base * Math.max(0f, work);
                 if (scale <= 0f) continue;
-                float useK = scale * Flotilla.coreUses(m);
-                float makeK = scale * Flotilla.coreMakes(m);
+                float useK = scale * Flotilla.coreUses(fr, m);
+                float makeK = scale * Flotilla.coreMakes(fr, m);
                 float eff = 1f;
                 for (Map.Entry<String, Float> u : type.uses.entrySet()) {
                     float need = u.getValue() * useK * f;
@@ -150,13 +150,40 @@ public final class Stores {
         Map<String, Float> out = new LinkedHashMap<>();
         // 0.24.0 (FZ-100, Substrate rations): people need less food and domestic goods.
         float rations = Math.max(0f, 1f + fromzero.research.Research.bonus("rations"));
+        // 0.26.0 (FZ-104): the crew in Cryo Quarters use nothing.
+        int people = Math.max(0, embarked - Rares.fed(frames));
         for (String id : peopleOrder()) {
             boolean cut = Commodities.FOOD.equals(id) || Commodities.DOMESTIC_GOODS.equals(id);
-            out.put(id, mods.people.get(id) * embarked * (cut ? rations : 1f));
+            out.put(id, mods.people.get(id) * people * (cut ? rations : 1f));
+        }
+        // 0.26.0 (FZ-107): the miners' drugs.
+        int miners = miners(frames);
+        if (miners > 0) for (Map.Entry<String, Float> e : mods.minerGoods.entrySet()) {
+            out.merge(e.getKey(), e.getValue() * miners, Float::sum);
         }
         Map<String, Float> decided = decisionGoods(frames);
         for (Map.Entry<String, Float> e : decided.entrySet()) out.merge(e.getKey(), e.getValue(), Float::sum);
         return out;
+    }
+
+    /** 0.26.0 (FZ-107): crew units working in Mining Drone Bays. */
+    public static int miners(List<Frame> frames) {
+        int n = 0;
+        for (Frame f : frames) {
+            for (Module m : f.modules()) {
+                Modules.Family fam = m.type() == null ? null : Modules.get().family(m.type().family);
+                if (fam != null && Modules.MINE.equals(fam.effect)) n += m.assigned;
+            }
+        }
+        return n;
+    }
+
+    /** 0.26.0 (FZ-107): the share of their work miners do with these shortages (1 with all their drugs). */
+    public static float minersWork(Map<String, Float> shortages) {
+        Modules mods = Modules.get();
+        float worst = 0f;
+        for (String id : mods.minerGoods.keySet()) worst = Math.max(worst, get(shortages, id));
+        return Math.max(0f, 1f - mods.minerShort * Math.min(1f, worst));
     }
 
     /** Goods the frames' decisions use a month (none before 0.13.0's files are loaded). */
@@ -172,7 +199,7 @@ public final class Stores {
     static float scale(Frame f, Module m, List<Frame> all) {
         Modules.Type t = m.type();
         if (t.amount > 0f) return Flotilla.effect(f, m, all) / t.amount;
-        return Flotilla.strength(m);
+        return Flotilla.strength(f, m);
     }
 
     private static float get(Map<String, Float> m, String k) {
@@ -300,10 +327,10 @@ public final class Stores {
                 if (t == null) continue;
                 float scale = t.makes.isEmpty() && t.uses.isEmpty() ? 0f : scale(f, m, frames) * work;
                 for (Map.Entry<String, Float> u : t.uses.entrySet()) {
-                    add(out[0], u.getKey(), u.getValue() * scale * Flotilla.coreUses(m));
+                    add(out[0], u.getKey(), u.getValue() * scale * Flotilla.coreUses(f, m));
                 }
                 for (Map.Entry<String, Float> u : t.makes.entrySet()) {
-                    add(out[1], u.getKey(), u.getValue() * scale * Flotilla.coreMakes(m));
+                    add(out[1], u.getKey(), u.getValue() * scale * Flotilla.coreMakes(f, m));
                 }
             }
         }
@@ -322,6 +349,8 @@ public final class Stores {
         rest.addAll(rates[0].keySet());
         rest.addAll(rates[1].keySet());
         for (Frame f : Frames.owned()) for (Module m : f.modules()) if (m.type() != null) rest.addAll(m.type().tools.keySet());
+        // 0.26.0 (FZ-107): and whatever else the crew and the decisions use (the miners' drugs).
+        for (Map.Entry<String, Float> e : peopleUse().entrySet()) if (e.getValue() > 0f) rest.add(e.getKey());
         Set<String> out = new LinkedHashSet<>(peopleOrder());
         out.addAll(rest);
         return new ArrayList<>(out);
@@ -418,6 +447,8 @@ public final class Stores {
             if (hostile) break;
             float want = min(id) - (float) Math.floor(get(stock, id));
             if (want < 1f) continue;
+            // 0.26.0 (FZ-107): nothing illegal is bought on an open market.
+            if (market.isIllegal(id)) continue;
             // The open market's cargo is only filled once its trade screen opens: what the market has decides instead.
             com.fs.starfarer.api.campaign.econ.CommodityOnMarketAPI com = market.getCommodityData(id);
             if (com == null || com.getAvailable() <= 0) continue;
@@ -462,7 +493,7 @@ public final class Stores {
         float left = sellLeft();
         for (String id : goods()) {
             float mx = max(id);
-            if (mx < 0f || left < 1f) continue;
+            if (mx < 0f || left < 1f || market.isIllegal(id)) continue;
             float units = (float) Math.floor(Math.min(get(stock, id) - mx, left));
             if (units < 1f) continue;
             float price = market.getDemandPrice(id, units, true) * sellShare();

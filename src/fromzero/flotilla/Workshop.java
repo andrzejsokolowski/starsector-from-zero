@@ -155,6 +155,8 @@ public final class Workshop {
      */
     public static Map<String, Float> scrap(Module m) {
         if (m == null || !fromzero.research.Perks.on("scrapConvert") || !State.get().stock().contains(m)) return null;
+        // 0.26.0 (FZ-104): a rare module can't be built again, so it can't be scrapped by a misclick either.
+        if (m.type() != null && m.type().rare) return null;
         if (m.core != null) Cores.set(m, null);
         Map<String, Float> back = scrapValue(m.type());
         State.get().stock().remove(m);
@@ -196,6 +198,16 @@ public final class Workshop {
             }
         }
         return out;
+    }
+
+    /** 0.26.0 (FZ-104): a module of this type goes to Your modules. */
+    public static Module give(String typeId) {
+        if (Modules.get().type(typeId) == null) return null;
+        Module m = new Module();
+        m.id = State.get().newId("module");
+        m.type = typeId;
+        State.get().stock().add(m);
+        return m;
     }
 
     /** Only a build no one has worked on can be cancelled; it gives back everything. */
@@ -305,11 +317,10 @@ public final class Workshop {
     public static boolean trimCrew() {
         boolean freed = false;
         for (Frame f : Frames.owned()) {
-            Module auto = fromzero.research.Perks.autonomousIn(f);
             for (Module m : f.modules()) {
                 Modules.Type t = m.type();
                 if (t == null) continue;
-                int keep = m == auto ? 0 : Math.max(0, fromzero.research.Perks.crewNeeded(t));
+                int keep = fromzero.research.Perks.unmanned(f, m) ? 0 : Math.max(0, fromzero.research.Perks.crewNeeded(t));
                 if (m.assigned > keep) {
                     m.assigned = keep;
                     freed = true;

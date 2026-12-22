@@ -154,6 +154,8 @@ public final class CabinWatch implements EveryFrameScript, ColonyInteractionList
             // 0.18.1 (FZ-35): a Dock Hangar lets the fleet fit dock-only hull mods anywhere.
             fromzero.flotilla.Upgrades.watchDock();
             // 0.24.0 (FZ-100): Silent hulls, Silent drive and Phase holds follow Go Dark and hyperspace at once.
+            // 0.26.0 (FZ-108): Colonial Research Lab Modules work in Vaults of Knowledge's research.
+            fromzero.flotilla.ColonialLabs.watch();
             if (fromzero.Settings.logisticsHalf()) fromzero.research.Perks.watch();
             else fleet.getStats().getFleetwideMaxBurnMod().unmodify("fz_overflow");
         } catch (RuntimeException e) {
@@ -586,6 +588,8 @@ public final class CabinWatch implements EveryFrameScript, ColonyInteractionList
             // 0.19.0 (FZ-91): Fractal Fragments from the Omega ships of the battle, before the no-furniture rule below.
             fromzero.frames.Fragments.intoLoot(loot);
             fromzero.research.Perks.coresIntoLoot(loot);
+            // 0.26.0 (FZ-104): rare modules, from the battle or the place being salvaged.
+            fromzero.flotilla.RareFinds.intoLoot(loot, dialog);
         } catch (RuntimeException e) {
             LOG.error("From Zero: Fractal Fragment loot failed", e);
         }

@@ -1,0 +1,22 @@
+{
+	"fz_derelict_frame":{
+		"defaultName":"Derelict Frame",
+		"defaultRadius":24,
+		"nameInText":"derelict frame",
+		"shortName":"frame",
+		"aOrAn":"a",
+		"isOrAre":"is",
+		"showInCampaign":true,
+		"scaleIconSizeBasedOnDefaultRadius":false,
+		"showIconOnMap":true,
+		"scaleIconWithZoom":true,
+		"iconWidth":20,
+		"iconHeight":20,
+		"icon":"graphics/icons/derelict.png",
+		"customDescriptionId":"fz_derelict_frame",
+		"interactionImage":"graphics/illustrations/space_wreckage.jpg",
+		"layers":[TERRAIN_7A],
+		"tags":["has_interaction_dialog", "neutrino_low"],
+		"pluginClass":"fromzero.frames.DerelictEntity",
+	},
+}

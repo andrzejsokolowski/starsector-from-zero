@@ -99,6 +99,8 @@ public final class Cores {
     public static String effectText(Modules.Type t, String id) {
         Modules.Core c = Modules.get().core(id);
         if (c == null || t == null) return "";
+        // 0.26.0 (FZ-104): the Nexus Relay.
+        if (Rares.SHARE_CORE.equals(t.rule)) return "works in every module touching it";
         Modules.Family f = Modules.get().family(t.family);
         if (f != null && Modules.RESEARCH.equals(f.effect)) return "+" + pct(c.research - 1f) + " research";
         // 0.17.0 (FZ-80): storage modules.

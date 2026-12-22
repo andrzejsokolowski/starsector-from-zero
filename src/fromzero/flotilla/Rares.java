@@ -1,0 +1,108 @@
+package fromzero.flotilla;
+
+import java.util.Arrays;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+
+import fromzero.frames.Frame;
+
+/**
+ * 0.26.0 (FZ-104, the author: "I really like rare modules"): what the rare modules' own rules do, as plain math. A rare
+ * module is found, never built ({@link Modules.Type#rare}); most rules work on the modules touching it.
+ */
+public final class Rares {
+
+    /** The crew it houses use no food, domestic or luxury goods. */
+    public static final String NO_NEEDS = "noNeeds";
+    /** Modules touching it weigh nothing. */
+    public static final String WEIGHTLESS = "weightless";
+    /** Its AI core also works in every module touching it. */
+    public static final String SHARE_CORE = "shareCore";
+    /** Modules touching it need no crew. */
+    public static final String CREWLESS = "crewless";
+    /** Its frame has no sensor profile. */
+    public static final String UNSEEN = "unseen";
+    /** The biggest module touching it works twice as well. */
+    public static final String MIRROR = "mirror";
+
+    public static final Set<String> RULES = new HashSet<>(Arrays.asList(NO_NEEDS, WEIGHTLESS, SHARE_CORE, CREWLESS,
+            UNSEEN, MIRROR));
+
+    private Rares() {
+    }
+
+    private static boolean is(Module m, String rule) {
+        return m != null && m.type() != null && rule.equals(m.type().rule);
+    }
+
+    /** A module with this rule sits on the frame. */
+    public static boolean has(Frame f, String rule) {
+        if (f == null) return false;
+        for (Module m : f.modules()) if (is(m, rule)) return true;
+        return false;
+    }
+
+    /** The module touches one with this rule. */
+    public static boolean touches(Frame f, Module m, String rule) {
+        if (f == null || m == null) return false;
+        for (Module o : f.modules()) if (is(o, rule) && Grid.touching(o, m)) return true;
+        return false;
+    }
+
+    /** Embarked crew units that use no goods: the ones Cryo Quarters house. */
+    public static int fed(List<Frame> frames) {
+        int n = 0;
+        for (Frame f : frames) {
+            for (Module m : f.modules()) {
+                if (is(m, NO_NEEDS)) n += (int) Math.floor(Flotilla.effect(f, m, frames));
+            }
+        }
+        return n;
+    }
+
+    /** The module a Fractal Mirror doubles: the biggest one touching it (the first of equals), never another rule module. */
+    public static Module mirrorOf(Frame f, Module mirror) {
+        Module best = null;
+        for (Module o : f.modules()) {
+            Modules.Type t = o.type();
+            if (t == null || isRule(t) || !Grid.touching(mirror, o)) continue;
+            if (best == null || t.size() > best.type().size()) best = o;
+        }
+        return best;
+    }
+
+    /** True when a Fractal Mirror doubles this module (a second mirror adds nothing). */
+    public static boolean mirrored(Frame f, Module m) {
+        if (f == null || m == null) return false;
+        for (Module o : f.modules()) if (is(o, MIRROR) && mirrorOf(f, o) == m) return true;
+        return false;
+    }
+
+    /** A module that does nothing but its rule (its family's effect is {@link Modules#RULE}). */
+    public static boolean isRule(Modules.Type t) {
+        Modules.Family f = t == null ? null : Modules.get().family(t.family);
+        return f != null && Modules.RULE.equals(f.effect);
+    }
+
+    /**
+     * The AI core that works in the module: its own, or a better one from a Nexus Relay touching it. Null for none. A
+     * storage module takes the relay's only once it could hold a core of its own.
+     */
+    public static String core(Frame f, Module m) {
+        if (m == null) return null;
+        if (f == null || m.type() == null) return m.core;
+        Modules mods = Modules.get();
+        String best = m.core;
+        if (is(m, SHARE_CORE) || !mods.takesCore(m.type())) return best;
+        for (Module o : f.modules()) {
+            if (o == m || o.core == null || !is(o, SHARE_CORE) || !Grid.touching(o, m)) continue;
+            if (rank(mods, o.core) > rank(mods, best)) best = o.core;
+        }
+        return best;
+    }
+
+    private static int rank(Modules mods, String core) {
+        return core == null ? -1 : mods.cores.indexOf(mods.core(core));
+    }
+}

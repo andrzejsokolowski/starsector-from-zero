@@ -32,6 +32,18 @@ public class Frame {
     public List<String> decisions;
     public Map<String, Long> decisionTaken;
 
+    /** 0.26.0 (FZ-105): grades lost by property id, on a derelict frame that is not repaired. */
+    public Map<String, Integer> damage;
+
+    public Map<String, Integer> damage() {
+        if (damage == null) damage = new HashMap<>();
+        return damage;
+    }
+
+    public boolean damaged() {
+        return damage != null && !damage.isEmpty();
+    }
+
     public List<fromzero.flotilla.Module> modules() {
         if (modules == null) modules = new ArrayList<>();
         return modules;
@@ -69,11 +81,13 @@ public class Frame {
     /** The grade index (0 F to 7 S+) of a property: the model's, the traits' shifts and the steps. */
     public int grade(String property) {
         // 0.11.0 (FZ-28): their captain's traits shift it too.
-        int captain = fromzero.captains.Captains.gradeShift(this, property);
-        if (captain == 0) return grade(model(), traits(), steps(), property);
+        int shift = fromzero.captains.Captains.gradeShift(this, property);
+        // 0.26.0 (FZ-105): a derelict's damage comes off the grade the frame would show, so it always counts in full.
+        int lost = damaged() ? damage.getOrDefault(property, 0) : 0;
+        if (shift == 0) return Math.max(0, grade(model(), traits(), steps(), property) - lost);
         Map<String, Integer> s = new HashMap<>(steps());
-        s.merge(property, captain, Integer::sum);
-        return grade(model(), traits(), s, property);
+        s.merge(property, shift, Integer::sum);
+        return Math.max(0, grade(model(), traits(), s, property) - lost);
     }
 
     public static int grade(Catalog.Model m, List<String> traits, Map<String, Integer> steps, String property) {

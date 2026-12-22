@@ -202,6 +202,14 @@ final class GridView {
         }
     }
 
+    /** 0.26.0 (FZ-105): the modules alone, on a frame that is not yours yet. */
+    void drawBare(Canvas c, float alpha) {
+        for (Module m : frame.modules()) {
+            if (m.type() == null || grid.bay(m.bay) == null) continue;
+            drawModule(c, m.type(), m.rot, cellX(m.bay, m.x), cellY(m.bay, m.y), cw(m.bay), ch(m.bay), alpha, null);
+        }
+    }
+
     /** 0.12.0 (FZ-67): a module's AI core, its cargo icon in the top right corner of its top row. */
     void drawCore(Canvas c, Module m, float alpha) {
         // Small pictures (the Fleet page's cards) have no room for it.
