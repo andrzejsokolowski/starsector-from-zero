@@ -1019,9 +1019,21 @@ at most"):
 
 - The late bonuses multiply each other, so each one is small: cores make 0, 5, 10 and 15% more (they still save goods), colony
   items 10%, Works 10 to 35%, Production lines at most 10%, Fractal works only the biggest production module of a frame
-  (`Perks.fractal(f)`). The large modules make about a fifth more per cell than the small ones.
+  (of the fleet since 0.27.2). The large modules make about a fifth more per cell than the small ones.
 - Measured on example fleets, credits a month after goods, crew, pay and supplies: early -2,251, early-mid -638, late-mid
   27,362, late (one production Argosy with Alpha Cores, 102 crew) 94,872; 107,000 with Omega Core Everywhere, where Tesseract
   logic makes an Alpha Core work as an Omega Core. Measure these again after any change to production.
-- Not limited: each further production Argosy adds about as much again, and what Mining Drone Bays and Suction Devices gather
-  is not in these numbers.
+- Not limited in 0.27.1: more production Argosies and gathering. See 0.27.2.
+
+0.27.2 (FZ-110 Changes; the author, about five production Argosies at 629,000 a month and an Argosy of Omega Suction Devices at
+1,140,000: "Cut both"):
+
+- `Stores.running(cells)`: the whole fleet runs modules.json `productionCells` (180) of working production modules; with more, all
+  of them slow down to match, in `run`, `productionRates` and the module's text. The late example runs 171.
+- `Perks.fractal(frames)`: one doubled module for the whole fleet. With one a frame, seven frames of one forge each made 138,000.
+- `Extraction.visit`: a place gives the whole fleet at most `extraction.most` by good (600 ore, 250 rare ore, 50 volatiles, 50
+  organics: about 12,500 credits a visit); clouds and the abyss rest 30 days like every other place.
+- Measured, credits a month: the four example fleets as in 0.27.1 (-2,251, -638, 27,362, 94,872); 14 Supply Forges (L) on one
+  Argosy 103,356; five production Argosies 66,383; a forge and a refinery on each of seven Argosies 83,966; the late
+  fleet with the best possible captain 127,511. Clouds give any number of Suction Devices 12,500 a month, and flying from
+  giant to giant is cheap (the late fleet uses 49 fuel a light-year), so the limit is set by about ten places a month.

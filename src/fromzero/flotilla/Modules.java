@@ -88,6 +88,8 @@ public final class Modules {
         /** 0.24.0 (FZ-100, Abyssal siphons): what suction devices draw in deep hyperspace, and how often. */
         public final Map<String, Float> abyss = new LinkedHashMap<>();
         public float abyssDays = 5f;
+        /** 0.27.2 (FZ-110): what one visit to a place gives the whole fleet at most, by commodity id. */
+        public final Map<String, Float> most = new LinkedHashMap<>();
     }
 
     public Extract extract = new Extract();
@@ -342,6 +344,8 @@ public final class Modules {
     public int specializationMinModules = 2;
     /** 0.8.0: the share of a frame's cells other categories may take without breaking its specialization. */
     public float specializationSlack = 0.1f;
+    /** 0.27.2 (FZ-110): cells of working production modules the whole fleet can run at full speed. */
+    public float productionCells = 180f;
     public float cellsPerHousing;
     public float salaryShare;
     public String startFrame;
@@ -681,6 +685,8 @@ public final class Modules {
         }
         m.specializationMinModules = Math.max(1, o.optInt("specializationMinModules", 2));
         m.specializationSlack = (float) Math.max(0.0, o.optDouble("specializationSlack", 0.1));
+        m.productionCells = (float) o.optDouble("productionCells", 180);
+        if (m.productionCells <= 0) throw new JSONException("productionCells: above 0");
         JSONArray specs = o.optJSONArray("specializations");
         if (specs != null) {
             for (int i = 0; i < specs.length(); i++) {
@@ -824,6 +830,7 @@ public final class Modules {
             e.clouds = (float) ex.optDouble("clouds", 0);
             goods(ex.optJSONObject("abyss"), e.abyss, "extraction.abyss");
             e.abyssDays = (float) ex.optDouble("abyssDays", e.abyssDays);
+            goods(ex.optJSONObject("most"), e.most, "extraction.most");
             if (e.range < 0 || e.planetDays <= 0 || e.beltDays <= 0 || e.nebulaDays <= 0 || e.cloudDays <= 0
                     || e.abyssDays <= 0) {
                 throw new JSONException("extraction: range 0 or more, rest days above 0");

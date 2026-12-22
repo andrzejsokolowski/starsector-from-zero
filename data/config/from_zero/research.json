@@ -616,7 +616,7 @@
 		{"id": "m_fractal", "branch": "modules", "ring": "omega", "line": 15, "name": "Fractal works", "points": 4500,
 			"cost": [{"commodity": "fz_fractal_fragment", "amount": 10}, {"commodity": "rare_metals", "amount": 600}],
 			"effects": [{"bonus": "worksTwice", "amount": 1}],
-			"desc": "The biggest production module on each frame works twice as fast.",
+			"desc": "The biggest production module in the fleet works twice as fast.",
 			"lore": "Every machine folded so that it stands in the same place twice."}
 	]
 }

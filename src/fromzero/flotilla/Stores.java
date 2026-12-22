@@ -81,7 +81,8 @@ public final class Stores {
             add(t.used, e.getKey(), take);
             if (take < need - 1e-4f) t.shortages.put(e.getKey(), (need - take) / need);
         }
-        // Production: short inputs or tools give a matching share.
+        // Production: short inputs or tools give a matching share. 0.27.2: so does more of it than the fleet can run.
+        work *= running(productionCells(frames));
         for (Frame fr : frames) {
             for (Module m : fr.modules()) {
                 Modules.Type type = m.type();
@@ -254,6 +255,27 @@ public final class Stores {
         return Flotilla.strength(f, m);
     }
 
+    /** 0.27.2 (FZ-110): cells of production modules at work (with crew, or needing none) in the whole fleet. */
+    public static int productionCells(List<Frame> frames) {
+        Modules mods = Modules.get();
+        int n = 0;
+        for (Frame f : frames) {
+            for (Module m : f.modules()) {
+                if (mods.produces(m.type()) && Flotilla.strength(f, m) > 0f) n += m.type().size();
+            }
+        }
+        return n;
+    }
+
+    /**
+     * 0.27.2 (FZ-110, the author: "Cut both"): how fast production modules work with this many cells of them: all of them
+     * slow down to match past modules.json productionCells, whatever frame they are on.
+     */
+    public static float running(int cells) {
+        float most = Modules.get().productionCells;
+        return cells <= most ? 1f : most / cells;
+    }
+
     private static float get(Map<String, Float> m, String k) {
         Float v = m.get(k);
         return v == null ? 0f : v;
@@ -414,7 +436,7 @@ public final class Stores {
         Map<String, Float>[] out = new Map[] {new LinkedHashMap<String, Float>(), new LinkedHashMap<String, Float>()};
         List<Frame> frames = Frames.owned();
         // 0.25.1 (FZ-103): counted once, not once a module: it goes over the whole fleet.
-        float work = work();
+        float work = work() * running(productionCells(frames));
         for (Frame f : frames) {
             for (Module m : f.modules()) {
                 Modules.Type t = m.type();

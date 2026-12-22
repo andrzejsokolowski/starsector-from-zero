@@ -1196,7 +1196,9 @@ public final class ModuleBoard {
         } else {
             // 0.12.0: a production module's goods with its crew, bonuses, AI core and the fleet's stability.
             float e = Flotilla.effect(f, m, all);
-            float work = produce ? fromzero.flotilla.Stores.work() : 1f;
+            // 0.27.2 (FZ-110): and how much of its production the fleet can run.
+            float running = produce ? fromzero.flotilla.Stores.running(fromzero.flotilla.Stores.productionCells(all)) : 1f;
+            float work = produce ? fromzero.flotilla.Stores.work() * running : 1f;
             boolean lab = Modules.get().family(t.family) != null
                     && Modules.RESEARCH.equals(Modules.get().family(t.family).effect);
             float shown = produce ? e * Flotilla.coreMakes(f, m) * work
@@ -1213,8 +1215,12 @@ public final class ModuleBoard {
             out.add(Canvas.iconLine(FrameCard.WEIGHT_ICON, light ? Canvas.green("0") + " (Gravity Ring)"
                     : Canvas.red(FrameCard.num(m.weight()))));
             if (fromzero.flotilla.Rares.mirrored(f, m)) out.add(Canvas.green("Works twice as well") + " (Fractal Mirror).");
-            // 0.27.1 (FZ-110): the one module of the frame Fractal works doubles.
-            if (fromzero.research.Perks.fractal(f) == m) out.add(Canvas.green("Works twice as fast") + " (Fractal works).");
+            if (running < 1f) {
+                out.add(Canvas.red("Works at " + Math.round(running * 100f) + "%") + ": the fleet has more production"
+                        + " modules than it can run.");
+            }
+            // 0.27.2 (FZ-110): the one module of the fleet Fractal works doubles.
+            if (fromzero.research.Perks.fractal(all) == m) out.add(Canvas.green("Works twice as fast") + " (Fractal works).");
             // 0.25.0 (FZ-101): Autonomous decks, Drone-assisted crews.
             if (fromzero.flotilla.Rares.touches(f, m, fromzero.flotilla.Rares.CREWLESS) && t.crew > 0) {
                 out.add(Canvas.iconLine(FrameCard.EMBARKED_ICON, Canvas.green("Needs no crew") + " (Swarm Nest)"));
@@ -1425,12 +1431,12 @@ public final class ModuleBoard {
     }
 
     /** 0.17.0: "20 to 140": the smallest and the biggest amount, times {@code k}. */
-    static String range(java.util.Map<String, Float> amounts, float k) {
+    static String range(java.util.Map<String, Float> amounts, float k, float most) {
         float lo = Float.MAX_VALUE;
         float hi = 0f;
         for (float v : amounts.values()) {
-            lo = Math.min(lo, v * k);
-            hi = Math.max(hi, v * k);
+            lo = Math.min(lo, Math.min(most, v * k));
+            hi = Math.max(hi, Math.min(most, v * k));
         }
         if (hi <= 0f) return "0";
         return lo >= hi ? num(hi) : num(lo) + " to " + num(hi);
@@ -1499,14 +1505,19 @@ public final class ModuleBoard {
         String effect = fam == null ? "" : fam.effect;
         Modules.Extract ex = Modules.get().extract;
         if (Modules.MINE.equals(effect)) {
-            out.add(new String[] {FrameCard.commodityIcon("ore"), range(ex.ore, t.yield) + " ore and " + range(ex.rareOre, t.yield)
+            out.add(new String[] {FrameCard.commodityIcon("ore"), range(ex.ore, t.yield, most(ex, "ore")) + " ore and "
+                    + range(ex.rareOre, t.yield, most(ex, "rare_ore"))
                     + " rare ore a planet, by how rich it is"});
-            out.add(new String[] {null, "Each planet or belt then rests " + num(Math.min(ex.planetDays, ex.beltDays)) + " days"});
+            out.add(new String[] {null, "One planet or belt gives the whole fleet at most " + num(most(ex, "ore")) + " ore and "
+                    + num(most(ex, "rare_ore")) + " rare ore, then rests "
+                    + num(Extraction.mineRest(Math.min(ex.planetDays, ex.beltDays))) + " days"});
         } else if (Modules.SIPHON.equals(effect)) {
-            out.add(new String[] {FrameCard.commodityIcon("volatiles"), range(ex.volatiles, t.yield) + " volatiles a gas giant, "
-                    + num(ex.nebula * t.yield) + " a nebula" + (t.clouds ? ", " + num(ex.clouds * t.yield) + " from clouds" : "")});
-            out.add(new String[] {null, "Each place then rests " + num(ex.planetDays) + " days"
-                    + (t.clouds ? ", clouds " + num(ex.cloudDays) : "")});
+            out.add(new String[] {FrameCard.commodityIcon("volatiles"), range(ex.volatiles, t.yield, most(ex, "volatiles")) + " volatiles a gas giant, "
+                    + num(Math.min(ex.nebula * t.yield, most(ex, "volatiles"))) + " a nebula"
+                    + (t.clouds ? ", " + num(Math.min(ex.clouds * t.yield, most(ex, "volatiles"))) + " from clouds" : "")});
+            out.add(new String[] {null, "One place gives the whole fleet at most " + num(most(ex, "volatiles"))
+                    + " volatiles, then rests " + num(ex.planetDays) + " days"
+                    + (t.clouds && ex.cloudDays != ex.planetDays ? ", clouds " + num(ex.cloudDays) : "")});
         }
         if (Modules.NANOFORGE.equals(effect)) {
             out.add(new String[] {FrameCard.commodityIcon("heavy_machinery"), num(t.amount * 1000f)
@@ -1524,6 +1535,11 @@ public final class ModuleBoard {
         }
         out.addAll(extraLines(t, t.crew));
         return out;
+    }
+
+    private static float most(Modules.Extract ex, String good) {
+        Float v = ex.most.get(good);
+        return v == null ? 0f : v;
     }
 
     /** 0.26.0 (FZ-104): what a module does, for its cargo item's tooltip. */

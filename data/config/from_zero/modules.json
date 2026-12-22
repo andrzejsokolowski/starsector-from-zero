@@ -233,15 +233,16 @@
 		"omega_cruiser": {"chance": 0.2, "modules": {"fractal_mirror": 1, "folded_hold": 1}},
 		"omega_capital": {"chance": 0.3, "modules": {"fractal_mirror": 1, "folded_hold": 1}}
 	},
-	"#extraction": "0.17.0 (FZ-32, FZ-75): what one mining or suction module of yield 1 takes at full strength in one visit. ore and rareOre by planet condition (they add up), belt and field for asteroids, volatiles by gas giant condition (gasGiant when it has none), nebula inside a nebula, clouds in hyperspace clouds (modules with clouds only). range: how far past a planet's surface. Each place then rests its days.",
+	"#extraction": "0.17.0 (FZ-32, FZ-75): what one mining or suction module of yield 1 takes at full strength in one visit. ore and rareOre by planet condition (they add up), belt and field for asteroids, volatiles by gas giant condition (gasGiant when it has none), nebula inside a nebula, clouds in hyperspace clouds (modules with clouds only). range: how far past a planet's surface. Each place then rests its days. most: 0.27.2 (FZ-110, the author: 'Cut both'): what one visit to a place gives the whole fleet at most, by good, however many modules it has: about 12,500 credits' worth.",
 	"extraction": {
-		"range": 500, "planetDays": 30, "beltDays": 30, "nebulaDays": 30, "cloudDays": 5,
+		"range": 500, "planetDays": 30, "beltDays": 30, "nebulaDays": 30, "cloudDays": 30,
 		"ore": {"ore_sparse": 20, "ore_moderate": 40, "ore_abundant": 70, "ore_rich": 100, "ore_ultrarich": 140},
 		"rareOre": {"rare_ore_sparse": 8, "rare_ore_moderate": 16, "rare_ore_abundant": 28, "rare_ore_rich": 40, "rare_ore_ultrarich": 60},
 		"volatiles": {"volatiles_trace": 10, "volatiles_diffuse": 20, "volatiles_abundant": 35, "volatiles_plentiful": 50},
 		"belt": {"ore": 40, "rare_ore": 10},
 		"field": {"ore": 30, "rare_ore": 15},
-		"gasGiant": 5, "nebula": 20, "clouds": 10, "abyss": {"volatiles": 15, "organics": 10}, "abyssDays": 5
+		"gasGiant": 5, "nebula": 20, "clouds": 10, "abyss": {"volatiles": 15, "organics": 10}, "abyssDays": 30,
+		"most": {"ore": 600, "rare_ore": 250, "volatiles": 50, "organics": 50}
 	},
 	"#cores": "0.12.0 (FZ-67, the author: AI cores go into labs and production modules, from cargo and back when taken out). Each core: research the node that names it first (core in a node's effects); uses and makes multiply a production module's goods, research a lab's points. mod: only with that mod on (Omega Core Everywhere for the Omega core). 0.27.0 (FZ-110, the author: 'the production was really that weak eh? Yeah, make it stronger ... the upgrades like AI cores, colony items'): cores do more for production. 0.27.1 (FZ-110, the author: '1 mil per month at the very end is too insane. I was hoping it would be like ~100k at most'): they save goods, and make only a little more.",
 	"cores": [
@@ -285,6 +286,8 @@
 			"desc": "If adjacent to another salvage bay, +15% salvage"}
 	],
 	"#specializations": "0.8.0 set bonuses: a frame with at least specializationMinModules modules of one category, where other categories take no more than specializationSlack of its cells (rounded up), is specialized. Its level is 1 plus the size rank of its biggest module of that category (small 1, medium 2, large 3, and two more for later tech), and every module of that category on it gets levels[level - 1]. effect names what the bonus lifts, for the text.",
+	"#productionCells": "0.27.2 (FZ-110, the author: 'Cut both'): how many cells of working production modules the whole fleet can run. With more, all of them slow down to match, so a second production Argosy adds next to nothing.",
+	"productionCells": 180,
 	"specializationMinModules": 2,
 	"specializationSlack": 0.1,
 	"specializations": [

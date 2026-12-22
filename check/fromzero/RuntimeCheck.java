@@ -1530,15 +1530,22 @@ public final class RuntimeCheck {
         expect("Fractal works: with the same heavy machinery", 4f, stock.get("heavy_machinery"));
         Frame line = frame("pn", "hulk");
         for (int i = 0; i < 3; i++) put(line, "refinery", 0, 0, i * 2, 0);
-        // 0.27.1 (FZ-110): one module of a frame, the biggest; of two as big, one that works.
+        // 0.27.2 (FZ-110): one module of the whole fleet, the biggest; of two as big, one that works.
         Frame two = frame("pq", "hulk");
         put(two, "refinery", 0, 0, 0, 0);
         put(two, "large_refinery", 0, 0, 2, 0);
-        expect("Fractal works: the biggest", two.modules().get(1), fromzero.research.Perks.fractal(two));
+        expect("Fractal works: the biggest", two.modules().get(1), fromzero.research.Perks.fractal(list(line, two)));
+        Frame more = frame("pr", "hulk");
+        put(more, "large_refinery", 0, 0, 2, 0);
+        expect("Fractal works: one for the whole fleet", two.modules().get(1),
+                fromzero.research.Perks.fractal(list(line, two, more)));
+        two.modules().get(1).assigned = 0;
+        expect("Fractal works: of two as big, the one that works", more.modules().get(0),
+                fromzero.research.Perks.fractal(list(line, two, more)));
         expect("three refineries: Works 1", "Works 1", fromzero.flotilla.Flotilla.specialization(line).spec.name + " "
                 + fromzero.flotilla.Flotilla.specialization(line).level);
         fromzero.research.Research.testDone = new ArrayList<>(Arrays.asList("m_lines"));
-        expect("Fractal works: none without the node", true, fromzero.research.Perks.fractal(two) == null);
+        expect("Fractal works: none without the node", true, fromzero.research.Perks.fractal(list(two)) == null);
         expect("Production lines: 1% for each of the two others", 0.02f,
                 fromzero.research.Perks.works(line, line.modules().get(0)));
         fromzero.research.Research.testDone = new ArrayList<>(Arrays.asList("m_replicators"));
@@ -1565,6 +1572,19 @@ public final class RuntimeCheck {
         t = fromzero.flotilla.Stores.run(list(forge), 0, s3, 500f, 1000f, 0f, 1f);
         expect("supply forge: 16 supplies for 24 metals", 16f, t.supplies);
         expect("supply forge used 24 metals", 24f, t.used.get("metals"));
+        // 0.27.2 (FZ-110): the fleet runs so many cells of production; with more they all slow down.
+        expect("a Supply Forge (M) is 6 cells of production", 6, fromzero.flotilla.Stores.productionCells(list(forge)));
+        expect("180 cells run at full speed", 1f, fromzero.flotilla.Stores.running(180));
+        expect("twice as many at half", 0.5f, fromzero.flotilla.Stores.running(360));
+        float cells = mods.productionCells;
+        mods.productionCells = 3f;
+        s3.put("metals", 100f);
+        t = fromzero.flotilla.Stores.run(list(forge), 0, s3, 500f, 1000f, 0f, 1f);
+        mods.productionCells = cells;
+        expect("half the supplies", 8f, t.supplies);
+        expect("for half the metals", 12f, t.used.get("metals"));
+        forge.modules().get(0).assigned = 0;
+        expect("without crew it does not count", 0, fromzero.flotilla.Stores.productionCells(list(forge)));
         // Mutinies.
         expect("no mutiny above 0", 0f, fromzero.flotilla.Mutiny.chance(0));
         expect("day 1 at 0: 2%", 0.02f, fromzero.flotilla.Mutiny.chance(1));
@@ -1617,6 +1637,15 @@ public final class RuntimeCheck {
                 fromzero.flotilla.Extraction.gasGiantSuction(ex, Arrays.asList("volatiles_plentiful")).get("volatiles"));
         expect("a gas giant without a volatiles condition still gives a little", 5f,
                 fromzero.flotilla.Extraction.gasGiantSuction(ex, Arrays.asList("dense_atmosphere")).get("volatiles"));
+        // 0.27.2 (FZ-110): a visit gives the whole fleet only so much.
+        Map<String, Float> giant = fromzero.flotilla.Extraction.gasGiantSuction(ex, Arrays.asList("volatiles_plentiful"));
+        expect("one device at half its strength takes 25", 25f,
+                fromzero.flotilla.Extraction.visit(ex, giant, 0.5f).get("volatiles"));
+        expect("seventy take 50", 50f, fromzero.flotilla.Extraction.visit(ex, giant, 70f).get("volatiles"));
+        Map<String, Float> rich = fromzero.flotilla.Extraction.visit(ex, fromzero.flotilla.Extraction.planetMining(ex,
+                Arrays.asList("ore_rich", "rare_ore_sparse")), 10f);
+        expect("ten bays take 600 ore of 1,000", 600f, rich.get("ore"));
+        expect("and all 80 rare ore", 80f, rich.get("rare_ore"));
         expect("asteroid belts give ore and rare ore", true, ex.belt.get("ore") > 0f && ex.belt.get("rare_ore") > 0f);
         expect("the Omega suction device takes twice as much and works clouds", "2.0 true",
                 mods.type("omega_suction").yield + " " + mods.type("omega_suction").clouds);

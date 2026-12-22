@@ -80,6 +80,18 @@ final class StoresBoard {
                 + Math.round(mods.stabilityStep * 100f) + "% production and research; each point below is -"
                 + Math.round(mods.stabilityStep * 100f) + "%.", "At 0, mutinies may break out, more likely every day: they kill"
                 + " crew, and after " + mods.mutinyFrameAfterDays + " days they may wreck a frame.");
+        // 0.27.2 (FZ-110): how much of its production the fleet can run.
+        int cells = Stores.productionCells(Frames.owned());
+        if (cells > 0) {
+            String most = FrameCard.num(mods.productionCells);
+            float running = Stores.running(cells);
+            p.marked("Production: " + (running < 1f ? Canvas.red(String.valueOf(cells)) : String.valueOf(cells)) + " / "
+                    + most + " cells" + (running < 1f ? ", " + Canvas.red(Math.round(running * 100f) + "% speed") : ""),
+                    Misc.getTextColor(), ix, y, iw);
+            p.tip(ix, y, iw, 20f, "The fleet can run " + most + " cells of production modules. With more, all of them slow"
+                    + " down to match.", "Modules without crew don't count.");
+            y += 20f;
+        }
         y += 4f;
 
         p.section("Usage/month", ix, y, iw);

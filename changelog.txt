@@ -1,3 +1,10 @@
+Version 0.27.2 (2026-12-22)
+- The whole fleet can run 180 cells of production modules at full speed. With more, all of them slow down to match, so filling several frames with production no longer multiplies the income. The Stores page shows how many cells you run.
+- Fractal works: only the biggest production module in the fleet works twice as fast, instead of one on each frame.
+- Suction Devices: one gas giant, nebula, hyperspace cloud or the abyss gives the whole fleet at most 50 volatiles a visit. Clouds and the abyss rest 30 days after a visit instead of 5.
+- Mining Drone Bays: one planet or belt gives the whole fleet at most 600 ore and 250 rare ore a visit.
+- Fixed: with Harvester swarms, a Mining Drone Bay's text still said that a mined place rests 30 days instead of 15.
+
 Version 0.27.1 (2026-12-22)
 - Late production earns far less: a fleet with everything researched and one Argosy of production modules makes about 100,000 credits a month instead of 1,000,000. Early production is unchanged.
 - Fractal works: only the biggest production module on each frame works twice as fast, not every one.

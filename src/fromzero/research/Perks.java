@@ -174,18 +174,25 @@ public final class Perks {
     }
 
     /**
-     * Fractal works: the production module of this frame that works twice as fast (0.27.1, FZ-110 Changes: only the biggest,
-     * every one before), or null. Of two as big, one that works goes before one that stands still.
+     * Fractal works: the production module that works twice as fast, or null: the biggest one of the whole fleet (0.27.2,
+     * FZ-110; every one in 0.27.0, one a frame in 0.27.1). Of two as big, one that works goes before one that stands still.
      */
-    public static Module fractal(Frame f) {
-        if (f == null || !on("worksTwice")) return null;
+    public static Module fractal(java.util.List<Frame> frames) {
+        if (frames == null || !on("worksTwice")) return null;
         fromzero.flotilla.Modules mods = fromzero.flotilla.Modules.get();
         Module best = null;
-        for (Module m : f.modules()) {
-            if (!mods.produces(m.type())) continue;
-            int bigger = best == null ? 1 : Integer.compare(m.type().size(), best.type().size());
-            if (bigger > 0 || bigger == 0 && fromzero.flotilla.Flotilla.strength(f, best) <= 0f
-                    && fromzero.flotilla.Flotilla.strength(f, m) > 0f) best = m;
+        float bestWorks = 0f;
+        for (Frame f : frames) {
+            for (Module m : f.modules()) {
+                if (!mods.produces(m.type())) continue;
+                int bigger = best == null ? 1 : Integer.compare(m.type().size(), best.type().size());
+                if (bigger < 0 || bigger == 0 && bestWorks > 0f) continue;
+                float works = fromzero.flotilla.Flotilla.strength(f, m);
+                if (bigger > 0 || works > 0f) {
+                    best = m;
+                    bestWorks = works;
+                }
+            }
         }
         return best;
     }

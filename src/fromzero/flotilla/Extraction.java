@@ -28,7 +28,7 @@ import org.apache.log4j.Logger;
  * planets within reach and asteroid belts or fields it is in (mining: ore and rare ore, more on richer planets), gas
  * giants within reach and nebulae it is in (suction: volatiles), and for the Omega suction device hyperspace clouds. Each
  * place then rests for its days (modules.json "extraction"), kept by place in {@code State.extracted}. What is taken goes
- * into the frames' stores as far as there is room.
+ * into the frames' stores as far as there is room. 0.27.2 (FZ-110): a visit gives the whole fleet at most "most".
  */
 public final class Extraction {
     private static final Logger LOG = Logger.getLogger(Extraction.class);
@@ -73,6 +73,26 @@ public final class Extraction {
             if (v > 0f) out.put(g.getKey(), v);
         }
         return out;
+    }
+
+    /**
+     * 0.27.2 (FZ-110, the author: "Cut both"): what one visit to a place gives {@code k} modules' worth of gathering: each
+     * good up to its most.
+     */
+    public static Map<String, Float> visit(Modules.Extract e, Map<String, Float> goods, float k) {
+        Map<String, Float> out = times(goods, k);
+        for (Map.Entry<String, Float> g : out.entrySet()) {
+            Float most = e.most.get(g.getKey());
+            if (most != null && g.getValue() > most) g.setValue(most);
+        }
+        return out;
+    }
+
+    /** The same for a place that gives only volatiles. */
+    private static Map<String, Float> volatiles(Modules.Extract e, float each, float k) {
+        Map<String, Float> goods = new LinkedHashMap<>();
+        goods.put(Commodities.VOLATILES, each);
+        return visit(e, goods, k);
     }
 
     /**
@@ -157,13 +177,11 @@ public final class Extraction {
         if (loc.isHyperspace()) {
             HyperspaceTerrainPlugin h = Misc.getHyperspaceTerrainPlugin();
             if (clouds > 0f && e.clouds > 0f && h != null && h.isInClouds(fleet)) {
-                Map<String, Float> g = new LinkedHashMap<>();
-                g.put(Commodities.VOLATILES, e.clouds * clouds);
-                found.add(new Source(CLOUDS_KEY, "hyperspace clouds", e.cloudDays, g, false));
+                found.add(new Source(CLOUDS_KEY, "hyperspace clouds", e.cloudDays, volatiles(e, e.clouds, clouds), false));
             }
             // 0.24.0 (FZ-100, Abyssal siphons): every suction device also draws in deep hyperspace.
             if (siphon > 0f && !e.abyss.isEmpty() && fromzero.research.Perks.on("abyss") && Misc.isInAbyss(fleet)) {
-                found.add(new Source(ABYSS_KEY, "the abyss", e.abyssDays, times(e.abyss, siphon), false));
+                found.add(new Source(ABYSS_KEY, "the abyss", e.abyssDays, visit(e, e.abyss, siphon), false));
             }
         } else {
             for (PlanetAPI p : loc.getPlanets()) {
@@ -179,10 +197,10 @@ public final class Extraction {
                 if (p.isGasGiant()) {
                     if (siphon > 0f) {
                         found.add(new Source(p.getId(), p.getName(), e.planetDays,
-                                times(gasGiantSuction(e, conditions), siphon), false));
+                                visit(e, gasGiantSuction(e, conditions), siphon), false));
                     }
                 } else if (mine > 0f) {
-                    Map<String, Float> g = times(planetMining(e, conditions), mine);
+                    Map<String, Float> g = visit(e, planetMining(e, conditions), mine);
                     if (!g.isEmpty()) found.add(new Source(p.getId(), p.getName(), e.planetDays, g, true));
                 }
             }
@@ -195,22 +213,18 @@ public final class Extraction {
                 if (t.getPlugin() == null || !t.getPlugin().containsEntity(fleet)) continue;
                 if ((belt || field) && mine > 0f) {
                     found.add(new Source(t.getId(), belt ? "an asteroid belt" : "an asteroid field", e.beltDays,
-                            times(belt ? e.belt : e.field, mine), true));
+                            visit(e, belt ? e.belt : e.field, mine), true));
                 }
                 if (nebula && siphon > 0f && e.nebula > 0f) {
-                    Map<String, Float> g = new LinkedHashMap<>();
-                    g.put(Commodities.VOLATILES, e.nebula * siphon);
-                    found.add(new Source(t.getId(), "the nebula", e.nebulaDays, g, false));
+                    found.add(new Source(t.getId(), "the nebula", e.nebulaDays, volatiles(e, e.nebula, siphon), false));
                 }
             }
         }
         if (found.isEmpty()) return;
         Map<String, Long> rested = State.get().extracted();
-        // 0.25.0 (FZ-101, Harvester swarms): mined places rest half as long.
-        float harvest = Math.max(0f, Math.min(0.9f, fromzero.research.Research.bonus("harvest")));
         for (Source s : found) {
             Long last = rested.get(s.key);
-            float days = s.mine ? s.days * (1f - harvest) : s.days;
+            float days = s.mine ? mineRest(s.days) : s.days;
             if (last != null && Global.getSector().getClock().getElapsedDaysSince(last) < days) continue;
             Map<String, Float> took = Stores.receive(s.goods);
             if (took.isEmpty()) {
@@ -225,6 +239,11 @@ public final class Extraction {
             Global.getSector().getCampaignUI().addMessage((s.mine ? "Your mining drones" : "Your suction devices")
                     + " took " + list(took) + " from " + s.name + "." + (full ? " The stores are full." : ""));
         }
+    }
+
+    /** How long a mined place rests: 0.25.0 (FZ-101), half as long with Harvester swarms. */
+    public static float mineRest(float days) {
+        return days * (1f - Math.max(0f, Math.min(0.9f, fromzero.research.Research.bonus("harvest"))));
     }
 
     private static Set<String> conditions(MarketAPI market) {
