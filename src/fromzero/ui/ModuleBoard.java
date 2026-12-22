@@ -82,7 +82,10 @@ public final class ModuleBoard {
     private boolean panning;
     private float panFromX, panFromY, panMouseX, panMouseY;
 
-    /** A module of Your modules where the packing put it: the top left of its turned shape, and its turn. */
+    /**
+     * A module of Your modules where the packing put it: the top left of its turned shape, and its turn. 0.26.1: y is
+     * from the top of the list's contents; {@link #stockY} turns it into the panel's.
+     */
     private static final class Shown {
         final Module m;
         final float x, y;
@@ -103,6 +106,10 @@ public final class ModuleBoard {
     private float stockCell;
     private float stockContent;
     private final List<Shown> stockShown = new ArrayList<>();
+    /** 0.26.1 (FZ-109): the group names of Your modules and their y in the list's contents. */
+    private final List<LabelAPI> stockHeads = new ArrayList<>();
+    private final List<Float> stockHeadY = new ArrayList<>();
+    private static final float STOCK_HEAD_H = 18f;
     private float[] shapeBox;
     private Modules.Type shapeType;
 
@@ -163,6 +170,8 @@ public final class ModuleBoard {
         p.toggle("mtab_queue", "Queue" + (queued == 0 ? "" : " (" + queued + ")"), leftX + 2 * (tw + 4f), top, tw, 30f,
                 tab == Tab.QUEUE);
         stockShown.clear();
+        stockHeads.clear();
+        stockHeadY.clear();
         coresTop = -1f;
         shapeBox = null;
         shapeType = null;
@@ -210,7 +219,8 @@ public final class ModuleBoard {
 
     /**
      * Your modules (0.7.0, the author: "put freighters near freighting, quarters near quarters"): one group per
-     * category, each packed tightly on a grid of cells, every module turned the way that fits lowest.
+     * category, each packed tightly on a grid of cells, every module turned the way that fits lowest. 0.26.1 (FZ-109):
+     * everything is laid out and {@link #drawUnder} cuts it to the list, so what is half in view is drawn half.
      */
     private void stockList(float y) {
         List<Module> stock = new ArrayList<>(State.get().stock());
@@ -233,7 +243,7 @@ public final class ModuleBoard {
             return;
         }
         float x0 = leftX + 8f;
-        float cy = y + 6f - stockScroll;
+        float cy = 0f;
         // 0.26.0 (FZ-104): the rare modules that belong to no category come last.
         List<Modules.Category> groups = new ArrayList<>(Modules.get().categories);
         Modules.Category rares = new Modules.Category();
@@ -250,26 +260,35 @@ public final class ModuleBoard {
                 int s = Integer.compare(b.type().size(), a.type().size());
                 return s != 0 ? s : Integer.compare(order.indexOf(a.type()), order.indexOf(b.type()));
             });
-            if (cy >= y && cy + 18f <= bottom) {
-                p.label(cat.name + " (" + group.size() + ")", Misc.getGrayColor(), x0, cy, leftW - 16f, 18f,
-                        Alignment.LMID, Fonts.DEFAULT_SMALL);
-            }
+            LabelAPI head = Global.getSettings().createLabel(cat.name + " (" + group.size() + ")", Fonts.DEFAULT_SMALL);
+            head.setColor(Misc.getGrayColor());
+            head.setAlignment(Alignment.LMID);
+            head.getPosition().setSize(leftW - 16f, STOCK_HEAD_H);
+            stockHeads.add(head);
+            stockHeadY.add(cy);
             cy += 20f;
             List<boolean[]> used = new ArrayList<>();
             int rowsUsed = 0;
             for (Module m : group) {
                 int[] at = pack(m.type(), used, cols);
                 rowsUsed = Math.max(rowsUsed, at[1] + m.type().height(at[2]));
-                float sx = x0 + at[0] * stockCell;
-                float sy = cy + at[1] * stockCell;
-                float h = m.type().height(at[2]) * stockCell;
-                if (sy >= y && sy + h <= bottom - 4f) stockShown.add(new Shown(m, sx, sy, at[2]));
+                stockShown.add(new Shown(m, x0 + at[0] * stockCell, cy + at[1] * stockCell, at[2]));
             }
             cy += rowsUsed * stockCell + 12f;
         }
-        stockContent = cy + stockScroll - y;
+        stockContent = cy + 6f;
         // A list that got shorter (modules placed, another category) never stays scrolled past its end.
         stockScroll = Math.min(stockScroll, Math.max(0f, stockContent - (bottom - stockTop) + 8f));
+    }
+
+    /** Where a y of the list's contents is on the panel, as far as the list is scrolled. */
+    private float stockY(float y) {
+        return stockTop + 6f - stockScroll + y;
+    }
+
+    /** Whether any of it is in view, from {@code y} of the list's contents down {@code h}. */
+    private boolean stockInView(float y, float h) {
+        return stockY(y) + h > stockTop && stockY(y) < bottom;
     }
 
     /**
@@ -767,11 +786,21 @@ public final class ModuleBoard {
             }
             p.clipOff();
         }
-        for (Shown s : stockShown) {
-            if (dragging && s.m == pressed) continue;
-            GridView.drawModule(p, s.m.type(), s.rot, s.x, s.y, stockCell, stockCell, alpha, null);
-            outlineStock(s, STOCK_EDGE, 1f, alpha);
-            if (!dragging && s.m == hover) outlineStock(s, GridView.HOVER, 2f, alpha);
+        if (!stockShown.isEmpty()) {
+            // Inside the box's edge.
+            p.clipOn(leftX + 1f, stockTop + 1f, leftW - 2f, bottom - stockTop - 2f);
+            for (int i = 0; i < stockHeads.size(); i++) {
+                if (!stockInView(stockHeadY.get(i), STOCK_HEAD_H)) continue;
+                p.drawLabel(stockHeads.get(i), leftX + 8f, stockY(stockHeadY.get(i)), alpha);
+            }
+            for (Shown s : stockShown) {
+                if (dragging && s.m == pressed) continue;
+                if (!stockInView(s.y, s.m.type().height(s.rot) * stockCell)) continue;
+                GridView.drawModule(p, s.m.type(), s.rot, s.x, stockY(s.y), stockCell, stockCell, alpha, null);
+                outlineStock(s, STOCK_EDGE, 1f, alpha);
+                if (!dragging && s.m == hover) outlineStock(s, GridView.HOVER, 2f, alpha);
+            }
+            p.clipOff();
         }
         if (shapeBox != null && shapeType != null) drawShape(shapeType, shapeBox[0], shapeBox[1], shapeBox[2], alpha);
     }
@@ -782,7 +811,7 @@ public final class ModuleBoard {
         float c = stockCell;
         for (int[] q : cells) {
             float cx = s.x + q[0] * c;
-            float cy = s.y + q[1] * c;
+            float cy = stockY(s.y) + q[1] * c;
             if (!has(cells, q[0], q[1] - 1)) p.quad(cx, cy, c, t, col, alpha);
             if (!has(cells, q[0], q[1] + 1)) p.quad(cx, cy + c - t, c, t, col, alpha);
             if (!has(cells, q[0] - 1, q[1])) p.quad(cx, cy, t, c, col, alpha);
@@ -827,11 +856,14 @@ public final class ModuleBoard {
     }
 
     private Shown stockAt(float x, float y) {
+        // Not the parts cut off above and below the list.
+        if (y < stockTop || y > bottom) return null;
         for (Shown s : stockShown) {
+            float sy = stockY(s.y);
             int col = (int) Math.floor((x - s.x) / stockCell);
-            int row = (int) Math.floor((y - s.y) / stockCell);
+            int row = (int) Math.floor((y - sy) / stockCell);
             // Only the shape's own cells, not the empty corners of its box.
-            if (x >= s.x && y >= s.y && has(s.m.type().cells(s.rot), col, row)) return s;
+            if (x >= s.x && y >= sy && has(s.m.type().cells(s.rot), col, row)) return s;
         }
         return null;
     }

@@ -1,3 +1,6 @@
+Version 0.26.1 (2026-12-22)
+- Fixed: while scrolling Your modules, modules and group names only partly in view disappeared and left a gap. They are now cut off at the edge of the list, and you can hover and drag the part you see.
+
 Version 0.26.0 (2026-12-22)
 - Rare modules: fourteen modules you can only find, never build. They turn up in ruins, research stations, orbital habitats and mining stations, and in what Remnant, Threat, Dweller and Omega ships leave behind. Each is an item in the loot: right-click it in your cargo to move it to Your modules, or sell it.
 - Eight rare modules do the work of a bigger module: Pocket Lab (S), Antimatter Tank (S), Folded Hold (M), Autonomous Drone Bay (M), Remnant Radar Array (M), Domain Nanoforge (M), Fragment Fab (M) and Maw Organ (M). The tooltip says which one, and what you save in cells and crew.

@@ -884,6 +884,16 @@ public abstract class Canvas implements CustomUIPanelPlugin {
         GL11.glDisable(GL11.GL_SCISSOR_TEST);
     }
 
+    /**
+     * 0.26.1 (FZ-109): a label that is not one of the panel's components, drawn from {@link #drawUnder} so that
+     * {@link #clipOn} cuts it too; the game draws the components itself, uncut.
+     */
+    protected void drawLabel(LabelAPI l, float x, float y, float alpha) {
+        PositionAPI at = l.getPosition();
+        at.setLocation(glX(x), glY(y, at.getHeight()));
+        l.render(alpha);
+    }
+
     protected void frame(float x, float y, float w, float h, Color c, float alpha) {
         quad(x, y, w, 1f, c, alpha);
         quad(x, y + h - 1f, w, 1f, c, alpha);

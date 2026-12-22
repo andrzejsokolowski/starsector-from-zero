@@ -980,3 +980,9 @@ from the idea list of 2026-12-22):
   picture, then the icon in the same chat with nine base game item icons attached ("a 3D object seen in perspective from the
   front left and slightly above", else it stands the top-down picture upright). `art-source/modules/despill.py` takes the
   magenta background's pink off an icon with no purple of its own.
+
+0.26.1 (FZ-109):
+
+- Your modules lays out every module and group name (`ModuleBoard.Shown.y` counts from the top of the list's contents,
+  `stockY` adds the scroll) and `drawUnder` cuts them to the list with `clipOn`. A label that has to be cut can't be one of
+  the panel's components, since the game draws those itself: make it with `createLabel` and draw it with `Canvas.drawLabel`.
