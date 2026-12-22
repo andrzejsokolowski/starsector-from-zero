@@ -157,7 +157,7 @@ public final class Perks {
     }
 
     /** 0.27.0 (FZ-110), Production lines: the most the other production modules on a frame add. */
-    public static final float LINES_MAX = 0.4f;
+    public static final float LINES_MAX = 0.1f;
 
     /** What research adds to this production module's speed: Two shifts and Production lines (0 for other modules). */
     public static float works(Frame f, Module m) {
@@ -171,6 +171,23 @@ public final class Perks {
             b += Math.min(LINES_MAX, others * each);
         }
         return b;
+    }
+
+    /**
+     * Fractal works: the production module of this frame that works twice as fast (0.27.1, FZ-110 Changes: only the biggest,
+     * every one before), or null. Of two as big, one that works goes before one that stands still.
+     */
+    public static Module fractal(Frame f) {
+        if (f == null || !on("worksTwice")) return null;
+        fromzero.flotilla.Modules mods = fromzero.flotilla.Modules.get();
+        Module best = null;
+        for (Module m : f.modules()) {
+            if (!mods.produces(m.type())) continue;
+            int bigger = best == null ? 1 : Integer.compare(m.type().size(), best.type().size());
+            if (bigger > 0 || bigger == 0 && fromzero.flotilla.Flotilla.strength(f, best) <= 0f
+                    && fromzero.flotilla.Flotilla.strength(f, m) > 0f) best = m;
+        }
+        return best;
     }
 
     /**

@@ -1213,6 +1213,8 @@ public final class ModuleBoard {
             out.add(Canvas.iconLine(FrameCard.WEIGHT_ICON, light ? Canvas.green("0") + " (Gravity Ring)"
                     : Canvas.red(FrameCard.num(m.weight()))));
             if (fromzero.flotilla.Rares.mirrored(f, m)) out.add(Canvas.green("Works twice as well") + " (Fractal Mirror).");
+            // 0.27.1 (FZ-110): the one module of the frame Fractal works doubles.
+            if (fromzero.research.Perks.fractal(f) == m) out.add(Canvas.green("Works twice as fast") + " (Fractal works).");
             // 0.25.0 (FZ-101): Autonomous decks, Drone-assisted crews.
             if (fromzero.flotilla.Rares.touches(f, m, fromzero.flotilla.Rares.CREWLESS) && t.crew > 0) {
                 out.add(Canvas.iconLine(FrameCard.EMBARKED_ICON, Canvas.green("Needs no crew") + " (Swarm Nest)"));

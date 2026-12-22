@@ -1488,21 +1488,21 @@ public final class RuntimeCheck {
         stock.put("ore", 100f);
         t = fromzero.flotilla.Stores.run(raft, 0, stock, 500f, 0f, 0f, 1f);
         expect("gamma: 15% less ore", 34f, t.used.get("ore"));
-        expect("gamma: 10% more metals", 30.8f, t.made.get("metals"));
+        expect("gamma: the same metals", 28f, t.made.get("metals"));
         ref.core = "alpha_core";
         stock.put("ore", 100f);
         t = fromzero.flotilla.Stores.run(raft, 0, stock, 500f, 0f, 0f, 1f);
         expect("alpha: 40% less ore", 24f, t.used.get("ore"));
-        expect("alpha: 60% more metals", 44.8f, t.made.get("metals"));
+        expect("alpha: 10% more metals", 30.8f, t.made.get("metals"));
         ref.core = "omega_core";
         stock.put("ore", 100f);
         t = fromzero.flotilla.Stores.run(raft, 0, stock, 500f, 0f, 0f, 1f);
         expect("omega: half the ore", 20f, t.used.get("ore"));
-        expect("omega: 150% more metals", 70f, t.made.get("metals"));
-        expect("core text: gamma", "uses 15% less, makes 10% more", fromzero.flotilla.Cores.effectText(mods.type("refinery"), "gamma_core"));
-        expect("core text: alpha", "uses 40% less, makes 60% more",
+        expect("omega: 15% more metals", 32.2f, t.made.get("metals"));
+        expect("core text: gamma", "uses 15% less", fromzero.flotilla.Cores.effectText(mods.type("refinery"), "gamma_core"));
+        expect("core text: alpha", "uses 40% less, makes 10% more",
                 fromzero.flotilla.Cores.effectText(mods.type("refinery"), "alpha_core"));
-        expect("core text: omega", "uses half, makes 150% more",
+        expect("core text: omega", "uses half, makes 15% more",
                 fromzero.flotilla.Cores.effectText(mods.type("refinery"), "omega_core"));
         expect("core text: a lab", "+35% research", fromzero.flotilla.Cores.effectText(mods.type("small_lab"), "alpha_core"));
         expect("labs and production take cores", true, mods.takesCore(mods.type("small_lab"))
@@ -1530,25 +1530,31 @@ public final class RuntimeCheck {
         expect("Fractal works: with the same heavy machinery", 4f, stock.get("heavy_machinery"));
         Frame line = frame("pn", "hulk");
         for (int i = 0; i < 3; i++) put(line, "refinery", 0, 0, i * 2, 0);
+        // 0.27.1 (FZ-110): one module of a frame, the biggest; of two as big, one that works.
+        Frame two = frame("pq", "hulk");
+        put(two, "refinery", 0, 0, 0, 0);
+        put(two, "large_refinery", 0, 0, 2, 0);
+        expect("Fractal works: the biggest", two.modules().get(1), fromzero.research.Perks.fractal(two));
         expect("three refineries: Works 1", "Works 1", fromzero.flotilla.Flotilla.specialization(line).spec.name + " "
                 + fromzero.flotilla.Flotilla.specialization(line).level);
         fromzero.research.Research.testDone = new ArrayList<>(Arrays.asList("m_lines"));
-        expect("Production lines: 4% for each of the two others", 0.08f,
+        expect("Fractal works: none without the node", true, fromzero.research.Perks.fractal(two) == null);
+        expect("Production lines: 1% for each of the two others", 0.02f,
                 fromzero.research.Perks.works(line, line.modules().get(0)));
         fromzero.research.Research.testDone = new ArrayList<>(Arrays.asList("m_replicators"));
         expect("Replicator works: two levels higher", 3, fromzero.flotilla.Flotilla.specialization(line).level);
         fromzero.research.Research.testDone = new ArrayList<>(Arrays.asList("m_hands"));
-        expect("Substrate hands: a Supply Forge (L) needs 3 of 5", 3, fromzero.research.Perks.crewNeeded(mods.type("large_forge")));
+        expect("Substrate hands: a Supply Forge (L) needs 2 of 4", 2, fromzero.research.Perks.crewNeeded(mods.type("large_forge")));
         expect("Substrate hands: a lab needs its whole crew", mods.type("large_lab").crew,
                 fromzero.research.Perks.crewNeeded(mods.type("large_lab")));
         fromzero.research.Research.testDone = new ArrayList<>();
         expect("a Refinery takes one kind of colony item", 1, fromzero.flotilla.ColonyItems.choices(mods.type("refinery")).size());
         expect("a hauler takes none", false, fromzero.flotilla.ColonyItems.takes(mods.type("small_hauler")));
         line.modules().get(0).item = "catalytic_core";
-        expect("a Catalytic Core works in every refinery on the frame", 1.5f,
+        expect("a Catalytic Core works in every refinery on the frame", 1.1f,
                 fromzero.flotilla.Flotilla.coreMakes(line, line.modules().get(2)));
         line.modules().get(1).item = "catalytic_core";
-        expect("a second one adds nothing", 1.5f, fromzero.flotilla.Flotilla.coreMakes(line, line.modules().get(2)));
+        expect("a second one adds nothing", 1.1f, fromzero.flotilla.Flotilla.coreMakes(line, line.modules().get(2)));
         expect("and nothing on another frame", 1f, fromzero.flotilla.Flotilla.coreMakes(raftB, ref));
         // Supplies and fuel go to the fleet, within its room.
         Frame forge = frame("pf", "crate");

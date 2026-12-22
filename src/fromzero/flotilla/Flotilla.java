@@ -386,8 +386,8 @@ public final class Flotilla {
                 // 0.27.0: Two shifts and Production lines (FZ-110); the foreman who built it (FZ-113).
                 + fromzero.research.Perks.works(f, m) + m.amountShare;
         float base = t.amount * lift + flat(f, m, all);
-        // 0.27.0: Fractal works.
-        if (Modules.get().produces(t) && fromzero.research.Perks.on("worksTwice")) base *= 2f;
+        // 0.27.0: Fractal works (0.27.1: the frame's biggest production module).
+        if (fromzero.research.Perks.fractal(f) == m) base *= 2f;
         // 0.17.0 (FZ-80): an AI core in a storage module: its flat amount, then its multiplier.
         Modules.Core c = Modules.get().effectiveCore(Rares.core(f, m));
         if (c != null && c.storage > 0f && Modules.get().isStorage(t)) base = (base + c.storageFlat) * c.storage;

@@ -1,3 +1,12 @@
+Version 0.27.1 (2026-12-22)
+- Late production earns far less: a fleet with everything researched and one Argosy of production modules makes about 100,000 credits a month instead of 1,000,000. Early production is unchanged.
+- Fractal works: only the biggest production module on each frame works twice as fast, not every one.
+- Production lines: 1% faster for each other production module on the frame, up to 10%, instead of 4% up to 40%.
+- Works specialization: 10%, 20%, 25%, 30% and 35% by level instead of 10%, 20%, 40%, 70% and 100%.
+- AI cores in production modules: Gamma makes no extra goods, Beta 5% more instead of 30%, Alpha 10% instead of 60%, Omega 15% instead of 150%. They save as many goods as before.
+- Colony items: 10% more goods instead of 50% (Pristine Nanoforge 10% instead of 60%, Corrupted Nanoforge 5% instead of 25%).
+- Supply Forge (L): 54 metals into 36 supplies instead of 90 into 62, crew 4 instead of 5. Refinery (L): 100 ore into 70 metals instead of 130 into 100, crew 2 instead of 3. Hydroponics (L): 82 food instead of 100.
+
 Version 0.27.0 (2026-12-22)
 - Production is much stronger. Production modules make more and most need less crew, AI cores and the Works specialization do more, and the difference grows with research: about break-even at the start, very profitable at the end.
 - Colony items work in production modules, Mining Drone Bays and Suction Devices, after new research: Soil Nanites, Catalytic Core, Biofactory Embryo, Synchrotron Core, Corrupted and Pristine Nanoforge, Autonomous Mantle Bore and Plasma Dynamo. One works for every module of its kind on the frame.

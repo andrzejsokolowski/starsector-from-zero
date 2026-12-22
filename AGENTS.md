@@ -1013,3 +1013,15 @@ FZ-102). His balance rule: "tough at the beginning, insane at the very end".
   `Workshop.cellKeys` keeps the months of a module put back on its own cells. `Upgrade.cannotPick`: a damaged leader ship
   has to be repaired first. `Extraction` skips planets that are not fully surveyed.
 - Rejected: a list of places to mine ("probably bloat").
+
+0.27.1 (FZ-110 Changes; the author: "okay 1 mil per month at the very end is too insane. I was hoping it would be like ~100k
+at most"):
+
+- The late bonuses multiply each other, so each one is small: cores make 0, 5, 10 and 15% more (they still save goods), colony
+  items 10%, Works 10 to 35%, Production lines at most 10%, Fractal works only the biggest production module of a frame
+  (`Perks.fractal(f)`). The large modules make about a fifth more per cell than the small ones.
+- Measured on example fleets, credits a month after goods, crew, pay and supplies: early -2,251, early-mid -638, late-mid
+  27,362, late (one production Argosy with Alpha Cores, 102 crew) 94,872; 107,000 with Omega Core Everywhere, where Tesseract
+  logic makes an Alpha Core work as an Omega Core. Measure these again after any change to production.
+- Not limited: each further production Argosy adds about as much again, and what Mining Drone Bays and Suction Devices gather
+  is not in these numbers.

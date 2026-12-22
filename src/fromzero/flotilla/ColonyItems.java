@@ -84,7 +84,7 @@ public final class ColonyItems {
         m.item = id;
     }
 
-    /** "makes 50% more in every Refinery on this frame". */
+    /** "makes 10% more in every Refinery on this frame". */
     public static String effectText(Modules.ColonyItem c, Modules.Type t) {
         Modules.Family f = t == null ? null : Modules.get().family(t.family);
         return "makes " + Math.round((c.makes - 1f) * 100f) + "% more in every " + (f == null ? "module" : f.name)
