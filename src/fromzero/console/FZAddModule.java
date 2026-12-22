@@ -45,8 +45,15 @@ public class FZAddModule implements BaseCommand {
             }
         }
         int n = 0;
+        List<String> have = new ArrayList<>();
         for (Modules.Type t : types) {
-            for (int i = 0; i < count; i++) {
+            // 0.27.3 (FZ-104): only one of each unique module.
+            if (t.rare && fromzero.flotilla.RareFinds.held(t.id)) {
+                have.add(t.name);
+                continue;
+            }
+            fromzero.flotilla.RareFinds.claim(t.id);
+            for (int i = 0; i < (t.rare ? 1 : count); i++) {
                 Module m = new Module();
                 m.id = State.get().newId("module");
                 m.type = t.id;
@@ -54,7 +61,8 @@ public class FZAddModule implements BaseCommand {
                 n++;
             }
         }
-        Console.showMessage("Added " + n + " module(s) to Your modules.");
+        Console.showMessage("Added " + n + " module(s) to Your modules."
+                + (have.isEmpty() ? "" : " Unique, and you have it already: " + String.join(", ", have) + "."));
         return CommandResult.SUCCESS;
     }
 }

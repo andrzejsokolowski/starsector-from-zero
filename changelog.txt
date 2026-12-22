@@ -1,3 +1,8 @@
+Version 0.27.3 (2026-12-23)
+- The fourteen rare modules are unique now: each one exists only once per campaign. One you sell or lose is gone for good. One you leave behind in a loot screen can turn up again.
+- Unique modules turn up less often. Research stations and vast ruins: 5%. Orbital habitats, mining stations and extensive ruins: 3%. Widespread ruins: 2%. Scattered ruins: 1%. Remnant battlestations: 15%. Remnant, Threat and Dweller ships: 1% to 5%. Omega ships: 4% to 15%. Derelict frames carry one less often too.
+- The Antimatter Tank (S) is now the Compressed Fuel Tank (S).
+
 Version 0.27.2 (2026-12-22)
 - The whole fleet can run 180 cells of production modules at full speed. With more, all of them slow down to match, so filling several frames with production no longer multiplies the income. The Stores page shows how many cells you run.
 - Fractal works: only the biggest production module in the fleet works twice as fast, instead of one on each frame.

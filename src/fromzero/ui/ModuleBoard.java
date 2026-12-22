@@ -244,10 +244,10 @@ public final class ModuleBoard {
         }
         float x0 = leftX + 8f;
         float cy = 0f;
-        // 0.26.0 (FZ-104): the rare modules that belong to no category come last.
+        // 0.26.0 (FZ-104): the unique modules that belong to no category come last.
         List<Modules.Category> groups = new ArrayList<>(Modules.get().categories);
         Modules.Category rares = new Modules.Category();
-        rares.name = "Rare";
+        rares.name = "Unique";
         groups.add(rares);
         for (Modules.Category cat : groups) {
             List<Module> group = new ArrayList<>();
@@ -1176,7 +1176,7 @@ public final class ModuleBoard {
         List<Frame> all = Frames.owned();
         List<String> out = new ArrayList<>();
         out.add(t.name);
-        if (t.rare) out.add(Canvas.yellow("Rare") + ": can't be built or scrapped.");
+        if (t.rare) out.add(Canvas.yellow("Unique") + ": only one exists. Can't be built or scrapped.");
         if (t.like != null) out.add(likeLine(t));
         // 0.8.0 (the author: "Instead of saying weight 7, you can use the icon in the tooltips"): icons in front.
         boolean produce = Modules.PRODUCE.equals(Modules.get().family(t.family) == null ? null

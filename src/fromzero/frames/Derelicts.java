@@ -5,6 +5,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
+import java.util.Set;
 
 import com.fs.starfarer.api.Global;
 import com.fs.starfarer.api.campaign.CargoAPI;
@@ -44,8 +45,8 @@ public final class Derelicts {
 
     // ---- What one is like ----
 
-    /** A random derelict of a tier, or null when the tier has no frames. */
-    public static Frame roll(Random random, int tier) {
+    /** A random derelict of a tier, or null when the tier has no frames. No unique module in {@code taken} is aboard. */
+    public static Frame roll(Random random, int tier, Set<String> taken) {
         Catalog c = Catalog.get();
         List<Catalog.Model> plain = new ArrayList<>();
         List<Catalog.Model> plus = new ArrayList<>();
@@ -59,7 +60,7 @@ public final class Derelicts {
         f.traits = Frames.rollTraits(random);
         f.origin = "Found adrift";
         damage(f, random);
-        aboard(f, random);
+        aboard(f, random, taken);
         return f;
     }
 
@@ -87,8 +88,8 @@ public final class Derelicts {
         if (g > 0) f.damage().put(property, g);
     }
 
-    /** Sometimes a module is still aboard: a small or medium one, rarely a rare one. */
-    private static void aboard(Frame f, Random random) {
+    /** Sometimes a module is still aboard: a small or medium one, very rarely a unique one. */
+    private static void aboard(Frame f, Random random, Set<String> taken) {
         Catalog c = Catalog.get();
         Modules mods = Modules.get();
         if (mods == null || random.nextFloat() >= c.derelictModule) return;
@@ -96,6 +97,7 @@ public final class Derelicts {
         List<Object[]> pool = new ArrayList<>();
         for (Modules.Type t : mods.allTypes()) {
             if (t.rare != rare || t.mod != null || (!rare && Modules.sizeRank(t.size) > 1)) continue;
+            if (taken.contains(t.id)) continue;
             int[] at = Grid.firstFit(f, t);
             if (at != null) pool.add(new Object[] {t, at});
         }
@@ -213,7 +215,10 @@ public final class Derelicts {
                 StarSystemAPI s = pick(open, e.getKey(), random);
                 if (s == null) continue;
                 open.remove(s);
-                if (add(s, roll(random, e.getKey()), random) != null) placed++;
+                Frame f = roll(random, e.getKey(), fromzero.flotilla.RareFinds.taken());
+                if (add(s, f, random) == null) continue;
+                placed++;
+                for (Module m : f.modules()) fromzero.flotilla.RareFinds.claim(m.type);
             }
         }
         Global.getLogger(Derelicts.class).info("From Zero: " + placed + " of " + asked + " derelict frames placed");

@@ -83,6 +83,14 @@ public final class State {
         derelictsPlaced = placed;
     }
 
+    /** 0.27.3 (FZ-104): the unique modules that turned up in this game, by type id: found, or aboard a derelict frame. */
+    private List<String> uniques;
+
+    public List<String> uniques() {
+        if (uniques == null) uniques = new ArrayList<>();
+        return uniques;
+    }
+
     /** The state of the current game, made on first use. */
     public static State get() {
         Map<String, Object> data = Global.getSector().getPersistentData();

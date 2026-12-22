@@ -50,6 +50,7 @@ public class FZ_DerelictFrame extends BaseCommandPlugin {
                 return;
             }
             CargoAPI loot = fromzero.frames.Derelicts.stripped(f);
+            fromzero.flotilla.RareFinds.offer(loot);
             dialog.getOptionPanel().clearOptions();
             dialog.setPromptText("");
             dialog.getVisualPanel().showLoot("Salvaged", loot, false, true, true, new CoreInteractionListener() {

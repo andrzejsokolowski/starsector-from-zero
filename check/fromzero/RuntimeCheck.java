@@ -1616,7 +1616,7 @@ public final class RuntimeCheck {
         // 0.20.0 (FZ-84, FZ-34): 4 Entertainment Decks and 18 fleet support modules, all crewed.
         // 0.26.0 (FZ-104, FZ-107, FZ-108): the Drug Lab, the Colonial Research Lab Module and fourteen rare ones.
         expect("eighty-one modules", 81, mods.types.size());
-        expect("fourteen rare modules", 14, (int) mods.allTypes().stream().filter(x -> x.rare).count());
+        expect("fourteen unique modules", 14, (int) mods.allTypes().stream().filter(x -> x.rare).count());
         expect("fabricators, labs, the Trading Post, production, mining, suction, Nanoforges, entertainment and fleet"
                 + " support modules need crew", 54,
                 (int) mods.allTypes().stream().filter(x -> x.crew > 0).count());
@@ -2075,9 +2075,29 @@ public final class RuntimeCheck {
         expect("no ruins, nothing", null, fromzero.flotilla.RareFinds.placeSource(null, Arrays.asList("hot")));
         java.util.Random random = new java.util.Random(1L);
         int found = 0;
-        for (int i = 0; i < 10000; i++) if (fromzero.flotilla.RareFinds.roll(mods, "research", random) != null) found++;
-        expect("about 15% of research stations", true, found > 1350 && found < 1650);
-        expect("an unknown place gives nothing", null, fromzero.flotilla.RareFinds.roll(mods, "relay", random));
+        java.util.Set<String> none = new java.util.HashSet<>();
+        for (int i = 0; i < 10000; i++) {
+            if (fromzero.flotilla.RareFinds.roll(mods, "research", none, random) != null) found++;
+        }
+        expect("about 5% of research stations", true, found > 400 && found < 600);
+        expect("an unknown place gives nothing", null, fromzero.flotilla.RareFinds.roll(mods, "relay", none, random));
+        // 0.27.3 (the author: "can we make the special modules unique? All of them, and rarer, too").
+        java.util.Set<String> out = new java.util.HashSet<>();
+        for (int i = 0; i < 20000; i++) {
+            for (String source : mods.finds.keySet()) {
+                String id = fromzero.flotilla.RareFinds.roll(mods, source, out, random);
+                if (id != null) expect(id + " turns up once", true, out.add(id));
+            }
+        }
+        expect("all fourteen can turn up in one game", 14, out.size());
+        for (String source : mods.finds.keySet()) {
+            for (int i = 0; i < 1000; i++) {
+                expect(source + " has nothing left", null, fromzero.flotilla.RareFinds.roll(mods, source, out, random));
+            }
+        }
+        for (fromzero.flotilla.Modules.Type t : mods.allTypes()) {
+            expect("no module is named after antimatter", false, t.name.contains("ntimatter"));
+        }
     }
 
     /** 0.26.0 (FZ-105): what derelict frames are like and what they cost. */
@@ -2087,12 +2107,16 @@ public final class RuntimeCheck {
         expect("twelve derelicts", 12, c.derelictTiers.values().stream().mapToInt(Integer::intValue).sum());
         java.util.Random random = new java.util.Random(7L);
         int aboard = 0;
+        int unique = 0;
         int rolled = 0;
+        java.util.Set<String> none = new java.util.HashSet<>();
+        java.util.Set<String> all = new java.util.HashSet<>();
+        for (fromzero.flotilla.Modules.Type t : fromzero.flotilla.Modules.get().allTypes()) if (t.rare) all.add(t.id);
         for (int tier : c.derelictTiers.keySet()) {
             boolean plus = false;
             boolean plain = false;
             for (int i = 0; i < 400; i++) {
-                Frame f = fromzero.frames.Derelicts.roll(random, tier);
+                Frame f = fromzero.frames.Derelicts.roll(random, tier, i % 2 == 0 ? none : all);
                 rolled++;
                 expect("a derelict of its tier", tier, f.model().tier);
                 plus |= f.model().plus;
@@ -2108,12 +2132,16 @@ public final class RuntimeCheck {
                     expect("damage never goes under F", true, whole - lost >= 0);
                 }
                 if (!f.modules().isEmpty()) aboard++;
+                boolean one = !f.modules().isEmpty() && f.modules().get(0).type().rare;
+                if (one) unique++;
+                if (i % 2 == 1) expect("no unique module that is out already", false, one);
                 expect("what is aboard fits", true, fromzero.flotilla.Grid.valid(f));
             }
             expect("tier " + tier + " derelicts: plain ones", true, plain);
             expect("tier " + tier + " derelicts: plus ones too", true, plus);
         }
         expect("about 40% with a module aboard", true, aboard > rolled * 0.34f && aboard < rolled * 0.46f);
+        expect("about 1 in 80 with a unique one", true, unique > 4 && unique < rolled / 2 * 0.025f);
         Catalog.Model ark = c.model("ark");
         Requirements run = fromzero.frames.Derelicts.materials(ark, c.derelictFix, false);
         expect("an Ark runs again for 600 metals", 600f, goods(run, "metals"));
@@ -2275,6 +2303,7 @@ public final class RuntimeCheck {
         // 0.26.0 (FZ-105): a derelict's damage, and that the Sector has its derelicts.
         f.damage().put("maintenance", 2);
         state.setDerelictsPlaced(true);
+        state.uniques().add("maw_organ");
         // 0.13.0: fittings and decisions with when each was taken (clock timestamps are negative).
         f.fittings().add("efficiency_overhaul");
         f.decisions().add("drills");
@@ -2362,6 +2391,8 @@ public final class RuntimeCheck {
         expect("frame step survives", 2, loaded.frames().get(0).steps().get("fuel"));
         expect("damage survives", 2, loaded.frames().get(0).damage().get("maintenance"));
         expect("derelicts placed survives", true, loaded.derelictsPlaced());
+        expect("unique modules found survive", Arrays.asList("maw_organ"), loaded.uniques());
+        expect("a new game has found none", 0, new State().uniques().size());
         expect("fittings survive", Arrays.asList("efficiency_overhaul"), loaded.frames().get(0).fittings());
         expect("decisions survive", Arrays.asList("drills"), loaded.frames().get(0).decisions());
         expect("decision time survives", -4242L, loaded.frames().get(0).decisionTaken().get("drills"));

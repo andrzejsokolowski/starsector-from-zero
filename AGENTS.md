@@ -1037,3 +1037,15 @@ at most"):
   Argosy 103,356; five production Argosies 66,383; a forge and a refinery on each of seven Argosies 83,966; the late
   fleet with the best possible captain 127,511. Clouds give any number of Suction Devices 12,500 a month, and flying from
   giant to giant is cheap (the late fleet uses 49 fuel a light-year), so the limit is set by about ten places a month.
+
+0.27.3 (FZ-104 Changes 3; the author: "can we make the special modules unique? All of them, and rarer, too"):
+
+- The rare modules are called unique in player text; the code and ids keep `rare`. Each exists once a campaign:
+  `State.uniques()` lists those that turned up (in a loot screen, or aboard a derelict frame) and `RareFinds.taken()` adds what the
+  player holds. Everything that gives one must go through `RareFinds.roll` with `taken()`, or `RareFinds.claim`.
+- `RareFinds.offer(loot)` marks the ones in a loot screen; `watch()` (CabinWatch) frees those the player did not take. The game's
+  loot screen shows a copy, pile by pile: the loot cargo itself never changes, so ask what the player holds.
+- Chances about a third of 0.26.0's, Omega ships half (about four Tesseracts exist). Measured in a fresh sector: every ruin and
+  station 3.7 of the six that can be there, half of them 2.1, the 8 Remnant battlestations 1.1 of two, four Tesseracts 0.4 of two.
+- The Antimatter Tank is the Compressed Fuel Tank (`compressed_tank`): the author, "the tanks in starsector already hold
+  antimatter fuel by default".

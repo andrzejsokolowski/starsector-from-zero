@@ -157,6 +157,8 @@ public final class CabinWatch implements EveryFrameScript, ColonyInteractionList
             // 0.26.0 (FZ-108): Colonial Research Lab Modules work in Vaults of Knowledge's research.
             fromzero.flotilla.ColonialLabs.watch();
             if (fromzero.Settings.logisticsHalf()) fromzero.research.Perks.watch();
+            // 0.27.3 (FZ-104): a unique module left behind in a loot screen can turn up again.
+            fromzero.flotilla.RareFinds.watch();
         } catch (RuntimeException e) {
             LOG.error("From Zero: the cabin's fleet effects failed", e);
         }
@@ -587,7 +589,7 @@ public final class CabinWatch implements EveryFrameScript, ColonyInteractionList
             // 0.19.0 (FZ-91): Fractal Fragments from the Omega ships of the battle, before the no-furniture rule below.
             fromzero.frames.Fragments.intoLoot(loot);
             fromzero.research.Perks.coresIntoLoot(loot);
-            // 0.26.0 (FZ-104): rare modules, from the battle or the place being salvaged.
+            // 0.26.0 (FZ-104): unique modules, from the battle or the place being salvaged.
             fromzero.flotilla.RareFinds.intoLoot(loot, dialog);
         } catch (RuntimeException e) {
             LOG.error("From Zero: Fractal Fragment loot failed", e);
