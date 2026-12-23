@@ -107,11 +107,13 @@ public class FZ_DerelictFrame extends BaseCommandPlugin {
         if (guards) dialog.getOptionPanel().addOption("Approach the guards", "fz_unique_fight");
         dialog.getOptionPanel().addOption("Take a closer look", "fz_derelict_look");
         dialog.getOptionPanel().addOption("Leave", "defaultLeave");
+        dialog.getOptionPanel().setShortcut("defaultLeave", org.lwjgl.input.Keyboard.KEY_ESCAPE, false, false, false, true);
     }
 
     private static void leave(InteractionDialogAPI dialog) {
         dialog.getOptionPanel().clearOptions();
         dialog.getOptionPanel().addOption("Leave", "defaultLeave");
+        dialog.getOptionPanel().setShortcut("defaultLeave", org.lwjgl.input.Keyboard.KEY_ESCAPE, false, false, false, true);
     }
 
     private static void off(InteractionDialogAPI dialog) {

@@ -304,6 +304,15 @@ final class CabinBoard {
         }
     }
 
+    /** 1.0.2 (FZ-122): Escape lets go of the piece in hand: it stays where it was. */
+    boolean onEscape() {
+        if (!dragging) return false;
+        pressedId = null;
+        pressedSlot = -1;
+        dragging = false;
+        return true;
+    }
+
     void onRelease(int button, float x, float y) {
         if (button != 0 || (pressedId == null && pressedSlot < 0)) return;
         boolean changed = false;

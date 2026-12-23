@@ -178,6 +178,13 @@ public final class FrameShop extends Canvas implements CustomVisualDialogDelegat
         if (message != null && !message.isEmpty()) text(message, messageColor, M, height - 32f, width - 2 * M);
     }
 
+    /** 1.0.2 (FZ-122): Escape is the Leave button. */
+    @Override
+    protected boolean onEscape() {
+        onAction("leave");
+        return true;
+    }
+
     @Override
     protected void onAction(Object action) {
         String a = String.valueOf(action);

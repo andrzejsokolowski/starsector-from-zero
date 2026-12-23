@@ -181,6 +181,20 @@ final class UpgradeBoard {
         if (why != null && !taken) p.tip(x + w - 110f, by, 100f, 30f, why);
     }
 
+    /** 1.0.2 (FZ-122): Escape takes back a Remove that waits for its second click, else goes back to the frame. */
+    boolean onEscape() {
+        if (disarm()) return true;
+        if (picking == null) return false;
+        picking = null;
+        return true;
+    }
+
+    boolean disarm() {
+        if (armed == null) return false;
+        armed = null;
+        return true;
+    }
+
     // ---- Clicks ----
 
     /** Handles the page's upgrade actions; false for any other. */

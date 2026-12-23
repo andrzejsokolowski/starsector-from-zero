@@ -119,6 +119,13 @@ public final class DerelictScreen extends Canvas implements CustomVisualDialogDe
         button("strip", "Strip it", x, y, 220f, 32f, true);
     }
 
+    /** 1.0.2 (FZ-122): Escape is the Leave button. */
+    @Override
+    protected boolean onEscape() {
+        onAction("leave");
+        return true;
+    }
+
     @Override
     protected void onAction(Object action) {
         if ("run".equals(action)) {

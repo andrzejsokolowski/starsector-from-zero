@@ -219,11 +219,65 @@ public final class FromZeroPage implements ManagePage {
             upgrades.picking = null;
         }
 
-        /** Opens a page (the Fleet page's frame pictures open the Frames page on that frame). */
-        void open(Mode m) {
+        /** 1.0.2 (FZ-122): a page a button led away from, and whether its Frames page showed Order frames. */
+        private static final class Stop {
+            final Mode mode;
+            final boolean ordering;
+
+            Stop(Mode mode, boolean ordering) {
+                this.mode = mode;
+                this.ordering = ordering;
+            }
+        }
+
+        /** Where Escape goes back to, newest last. The page tabs start it over. */
+        private final java.util.ArrayDeque<Stop> trail = new java.util.ArrayDeque<>();
+
+        /** Opens a page from a button on another one (a frame's picture, its modules): Escape goes back. */
+        private void jump(Mode m, boolean order) {
+            trail.addLast(new Stop(mode, ordering));
+            ordering = order;
+            open(m);
+        }
+
+        /**
+         * 1.0.2 (FZ-122, the author: "the captain select should go back to the frames, etc. For all screens"): one step
+         * back: what the mouse holds, a click that waits for its second one, the open list, then the page before this one.
+         * With none of them the Manage screen gets the key and closes, as the base game's screens do.
+         */
+        @Override
+        protected boolean onEscape() {
+            if (!back()) return false;
+            Global.getSoundPlayer().playUISound("ui_button_pressed", 1f, 1f);
+            rebuild();
+            return true;
+        }
+
+        private boolean back() {
+            if (mode == Mode.MODULES && board.onEscape()) return true;
+            if (mode == Mode.QUARTERS && cabin.onEscape()) return true;
+            if (mode == Mode.CAPTAINS && captains.onEscape()) return true;
+            if (mode == Mode.FRAMES && !ordering && !Frames.owned().isEmpty()) {
+                if (armed != null) {
+                    armed = null;
+                    return true;
+                }
+                if (upgrades.onEscape()) return true;
+            }
+            if (trail.isEmpty()) return false;
+            Stop to = trail.removeLast();
+            ordering = to.ordering;
+            open(to.mode);
+            return true;
+        }
+
+        private void open(Mode m) {
             mode = m;
             last = m;
             armed = null;
+            // 1.0.2 (FZ-122): a click that waits for its second one doesn't outlive its page.
+            upgrades.disarm();
+            captains.disarm();
             message = "";
         }
 
@@ -255,10 +309,12 @@ public final class FromZeroPage implements ManagePage {
         protected void onAction(Object action) {
             boolean armable = "sell".equals(action) || "destroy".equals(action);
             if (!(action instanceof Mode) && !armable) armed = null;
+            board.disarm();
             boolean naming = "rename".equals(action) || "rename_save".equals(action)
                     || "rename_cancel".equals(action);
             if (!naming && !"msearch".equals(action) && !"psearch".equals(action)) stopTyping();
             if (action instanceof Mode) {
+                trail.clear();
                 open((Mode) action);
             } else if (action instanceof String) {
                 act((String) action);
@@ -287,15 +343,18 @@ public final class FromZeroPage implements ManagePage {
                 if (CaptainBoard.PICKING.equals(upgrades.picking)) upgrades.picking = null;
             } else if (a.startsWith("fleetframe:")) {
                 lastFrame = a.substring(11);
-                ordering = false;
                 if (CaptainBoard.PICKING.equals(upgrades.picking)) upgrades.picking = null;
-                open(Mode.FRAMES);
+                jump(Mode.FRAMES, false);
             } else if ("open_modules".equals(a)) {
-                open(Mode.MODULES);
+                jump(Mode.MODULES, ordering);
+            } else if ("open_captains".equals(a)) {
+                jump(Mode.CAPTAINS, ordering);
             } else if ("ftab_own".equals(a)) {
                 ordering = false;
+                trail.clear();
             } else if ("ftab_order".equals(a)) {
                 ordering = true;
+                trail.clear();
             } else if ("fplace".equals(a)) {
                 framesPlacement = !framesPlacement;
             } else if ("fsort".equals(a)) {
@@ -341,8 +400,7 @@ public final class FromZeroPage implements ManagePage {
                 cancel(a.substring(7));
             } else if (a.startsWith("foreman_order:")) {
                 orderForeman = a.substring(14);
-                ordering = true;
-                open(Mode.FRAMES);
+                jump(Mode.FRAMES, true);
             } else if (a.startsWith("foreman_fab:")) {
                 // 0.27.0 (FZ-113): the next Module Fab they run, or none.
                 Foremen.Def d = Foremen.def(a.substring(12));
@@ -416,7 +474,7 @@ public final class FromZeroPage implements ManagePage {
             if (mode == Mode.FRAMES && !ordering && button == 0 && framesView != null
                     && framesView.moduleAt(x, y) != null) {
                 // A click on the frame's modules opens them on the Modules page.
-                open(Mode.MODULES);
+                jump(Mode.MODULES, false);
                 rebuild();
                 return true;
             }

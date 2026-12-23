@@ -1100,6 +1100,26 @@ public final class ModuleBoard {
         onMouse(p.mouseX(), p.mouseY());
     }
 
+    /** 1.0.2 (FZ-122): Escape lets go of the module in hand (it stays where it was) or of a scrap not yet confirmed. */
+    boolean onEscape() {
+        if (dragging) {
+            pressed = null;
+            dragging = false;
+            snap = null;
+            pushed.clear();
+            return true;
+        }
+        return disarm();
+    }
+
+    /** Takes back a scrap that waits for its second click, with its message. False when there is none. */
+    boolean disarm() {
+        if (scrapArmed == null) return false;
+        scrapArmed = null;
+        p.say("", Misc.getTextColor());
+        return true;
+    }
+
     /**
      * R turns a module being dragged. 0.7.0 (the author: "when you are not holding a module ... and you press R, you go
      * into refit"): R is this page's key either way, so it never opens the Refit screen from here.

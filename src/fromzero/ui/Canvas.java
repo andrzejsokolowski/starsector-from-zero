@@ -240,6 +240,14 @@ public abstract class Canvas implements CustomUIPanelPlugin {
         return false;
     }
 
+    /**
+     * 1.0.2 (FZ-122, the author: "I need ESC to close down different modals and screens"): Escape went down while nothing
+     * is being typed. True when it closed something; false leaves the key to the screen around this one.
+     */
+    protected boolean onEscape() {
+        return false;
+    }
+
     /** Drawn every frame over the pictures and boxes, under the text. */
     protected void drawUnder(float alpha) {
     }
@@ -723,9 +731,11 @@ public abstract class Canvas implements CustomUIPanelPlugin {
                 if (onScroll(e.getEventValue() > 0 ? 1 : -1, mouseX, mouseY)) e.consume();
                 continue;
             }
-            // While typing every key is the line's; otherwise Escape is left to the Manage screen.
+            // While typing every key is the line's; an Escape nothing here uses is left to the Manage screen.
             if (typeKey(e)) continue;
-            if (e.isKeyDownEvent() && e.getEventValue() != Keyboard.KEY_ESCAPE && onKey(e.getEventValue())) e.consume();
+            if (!e.isKeyDownEvent()) continue;
+            int k = e.getEventValue();
+            if (k == Keyboard.KEY_ESCAPE ? onEscape() : onKey(k)) e.consume();
         }
     }
 

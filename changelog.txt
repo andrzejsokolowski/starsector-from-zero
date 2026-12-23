@@ -1,3 +1,9 @@
+Version 1.0.2 (2026-12-24)
+- Esc now goes back one step on every From Zero screen. It closes the frame merchant and the derelict frame screens, and goes back from the captain, fitting and decision lists to the frame.
+- Esc also goes back to the page you came from when a button took you to another one, for example from a frame to its modules. It cancels a sale, removal or dismissal you haven't confirmed, and lets go of a module or piece of furniture you're dragging.
+- Fixed: Esc didn't leave the conversation at a derelict or unique frame.
+- Fixed: a module you had right clicked once could later be scrapped with a single right click, even after you had opened another page.
+
 Version 1.0.1 (2026-12-23)
 - Captains are now assigned on the Frames page. Every frame shows a small portrait of its captain: click it to choose one of your captains, or to remove the one it has. If the captain you choose already has a frame, the two captains swap.
 - The Captains page is now only for hiring and dismissing captains. A captain you hire has no frame until you assign them to one.

@@ -1097,3 +1097,18 @@ each frame under the frames menu. Just like you assign captains to ships in the 
 - `Captains.command` swaps two captains when both have a frame, as the base game's officer picker does (decompiled
   `coreui/t.actionPerformed`). `assign` stays for a frame that replaces another one and for FZAddCaptain. The arrows are gone.
 - No saved class changed.
+
+1.0.2 (FZ-122, the author: "I need ESC to close down different modals and screens, for example the frame merchant, the captain
+select should go back to the frames, etc. For all screens"):
+
+- `Canvas.onEscape` gets every Escape that isn't typed into a line. True means something closed and the key is used up; false
+  leaves it to the screen around it (the Manage screen closes, as the base game's tabs do). `FrameShop` and `DerelictScreen`
+  leave on it.
+- `FromZeroPage.back` goes back one step: what the mouse holds (`ModuleBoard`, `CabinBoard`), a click that waits for its second
+  one (Sell, Destroy, a fitting's Remove, Dismiss, scrapping), the open list (`UpgradeBoard.picking`), then the page a button led
+  away from (`trail`). A button that opens another page goes through `jump`, which adds to the trail; the tabs clear it. A new
+  list, window or "click again" has to be added to its board's `onEscape`.
+- A click that waits for its second one ends when a page opens (`disarm`), and a scrap also with any button.
+- Dialogs: the Leave option gets Escape with `SetShortcut` in rules.csv or `setShortcut` in code. Without it a dialog has no Escape.
+- To hold the mouse button in a test game: set `MOUSE_HELD` and add to `MOUSE_EVENTS` of `sst.agent.Input` with `game_exec`,
+  then `game_mouse move`.

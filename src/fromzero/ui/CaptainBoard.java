@@ -174,7 +174,7 @@ final class CaptainBoard {
         List<Captain> list = new ArrayList<>(Captains.hired());
         if (list.isEmpty()) {
             p.text("You don't have any captains yet.", Misc.getTextColor(), x, y + 6f, w - 200f);
-            p.button(FromZeroPage.Mode.CAPTAINS, "Hire captains", x + w - 190f, y, 190f, 30f, true);
+            p.button("open_captains", "Hire captains", x + w - 190f, y, 190f, 30f, true);
             return;
         }
         list.sort(java.util.Comparator.comparingInt(c -> f.id.equals(c.frameId) ? 0 : Frames.find(c.frameId) == null ? 1 : 2));
@@ -323,6 +323,17 @@ final class CaptainBoard {
     private static Captain find(List<Captain> list, String id) {
         for (Captain c : list) if (c.id.equals(id)) return c;
         return null;
+    }
+
+    /** 1.0.2 (FZ-122): Escape takes back a Dismiss that waits for its second click. */
+    boolean onEscape() {
+        return disarm();
+    }
+
+    boolean disarm() {
+        if (armed == null) return false;
+        armed = null;
+        return true;
     }
 
     /** This page's actions. False when the action is not one of them. */

@@ -9,10 +9,12 @@ $fz_frameMerchant",,,10:fz_open_shop:Show me your frames.,
 fz_open_shop_selected,DialogOptionSelected,$option == fz_open_shop,FZ_OpenFrameShop,,
 # 0.26.0 derelict frames adrift in space (frames/Derelicts.java).
 fz_derelict_open,OpenInteractionDialog,$customType == fz_derelict_frame score:1000,"ShowDefaultVisual
-FZ_DerelictFrame describe",,"0:fz_derelict_look:Take a closer look
+FZ_DerelictFrame describe
+SetShortcut defaultLeave ""ESCAPE""",,"0:fz_derelict_look:Take a closer look
 10:defaultLeave:Leave"
 fz_unique_open,OpenInteractionDialog,$customType == fz_unique_frame score:1000,"ShowDefaultVisual
-FZ_DerelictFrame describe",,"0:fz_derelict_look:Take a closer look
+FZ_DerelictFrame describe
+SetShortcut defaultLeave ""ESCAPE""",,"0:fz_derelict_look:Take a closer look
 10:defaultLeave:Leave"
 fz_unique_fight_selected,DialogOptionSelected,$option == fz_unique_fight,FZ_DerelictFrame fight,,
 fz_derelict_look_selected,DialogOptionSelected,$option == fz_derelict_look,FZ_DerelictFrame look,,
