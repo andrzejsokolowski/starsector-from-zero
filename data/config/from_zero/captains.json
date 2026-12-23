@@ -8,8 +8,8 @@
 	"gradeWeights": [6, 14, 24, 26, 18, 9, 3],
 	"skills": [
 		{"id": "piloting", "name": "Piloting", "desc": "Fuel efficiency of their frame.", "property": "fuel", "steps": [-2, -1, 0, 0, 1, 1, 2]},
-		{"id": "operations", "name": "Operations", "desc": "Maintenance of their frame, and how fast its Module Fabs, labs and production work.", "property": "maintenance", "steps": [-2, -1, 0, 0, 1, 1, 2], "work": [-0.2, -0.1, 0, 0, 0.1, 0.15, 0.25]},
-		{"id": "charisma", "name": "Charisma", "desc": "How hard the crew works in the modules on their frame. S also raises the fleet's stability by 1.", "work": [-0.15, -0.1, -0.05, 0, 0.05, 0.1, 0.15], "stability": [0, 0, 0, 0, 0, 0, 1]}
+		{"id": "operations", "name": "Operations", "desc": "Maintenance of their frame, and the speed of its Module Fabs, labs and production modules.", "property": "maintenance", "steps": [-2, -1, 0, 0, 1, 1, 2], "work": [-0.2, -0.1, 0, 0, 0.1, 0.15, 0.25]},
+		{"id": "charisma", "name": "Charisma", "desc": "How hard the crew on their frame work. At S: stability +1.", "work": [-0.15, -0.1, -0.05, 0, 0.05, 0.1, 0.15], "stability": [0, 0, 0, 0, 0, 0, 1]}
 	],
 	"#traits": "Rolled at random, like Landlordsector's tenants: count by traitCounts (0, 1, 2, 3 traits), each good by goodChance, never two on the same thing. A trait: grades (grade steps on their frame), families (a share more or less from those modules on their frame), modules (a share on every module on their frame), crRecovery (more combat readiness recovery for every combat ship), pay (a share more or less pay).",
 	"traitCounts": [15, 40, 33, 12],
@@ -20,19 +20,19 @@
 	"traitScore": 2,
 	"feeMonths": 12,
 	"traits": [
-		{"id": "engineer", "name": "Engineer", "good": true, "desc": "Engines one grade better on their frame.", "grades": {"engines": 1}},
-		{"id": "trim", "name": "Trim", "good": true, "desc": "Weight one grade better on their frame.", "grades": {"weight": 1}},
-		{"id": "quiet_runner", "name": "Quiet runner", "good": true, "desc": "Stealth one grade better on their frame.", "grades": {"stealth": 1}},
-		{"id": "quartermaster", "name": "Quartermaster", "good": true, "desc": "Every module on their frame: +10%.", "modules": 0.1},
+		{"id": "engineer", "name": "Engineer", "good": true, "desc": "Engines +1 grade on their frame.", "grades": {"engines": 1}},
+		{"id": "trim", "name": "Trim", "good": true, "desc": "Weight +1 grade on their frame.", "grades": {"weight": 1}},
+		{"id": "quiet_runner", "name": "Quiet runner", "good": true, "desc": "Stealth +1 grade on their frame.", "grades": {"stealth": 1}},
+		{"id": "quartermaster", "name": "Quartermaster", "good": true, "desc": "Modules on their frame: 10% better across all stats.", "modules": 0.1},
 		{"id": "taskmaster", "name": "Taskmaster", "good": true, "desc": "Module Fabs on their frame work 20% faster.", "families": {"fabricator": 0.2}},
 		{"id": "scholar", "name": "Scholar", "good": true, "desc": "Labs on their frame: +20% research.", "families": {"lab": 0.2}},
-		{"id": "prepared", "name": "Prepared", "good": true, "desc": "Combat ships recover combat readiness 10% faster.", "crRecovery": 0.1},
-		{"id": "frugal", "name": "Frugal", "good": true, "desc": "Asks 25% less pay.", "pay": -0.25},
-		{"id": "careless", "name": "Careless", "good": false, "desc": "Engines one grade worse on their frame.", "grades": {"engines": -1}},
-		{"id": "clumsy", "name": "Clumsy", "good": false, "desc": "Weight one grade worse on their frame.", "grades": {"weight": -1}},
-		{"id": "loudmouth", "name": "Loudmouth", "good": false, "desc": "Stealth one grade worse on their frame.", "grades": {"stealth": -1}},
-		{"id": "wasteful", "name": "Wasteful", "good": false, "desc": "Every module on their frame: -10%.", "modules": -0.1},
-		{"id": "slack", "name": "Slack", "good": false, "desc": "Module Fabs and labs on their frame: -15%.", "families": {"fabricator": -0.15, "lab": -0.15}},
-		{"id": "greedy", "name": "Greedy", "good": false, "desc": "Asks 50% more pay.", "pay": 0.5}
+		{"id": "prepared", "name": "Prepared", "good": true, "desc": "Combat ships: +10% combat readiness recovery.", "crRecovery": 0.1},
+		{"id": "frugal", "name": "Frugal", "good": true, "desc": "Pay: -25%.", "pay": -0.25},
+		{"id": "careless", "name": "Careless", "good": false, "desc": "Engines -1 grade on their frame.", "grades": {"engines": -1}},
+		{"id": "clumsy", "name": "Clumsy", "good": false, "desc": "Weight -1 grade on their frame.", "grades": {"weight": -1}},
+		{"id": "loudmouth", "name": "Loudmouth", "good": false, "desc": "Stealth -1 grade on their frame.", "grades": {"stealth": -1}},
+		{"id": "wasteful", "name": "Wasteful", "good": false, "desc": "Modules on their frame: 10% worse across all stats.", "modules": -0.1},
+		{"id": "slack", "name": "Slack", "good": false, "desc": "Module Fabs and labs on their frame: -15% speed.", "families": {"fabricator": -0.15, "lab": -0.15}},
+		{"id": "greedy", "name": "Greedy", "good": false, "desc": "Pay: +50%.", "pay": 0.5}
 	]
 }

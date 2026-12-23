@@ -51,7 +51,7 @@ final class CaptainBoard {
         p.panelBox(lx, ly, colW, height - ly);
         ly += 8f;
         if (hired.isEmpty()) {
-            p.text("None yet.", Misc.getGrayColor(), lx + 8f, ly, colW - 16f);
+            p.text("You don't have any captains yet.", Misc.getGrayColor(), lx + 8f, ly, colW - 16f);
         } else {
             p.marked("Pay: " + Canvas.yellow(Misc.getDGSCredits(Captains.monthlyPay())) + " a month", Misc.getTextColor(),
                     lx + 8f, ly, colW - 16f);
@@ -79,7 +79,7 @@ final class CaptainBoard {
         if (s.captainsRolledAt() != 0L) {
             float days = CaptainDefs.get().refreshDays
                     - Global.getSector().getClock().getElapsedDaysSince(s.captainsRolledAt());
-            p.text("New captains in " + Math.max(1, Math.round(days)) + " days.", Misc.getGrayColor(), rx + 8f, ry,
+            p.text("New captains will arrive in " + Math.max(1, Math.round(days)) + " days.", Misc.getGrayColor(), rx + 8f, ry,
                     colW - 16f);
         }
         ry += 24f;
@@ -104,7 +104,7 @@ final class CaptainBoard {
             ry += 38f;
         }
         List<Captain> list = Captains.forHire();
-        if (list.isEmpty()) p.text("Nobody right now.", Misc.getGrayColor(), rx + 8f, ry, colW - 16f);
+        if (list.isEmpty()) p.text("There's nobody to hire right now.", Misc.getGrayColor(), rx + 8f, ry, colW - 16f);
         // A headhunter's find makes the list longer than four: it scrolls like the left column.
         skipHire = Math.max(0, Math.min(skipHire, list.size() - 1));
         int lastHire = skipHire - 1;
@@ -145,7 +145,7 @@ final class CaptainBoard {
             sx += 24f + nameW + 10f;
         }
         float ty = y + 50f;
-        if (c.traits().isEmpty()) p.text("No traits.", Misc.getGrayColor(), tx, ty, tw);
+        if (c.traits().isEmpty()) p.text("They don't have any traits.", Misc.getGrayColor(), tx, ty, tw);
         for (String id : c.traits()) {
             CaptainDefs.Trait t = CaptainDefs.get().trait(id);
             if (t == null) continue;
@@ -165,8 +165,8 @@ final class CaptainBoard {
             p.label(f == null ? "No frame" : f.name, f == null ? Misc.getGrayColor() : Canvas.GOLD, bx + 30f, y + 6f,
                     rightW - 60f, 24f, Alignment.MID, Fonts.DEFAULT_SMALL);
             p.button("cap_frame:" + c.id + ":1", ">", bx + rightW - 26f, y + 6f, 26f, 24f, true);
-            p.tip(bx + 30f, y + 6f, rightW - 60f, 24f, f == null ? "They command no frame: their traits do nothing."
-                    : "Their traits work on " + f.name + ".");
+            p.tip(bx + 30f, y + 6f, rightW - 60f, 24f, f == null ? "They don't command a frame, so their skills and traits don't do anything."
+                    : "Their skills and traits work on " + f.name + ".");
             p.marked("Pay " + Canvas.yellow(Misc.getDGSCredits(Captains.pay(c))) + " a month", Misc.getTextColor(), bx,
                     y + 36f, rightW);
             boolean sure = c.id.equals(armed);
@@ -242,7 +242,7 @@ final class CaptainBoard {
             Captain c = find(new ArrayList<>(Captains.forHire()), a.substring(9));
             if (c != null && Captains.hire(c)) {
                 Frame f = c.frameId == null ? null : Frames.find(c.frameId);
-                p.say("Hired " + c.name() + (f == null ? "." : ", now on " + f.name + "."), Misc.getPositiveHighlightColor());
+                p.say("You hired " + c.name() + (f == null ? "." : ", who now commands " + f.name + "."), Misc.getPositiveHighlightColor());
                 Global.getSoundPlayer().playUISound("ui_char_spent_story_point_industry", 1f, 1f);
             }
         } else if (a.startsWith("cap_frame:")) {
@@ -268,7 +268,7 @@ final class CaptainBoard {
             String id = a.substring(9);
             for (fromzero.captains.Headhunters.Hunter h : fromzero.captains.Headhunters.hired()) {
                 if (h.id.equals(id) && fromzero.captains.Headhunters.search(h)) {
-                    p.say(h.name + " is looking for a captain: " + Math.round(h.days) + " days.",
+                    p.say(h.name + " is looking for a captain. It will take " + Math.round(h.days) + " days.",
                             Misc.getPositiveHighlightColor());
                 }
             }

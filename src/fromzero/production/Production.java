@@ -446,8 +446,8 @@ public final class Production {
             Color hl = Misc.getHighlightColor();
             Global.getSoundPlayer().playUISound("ui_cargo_special_industrial_drop", 1f, 1f);
             // 0.27.0 (FZ-111): the last one says so.
-            Global.getSector().getCampaignUI().addMessage("Your Nanoforges built: " + what + "."
-                    + (q.isEmpty() ? " Nothing left to build." : ""), Misc.getTextColor(),
+            Global.getSector().getCampaignUI().addMessage("Your Nanoforges built " + what + "."
+                    + (q.isEmpty() ? " The production queue is empty." : ""), Misc.getTextColor(),
                     what, what, hl, hl);
         }
     }
@@ -459,8 +459,8 @@ public final class Production {
             if (warned.add(j.id)) {
                 Color hl = Misc.getHighlightColor();
                 String c = Misc.getDGSCredits(price);
-                Global.getSector().getCampaignUI().addMessage("A Nanoforge is waiting for credits: " + it.name + " costs "
-                        + c + ".", Misc.getTextColor(), c, c, hl, hl);
+                Global.getSector().getCampaignUI().addMessage("A Nanoforge needs " + c + " to start building "
+                        + it.name + ".", Misc.getTextColor(), c, c, hl, hl);
             }
             return false;
         }

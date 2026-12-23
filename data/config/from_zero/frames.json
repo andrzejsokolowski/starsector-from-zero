@@ -1,16 +1,15 @@
 {
 	"properties": [
-		{"id": "weight", "name": "Weight", "desc": "The frame's own weight. Modules add theirs."},
-		{"id": "fuel", "name": "Fuel efficiency", "desc": "Fuel burned per light-year for each point of weight."},
-		{"id": "stealth", "name": "Stealth", "desc": "Sensor profile, set by the frame's tier."},
-		{"id": "maintenance", "name": "Maintenance", "desc": "Supplies the frame itself uses each month."},
-		{"id": "engines", "name": "Engines", "desc": "How hard the frame pushes its fleet's drive bubble."}
+		{"id": "weight", "name": "Weight", "desc": "Weight of the frame without its modules."},
+		{"id": "fuel", "name": "Fuel efficiency", "desc": "Fuel use per light-year for each point of weight."},
+		{"id": "stealth", "name": "Stealth", "desc": "How visible the frame is to sensors, set by its tier."},
+		{"id": "maintenance", "name": "Maintenance", "desc": "Supplies the frame uses each month."},
+		{"id": "engines", "name": "Engines", "desc": "Thrust for your fleet's drive bubble."}
 	],
 	"weightMult": [1.3, 1.2, 1.1, 1.0, 0.92, 0.85, 0.77, 0.7],
 	"useMult": [1.5, 1.3, 1.15, 1.0, 0.87, 0.75, 0.62, 0.5],
 	"fuelPerWeight": 0.0025,
-	"#profile": "0.19.2 (FZ-93, the author: frames with 4000 weight had an insane sensor profile): a frame's profile is its tier's profile at Stealth C, like a base game civilian hull of that size (Buffalo 120, Colossus 180, Atlas 300), times useMult by its Stealth grade. Weight and modules do not count. Only the profileFrames most visible frames count, as the game counts only a fleet's five largest ships.",
-	"profileFrames": 5,
+	"#profile": "0.19.2 (FZ-93, the author: frames with 4000 weight had an insane sensor profile): a frame's profile is its tier's profile at Stealth C, like a base game civilian hull of that size (Buffalo 120, Colossus 180, Atlas 300), times useMult by its Stealth grade. Weight and modules do not count. 0.28.0 (FZ-115): only the 5 biggest ships or frames of a fleet count, all in one list (the game's own maxSensorShips).",
 	"#engineMult": "The frame's thrust: its tier's weight times frameThrust (fleet) times this, by Engines grade.",
 	"engineMult": [0.44, 0.56, 0.68, 0.8, 0.9, 1.0, 1.1, 1.2],
 	"#tiers": "0.19.0 (FZ-91, the author: higher frames have no price to pay, only materials, mostly ones taken from fighting those ships): credits false means an order costs no credits. Tier V takes Threat Processing Units, VI Shrouded Substrate, VII Fractal Fragments (fz_fractal_fragment, dropped by Omega ships). 0.27.0 (FZ-110, the author: 'frames should all sell at a loss, a very big one - maybe just flip it? So an ark costs 750k and sells for 165'): orderWorth is the order's goods at base game prices (RuntimeCheck adds them up); a frame sells for shop.sellFraction of all it costs to order. From tier V the goods are the whole price; a plus frame takes orderMult times as many.",
@@ -68,6 +67,7 @@
 	},
 	"#grid": "Cells on the picture, in pixels of the picture drawn 384 tall: cell is a cell's side, each bay its top left corner, columns and rows, and an optional mask (# a cell, . none).",
 	"#models": "0.19.0 (FZ-87, FZ-90, FZ-91): three frames per tier, each in its tier's look: two frames and a plus frame (plus: true, shown as III+), an upgraded one unlocked by the next tier's research node, never sold by merchants. Grids are one cell size per frame.",
+	"#unique": "0.28.0 (FZ-106, the author: 'I do want the unique frames'): a model with unique exists once a campaign, adrift under guard; it is never sold, ordered or researched. rule (Uniques), guard (Guards), place (Uniques.place), amount (the rule's number: a share or cells a month), start (cells open at first). desc says what the rule does.",
 	"models": [
 		{"id": "raft", "name": "Raft", "tier": 1, "price": 25000, "art": "raft",
 			"grades": {"weight": "D", "fuel": "E", "stealth": "C", "maintenance": "C", "engines": "E"},
@@ -213,7 +213,58 @@
 				{"x": 94.3, "y": 236.2, "cols": 2, "rows": 4},
 				{"x": 171.3, "y": 236.2, "cols": 2, "rows": 4},
 				{"x": 94.3, "y": 291.0, "cols": 2, "rows": 3},
-				{"x": 171.3, "y": 291.0, "cols": 2, "rows": 3}]}}
+				{"x": 171.3, "y": 291.0, "cols": 2, "rows": 3}]}},
+		{"id": "stowaway", "name": "Stowaway", "tier": 2, "price": 150000, "art": "stowaway",
+			"desc": "Doesn't count toward your frame limit.",
+			"unique": {"rule": "noLimit", "guard": "pirates", "place": "near"},
+			"grades": {"weight": "C", "fuel": "C", "stealth": "A", "maintenance": "B", "engines": "C"},
+			"grid": {"cell": 26.05, "bays": [
+				{"x": 25.4, "y": 158.8, "cols": 1, "rows": 6},
+				{"x": 77.7, "y": 81.0, "cols": 1, "rows": 9},
+				{"x": 129.3, "y": 81.0, "cols": 1, "rows": 9},
+				{"x": 180.5, "y": 158.8, "cols": 1, "rows": 6}
+			]}},
+		{"id": "icebreaker", "name": "Icebreaker", "tier": 3, "price": 400000, "art": "icebreaker",
+			"desc": "Protects your whole fleet from hyperspace storms, star coronas and pulsar beams.",
+			"unique": {"rule": "stormproof", "guard": "domain", "place": "any"},
+			"grades": {"weight": "D", "fuel": "C", "stealth": "D", "maintenance": "B", "engines": "A"},
+			"grid": {"cell": 24.04, "bays": [
+				{"x": 30.6, "y": 105.4, "cols": 10, "rows": 9, "mask": ["....##....", "....##....", "...####...", "...####...", "..######..", "..######..", ".########.", ".########.", "##########"]}
+			]}},
+		{"id": "patchwork", "name": "Patchwork", "tier": 4, "price": 1000000, "art": "patchwork",
+			"desc": "Modules: +5% for every different type of module on the frame. Different sizes of the same module count as one type.",
+			"unique": {"rule": "variety", "guard": "remnant", "place": "remnant", "amount": 0.05},
+			"grades": {"weight": "C", "fuel": "C", "stealth": "C", "maintenance": "D", "engines": "B"},
+			"grid": {"cell": 23.57, "bays": [
+				{"x": 12.2, "y": 180.9, "cols": 5, "rows": 5},
+				{"x": 156.6, "y": 62.5, "cols": 3, "rows": 4},
+				{"x": 153.4, "y": 181.0, "cols": 2, "rows": 6},
+				{"x": 12.3, "y": 83.5, "cols": 3, "rows": 3},
+				{"x": 108.0, "y": 62.0, "cols": 1, "rows": 4},
+				{"x": 224.8, "y": 180.7, "cols": 2, "rows": 3},
+				{"x": 24.0, "y": 324.4, "cols": 4, "rows": 1}
+			]}},
+		{"id": "carousel", "name": "Carousel", "tier": 5, "price": 975000, "orderMult": 1.3, "art": "carousel",
+			"desc": "All of its modules count as touching each other, so synergies work no matter where you place them.",
+			"unique": {"rule": "allTouch", "guard": "threat", "place": "threat"},
+			"grades": {"weight": "B", "fuel": "A", "stealth": "A", "maintenance": "C", "engines": "A"},
+			"grid": {"cell": 19.66, "bays": [
+				{"x": 19.3, "y": 71.2, "cols": 13, "rows": 13, "mask": ["...#######...", "..#########..", ".###########.", "#############", "####.....####", "####.....####", "####.....####", "####.....####", "####.....####", "#############", ".###########.", "..#########..", "...#######..."]}
+			]}},
+		{"id": "coral", "name": "Coral", "tier": 6, "price": 2015000, "orderMult": 1.3, "art": "coral",
+			"desc": "Still growing: +5 cells every month.",
+			"unique": {"rule": "grows", "guard": "shrouded", "place": "reef", "amount": 5, "start": 80},
+			"grades": {"weight": "A", "fuel": "B", "stealth": "A", "maintenance": "S", "engines": "B"},
+			"grid": {"cell": 16.41, "bays": [
+				{"x": 19.9, "y": 33.2, "cols": 16, "rows": 16, "mask": ["....######......", "...#########....", "..###########...", ".##############.", ".##############.", ".###############", ".###############", "################", "################", ".###############", ".###############", ".##############.", ".##############.", "..###########...", "...#########....", "....######......"]}
+			]}},
+		{"id": "boomerang", "name": "Boomerang", "tier": 7, "price": 2700000, "art": "boomerang",
+			"desc": "Adds the Go home ability, which returns your fleet to its home market from anywhere for 50% of the usual fuel. You can make any market your home while docked there.",
+			"unique": {"rule": "returns", "guard": "omega", "place": "outback", "amount": 0.5},
+			"grades": {"weight": "A", "fuel": "S", "stealth": "A", "maintenance": "A", "engines": "S"},
+			"grid": {"cell": 17.31, "bays": [
+				{"x": 14.7, "y": 57.9, "cols": 26, "rows": 19, "mask": ["............##............", "...........####...........", "..........######..........", ".........########.........", "........##########........", "......##############......", ".....################.....", "....##################....", "...####################...", "..######################..", ".########################.", "###########....###########", "#########........#########", "#######............#######", "#####................#####", "###....................###", "#........................#", "..........................", ".........................."]}
+			]}}
 	],
 	"shop": {
 		"refreshDays": 60,

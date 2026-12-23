@@ -1,7 +1,6 @@
 package fromzero.flotilla;
 
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -32,10 +31,6 @@ public final class Flotilla {
         public float weight;
         /** Fuel per light-year. */
         public float fuelUse;
-        /** 0.19.2 (FZ-93): the profiles of the Catalog profileFrames most visible frames only. */
-        public float profile;
-        /** 0.19.2: how many frames have a profile above 0, and how many of them count. */
-        public int profileOf, profileCounted;
         /** 0.5.0: supplies per month. */
         public float supplies;
         /** 0.5.0 (FZ-30): the frames' push in the drive bubble. */
@@ -108,7 +103,9 @@ public final class Flotilla {
             if (v != null) b += v;
         }
         // 0.11.0 (FZ-28): their captain's traits. 0.13.0: the frame's fittings and decisions.
-        return b + fromzero.captains.Captains.moduleBonus(f, m) + (loaded() ? Upgrades.get().moduleBonus(f, m) : 0f);
+        // 0.28.0 (FZ-106): the Patchwork's different modules.
+        return b + fromzero.frames.Uniques.variety(f) + fromzero.captains.Captains.moduleBonus(f, m)
+                + (loaded() ? Upgrades.get().moduleBonus(f, m) : 0f);
     }
 
     /** The frame's own weight, by its Weight grade (0.13.0: and its fittings and decisions). */
@@ -128,6 +125,47 @@ public final class Flotilla {
 
     public static float fuelUse(Frame f) {
         return Frame.fuelUse(weight(f), f.grade(Catalog.FUEL)) * Math.max(0f, 1f + upgrade(f, Upgrades.FUEL_USE));
+    }
+
+    /** 0.28.0 (FZ-115): one ship or frame and its sensor profile, as the game rounds it. */
+    public static final class Profile {
+        public final String name;
+        public final float value;
+        public final boolean frame;
+
+        public Profile(String name, float value, boolean frame) {
+            this.name = name;
+            this.value = Math.round(value);
+            this.frame = frame;
+        }
+    }
+
+    /** Every frame with a sensor profile above 0. */
+    public static List<Profile> profiles(List<Frame> frames) {
+        List<Profile> out = new ArrayList<>();
+        for (Frame f : frames) {
+            Profile p = new Profile(f.name, profile(f), true);
+            if (p.value > 0f) out.add(p);
+        }
+        return out;
+    }
+
+    /**
+     * 0.28.0 (FZ-115, the author: "Sensor detection = 5 biggest ships OR frames"): the {@code most} biggest profiles of
+     * ships and frames together, biggest first (a ship before a frame of the same size). Before, the five biggest frames
+     * came on top of the five biggest ships.
+     */
+    public static List<Profile> mostVisible(List<Profile> ships, List<Profile> frames, int most) {
+        List<Profile> all = new ArrayList<>(ships);
+        all.addAll(frames);
+        all.sort((a, b) -> Float.compare(b.value, a.value));
+        return new ArrayList<>(all.subList(0, Math.min(most, all.size())));
+    }
+
+    public static float sum(List<Profile> list) {
+        float s = 0f;
+        for (Profile p : list) s += p.value;
+        return s;
     }
 
     public static float profile(Frame f) {
@@ -231,9 +269,7 @@ public final class Flotilla {
         // 0.24.0 (FZ-100, Time-folded workshops): builds take a third of the time (buildSpeed 2: three times the work).
         // 0.25.1 (FZ-103): research's "every module" nodes and Grown modules count here too, as in effect().
         // 0.26.0 (FZ-104): times its amount (1 but for the Fragment Fab, whose crew does more).
-        return fab.type().output() * s * Math.max(0f, 1f + (f == null ? 0f : specBonus(f, fab) + traitBonus(f, fab))
-                + fromzero.research.Research.bonus("fabricate") + fromzero.research.Research.bonus("modules")
-                + fromzero.research.Perks.grown(fab) + fab.amountShare)
+        return fab.type().output() * s * lift(bonuses(f, fab, null))
                 * Math.max(1f, 1f + fromzero.research.Research.bonus("buildSpeed"));
     }
 
@@ -373,19 +409,33 @@ public final class Flotilla {
     }
 
     /**
+     * 0.28.0 (FZ-116, the author: "scan other effects for ... numbers that can stack so much? Add diminishing effects to
+     * those"): everything that makes one module do more, added up: its synergies, its frame's specialization, traits,
+     * captain, fittings and decisions, research, the months it has grown and the foreman who built it.
+     */
+    public static float bonuses(Frame f, Module m, List<Frame> all) {
+        float b = (f == null ? 0f : specBonus(f, m) + traitBonus(f, m))
+                // 0.10.0: research's "every module" nodes. 0.24.0 (FZ-100): what the module gained on its frame.
+                + fromzero.research.Research.bonus("modules") + fromzero.research.Perks.grown(m) + m.amountShare;
+        // A Module Fab has no synergies of its own; research makes it faster.
+        if (m.type().isFabricator()) return b + fromzero.research.Research.bonus("fabricate");
+        // 0.27.0: Two shifts and Production lines (FZ-110).
+        return b + bonus(f, m, all) + fromzero.research.Perks.works(f, m);
+    }
+
+    /** What {@link #bonuses} come to: in full up to modules.json bonusFull, less and less above it. 1 is no change. */
+    public static float lift(float bonuses) {
+        return Math.max(0f, 1f + Modules.diminish(false, Modules.get().bonusFull, bonuses));
+    }
+
+    /**
      * What the module adds now: its amount, lifted by its synergies and its frame's specialization, plus the synergies'
      * flat amounts, times its strength.
      */
     public static float effect(Frame f, Module m, List<Frame> all) {
         Modules.Type t = m.type();
         if (t == null) return 0f;
-        // 0.10.0: research's "every module" nodes lift the same way (labs and fabricators too: their points and speed).
-        // 0.24.0 (FZ-100, Grown modules): what the module gained on its frame.
-        float lift = 1f + bonus(f, m, all) + specBonus(f, m) + traitBonus(f, m)
-                + fromzero.research.Research.bonus("modules") + fromzero.research.Perks.grown(m)
-                // 0.27.0: Two shifts and Production lines (FZ-110); the foreman who built it (FZ-113).
-                + fromzero.research.Perks.works(f, m) + m.amountShare;
-        float base = t.amount * lift + flat(f, m, all);
+        float base = t.amount * lift(bonuses(f, m, all)) + flat(f, m, all);
         // 0.27.0: Fractal works (0.27.2: the fleet's biggest production module).
         if (Modules.get().produces(t) && fromzero.research.Perks.fractal(all) == m) base *= 2f;
         // 0.17.0 (FZ-80): an AI core in a storage module: its flat amount, then its multiplier.
@@ -419,13 +469,10 @@ public final class Flotilla {
 
     public static Totals totals(List<Frame> frames) {
         Totals t = new Totals();
-        List<Float> profiles = new ArrayList<>();
         for (Frame f : frames) {
             t.housing += frameHousing(f);
             t.weight += weight(f);
             t.fuelUse += fuelUse(f);
-            float p = profile(f);
-            if (p > 0f) profiles.add(p);
             t.supplies += supplies(f);
             t.thrust += thrust(f);
             // 0.13.0 (FZ-46): Auxiliary Fuel Tanks and the like.
@@ -479,11 +526,6 @@ public final class Flotilla {
         t.supplies *= Math.max(0f, 1f - t.maintenance / 100f);
         t.fuelUse *= Math.max(0f, 1f - t.recycle / 100f);
         t.thrust *= 1f + t.mixture / 100f;
-        // 0.19.2 (FZ-93): the game counts a fleet's five largest ship profiles; the frames do the same.
-        profiles.sort(Collections.reverseOrder());
-        t.profileOf = profiles.size();
-        t.profileCounted = Math.min(profiles.size(), Catalog.get().profileFrames);
-        for (int i = 0; i < t.profileCounted; i++) t.profile += profiles.get(i);
         t.sensor = Math.round(t.sensor);
         t.cargo = Math.round(t.cargo);
         t.shieldedCargo = Math.min(t.cargo, Math.round(t.shieldedCargo));

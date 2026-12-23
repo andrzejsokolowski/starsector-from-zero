@@ -17,7 +17,7 @@ import fromzero.frames.Frames;
  * 0.24.0 (FZ-100, the author's pick of 2026-12-21): research effects that are rules rather than numbers. Each reads a
  * research bonus stat (research.json): above 0 means the node is done.
  * <ul>
- * <li>{@code silentHulls} (Threat): while Go Dark is on, the frames add no sensor profile ({@code FleetRules}).</li>
+ * <li>{@code silentHulls} (Threat): while Go Dark is on, only ships count for the sensor profile ({@code FleetRules}).</li>
  * <li>{@code silentDrive} (Shrouded): Go Dark moves the fleet at half its ships' burn, so the ships get twice the drive
  * bubble's burn while it is on: the fleet still counts as slow-moving and keeps the bubble's full burn.</li>
  * <li>{@code phaseHolds} (Omega): in hyperspace the modules weigh nothing for the drive bubble.</li>
@@ -110,7 +110,7 @@ public final class Perks {
         if (on("officerSchool") && (clock.getCycle() * 12 + clock.getMonth()) % 6 == 0) {
             java.util.List<String> raised = officerSchool(fromzero.captains.Captains.hired());
             if (!raised.isEmpty() && Global.getSector().getCampaignUI() != null) {
-                Global.getSector().getCampaignUI().addMessage("Officer school: " + String.join(", ", raised) + ".");
+                Global.getSector().getCampaignUI().addMessage("Officer school improved your captains' skills. " + String.join(" ", raised));
             }
         }
     }
@@ -121,7 +121,7 @@ public final class Perks {
     public static final int SCHOOL_MAX = 5;
 
     /**
-     * Officer school: each captain's worst skill goes up one grade, up to A. Returns "name: skill to grade" for each raised.
+     * Officer school: each captain's worst skill goes up one grade, up to A. Returns "Name now has B in Piloting." for each raised.
      */
     public static java.util.List<String> officerSchool(java.util.List<fromzero.captains.Captain> captains) {
         java.util.List<String> out = new java.util.ArrayList<>();
@@ -139,7 +139,7 @@ public final class Perks {
                 c.charisma++;
                 skill = "Charisma";
             }
-            out.add(c.name() + " " + skill + " " + fromzero.frames.Catalog.grade(low + 1));
+            out.add(c.name() + " now has " + fromzero.frames.Catalog.grade(low + 1) + " in " + skill + ".");
         }
         return out;
     }

@@ -46,7 +46,7 @@ public final class Rares {
     /** The module touches one with this rule. */
     public static boolean touches(Frame f, Module m, String rule) {
         if (f == null || m == null) return false;
-        for (Module o : f.modules()) if (is(o, rule) && Grid.touching(o, m)) return true;
+        for (Module o : f.modules()) if (is(o, rule) && Grid.touching(f, o, m)) return true;
         return false;
     }
 
@@ -66,7 +66,7 @@ public final class Rares {
         Module best = null;
         for (Module o : f.modules()) {
             Modules.Type t = o.type();
-            if (t == null || isRule(t) || !Grid.touching(mirror, o)) continue;
+            if (t == null || isRule(t) || !Grid.touching(f, mirror, o)) continue;
             if (best == null || t.size() > best.type().size()) best = o;
         }
         return best;
@@ -96,7 +96,7 @@ public final class Rares {
         String best = m.core;
         if (is(m, SHARE_CORE) || !mods.takesCore(m.type())) return best;
         for (Module o : f.modules()) {
-            if (o == m || o.core == null || !is(o, SHARE_CORE) || !Grid.touching(o, m)) continue;
+            if (o == m || o.core == null || !is(o, SHARE_CORE) || !Grid.touching(f, o, m)) continue;
             if (rank(mods, o.core) > rank(mods, best)) best = o.core;
         }
         return best;

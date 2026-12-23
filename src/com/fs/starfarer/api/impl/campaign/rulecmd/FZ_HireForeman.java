@@ -27,7 +27,7 @@ public class FZ_HireForeman extends BaseCommandPlugin {
         }
         Global.getSoundPlayer().playUISound("ui_upgrade_industry", 1f, 1f);
         String fee = Misc.getDGSCredits(d.hire);
-        dialog.getTextPanel().addPara("You paid " + fee + ". " + d.name() + " works for you now.", Misc.getTextColor(),
+        dialog.getTextPanel().addPara("You paid " + fee + ", and " + d.name() + " now works for you.", Misc.getTextColor(),
                 Misc.getHighlightColor(), fee);
         return true;
     }

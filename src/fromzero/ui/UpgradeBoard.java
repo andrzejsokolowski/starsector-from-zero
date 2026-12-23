@@ -47,7 +47,7 @@ final class UpgradeBoard {
         p.section("Fittings " + on.size() + " of " + slots, x, y, w);
         // 0.15.0 (FZ-71, the author: "remove "fit or remove them while docked" text to be "Requires dock"").
         // 0.18.7 (FZ-92): the count from fittings.json (one on every tier since 0.18.1, FZ-86), not a fixed sentence.
-        p.tip(x, y, w, Canvas.SECTION_H, "Upgrades outside the frame's holds. This frame takes "
+        p.tip(x, y, w, Canvas.SECTION_H, "Fittings are upgrades that don't take up space in the frame's holds. This frame has room for "
                 + (slots == 1 ? "one fitting." : slots + " fittings."), "Requires dock.");
         y += Canvas.SECTION_H + 4f;
         for (Upgrades.Fitting ft : on) {
@@ -59,7 +59,7 @@ final class UpgradeBoard {
             p.button(key, key.equals(armed) ? "Sure?" : "Remove", x + w - SIDE + 4f, y, SIDE - 4f, 26f, why == null);
             float back = Upgrades.refund(f, ft);
             p.tip(x + w - SIDE + 4f, y, SIDE - 4f, 26f, why != null ? why
-                    : "Take it off" + (back > 0f ? " for " + Misc.getDGSCredits(back) + " back." : "."));
+                    : "Takes it off the frame." + (back > 0f ? " You'll get " + Misc.getDGSCredits(back) + " back." : ""));
             y += ROW;
         }
         if (on.size() < slots) {
@@ -75,7 +75,7 @@ final class UpgradeBoard {
         p.tip(x, y, w, Canvas.SECTION_H, decisionsHelp(c));
         y += Canvas.SECTION_H + 4f;
         if (c == null) {
-            p.text("A frame needs a captain to take decisions.", Misc.getGrayColor(), x, y, w);
+            p.text("This frame needs a captain to make decisions.", Misc.getGrayColor(), x, y, w);
             y += 22f;
         }
         for (int i = 0; i < taken.size(); i++) {
@@ -83,17 +83,17 @@ final class UpgradeBoard {
             boolean active = i < dslots;
             p.text(d.name, active ? Misc.getTextColor() : Misc.getGrayColor(), x, y + 4f, w - SIDE);
             List<String> tip = new ArrayList<>(lineTexts(d.effect, f));
-            if (!active) tip.add("Not working: their captain's Charisma holds no more decisions.");
+            if (!active) tip.add("This decision isn't working because the captain's Charisma is too low for this many decisions.");
             p.tip(x, y, w - SIDE, 26f, tip.toArray(new String[0]));
             int days = Upgrades.daysLeft(f, d);
-            p.button("upg_lift:" + d.id, days > 0 ? days + (days == 1 ? " day" : " days") : "Lift", x + w - SIDE + 4f,
+            p.button("upg_lift:" + d.id, days > 0 ? days + (days == 1 ? " day" : " days") : "Undo", x + w - SIDE + 4f,
                     y, SIDE - 4f, 26f, days == 0);
-            p.tip(x + w - SIDE + 4f, y, SIDE - 4f, 26f, days > 0 ? "It can be lifted in " + days
-                    + (days == 1 ? " day." : " days.") : "Lift this decision.");
+            p.tip(x + w - SIDE + 4f, y, SIDE - 4f, 26f, days > 0 ? "You can undo it in " + days
+                    + (days == 1 ? " day." : " days.") : "Undoes this decision.");
             y += ROW;
         }
         if (c != null && taken.size() < dslots) {
-            p.toggle("upg_pick:" + DECISIONS, "Take a decision", x, y, w, 28f, DECISIONS.equals(picking));
+            p.toggle("upg_pick:" + DECISIONS, "Make a decision", x, y, w, 28f, DECISIONS.equals(picking));
             y += 34f;
         }
         return y + 4f;
@@ -101,12 +101,12 @@ final class UpgradeBoard {
 
     private static String[] decisionsHelp(Captain c) {
         List<String> out = new ArrayList<>();
-        out.add("Decisions trade one thing for another on this frame. Its captain's Charisma decides how many it holds:"
-                + " F none, E to C one, B and A two, S three.");
+        out.add("Every decision makes something on this frame better and something else worse. The captain's Charisma"
+                + " decides how many you can make: none at F, one at E to C, two at B and A, and three at S.");
         if (c != null) {
-            out.add(c.name() + ": Charisma " + Captains.letter(c, CaptainDefs.CHARISMA) + ".");
+            out.add(c.name() + " has " + Captains.letter(c, CaptainDefs.CHARISMA) + " in Charisma.");
         }
-        out.add("A decision stays at least " + Math.round(Upgrades.get().lockDays) + " days before it can be lifted.");
+        out.add("You can't undo a decision for the first " + Math.round(Upgrades.get().lockDays) + " days.");
         return out.toArray(new String[0]);
     }
 
@@ -123,6 +123,9 @@ final class UpgradeBoard {
         int cols = Math.max(2, Math.min(3, (int) ((w + gap) / (340f + gap))));
         float cardW = (w - gap * (cols - 1)) / cols;
         float cardH = fittings ? 184f : 104f;
+        // 0.28.0 (FZ-114): no taller than the page has room for.
+        int rows = ((fittings ? Upgrades.get().fittings.size() : Upgrades.get().decisions.size()) + cols - 1) / cols;
+        cardH = Math.min(cardH, (h - 40f - gap * (rows - 1)) / rows);
         int i = 0;
         if (fittings) {
             for (Upgrades.Fitting ft : Upgrades.get().fittings.values()) {
@@ -159,7 +162,7 @@ final class UpgradeBoard {
             p.text(why, Misc.getNegativeHighlightColor(), x + 10f, by - 26f, w - 20f);
         }
         String key = "upg_fit:" + ft.id;
-        p.button(key, fitted ? "Fitted" : "Fit", x + w - 110f, by, 100f, 30f, why == null);
+        p.button(key, fitted ? "Installed" : "Install", x + w - 110f, by, 100f, 30f, why == null);
         if (why != null && !fitted) p.tip(x + w - 110f, by, 100f, 30f, why);
     }
 
@@ -174,7 +177,7 @@ final class UpgradeBoard {
         String why = Upgrades.cannotTake(f, d);
         boolean taken = f.decisions().contains(d.id);
         float by = y + 8f;
-        p.button("upg_take:" + d.id, taken ? "Taken" : "Take", x + w - 110f, by, 100f, 28f, why == null);
+        p.button("upg_take:" + d.id, taken ? "Active" : "Choose", x + w - 110f, by, 100f, 28f, why == null);
         if (why != null && !taken) p.tip(x + w - 110f, by, 100f, 30f, why);
     }
 
@@ -206,7 +209,7 @@ final class UpgradeBoard {
             if (why != null) {
                 p.say(why, Misc.getNegativeHighlightColor());
             } else if (Upgrades.fit(f, ft)) {
-                p.say(ft.name + " fitted on " + f.name + ".", Misc.getPositiveHighlightColor());
+                p.say(ft.name + " installed on " + f.name + ".", Misc.getPositiveHighlightColor());
                 if (u.fittingsOn(f).size() >= u.fittingSlots(f)) picking = null;
             }
         } else if (a.startsWith("upg_unfit:")) {
@@ -219,7 +222,7 @@ final class UpgradeBoard {
             armed = null;
             float back = Upgrades.refund(f, ft);
             if (Upgrades.remove(f, ft)) {
-                p.say(ft.name + " removed from " + f.name + (back > 0f ? ", " + Misc.getDGSCredits(back) + " back." : "."),
+                p.say(ft.name + " removed from " + f.name + (back > 0f ? ". You got " + Misc.getDGSCredits(back) + " back." : "."),
                         Misc.getHighlightColor());
             }
         } else if (a.startsWith("upg_take:")) {
@@ -229,7 +232,7 @@ final class UpgradeBoard {
             if (why != null) {
                 p.say(why, Misc.getNegativeHighlightColor());
             } else if (Upgrades.take(f, d)) {
-                p.say(d.name + " on " + f.name + ".", Misc.getPositiveHighlightColor());
+                p.say(d.name + " is now active on " + f.name + ".", Misc.getPositiveHighlightColor());
                 if (u.decisionsOn(f).size() >= u.decisionSlots(f)) picking = null;
             }
         } else if (a.startsWith("upg_lift:")) {
@@ -237,7 +240,7 @@ final class UpgradeBoard {
             if (d == null) return true;
             String why = Upgrades.cannotLift(f, d);
             if (why != null) p.say(why, Misc.getNegativeHighlightColor());
-            else if (Upgrades.lift(f, d)) p.say(d.name + " lifted on " + f.name + ".", Misc.getHighlightColor());
+            else if (Upgrades.lift(f, d)) p.say(d.name + " is no longer active on " + f.name + ".", Misc.getHighlightColor());
         }
         return true;
     }

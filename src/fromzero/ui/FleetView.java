@@ -90,8 +90,8 @@ final class FleetView {
             p.tip(x, wy, w, y - wy, weightLines(weight));
         } else {
             y = line(p, FrameCard.WEIGHT_ICON, "Frames " + Canvas.red(FrameCard.num(t.weight)), x, y, w);
-            p.tip(x, by, w, y - by, "Burn " + FrameCard.num(burn) + ": your slowest ship's.",
-                    "Drive bubble burn is off in the From Zero settings.");
+            p.tip(x, by, w, y - by, "Your fleet moves at the burn of its slowest ship, which is " + FrameCard.num(burn) + ".",
+                    "Drive bubble burn is turned off in LunaLib.");
         }
         y += 6f;
 
@@ -102,8 +102,8 @@ final class FleetView {
         float sy = y;
         y = line(p, FrameCard.SUPPLIES_ICON, FrameCard.one(t.supplies) + " / month", x, y, w);
         y = line(p, FrameCard.FUEL_ICON, FrameCard.one(t.fuelUse) + " / ly", x, y, w);
-        p.tip(x, sy, w, y - sy, "Supplies your frames use a month (each frame's own maintenance) and fuel they burn per"
-                + " light-year (by their weight).");
+        p.tip(x, sy, w, y - sy, "The supplies your frames use each month and the fuel they burn per light-year."
+                + " Heavier frames burn more fuel.");
         y += 6f;
         p.section("Capacity", x, y, w);
         y += Canvas.SECTION_H + 6f;
@@ -122,18 +122,16 @@ final class FleetView {
         y += Canvas.SECTION_H + 6f;
         sy = y;
         y = line(p, FrameCard.SENSOR_ICON, Canvas.green("+" + FrameCard.num(t.sensor)), x, y, w);
-        y = line(p, FrameCard.PROFILE_ICON, FrameCard.num(t.profile), x, y, w);
-        // 0.19.2 (FZ-93): profile by each frame's size, the most visible frames only.
-        String profileLine = t.profileOf > t.profileCounted
-                ? "Sensor profile of your " + t.profileCounted + " most visible frames. The other "
-                        + (t.profileOf - t.profileCounted) + " add none."
-                : "Sensor profile your frames add (set by each frame's tier).";
         fromzero.flotilla.Modules mods = fromzero.flotilla.Modules.get();
         float sensorFull = mods.supportFull(fromzero.flotilla.Modules.SENSOR);
-        p.tip(x, sy, w, y - sy, "Sensor range your modules add" + (t.sensorSum > sensorFull
-                ? ": +" + FrameCard.num(t.sensor) + " from +" + FrameCard.num(t.sensorSum) + ". Past +" + FrameCard.num(sensorFull)
-                        + ", more Radar Arrays still help, but less."
-                : "."), profileLine);
+        p.tip(x, sy, w, y - sy, "The sensor range your modules add to your fleet." + (t.sensorSum > sensorFull
+                ? " Your Radar Arrays add up to +" + FrameCard.num(t.sensorSum) + ", but everything above +"
+                        + FrameCard.num(sensorFull) + " counts for less, so you get +" + FrameCard.num(t.sensor) + "."
+                : ""));
+        // 0.28.0 (FZ-115): the whole fleet's profile, from its 5 biggest ships or frames, as the game shows it.
+        sy = y;
+        y = line(p, FrameCard.PROFILE_ICON, FrameCard.num(baseProfile() + Flotilla.sum(FleetRules.lastVisible)), x, y, w);
+        p.tip(x, sy, w, y - sy, profileLines());
         // 0.20.0 (FZ-34): what the fleet support modules do for every ship and frame.
         if (t.maintenance > 0 || t.recycle > 0 || t.mixture > 0 || t.salvage > 0) {
             y += 6f;
@@ -141,16 +139,16 @@ final class FleetView {
             y += Canvas.SECTION_H + 6f;
             sy = y;
             java.util.List<String> tip = new java.util.ArrayList<>();
-            tip.add("What your fleet support modules do for the whole fleet. Each counts in full up to a point; past it,"
-                    + " more modules still help, but less and less:");
+            tip.add("The bonuses your fleet support modules give your whole fleet. The more of the same bonus you have,"
+                    + " the less each new module adds.");
             if (t.maintenance > 0) {
                 y = line(p, FrameCard.SUPPLIES_ICON, Canvas.green("-" + FrameCard.short1(t.maintenance) + "% supplies"), x, y, w);
-                tip.add(supportLine("Supplies a month, every ship and frame", "-", t.maintenance, t.maintenanceSum,
+                tip.add(supportLine("Monthly supplies for every ship and frame", "-", t.maintenance, t.maintenanceSum,
                         mods.supportFull(fromzero.flotilla.Modules.MAINTENANCE)));
             }
             if (t.recycle > 0) {
                 y = line(p, FrameCard.FUEL_ICON, Canvas.green("-" + FrameCard.short1(t.recycle) + "% fuel use"), x, y, w);
-                tip.add(supportLine("Fuel per light-year, every ship and frame", "-", t.recycle, t.recycleSum,
+                tip.add(supportLine("Fuel use for every ship and frame", "-", t.recycle, t.recycleSum,
                         mods.supportFull(fromzero.flotilla.Modules.RECYCLE)));
             }
             if (t.mixture > 0) {
@@ -175,7 +173,7 @@ final class FleetView {
         y = line(p, FrameCard.EMBARKED_ICON, crew, x, y, w);
         p.text("Pay: " + Misc.getDGSCredits(Crew.monthlySalary()) + " a month", Misc.getTextColor(), x, y + 2f, w);
         y += 22f;
-        p.tip(x, sy, w, y - sy, "Embarked crew / crew your modules need, and what they are paid a month.");
+        p.tip(x, sy, w, y - sy, "How many embarked crew you have, how many your modules need, and what you pay them each month.");
 
         // 0.10.0 (FZ-36): research a day and what it goes to.
         if (y + 70f < bottom) {
@@ -187,11 +185,11 @@ final class FleetView {
             y = line(p, FrameCard.commodityIcon("gamma_core"), (rate > 0f ? Canvas.green("+" + FrameCard.one(rate))
                     : Canvas.red("0")) + " a day", x, y, w);
             java.util.List<fromzero.research.ResearchJob> q = fromzero.research.Research.queue();
-            String now = q.isEmpty() ? "Nothing in the queue." : fromzero.research.Research.name(q.get(0));
+            String now = q.isEmpty() ? "The queue is empty." : fromzero.research.Research.name(q.get(0));
             com.fs.starfarer.api.ui.LabelAPI l = p.text(now, q.isEmpty() ? Misc.getGrayColor() : Misc.getTextColor(),
                     x, y + 2f, w);
             y += Math.max(20f, l.autoSizeToWidth(w).getHeight()) + 2f;
-            p.tip(x, sy, w, y - sy, "Research points your labs earn a day, and what they go to (the Research page).");
+            p.tip(x, sy, w, y - sy, "How many research points your labs earn each day, and what they're researching now.");
         }
 
         // 0.15.0 (FZ-31 Changes, the author: "place that drive bubble upgrade on the right permanently"): the drive
@@ -239,12 +237,12 @@ final class FleetView {
         String tier = Catalog.roman(b.maxTier(now));
         // 0.18.4 (FZ-81, "Ratio-based burn"): each tier also raises the base burn.
         String burn = Catalog.get().bubbleBurn > 0f
-                ? "base burn " + Canvas.yellow(FrameCard.num(Flotilla.bubbleBase(now))) + ", and " : "";
-        com.fs.starfarer.api.ui.LabelAPI l = p.marked("Tier " + Canvas.yellow(tier) + ": " + burn
-                + "your fleet can hold frames up to tier " + tier + ".", Misc.getTextColor(), x, y, w);
+                ? " It gives a base burn of " + Canvas.yellow(FrameCard.num(Flotilla.bubbleBase(now))) + "." : "";
+        com.fs.starfarer.api.ui.LabelAPI l = p.marked("Your drive bubble is tier " + Canvas.yellow(tier)
+                + ", so your fleet can hold frames up to tier " + tier + "." + burn, Misc.getTextColor(), x, y, w);
         y += Math.max(18f, l.autoSizeToWidth(w).getHeight()) + 10f;
         if (now >= b.topClass()) {
-            p.text("Your drive bubble is at its top tier.", Misc.getGrayColor(), x, y, w);
+            p.text("Your drive bubble can't be upgraded any further.", Misc.getGrayColor(), x, y, w);
             return;
         }
         int next = now + 1;
@@ -253,8 +251,9 @@ final class FleetView {
         p.section("Upgrade to tier " + nextTier, x, y, w);
         y += Canvas.SECTION_H + 8f;
         float more = Flotilla.bubbleBase(next) - Flotilla.bubbleBase(now);
-        com.fs.starfarer.api.ui.LabelAPI gain = p.marked(more > 0f ? "Base burn " + Canvas.green("+" + FrameCard.num(more))
-                + ", and tier " + nextTier + " frames." : "Your fleet can hold frames up to tier " + nextTier + ".",
+        com.fs.starfarer.api.ui.LabelAPI gain = p.marked(more > 0f ? "Your base burn goes up by " + Canvas.green(FrameCard.num(more))
+                + ", and your fleet can hold frames up to tier " + nextTier + "."
+                : "Your fleet can hold frames up to tier " + nextTier + ".",
                 Misc.getTextColor(), x, y, w);
         y += Math.max(18f, gain.autoSizeToWidth(w).getHeight()) + 8f;
         y += FrameCard.costIcons(p, cost, pl, x, y, w) + 8f;
@@ -270,7 +269,7 @@ final class FleetView {
             if (why != null) {
                 p.say(why, Misc.getNegativeHighlightColor());
             } else if (fromzero.frames.Bubble.upgrade()) {
-                p.say("Drive bubble upgraded to tier " + Catalog.roman(fromzero.frames.Bubble.maxTierNow()) + ".",
+                p.say("Your drive bubble is now tier " + Catalog.roman(fromzero.frames.Bubble.maxTierNow()) + ".",
                         Misc.getPositiveHighlightColor());
             }
             return true;
@@ -312,7 +311,7 @@ final class FleetView {
             }
         }
         if (more > 0) out.add("    and " + more + " more");
-        out.add("Bonuses come from synergies, set bonuses, traits, captains, decisions and research.");
+        out.add("The bonuses come from synergies, specializations, traits, captains, decisions and research.");
         return out.toArray(new String[0]);
     }
     /**
@@ -329,7 +328,7 @@ final class FleetView {
                 : Canvas.red(String.valueOf(change))) + ".");
         List<String> after = otherEffects(fleet);
         if (!after.isEmpty()) {
-            out.add("Then, on your whole fleet:");
+            out.add("These also affect your whole fleet:");
             out.addAll(after);
         }
         return out.toArray(new String[0]);
@@ -341,6 +340,29 @@ final class FleetView {
         } catch (RuntimeException e) {
             return name.length() * 7f;
         }
+    }
+
+    /** What every fleet's sensor profile starts from. */
+    private static float baseProfile() {
+        return Global.getSettings().getFloat("sensorRangeBase");
+    }
+
+    /** 0.28.0 (FZ-115): what makes up the fleet's sensor profile, and what keeps the frames out of it now. */
+    private static String[] profileLines() {
+        List<String> out = new ArrayList<>();
+        List<Flotilla.Profile> seen = FleetRules.lastVisible;
+        out.add("Sensor profile " + Canvas.yellow(FrameCard.num(baseProfile() + Flotilla.sum(seen))) + ":");
+        out.add("    Every fleet: " + FrameCard.num(baseProfile()));
+        for (Flotilla.Profile s : seen) {
+            out.add("    " + s.name + (s.frame ? " (frame): " : " (ship): ") + FrameCard.num(s.value));
+        }
+        out.add("Only your " + Global.getSettings().getInt("maxSensorShips") + " biggest ships or frames count.");
+        if (fromzero.research.Perks.silentNow()) {
+            out.add(Canvas.green("Silent hulls") + ": your frames don't count while Go Dark is on.");
+        } else if (fromzero.research.Perks.sentryNow()) {
+            out.add(Canvas.green("Swarm sentries") + ": your frames don't count while your fleet isn't moving.");
+        }
+        return out.toArray(new String[0]);
     }
 
     /** 0.11.1: what makes up the base burn: frames.json baseBurn, research, and fleetwide flat bonuses (skills). */
@@ -360,8 +382,8 @@ final class FleetView {
                 if (v != 0f) out.add("    " + name(e) + ": " + colored((v > 0 ? "+" : "") + FrameCard.one(v), v > 0));
             }
         }
-        out.add(Catalog.get().bubbleBurn > 0f ? "Drive bubble upgrades, research and skills raise it."
-                : "Research and skills raise it.");
+        out.add(Catalog.get().bubbleBurn > 0f ? "You can raise it with drive bubble upgrades, research and skills."
+                : "You can raise it with research and skills.");
         return out.toArray(new String[0]);
     }
 
@@ -371,10 +393,10 @@ final class FleetView {
         List<String> out = new ArrayList<>();
         String sign = change >= 0 ? Canvas.green("+" + change) : Canvas.red(String.valueOf(change));
         if (weight <= 0f) {
-            out.add("No frames to push: " + sign + " burn.");
+            out.add("You have no frames, so your extra burn is " + sign + ".");
         } else {
-            out.add("Thrust " + FrameCard.num(thrust) + " is " + FrameCard.two(thrust / weight) + " times the weight "
-                    + FrameCard.num(weight) + ": " + sign + " burn.");
+            out.add("Your thrust (" + FrameCard.num(thrust) + ") is " + FrameCard.two(thrust / weight) + " times your weight ("
+                    + FrameCard.num(weight) + "), which gives you " + sign + " burn.");
         }
         // 0.22.0 (FZ-81 Changes 3): the steps from frames.json, written as "1.2x +1, 1.65x +2, ...".
         StringBuilder steps = new StringBuilder();
@@ -383,7 +405,7 @@ final class FleetView {
             steps.append(FrameCard.two(c.burnSteps[i]).replaceAll("0+$", "").replaceAll("\\.$", "")).append("x +").append(i + 1);
         }
         out.add("Thrust over weight: " + steps + ".");
-        out.add("Weight over thrust: the same steps down, to -" + c.maxBurnLoss + ".");
+        out.add("If your weight is higher than your thrust, you lose burn in the same steps, down to -" + c.maxBurnLoss + ".");
         return out.toArray(new String[0]);
     }
 
@@ -423,13 +445,13 @@ final class FleetView {
         // 0.20.0 (FZ-34): Fuel Mixers lift every frame's engines.
         float mix = Flotilla.totals(Frames.owned()).mixture;
         if (mix > 0f) out.add("    Fuel Mixers: " + Canvas.green("+" + FrameCard.short1(mix) + "%") + " on the frames' engines");
-        if (Frames.owned().isEmpty()) out.add("    No frames.");
+        if (Frames.owned().isEmpty()) out.add("    You have no frames.");
         // 0.18.4 (FZ-81): what counts is thrust divided by weight.
         float w = FleetRules.lastFrameWeight;
         if (w > 0f) {
             float r = thrust / w;
-            out.add("That is " + (r >= 1f ? Canvas.green(FrameCard.two(r)) : Canvas.red(FrameCard.two(r)))
-                    + " times your frames' weight " + Canvas.red(FrameCard.num(w)) + ".");
+            out.add("That's " + (r >= 1f ? Canvas.green(FrameCard.two(r)) : Canvas.red(FrameCard.two(r)))
+                    + " times the weight of your frames (" + Canvas.red(FrameCard.num(w)) + ").");
         }
         return out.toArray(new String[0]);
     }
@@ -450,7 +472,7 @@ final class FleetView {
             out.add("    " + f.name + ": frame " + FrameCard.num(own) + " + modules " + FrameCard.num(all - own) + " = "
                     + Canvas.red(FrameCard.num(all)));
         }
-        if (Frames.owned().isEmpty()) out.add("    No frames.");
+        if (Frames.owned().isEmpty()) out.add("    You have no frames.");
         else if (phase) out.add("    Phase holds: modules weigh nothing in hyperspace.");
         return out.toArray(new String[0]);
     }
@@ -497,13 +519,14 @@ final class FleetView {
     }
 
     /**
-     * 0.20.1 (FZ-34 Changes): "Supplies a month, every ship and frame: -12% (in full up to -25%)." or, past that point,
-     * "...: -35.9% from -37.7% (less past -25%)."
+     * 0.20.1 (FZ-34 Changes): "Monthly supplies for every ship and frame: -12%." or, past the point where it counts in
+     * full, "...: -35.9%. Your modules add up to -37.7%, but everything above -25% counts for less."
      */
     private static String supportLine(String what, String sign, float v, float sum, float full) {
         String head = what + ": " + Canvas.green(sign + FrameCard.short1(v) + "%");
-        if (sum <= full) return head + " (in full up to " + sign + FrameCard.short1(full) + "%).";
-        return head + " from " + sign + FrameCard.short1(sum) + "% (less past " + sign + FrameCard.short1(full) + "%).";
+        if (sum <= full) return head + ".";
+        return head + ". Your modules add up to " + sign + FrameCard.short1(sum) + "%, but everything above " + sign
+                + FrameCard.short1(full) + "% counts for less.";
     }
 
     private static float line(FromZeroPage.Panel p, String icon, String text, float x, float y, float w) {

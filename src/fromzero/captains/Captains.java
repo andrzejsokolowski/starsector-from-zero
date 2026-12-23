@@ -276,8 +276,8 @@ public final class Captains {
 
     /** Why a captain cannot be hired now, or null. */
     public static String cannotHire(Captain c) {
-        if (!forHire().contains(c)) return "Not for hire.";
-        if (Leader.dock() == null) return "Hire while docked at a market with a spaceport or station.";
+        if (!forHire().contains(c)) return "They aren't for hire anymore.";
+        if (Leader.dock() == null) return "You can only hire captains while docked at a market with a spaceport or station.";
         if (Leader.credits() < fee(c)) return "You need " + fromzero.req.Requirement.num(fee(c)) + " credits.";
         return null;
     }

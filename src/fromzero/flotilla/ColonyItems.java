@@ -61,7 +61,7 @@ public final class ColonyItems {
             if (GamePlayer.INSTANCE.items(c.id) > 0) return null;
             names.add(name(c.id));
         }
-        return "Takes a colony item: " + String.join(" or ", names) + ". You have none in your cargo.";
+        return "You can put " + String.join(" or ", names) + " in this module, but you don't have one in your cargo.";
     }
 
     /** The next choice after the module's item: none, then each one in your cargo. Returns the new item's id, or null. */

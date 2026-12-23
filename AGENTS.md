@@ -1049,3 +1049,37 @@ at most"):
   station 3.7 of the six that can be there, half of them 2.1, the 8 Remnant battlestations 1.1 of two, four Tesseracts 0.4 of two.
 - The Antimatter Tank is the Compressed Fuel Tank (`compressed_tank`): the author, "the tanks in starsector already hold
   antimatter fuel by default".
+
+0.28.0 (FZ-106 unique frames, FZ-114 texts, FZ-115 to FZ-117):
+
+- Unique frames (FZ-106): six, one a tier from II to VII, each once a campaign; the author wants no more without being asked first.
+  Models in frames.json with a `unique` block (rule, amount, guard, place). `frames/Uniques` has the rules, places, leads and
+  home, `frames/Guards` the six guard groups and the fight run from the frame's own dialog, `frames/UniqueFrameIntel` the Intel
+  entries, `abilities/GoHomeAbility` Go home (data/campaign/abilities.csv).
+- Places: Stowaway, Icebreaker and Patchwork in normal systems. Hidden enemies never show up in normal space before the abyss:
+  the Carousel is rolled in Threat systems of the abyss (`Uniques.arrived`, 1 in 4, +15% after a miss) and the Coral's system
+  (Reef) appears deep in the abyss, both only once `$foundOneslaught` is set. The Boomerang is in the Outback, a hidden system
+  that is always at the same spot (`frames/Hideouts`), without jump-points: Transverse Jump only.
+- Threat systems delete themselves (`AbyssalLocationDespawner`); `Uniques.beaten` stops that once the Carousel's guards are gone.
+- Bounties: data/config/modFiles/magicBounty_data.json, opened by the sector flag `$fz_bounty_<id>`, aimed at the guard fleet in
+  `$fz_guards_<id>` (`existing_target_memkey`). MagicBounty never offers one whose fleet is gone.
+- After a load `getFleet(key)` does not give a saved fleet back, `getEntity(key)` does. Every fleet needs a name that is not
+  empty: other mods read its first letter.
+- Pictures: a layout sketch plus a style sheet, one Gemini chat a frame, masters `art-source/frames/<id>_fz106_master.jpg`.
+  Pale green sheen on Omega plates has to stay solid: only green joined to the border is background. A frame in space is
+  scaled by its longer side (`DerelictEntity`), since the Boomerang is wider than tall.
+- Texts (FZ-114; the author: "Stability +1" is better than "Raises stability by 1", "I didn't tell you to make everything more
+  complicated with full sentences - I just asked you to speak english"): an effect is a name and a number ("Labs: +25%
+  research."), a description is one short phrase, everything else is what a person would say. Never a clipped line that states the
+  code's condition ("There is only one."). `FrameCard.statLine` measures its text and returns the height it took;
+  `ModuleBoard.DETAIL_H` is 338.
+- Sensor profile (FZ-115): ships and frames are one list and the 5 biggest (`maxSensorShips`) count, on top of the 300 every fleet
+  has. `FleetRules.sensorProfile` puts what that adds over the ships alone on the ship with the biggest profile. Silent hulls and
+  Swarm sentries leave the frames out. `profileFrames` and `Totals.profile` are gone.
+- Diminishing (FZ-116): `Flotilla.lift(bonuses)` is used for everything one module does: in full up to modules.json `bonusFull`
+  (+100%), then 1 + ln(sum). A new source of module bonuses goes into `Flotilla.bonuses`. Furniture kinds in `CabinDefs.CUTS` count
+  in full up to cabin.json `cutFull` (50%), and several pieces multiply; there are no hard limits any more. Scrap gives the build
+  cost less what already came back (`Module.metalsBack`, `machineryBack`), so building and scrapping never pays.
+- Example fleets, credits a month: -2,251, -638, 27,362, and the late one 81,328 with new modules, 94,567 after two years on
+  their frame (94,872 before). The numbers under 0.27.1 and 0.27.2 are with modules two years old.
+- Lucky Fen (FZ-117): foremen.json `coin` 0.2 better or `coinBad` 0.3 worse. Quarters are left out.

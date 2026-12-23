@@ -1,0 +1,32 @@
+{
+	"fz_boomerang": {
+		"trigger_memKeys_all": {"$fz_bounty_boomerang": true},
+		"existing_target_memkey": "$fz_guards_boomerang",
+		"job_name": "The Boomerang",
+		"job_description": "We've tracked down a unique frame called ==the Boomerang==. It's in a system that isn't on any chart, and Omega ships are guarding it.\nThe system has no jump-points. From hyperspace, all you'll see is a ==small purple cloud==. Fly into it and use ==Transverse Jump== to get in. We've marked the spot on your map.\nDestroy the Omega ships and the frame is yours.",
+		"job_intel_success": "You destroyed the Omega ships guarding the Boomerang.",
+		"job_forFaction": "independent",
+		"job_credit_reward": 300000,
+		"job_type": "obliteration",
+		"job_show_type": true,
+		"job_show_captain": false,
+		"job_show_fleet": "none",
+		"job_show_distance": "exact",
+		"job_show_arrow": true
+	},
+	"fz_coral": {
+		"trigger_memKeys_all": {"$fz_bounty_coral": true},
+		"existing_target_memkey": "$fz_guards_coral",
+		"job_name": "The Coral",
+		"job_description": "There's a unique frame called ==the Coral== in a system ==deep in the abyss==. We sent two ships to bring it back and lost contact with both of them.\nFind out what's guarding it and destroy it, and the frame is yours. We've marked the system on your map.",
+		"job_intel_success": "You destroyed the Shrouded guarding the Coral.",
+		"job_forFaction": "independent",
+		"job_credit_reward": 200000,
+		"job_type": "obliteration",
+		"job_show_type": true,
+		"job_show_captain": false,
+		"job_show_fleet": "none",
+		"job_show_distance": "exact",
+		"job_show_arrow": true
+	}
+}

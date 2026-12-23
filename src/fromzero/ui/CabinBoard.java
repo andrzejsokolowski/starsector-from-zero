@@ -97,12 +97,12 @@ final class CabinBoard {
         p.section("In the cabin (" + Math.round(Cabin.power() * 100f) + "% power)", ix, y, iw);
         y += Canvas.SECTION_H + 6f;
         if (!Cabin.working()) {
-            p.text("The leader ship is not in your fleet.", Misc.getNegativeHighlightColor(), ix, y, iw);
+            p.text("Your leader ship isn't in your fleet.", Misc.getNegativeHighlightColor(), ix, y, iw);
             y += LINE;
         }
         List<String> placed = Cabin.placed();
         if (placed.isEmpty()) {
-            p.text("Nothing yet.", Misc.getGrayColor(), ix, y, iw);
+            p.text("Your cabin is empty.", Misc.getGrayColor(), ix, y, iw);
         }
         Color text = Cabin.working() ? Misc.getTextColor() : Misc.getGrayColor();
         // 0.9.2: with research's extra slots the list can pass the bottom: the wheel scrolls it.
@@ -139,7 +139,7 @@ final class CabinBoard {
         float w2 = pw - 16f;
         Map<String, Integer> stored = Cabin.storage();
         if (stored.isEmpty()) {
-            p.text("No furniture.", Misc.getGrayColor(), x2, y2, w2);
+            p.text("You don't have any furniture in storage.", Misc.getGrayColor(), x2, y2, w2);
             return;
         }
         int per = Math.max(1, (int) ((w2 + TILE_GAP) / (TILE + TILE_GAP)));

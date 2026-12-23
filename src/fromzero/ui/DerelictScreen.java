@@ -21,14 +21,17 @@ public final class DerelictScreen extends Canvas implements CustomVisualDialogDe
     private static final float M = 16f;
 
     private final Frame frame;
+    /** 0.28.0 (FZ-106): why it can't be got running yet (its guards), or null. */
+    private final String guarded;
     private final Consumer<Result> done;
     private Result result = Result.NONE;
     private DialogCallbacks callbacks;
     private GridView view;
 
-    public DerelictScreen(Frame frame, Consumer<Result> done) {
+    public DerelictScreen(Frame frame, String guarded, Consumer<Result> done) {
         super(Math.min(1000f, FrameShop.screenW()), Math.min(700f, FrameShop.screenH()));
         this.frame = frame;
+        this.guarded = guarded;
         this.done = done;
     }
 
@@ -71,7 +74,7 @@ public final class DerelictScreen extends Canvas implements CustomVisualDialogDe
     protected void build() {
         Catalog.Model m = frame.model();
         view = null;
-        title("Derelict " + m.name, M, 12f, width - 2 * M - 140f);
+        title((m.unique == null ? "Derelict " : "The ") + m.name, M, 12f, width - 2 * M - 140f);
         button("leave", "Leave", width - M - 120f, 12f, 120f, 30f, true);
         float top = 60f;
         float picW = width * 0.46f;
@@ -96,12 +99,18 @@ public final class DerelictScreen extends Canvas implements CustomVisualDialogDe
         y += 6f;
         fromzero.research.ResearchDefs.Node node = fromzero.shop.Merchants.locked(m) == null ? null
                 : fromzero.research.Research.frameNode(m.id);
-        text("It joins your fleet with the damage above. Repair it on the Frames page"
-                + (node == null ? "." : " once you have researched " + node.name + "."), Misc.getGrayColor(), x, y, w);
-        y += 40f;
-        String no = Derelicts.cannotRun(frame);
+        if (m.unique != null) {
+            text("It isn't damaged, so it won't need any repairs.", Misc.getGrayColor(), x, y, w);
+            y += 26f;
+        } else {
+            text("It will join your fleet damaged. You can repair it on the Frames page"
+                    + (node == null ? "." : " once you've researched " + node.name + "."), Misc.getGrayColor(), x, y, w);
+            y += 40f;
+        }
+        String no = guarded != null ? guarded : Derelicts.cannotRun(frame);
         button("run", "Get it running", x, y, 220f, 32f, no == null);
         if (no != null) tip(x, y, 220f, 32f, no);
+        if (m.unique != null) return;
         y += 52f;
         heading("Strip it for parts", x, y, w);
         y += 26f;
@@ -113,7 +122,7 @@ public final class DerelictScreen extends Canvas implements CustomVisualDialogDe
     @Override
     protected void onAction(Object action) {
         if ("run".equals(action)) {
-            if (!Derelicts.run(frame)) {
+            if (guarded != null || !Derelicts.run(frame)) {
                 rebuild();
                 return;
             }

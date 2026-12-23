@@ -100,8 +100,9 @@ public final class Foremen {
         /** The share more or less a module weighs, and does (by module family). */
         public float weight;
         public final Map<String, Float> amounts = new HashMap<>();
-        /** This share better or worse, even odds. */
+        /** This share better, or {@code coinBad} worse, even odds. */
         public float coin;
+        public float coinBad;
         /** With every so many modules, a free {@code module}. */
         public int every;
         public String module;
@@ -119,9 +120,9 @@ public final class Foremen {
             Float a = amounts.get(t.family);
             m.amountShare = a == null ? 0f : a;
             fromzero.flotilla.Modules.Family f = fromzero.flotilla.Modules.get().family(t.family);
-            // Quarters hold whole crews: 10% less would cost a small one a third or half of its room.
+            // Quarters hold whole crews: 30% less would cost a small one half of its room.
             if (coin > 0f && (f == null || !fromzero.flotilla.Modules.HOUSING.equals(f.effect))) {
-                m.amountShare += luck < 0.5f ? coin : -coin;
+                m.amountShare += luck < 0.5f ? coin : -coinBad;
             }
         }
     }
@@ -200,6 +201,7 @@ public final class Foremen {
                 }
             }
             d.fab.coin = (float) fo.optDouble("coin", 0.0);
+            d.fab.coinBad = (float) fo.optDouble("coinBad", d.fab.coin);
             d.fab.every = fo.optInt("every", 0);
             d.fab.module = fo.has("module") ? fo.getString("module") : null;
             if (d.fab.days <= 0f || d.fab.maxRank < 0) throw new JSONException(where + ": fab: bad days or maxSize");
@@ -361,10 +363,10 @@ public final class Foremen {
     public static String hire(String id) {
         Def d = def(id);
         Foreman s = get(id);
-        if (d == null || s == null) return "Nobody to hire.";
+        if (d == null || s == null) return "There's nobody to hire here.";
         if (s.hired) return d.name() + " already works for you.";
         float credits = Global.getSector().getPlayerFleet().getCargo().getCredits().get();
-        if (credits < d.hire) return "Not enough credits.";
+        if (credits < d.hire) return "You don't have enough credits.";
         Global.getSector().getPlayerFleet().getCargo().getCredits().subtract(d.hire);
         s.hired = true;
         leave(s);

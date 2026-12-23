@@ -43,6 +43,8 @@ public class FleetRules extends BaseHullMod implements HullModFleetEffect {
     private static final String CAPTAINS = "fz_captains";
     /** 0.20.0 (FZ-34): the fleet support modules' share on every ship and on the fleet. */
     private static final String SUPPORT = "fz_support";
+    /** 0.28.0 (FZ-106): the Icebreaker. */
+    private static final String STORMPROOF = "fz_stormproof";
     private static final Logger LOG = Global.getLogger(FleetRules.class);
     /** The hull mods under Logistics in refit (and the ids in frames.json), read from the game once. */
     private static List<String> logisticsMods;
@@ -56,6 +58,8 @@ public class FleetRules extends BaseHullMod implements HullModFleetEffect {
     public static volatile float lastFrameThrust, lastFrameWeight, lastSlowest;
     /** 0.11.1: the base burn (frames.json baseBurn plus research) the last time the bubble was worked out. */
     public static volatile float lastBase;
+    /** 0.28.0 (FZ-115): the ships and frames that make up the fleet's sensor profile, biggest first. */
+    public static volatile List<Flotilla.Profile> lastVisible = new ArrayList<>();
     public static volatile String lastSlowestName;
     /**
      * 0.13.0 (FZ-46): the ship that carries only shielded frames' cargo (and its own), so it should carry the hidden
@@ -130,6 +134,7 @@ public class FleetRules extends BaseHullMod implements HullModFleetEffect {
         float carrierCargo = totals == null ? 0f : rest != null ? totals.shieldedCargo : totals.cargo;
         // 0.9.0 (FZ-47): the captain's cabin's every-ship effects, for what the fleet is doing now.
         fromzero.cabin.CabinEffects.Situation now = fromzero.cabin.CabinEffects.now(fleet);
+        boolean stormproof = logistics && fromzero.frames.Uniques.on(fromzero.frames.Uniques.STORMPROOF);
         for (FleetMemberAPI m : members) {
             if (m.isFighterWing()) continue;
             MutableShipStatsAPI s = m.getStats();
@@ -151,6 +156,7 @@ public class FleetRules extends BaseHullMod implements HullModFleetEffect {
             s.getSuppliesPerMonth().unmodify(SUPPORT);
             s.getFuelUseMod().unmodify(SUPPORT);
             s.getBaseCRRecoveryRatePercentPerDay().unmodify(CAPTAINS);
+            s.getDynamic().getStat(Stats.CORONA_EFFECT_MULT).unmodify(STORMPROOF);
             // 0.21.0 (FZ-96): frames and logistics off: nothing of From Zero's own on the ship.
             if (totals == null) continue;
             if (totals.maintenance > 0f) {
@@ -159,6 +165,8 @@ public class FleetRules extends BaseHullMod implements HullModFleetEffect {
             if (totals.recycle > 0f) {
                 s.getFuelUseMod().modifyMult(SUPPORT, 1f - totals.recycle / 100f, "Fuel recyclers (From Zero)");
             }
+            // Storms, coronas and pulsar beams all go by this one number.
+            if (stormproof) s.getDynamic().getStat(Stats.CORONA_EFFECT_MULT).modifyMult(STORMPROOF, 0f, "Icebreaker");
             // 0.11.0 (FZ-28): Prepared frame captains.
             float cr = fromzero.captains.Captains.crRecovery();
             if (cr != 0f && !isCivilian(m)) {
@@ -198,6 +206,7 @@ public class FleetRules extends BaseHullMod implements HullModFleetEffect {
             if (m == rest) addCargo(s, totals.cargo - totals.shieldedCargo + open);
         }
         salvage(fleet, totals == null ? 0f : totals.salvage);
+        lastVisible = totals == null ? new ArrayList<>() : sensorProfile(members);
         if (totals != null && Settings.bubbleBurn()) bubble(members);
         else lastBurn = -1f;
     }
@@ -218,7 +227,39 @@ public class FleetRules extends BaseHullMod implements HullModFleetEffect {
     }
 
     /**
-     * The frames' space, fuel use, sensor profile and supplies on the carrier, counted in full. {@code cargo} is the
+     * 0.28.0 (FZ-115, the author: "Sensor detection = 5 biggest ships OR frames"): the game adds up the profiles of a
+     * fleet's 5 biggest ships. The frames join that list here: what they add over the ships alone goes on the ship with
+     * the biggest profile, which always counts. Silent hulls (while Go Dark is on) and Swarm sentries (while the fleet
+     * stands still) leave the frames out, so only the ships count. Returns what counts, for the Fleet page.
+     */
+    private static List<Flotilla.Profile> sensorProfile(List<FleetMemberAPI> members) {
+        int most = Global.getSettings().getInt("maxSensorShips");
+        List<Flotilla.Profile> ships = new ArrayList<>();
+        FleetMemberAPI top = null;
+        float biggest = -1f;
+        for (FleetMemberAPI m : members) {
+            if (m.isFighterWing()) continue;
+            MutableStat s = m.getStats().getSensorProfile();
+            Flotilla.Profile p = new Flotilla.Profile(m.getShipName(), s.getModifiedValue(), false);
+            ships.add(p);
+            if (p.value > biggest && mult(s) > 0f) {
+                biggest = p.value;
+                top = m;
+            }
+        }
+        boolean hidden = fromzero.research.Perks.silentNow() || fromzero.research.Perks.sentryNow();
+        List<Flotilla.Profile> none = new ArrayList<>();
+        List<Flotilla.Profile> seen = Flotilla.mostVisible(ships, hidden ? none : Flotilla.profiles(Frames.owned()), most);
+        float extra = Flotilla.sum(seen) - Flotilla.sum(Flotilla.mostVisible(ships, none, most));
+        if (extra > 0f && top != null) {
+            MutableStat s = top.getStats().getSensorProfile();
+            s.modifyFlat(FLOTILLA, extra / mult(s), "Frames");
+        }
+        return seen;
+    }
+
+    /**
+     * The frames' space, fuel use, sensor range and supplies on the carrier, counted in full. {@code cargo} is the
      * frames' cargo it carries (0.13.0: all of it, or only the shielded frames' when another ship takes the rest).
      */
     private static void addFrames(MutableShipStatsAPI s, Flotilla.Totals t, float cargo) {
@@ -227,17 +268,9 @@ public class FleetRules extends BaseHullMod implements HullModFleetEffect {
         addCargo(s, cargo);
         if (t.fuel > 0 && fuelMult > 0) s.getFuelMod().modifyFlat(FLOTILLA, t.fuel / fuelMult, "Frames");
         if (t.crew > 0 && crewMult > 0) s.getMaxCrewMod().modifyFlat(FLOTILLA, t.crew / crewMult, "Frames");
-        // The fleet adds up every ship's fuel use and supplies, and its profile from its 5 largest ship profiles, so
-        // the carrier's share counts in full.
+        // The fleet adds up every ship's fuel use and supplies, so the carrier's share counts in full.
         float useMult = mult(s.getFuelUseMod(), true);
         if (t.fuelUse > 0 && useMult > 0) s.getFuelUseMod().modifyFlat(FLOTILLA, t.fuelUse / useMult, "Frames");
-        float profileMult = mult(s.getSensorProfile());
-        // 0.24.0 (FZ-100, Silent hulls): while Go Dark is on the frames add no profile. 0.25.0 (FZ-101, Swarm sentries):
-        // nor while the fleet stands still.
-        if (t.profile > 0 && profileMult > 0 && !fromzero.research.Perks.silentNow()
-                && !fromzero.research.Perks.sentryNow()) {
-            s.getSensorProfile().modifyFlat(FLOTILLA, t.profile / profileMult, "Frames");
-        }
         float supplyMult = mult(s.getSuppliesPerMonth());
         if (t.supplies > 0 && supplyMult > 0) {
             s.getSuppliesPerMonth().modifyFlat(FLOTILLA, t.supplies / supplyMult, "Frames");

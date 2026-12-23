@@ -38,7 +38,7 @@ final class GridView {
     private GridView(Frame frame, Catalog.Model model, float x, float y, float k) {
         this.frame = frame;
         this.model = model;
-        this.grid = model.grid;
+        this.grid = fromzero.flotilla.Grid.layout(frame);
         this.k = k;
         this.h = Layout.REF_HEIGHT * k;
         this.w = refWidth(model) * k;
@@ -191,8 +191,25 @@ final class GridView {
         }
     }
 
+    private static final Color SHUT = new Color(26, 10, 12, 225);
+    private static final Color SHUT_EDGE = new Color(110, 40, 44, 200);
+
+    /** 0.28.0 (FZ-106): covers over the cells a growing frame has not opened yet. */
+    private void drawShut(Canvas c, float alpha) {
+        if (grid == model.grid) return;
+        for (int b = 0; b < grid.bays.size(); b++) {
+            Layout.Bay all = model.grid.bays.get(b);
+            for (int r = 0; r < all.rows; r++) for (int col = 0; col < all.cols; col++) {
+                if (!all.has(col, r) || grid.bays.get(b).has(col, r)) continue;
+                c.quad(cellX(b, col), cellY(b, r), cw(b), ch(b), SHUT_EDGE, alpha);
+                c.quad(cellX(b, col) + 1f, cellY(b, r) + 1f, cw(b) - 2f, ch(b) - 2f, SHUT, alpha);
+            }
+        }
+    }
+
     /** Every module on the frame but {@code skip} (one being dragged), with its crew icons. */
     void drawModules(Canvas c, float alpha, Module skip) {
+        drawShut(c, alpha);
         for (Module m : frame.modules()) {
             if (m == skip || m.type() == null || grid.bay(m.bay) == null) continue;
             drawModule(c, m.type(), m.rot, cellX(m.bay, m.x), cellY(m.bay, m.y), cw(m.bay), ch(m.bay), alpha, null);
@@ -204,6 +221,7 @@ final class GridView {
 
     /** 0.26.0 (FZ-105): the modules alone, on a frame that is not yours yet. */
     void drawBare(Canvas c, float alpha) {
+        drawShut(c, alpha);
         for (Module m : frame.modules()) {
             if (m.type() == null || grid.bay(m.bay) == null) continue;
             drawModule(c, m.type(), m.rot, cellX(m.bay, m.x), cellY(m.bay, m.y), cw(m.bay), ch(m.bay), alpha, null);

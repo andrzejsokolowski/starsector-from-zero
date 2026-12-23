@@ -187,7 +187,7 @@ public abstract class Requirement {
 
         @Override
         public String text(Player p) {
-            return p.hullName(hullId) + " in your fleet: " + ratio(p.ships(hullId), count) + ", given up";
+            return p.hullName(hullId) + " in your fleet: " + ratio(p.ships(hullId), count) + " (you'll have to give it up)";
         }
 
         @Override

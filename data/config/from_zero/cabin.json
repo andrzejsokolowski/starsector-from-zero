@@ -45,6 +45,7 @@
 	},
 	"dockedDays": 2,
 	"openingSeconds": 150,
-	"tariffShareMax": 60,
+	"#cutFull": "0.28.0 (FZ-116, the author: 'scan other effects for more than 100% off'): what a piece takes away (supplies, fuel, storm damage, tariffs, losses...) counts in full up to this percent. Above it: 100 - (100 - full)^2 / (100 - 2 full + amount), so 75% is 67%, 111% is 77% and 150% is 83%. Several pieces of a kind each work on what the others leave. Replaces tariffShareMax (at most 60% of a tariff).",
+	"cutFull": 50,
 	"recoveryCargoDays": 30
 }

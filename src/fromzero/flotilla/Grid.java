@@ -3,9 +3,9 @@ package fromzero.flotilla;
 import java.util.ArrayList;
 import java.util.List;
 
-import fromzero.frames.Catalog;
 import fromzero.frames.Frame;
 import fromzero.frames.Layout;
+import fromzero.frames.Uniques;
 
 /**
  * Where modules sit on a frame's cells (0.4.0, FZ-18) as plain math, checked by the runtime check: what fits, what
@@ -17,8 +17,7 @@ public final class Grid {
     }
 
     public static Layout layout(Frame f) {
-        Catalog.Model m = f == null ? null : f.model();
-        return m == null ? null : m.grid;
+        return Uniques.layout(f);
     }
 
     /** True when the shape fits in the bay with nothing else under it ({@code ignore} does not count). */
@@ -77,9 +76,14 @@ public final class Grid {
         return false;
     }
 
+    /** True when the two count as touching on this frame: on the Carousel all of them do. */
+    public static boolean touching(Frame f, Module a, Module b) {
+        return Uniques.is(f, Uniques.ALL_TOUCH) ? a != b : touching(a, b);
+    }
+
     public static List<Module> neighbours(Frame f, Module m) {
         List<Module> out = new ArrayList<>();
-        for (Module o : f.modules()) if (touching(m, o)) out.add(o);
+        for (Module o : f.modules()) if (touching(f, m, o)) out.add(o);
         return out;
     }
 

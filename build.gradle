@@ -27,6 +27,11 @@ repositories {
 
 // Starsector core (obfuscated game classes + bundled libs: lwjgl, json, log4j, xstream, ...)
 def gameJars = fileTree(dir: "${starsectorPath}/starsector-core", include: '*.jar')
+// A library mod's jar, wherever the mod is installed. Only every mod's own jars folder is looked at: walking the whole mods
+// folder for one file takes minutes with a few hundred mods installed.
+def modJar = { String name ->
+    files((file("${starsectorPath}/mods").listFiles() ?: []).collect { new File(it, "jars/${name}") }.findAll { it.isFile() })
+}
 // OddiszCommons gives the Manage page. Build ../OddiszCommons first.
 def commonsJar = files('../OddiszCommons/jars/OddiszCommons.jar')
 
@@ -34,17 +39,17 @@ dependencies {
     compileOnly gameJars
     compileOnly commonsJar
     // LunaLib supplies the settings page. Found wherever the mod happens to be installed.
-    compileOnly fileTree(dir: "${starsectorPath}/mods", include: '**/LunaLib.jar')
+    compileOnly modJar('LunaLib.jar')
     // MagicLib runs Temporal Shell as a subsystem (0.21.1), drawn by the weapon groups like Exotica Technologies' systems.
-    compileOnly fileTree(dir: "${starsectorPath}/mods", include: '**/MagicLib.jar')
+    compileOnly modJar('MagicLib.jar')
     // 0.5.0 (FZ-51): test commands for Console Commands, an optional mod: only its console loads them.
-    compileOnly fileTree(dir: "${starsectorPath}/mods", include: '**/lw_Console.jar')
+    compileOnly modJar('lw_Console.jar')
     // 0.11.0 (FZ-65): Landlordsector's headhunters find captains. Optional: only fromzero.compat.LandlordsectorHunters
     // names its classes, and it is only loaded while Landlordsector is on.
     compileOnly files('../Landlordsector/jars/Landlordsector.jar')
     // 0.26.0 (FZ-108): Vaults of Knowledge's research. Optional: only fromzero.compat.VokResearch names its classes, and it is
     // only loaded while that mod is on.
-    compileOnly fileTree(dir: "${starsectorPath}/mods", include: '**/Vok.jar')
+    compileOnly modJar('Vok.jar')
     checkImplementation gameJars
     checkImplementation files(sourceSets.main.output)
     checkImplementation commonsJar

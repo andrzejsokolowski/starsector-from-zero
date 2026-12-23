@@ -76,10 +76,11 @@ final class LeaderBoard {
             boolean rich = Leader.credits() >= fee;
             p.button("bring_back", "Bring it back: " + Misc.getDGSCredits(fee), x, y + 76f, Math.min(260f, w), 30f,
                     dock != null && rich);
-            if (dock == null) p.tip(x, y + 76f, Math.min(260f, w), 30f, "Dock at a market with a spaceport or station.");
-            else if (!rich) p.tip(x, y + 76f, Math.min(260f, w), 30f, "You have " + Misc.getDGSCredits(Leader.credits()) + ".");
+            if (dock == null) p.tip(x, y + 76f, Math.min(260f, w), 30f, "You need to dock at a market with a spaceport or station.");
+            else if (!rich) p.tip(x, y + 76f, Math.min(260f, w), 30f, "You only have " + Misc.getDGSCredits(Leader.credits()) + ".");
             else p.tip(x, y + 76f, Math.min(260f, w), 30f,
-                    "Your ship with its hull mods and S-mods. Weapons, fighters and hull mods that use up an item are not included.");
+                    "You get your ship back with its hull mods and S-mods, but without its weapons, its fighters and any hull"
+                            + " mods that use up an item.");
         }
         float ly = y + (where == Leader.Where.GONE ? 116f : 80f);
         for (String line : facts(hull)) {
@@ -106,7 +107,7 @@ final class LeaderBoard {
         // 0.22.0: the step after the highest reached (the ship may fly a lower design it picked again).
         Ladder.Step next = Upgrade.next();
         if (next == null) {
-            p.section("The line is complete", rx, ry, rw);
+            p.section("Fully upgraded", rx, ry, rw);
             p.text("Your leader ship is in its final form.", Misc.getGrayColor(), rx, ry + Canvas.SECTION_H + 10f, rw);
         } else {
             ShipHullSpecAPI to = Global.getSettings().getHullSpec(next.hullId);
@@ -136,7 +137,7 @@ final class LeaderBoard {
             float bw = Math.min(320f, nw);
             p.button("ld_up", "Upgrade to " + to.getHullName(), nx, ny, bw, 30f, why == null);
             p.tip(nx, ny, bw, 30f, why != null ? why : "Requires dock.",
-                    "The same ship: officer, hull mods and S-mods stay. It takes the name above. Weapons that no longer fit go to your cargo.");
+                    "Your ship keeps its officer, hull mods and S-mods, and takes the name above. Weapons that no longer fit go to your cargo.");
             ny += 30f;
             ry = Math.max(ry + 200f, ny + 8f);
             FrameCard.costIcons(p, next.cost, GamePlayer.INSTANCE, rx, ry, rw);
@@ -147,7 +148,7 @@ final class LeaderBoard {
         p.panelBox(m - 8f, lineY - 8f, lw + 16f, bottom - lineY + 8f);
         // 0.21.6 (the author: "is 'the line' at the bottom visible without unlocking the next tier? It shouldn't be."):
         // only the hulls already reached; the next one shows in the Next panel above, the rest stay hidden.
-        p.section("Your line so far", m, lineY, lw);
+        p.section("Your ship's designs so far", m, lineY, lw);
         float cy = lineY + Canvas.SECTION_H + 6f;
         float ch = bottom - cy - 4f;
         int n = ladder.steps.size();
@@ -168,7 +169,7 @@ final class LeaderBoard {
             tip.add(h.getDesignation() + ". " + mounts(h) + ".");
             if (st.rename != null) tip.add("Ship name: " + st.rename + ".");
             if (i == at) {
-                tip.add("Your leader ship now.");
+                tip.add("Your leader ship uses this design now.");
             } else {
                 String why = Upgrade.cannotPick(i);
                 tip.add(why == null ? Canvas.green("Click to use this design.") : Canvas.red(why));
@@ -240,7 +241,7 @@ final class LeaderBoard {
         if (medium > 0) parts.add(medium + " medium");
         if (small > 0) parts.add(small + " small");
         if (parts.isEmpty()) return "no mounts";
-        return Misc.getJoined("and", parts) + (large + medium + small == 1 ? " mount" : " mounts") + " ("
+        return Misc.getJoined("and", parts) + ((small > 0 ? small : medium > 0 ? medium : large) == 1 ? " mount" : " mounts") + " ("
                 + String.join(", ", types) + ")";
     }
 
@@ -249,19 +250,19 @@ final class LeaderBoard {
         List<String> out = new ArrayList<>();
         String sys = h.getShipSystemId();
         if ("fz_phase_skimmer".equals(sys) && (than == null || !sys.equals(than.getShipSystemId()))) {
-            out.add(Canvas.yellow("Phase Skimmer") + " on F: five charges, a jump of 500.");
+            out.add(Canvas.yellow("Phase Skimmer") + " (F): teleports the ship up to 500 units, with five charges.");
         }
         for (String mod : h.getBuiltInMods()) {
             if (than != null && than.getBuiltInMods().contains(mod)) continue;
             if ("fz_era_threat".equals(mod)) {
-                out.add(Canvas.yellow("Self-Repairing Plating") + ": mends hull and armor in battle.");
+                out.add(Canvas.yellow("Self-Repairing Plating") + ": repairs the hull and armor during battle.");
             } else if ("fz_era_shrouded".equals(mod)) {
-                out.add(Canvas.yellow("Shroud Drive") + ": +25% top speed, +50% handling.");
+                out.add(Canvas.yellow("Shroud Drive") + ": +25% top speed and +50% handling.");
             } else if (fromzero.leader.Ladder.TRIAD_SHIELDS.equals(mod)) {
                 // 0.22.0 (the author: "Dump the hex shields. Replace them with Triad shields hullmod"): the mod's own.
-                out.add(Canvas.yellow("Triad Shields") + ": a shield layer over the hull that takes hits before it.");
+                out.add(Canvas.yellow("Triad Shields") + ": an extra shield over the hull that takes hits first.");
             } else if ("fz_temporal".equals(mod)) {
-                out.add(Canvas.yellow("Temporal Shell") + " on " + TemporalKey.keyName() + ": time runs three times faster for the ship.");
+                out.add(Canvas.yellow("Temporal Shell") + " (" + TemporalKey.keyName() + "): makes time run three times faster for the ship.");
             }
         }
         return out;

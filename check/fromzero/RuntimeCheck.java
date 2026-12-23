@@ -44,6 +44,7 @@ public final class RuntimeCheck {
         checkModules();
         checkRares();
         checkDerelicts();
+        checkUniqueFrames();
         checkForemen();
         checkCabin();
         checkResearch();
@@ -175,7 +176,8 @@ public final class RuntimeCheck {
         Catalog.set(c);
         // 0.19.0 (FZ-87, FZ-91, the author: "we need 3 frames per tier ... Tier III+ is just an upgraded version of tier
         // III, unlocked by unlocking the next tier"): two frames per tier and a plus frame for tiers I to VI.
-        expect("twenty frame models", 20, c.models.size());
+        expect("twenty frame models", 20, c.allModels().size());
+        expect("six unique ones", 6, c.uniqueModels().size());
         expect("seven tiers", 7, c.tiers.size());
         for (int t = 1; t <= 7; t++) {
             int plain = 0, plus = 0;
@@ -485,6 +487,18 @@ public final class RuntimeCheck {
         }
     }
 
+    /** A module at a place, whether it fits there or not. */
+    private static fromzero.flotilla.Module module(String type, int bay, int x, int y, int rot) {
+        fromzero.flotilla.Module m = new fromzero.flotilla.Module();
+        m.id = type;
+        m.type = type;
+        m.bay = bay;
+        m.x = x;
+        m.y = y;
+        m.rot = rot;
+        return m;
+    }
+
     private static Frame frame(String id, String model) {
         Frame f = new Frame();
         f.id = id;
@@ -543,8 +557,10 @@ public final class RuntimeCheck {
             expect(n.id + " says less, never fewer", false, n.desc.contains("fewer"));
             if (d.ring(n.ring).index == 0) expect(n.id + " in low tech costs no items", false, n.cost.toString().contains("Item"));
         }
-        for (String m : Catalog.get().models.keySet()) {
-            if (!Catalog.get().startBlueprints.contains(m)) expect("a node unlocks ordering " + m, true, frames.contains(m));
+        for (Catalog.Model m : Catalog.get().models.values()) {
+            // 0.28.0 (FZ-106): a unique frame is found; no node unlocks it.
+            if (Catalog.get().startBlueprints.contains(m.id)) continue;
+            expect("a node unlocks ordering " + m.id, m.unique == null, frames.contains(m.id));
         }
         for (fromzero.flotilla.Modules.Type t : fromzero.flotilla.Modules.get().allTypes()) {
             // 0.26.0 (FZ-104): a rare module is found; no node unlocks it.
@@ -599,7 +615,7 @@ public final class RuntimeCheck {
                 Frame.grade(cat.model("hulk"), null, null, Catalog.STEALTH));
         expect("the Barge's profile drops", true, fromzero.flotilla.Flotilla.profile(barge) < bargeProfile);
         expect("a Barge is far stealthier than an Ark", true, fromzero.flotilla.Flotilla.profile(barge) < arkProfile * 0.5f);
-        expect("Threat camouflage says what it does", "Tier I and II frames: Stealth 4 grades better, frames you own too.",
+        expect("Threat camouflage says what it does", "Tier I and II frames: Stealth +4 grades, also the ones you own.",
                 fromzero.research.Research.effectLines(fromzero.research.ResearchDefs.get().node("f_camo")).get(0));
         fromzero.research.Research.testDone = new ArrayList<>();
         expect("and without it the Barge is back", bargeStealth, barge.grade(Catalog.STEALTH));
@@ -876,10 +892,17 @@ public final class RuntimeCheck {
         fromzero.research.Research.testDone = new ArrayList<>();
         expect("Machine discipline: nothing without the node", false, fromzero.research.Perks.disciplined(list(lab)));
         // Scrap converters: a module's metals and heavy machinery.
-        Map<String, Float> scrap = fromzero.flotilla.Workshop.scrapValue(mods.type("medium_hauler"));
+        fromzero.flotilla.Module old = new fromzero.flotilla.Module();
+        old.type = "medium_hauler";
+        Map<String, Float> scrap = fromzero.flotilla.Workshop.scrapValue(old);
         expect("Scrap converters: a Hauler (M) gives metals", true, scrap.containsKey("metals") && scrap.get("metals") > 0f);
         expect("Scrap converters: only metals and heavy machinery", true,
                 scrap.keySet().stream().allMatch(k -> k.equals("metals") || k.equals("heavy_machinery")));
+        // 0.28.0 (FZ-116): what came back when it was finished doesn't come back again.
+        float whole = scrap.get("metals");
+        old.metalsBack = 0.25f;
+        expect("Scrap converters: less what came back before", (float) Math.floor(whole * 0.75f),
+                fromzero.flotilla.Workshop.scrapValue(old).get("metals"));
         fromzero.research.Research.testDone = new ArrayList<>();
     }
 
@@ -1051,7 +1074,7 @@ public final class RuntimeCheck {
         expect("Insulated Engine Assembly: profile -40%", profile0 * 0.6f, fromzero.flotilla.Flotilla.profile(crate));
         crate.fittings().clear();
         // 0.19.2 (FZ-93, the author: "frames that have 4000 weight have an insane amount of sensor detectability?"): profile by
-        // tier, like a base game civilian hull (Atlas 300), and only the five most visible frames count.
+        // tier, like a base game civilian hull (Atlas 300).
         expect("Argosy profile: 300 at stealth B", 300f * 0.87f, fromzero.flotilla.Flotilla.profile(frame("pa", "argosy")));
         expect("Ark profile: 300 at stealth A", 300f * 0.75f, fromzero.flotilla.Flotilla.profile(frame("pk", "ark")));
         expect("Hulk profile: 180 at its grade",
@@ -1059,16 +1082,26 @@ public final class RuntimeCheck {
                 fromzero.flotilla.Flotilla.profile(frame("ph", "hulk")));
         List<Frame> seven = list(frame("p1", "raft"), frame("p2", "argosy"), frame("p3", "crate"), frame("p4", "hulk"),
                 frame("p5", "ark"), frame("p6", "barge"), frame("p7", "carrack"));
+        // 0.28.0 (FZ-115, the author: "Sensor detection = 5 biggest ships OR frames"): one list for ships and frames.
         List<Float> each = new ArrayList<>();
-        for (Frame f : seven) each.add(fromzero.flotilla.Flotilla.profile(f));
+        for (Frame f : seven) each.add((float) Math.round(fromzero.flotilla.Flotilla.profile(f)));
         each.sort(java.util.Collections.reverseOrder());
         float five = 0f;
         for (int i = 0; i < 5; i++) five += each.get(i);
-        fromzero.flotilla.Flotilla.Totals seen = fromzero.flotilla.Flotilla.totals(seven);
-        expect("seven frames: the five most visible count", five, seen.profile);
-        expect("seven frames have a profile", 7, seen.profileOf);
-        expect("five of them count", 5, seen.profileCounted);
-        expect("seven frames stay under five Atlases", true, seen.profile <= 1500f);
+        List<fromzero.flotilla.Flotilla.Profile> hauls = fromzero.flotilla.Flotilla.profiles(seven);
+        List<fromzero.flotilla.Flotilla.Profile> ships = new ArrayList<>();
+        expect("seven frames have a profile", 7, hauls.size());
+        expect("no ships: the five biggest frames", five,
+                fromzero.flotilla.Flotilla.sum(fromzero.flotilla.Flotilla.mostVisible(ships, hauls, 5)));
+        for (int i = 0; i < 3; i++) ships.add(new fromzero.flotilla.Flotilla.Profile("Frigate", 30f, false));
+        expect("small ships with big frames: only the frames count", five,
+                fromzero.flotilla.Flotilla.sum(fromzero.flotilla.Flotilla.mostVisible(ships, hauls, 5)));
+        expect("small ships alone", 90f, fromzero.flotilla.Flotilla.sum(
+                fromzero.flotilla.Flotilla.mostVisible(ships, new ArrayList<>(), 5)));
+        for (int i = 0; i < 6; i++) ships.add(new fromzero.flotilla.Flotilla.Profile("Capital", 300f, false));
+        List<fromzero.flotilla.Flotilla.Profile> armada = fromzero.flotilla.Flotilla.mostVisible(ships, hauls, 5);
+        expect("an armada: its five biggest ships", 1500f, fromzero.flotilla.Flotilla.sum(armada));
+        expect("and no frames", true, armada.stream().noneMatch(p -> p.frame));
         expect("fitting lines", "Fuel use -20%, Supplies -25%", lineText(u.fittings.get("efficiency_overhaul").effect, crate));
         expect("tank lines at tier 1", "+80 fuel space, Weight +15%", lineText(aux.effect, crate));
         // Shielded Cargo Holds: the frame's haulers count as shielded cargo.
@@ -1123,7 +1156,7 @@ public final class RuntimeCheck {
         expect("Run the engines hot: engines +25%", dThrust * 1.25f, fromzero.flotilla.Flotilla.thrust(df));
         expect("and fuel use +30%", dUse * 1.3f, fromzero.flotilla.Flotilla.fuelUse(df));
         expect("decision lines", "Engines +25%, Fuel use +30%", lineText(u.decisions.get("run_hot").effect, df));
-        expect("goods line", "Stability +1, Uses 2 luxury_goods a month from the stores",
+        expect("goods line", "Stability +1, Uses 2 luxury_goods a month from your stores",
                 lineText(u.decisions.get("luxury_allotment").effect, df));
         cap.charisma = 0;
         expect("Charisma F: nothing works", dThrust, fromzero.flotilla.Flotilla.thrust(df));
@@ -1253,6 +1286,11 @@ public final class RuntimeCheck {
         // 0.20.1 (FZ-34 Changes): diminishing returns, no limits. In full up to supportFull, then the same slope there.
         expect("maintenance counts in full up to 25%", 25f, mods.supportFull(fromzero.flotilla.Modules.MAINTENANCE));
         expect("sensor range counts in full up to 400", 400f, mods.supportFull(fromzero.flotilla.Modules.SENSOR));
+        // 0.28.0 (FZ-116): one module's bonuses, in full up to +100%.
+        expect("+60% is +60%", 1.6f, fromzero.flotilla.Flotilla.lift(0.6f));
+        expect("+100% is +100%", 2f, fromzero.flotilla.Flotilla.lift(1f));
+        expect("+200% is +169%", 1f + 1f + (float) Math.log(2.0), fromzero.flotilla.Flotilla.lift(2f));
+        expect("-30% is -30%", 0.7f, fromzero.flotilla.Flotilla.lift(-0.3f));
         expect("in full below the point", 20f, fromzero.flotilla.Modules.diminish(true, 25f, 20f));
         expect("a cut: 50 from 25 gives 43.75", 43.75f, fromzero.flotilla.Modules.diminish(true, 25f, 50f));
         expect("a bonus: twice the point gives 1 + ln 2 of it", 400f * (1f + (float) Math.log(2)),
@@ -1395,7 +1433,7 @@ public final class RuntimeCheck {
         List<String> told = new ArrayList<>();
         s2.clear();
         fromzero.flotilla.Stores.Tick t4 = fromzero.flotilla.Stores.run(list(g), 0, s2, 100f, 1000f, 0f, 1f);
-        expect("no organics: stopped", "no organics in the stores", t4.stopped.get(farm.id));
+        expect("no organics: stopped", "you don't have enough organics in your stores", t4.stopped.get(farm.id));
         expect("said once", List.of(farm.id), fromzero.flotilla.Stores.newlyStopped(t4, told));
         expect("not twice", List.of(), fromzero.flotilla.Stores.newlyStopped(t4, told));
         s2.put("organics", 2f);
@@ -1403,7 +1441,7 @@ public final class RuntimeCheck {
         expect("a trickle is no restart", 1, told.size() + fromzero.flotilla.Stores.newlyStopped(t4, told).size());
         s2.put("organics", 50f);
         t4 = fromzero.flotilla.Stores.run(list(g), 0, s2, 100f, 0f, 0f, 1f);
-        expect("a full hold stops it too", "no room in the cargo hold", t4.stopped.get(farm.id));
+        expect("a full hold stops it too", "there's no room in your cargo hold", t4.stopped.get(farm.id));
         t4 = fromzero.flotilla.Stores.run(list(g), 0, s2, 100f, 1000f, 0f, 1f);
         fromzero.flotilla.Stores.newlyStopped(t4, told);
         expect("full work: news again next time", true, t4.stopped.isEmpty() && told.isEmpty());
@@ -1499,10 +1537,10 @@ public final class RuntimeCheck {
         t = fromzero.flotilla.Stores.run(raft, 0, stock, 500f, 0f, 0f, 1f);
         expect("omega: half the ore", 20f, t.used.get("ore"));
         expect("omega: 15% more metals", 32.2f, t.made.get("metals"));
-        expect("core text: gamma", "uses 15% less", fromzero.flotilla.Cores.effectText(mods.type("refinery"), "gamma_core"));
-        expect("core text: alpha", "uses 40% less, makes 10% more",
+        expect("core text: gamma", "uses 15% less goods", fromzero.flotilla.Cores.effectText(mods.type("refinery"), "gamma_core"));
+        expect("core text: alpha", "uses 40% less goods, makes 10% more",
                 fromzero.flotilla.Cores.effectText(mods.type("refinery"), "alpha_core"));
-        expect("core text: omega", "uses half, makes 15% more",
+        expect("core text: omega", "uses half the goods, makes 15% more",
                 fromzero.flotilla.Cores.effectText(mods.type("refinery"), "omega_core"));
         expect("core text: a lab", "+35% research", fromzero.flotilla.Cores.effectText(mods.type("small_lab"), "alpha_core"));
         expect("labs and production take cores", true, mods.takesCore(mods.type("small_lab"))
@@ -1697,7 +1735,7 @@ public final class RuntimeCheck {
         // Every module fits in some bay of some frame, turned if need be.
         for (fromzero.flotilla.Modules.Type t : mods.allTypes()) {
             boolean fits = false;
-            for (Catalog.Model model : Catalog.get().models.values()) {
+            for (Catalog.Model model : Catalog.get().allModels()) {
                 for (fromzero.frames.Layout.Bay b : model.grid.bays) {
                     for (int rot = 0; rot < 2; rot++) {
                         if (t.width(rot) <= b.cols && t.height(rot) <= b.rows) fits = true;
@@ -1771,7 +1809,8 @@ public final class RuntimeCheck {
         // 0.17.0 (FZ-81): weaker engines; the starting Crate alone is one burn under base.
         expect("start fuel use", 58f * 0.025f * 1.3f, t.fuelUse);
         // 0.19.2 (FZ-93): the Crate's tier 1 profile 60 at stealth F; its cargo adds none.
-        expect("start profile", 60f * 1.5f, t.profile);
+        expect("start profile", 60f * 1.5f, fromzero.flotilla.Flotilla.sum(
+                fromzero.flotilla.Flotilla.profiles(list(start))));
         expect("start supplies: the frame's own", 3f * 0.87f, t.supplies);
         expect("start crew needed", 3, t.needed);
         expect("the start is not specialized", true, fromzero.flotilla.Flotilla.specialization(start) == null);
@@ -2100,6 +2139,105 @@ public final class RuntimeCheck {
         }
     }
 
+    /** 0.28.0 (FZ-106): the six unique frames and what their rules do. */
+    private static void checkUniqueFrames() throws Exception {
+        Catalog c = Catalog.get();
+        fromzero.research.Research.testDone = new ArrayList<>();
+        JSONObject graphics = json("data/config/settings.json").getJSONObject("graphics").getJSONObject("fz_frames");
+        java.util.Set<String> rules = new java.util.HashSet<>();
+        java.util.Set<String> guards = new java.util.HashSet<>();
+        int tier = 1;
+        for (Catalog.Model m : c.uniqueModels()) {
+            expect(m.id + " is the unique frame of the next tier", ++tier, m.tier);
+            expect(m.id + " has its own rule", true, rules.add(m.unique.rule));
+            expect(m.id + " has its own guards", true, guards.add(m.unique.guard));
+            expect(m.id + " has a picture key", true, graphics.has(m.art));
+            for (Layout.Bay b : m.grid.bays) {
+                expect(m.id + " cell width is the frame's", m.grid.cell, b.cw);
+                expect(m.id + " cell height is the frame's", m.grid.cell, b.ch);
+            }
+            expect(m.id + " is not sold or found damaged", false, c.modelsOfTier(m.tier).contains(m) || c.allModels().contains(m));
+            expect(m.id + " is smaller than the Argosy", true, m.grid.cells() < c.model("argosy").grid.cells());
+            expect(m.id + "'s engines over weight stay under the Argosy's", true,
+                    c.engineMult[m.grade("engines")] / c.weightMult[m.grade("weight")]
+                            < c.engineMult[c.model("argosy").grade("engines")] / c.weightMult[c.model("argosy").grade("weight")]);
+            expect(m.id + " runs again for basic goods", true, fromzero.frames.Derelicts.runCost(frame("u", m.id)).list().size() > 1
+                    && fromzero.frames.Derelicts.runCost(frame("u", m.id)).list().stream().noneMatch(r -> r instanceof Requirement.Item));
+            Catalog.Unique u = m.unique;
+            if (u.amount > 0f) {
+                String n = u.amount < 1f ? Math.round(u.amount * 100f) + "%" : String.valueOf(Math.round(u.amount));
+                expect(m.id + "'s line gives its number", true, m.desc.contains(n));
+            }
+        }
+        expect("the last one is tier VII", 7, tier);
+        // Changes 2: the hidden factions stay where the base game has them, and the two far ones have a bounty.
+        expect("where each one is", "[near, any, remnant, threat, reef, outback]",
+                c.uniqueModels().stream().map(m -> m.unique.place).collect(java.util.stream.Collectors.toList()).toString());
+        JSONObject bounties = json("data/config/modFiles/magicBounty_data.json");
+        expect("two bounties", 2, bounties.length());
+        for (Catalog.Model m : c.uniqueModels()) {
+            boolean far = "reef".equals(m.unique.place) || "outback".equals(m.unique.place);
+            JSONObject b = bounties.optJSONObject("fz_" + m.id);
+            expect(m.id + " has a bounty", far, b != null);
+            if (b == null) continue;
+            expect(m.id + "'s bounty waits for its time", true, b.getJSONObject("trigger_memKeys_all").getBoolean("$fz_bounty_" + m.id));
+            expect(m.id + "'s bounty is on its own guards", "$fz_guards_" + m.id, b.getString("existing_target_memkey"));
+            expect(m.id + "'s bounty names it", true, b.getString("job_description").contains("==the " + m.name + "=="));
+        }
+        JSONArray abilities = csv("data/campaign/abilities.csv");
+        expect("one ability", 1, abilities.length());
+        expect("Go home", fromzero.frames.Uniques.GO_HOME, abilities.getJSONObject(0).getString("id"));
+        expect("its class", fromzero.abilities.GoHomeAbility.class.getName(), abilities.getJSONObject(0).getString("plugin"));
+        expect("the unique frames' cells", "[30, 50, 72, 120, 200, " + c.model("boomerang").grid.cells() + "]",
+                c.uniqueModels().stream().map(m -> m.grid.cells()).collect(java.util.stream.Collectors.toList()).toString());
+
+        // The Stowaway: no place in the limit.
+        expect("a Raft takes a place in the limit", true, fromzero.frames.Frames.takesPlace(frame("r", "raft")));
+        expect("the Stowaway takes none", false, fromzero.frames.Frames.takesPlace(frame("s", "stowaway")));
+
+        // The Patchwork: 5% for each different type, sizes counted once.
+        Frame p = frame("p", "patchwork");
+        expect("an empty Patchwork gives nothing", 0f, fromzero.frames.Uniques.variety(p));
+        fromzero.flotilla.Modules mods = fromzero.flotilla.Modules.get();
+        for (String id : new String[] {"small_hauler", "medium_hauler", "small_tank", "small_berthing"}) {
+            fromzero.flotilla.Modules.Type t = mods.type(id);
+            int[] at = fromzero.flotilla.Grid.firstFit(p, t);
+            p.modules().add(module(id, at[0], at[1], at[2], at[3]));
+        }
+        expect("a Patchwork with haulers of two sizes, a tank and berths: +15%", 0.15f, fromzero.frames.Uniques.variety(p));
+        expect("its modules gain it", 0.15f, fromzero.flotilla.Flotilla.traitBonus(p, p.modules().get(0)));
+        Frame plain = frame("h", "hulk");
+        plain.modules().addAll(p.modules());
+        expect("other frames' don't", 0f, fromzero.flotilla.Flotilla.traitBonus(plain, plain.modules().get(0)));
+
+        // The Carousel: modules far apart count as touching.
+        Frame ring = frame("c", "carousel");
+        fromzero.flotilla.Module a = module("small_hauler", 0, 5, 0, 0);
+        fromzero.flotilla.Module b = module("small_hauler", 0, 5, 11, 0);
+        expect("far apart on any other frame: not touching", false, fromzero.flotilla.Grid.touching(plain, a, b));
+        expect("far apart on the Carousel: touching", true, fromzero.flotilla.Grid.touching(ring, a, b));
+        expect("a module never touches itself", false, fromzero.flotilla.Grid.touching(ring, a, a));
+
+        // The Coral: 80 cells first, 5 more a month, never more than it has; what was open stays open.
+        Frame coral = frame("g", "coral");
+        Layout before = fromzero.flotilla.Grid.layout(coral);
+        expect("the Coral starts with 80 cells", 80, before.cells());
+        coral.grown = 5;
+        Layout after = fromzero.flotilla.Grid.layout(coral);
+        expect("a month later 85", 85, after.cells());
+        for (int i = 0; i < before.bays.size(); i++) for (int y = 0; y < before.bays.get(i).rows; y++) {
+            for (int x = 0; x < before.bays.get(i).cols; x++) {
+                if (before.bays.get(i).has(x, y)) expect("an open cell stays open", true, after.bays.get(i).has(x, y));
+            }
+        }
+        coral.grown = 500;
+        expect("all of them at the end", 200, fromzero.flotilla.Grid.cells(coral));
+        coral.grown = 0;
+        boolean xl = false;
+        for (fromzero.flotilla.Modules.Type t : mods.allTypes()) xl |= "xl".equals(t.size) && fromzero.flotilla.Grid.firstFit(coral, t) != null;
+        expect("an XL module fits from the start", true, xl);
+    }
+
     /** 0.26.0 (FZ-105): what derelict frames are like and what they cost. */
     private static void checkDerelicts() {
         Catalog c = Catalog.get();
@@ -2240,9 +2378,9 @@ public final class RuntimeCheck {
         expect("Corin's tanks hold 66", 66f, fromzero.flotilla.Flotilla.effect(tanker, tank, list(tanker)));
         fromzero.yard.Foremen.Def fen = fromzero.yard.Foremen.def("fw_fikenhild");
         fen.fab.shape(made, 0.4f);
-        expect("Fen's luck", 0.1f, made.amountShare);
+        expect("Fen's luck", 0.2f, made.amountShare);
         fen.fab.shape(made, 0.6f);
-        expect("Fen's bad luck", -0.1f, made.amountShare);
+        expect("Fen's bad luck", -0.3f, made.amountShare);
         made.type = "small_quarters";
         fen.fab.shape(made, 0.6f);
         expect("Fen's Quarters are like any others", 0f, made.amountShare);
@@ -2514,9 +2652,9 @@ public final class RuntimeCheck {
         Set<String> allWhen = new HashSet<>(fromzero.cabin.CabinDefs.FLEET_WHEN);
         allWhen.addAll(fromzero.cabin.CabinDefs.BATTLE_WHEN);
         expect("every occasion is used", allWhen, whenUsed);
-        expect("star chart line at tier 3", "25% of tariffs back at independent markets, up to 2,000 credits a month",
+        expect("star chart line at tier 3", "Refunds 25% of tariffs at independent markets, up to 2,000 credits a month",
                 linesOf(d.def("fz_star_chart"), 1f).get(0));
-        expect("banner line names the faction", "50% of tariffs back at {hegemony} markets, up to 5,000 credits a month",
+        expect("banner line names the faction", "Refunds 50% of tariffs at {hegemony} markets, up to 5,000 credits a month",
                 linesOf(d.def("fz_hegemony_banner"), 1f).get(0));
         expect("cot line at tier 1", "+3.5% top speed for the leader ship for the first 150 seconds of a battle",
                 linesOf(d.def("fz_cot"), 0.5f).get(0));
@@ -2530,9 +2668,9 @@ public final class RuntimeCheck {
                 linesOf(d.def("fz_model_destroyer"), 0.5f).get(0));
         expect("model destroyer at tier 3", "Recovered destroyers have 1 less d-mod",
                 linesOf(d.def("fz_model_destroyer"), 1f).get(0));
-        expect("model destroyer at tier 4", "Recovered destroyers have 1-2 less d-mod",
+        expect("model destroyer at tier 4", "Recovered destroyers have 1 or 2 less d-mods",
                 linesOf(d.def("fz_model_destroyer"), 1.25f).get(0));
-        expect("bonsai line", "12.5% of crew lost in a battle come back, up to 100, if none of your ships is destroyed",
+        expect("bonsai line", "12.5% of crew lost in a battle come back, up to 100, if none of your ships are destroyed",
                 linesOf(d.def("fz_bonsai"), 0.5f).get(0));
         expect("writing desk line", "+2 relationship with your contacts at markets you dock at, once every 30 days",
                 linesOf(d.def("fz_writing_desk"), 0.5f).get(0));
@@ -2540,6 +2678,16 @@ public final class RuntimeCheck {
                 linesOf(d.def("fz_typewriter"), 1f).get(0));
         expect("trophy shelf line", "Recovered low tech ships come with 50 [supplies], once every 30 days",
                 linesOf(d.def("fz_trophy_shelf"), 1f).get(0));
+        // 0.28.0 (FZ-116, the author: "more than 100% off"): at the best furniture tier (300%) no cut reaches 100%.
+        for (fromzero.cabin.CabinDefs.Def def : d.defs.values()) {
+            for (fromzero.cabin.CabinDefs.Effect e : def.effects) {
+                if (!fromzero.cabin.CabinDefs.CUTS.contains(e.kind)) continue;
+                float strong = e.powered(3f);
+                expect(def.id + " " + e.kind + " at 300% stays under 90%", true, strong > 0f && strong < 90f);
+                expect(def.id + " " + e.kind + " still grows", true, strong > e.powered(1f));
+            }
+        }
+        expect("a banner's 150% off is 83%", 83f, d.def("fz_hegemony_banner").effects.get(0).powered(3f));
         expect("tariff caps are not scaled", 2000f, d.def("fz_star_chart").effects.get(0).cap);
         expect("tier of the start hull", 0, Leader.tierOf("fz_leader_t0"));
         expect("tier 12", 12, Leader.tierOf("fz_leader_t12_b"));

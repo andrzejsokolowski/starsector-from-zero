@@ -230,14 +230,15 @@ public final class Extraction {
             if (took.isEmpty()) {
                 if (!toldFull.add(s.key)) continue;
                 Global.getSector().getCampaignUI().addMessage((s.mine ? "Your mining drones" : "Your suction devices")
-                        + " found " + list(s.goods) + " at " + s.name + ", but the stores are full.");
+                        + " found " + list(s.goods) + " at " + s.name + ", but your stores are full.");
                 continue;
             }
             toldFull.remove(s.key);
             rested.put(s.key, Global.getSector().getClock().getTimestamp());
             boolean full = took.size() < s.goods.size() || sum(took) < sum(s.goods) - 0.5f;
             Global.getSector().getCampaignUI().addMessage((s.mine ? "Your mining drones" : "Your suction devices")
-                    + " took " + list(took) + " from " + s.name + "." + (full ? " The stores are full." : ""));
+                    + (s.mine ? " brought back " : " collected ") + list(took) + " from " + s.name + "."
+                    + (full ? " Your stores are full now." : ""));
         }
     }
 
@@ -263,7 +264,7 @@ public final class Extraction {
     public static String list(Map<String, Float> goods) {
         List<String> parts = new ArrayList<>();
         for (Map.Entry<String, Float> g : goods.entrySet()) {
-            parts.add(Math.round(g.getValue()) + " " + Stores.name(g.getKey()));
+            parts.add(fromzero.req.Requirement.num(g.getValue()) + " " + Stores.name(g.getKey()));
         }
         return String.join(" and ", parts);
     }

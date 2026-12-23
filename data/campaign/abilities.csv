@@ -1,0 +1,2 @@
+name,id,type,tags,activationDays,activationCooldown,durationDays,deactivationDays,deactivationCooldown,unlockedAtStart,defaultForAIFleet,musicSuppression,uiOn,uiOff,uiLoop,worldOn,worldOff,worldLoop,icon,plugin,ai,desc,sortOrder
+Go home,fz_go_home,DURATION,"stealth-, burn+, hide_in_codex",0.4,,0.001,0.1,0.5,,,,,,,jump_point_open,,,graphics/icons/abilities/fz_go_home.png,fromzero.abilities.GoHomeAbility,,"Returns your fleet to its home market.",810

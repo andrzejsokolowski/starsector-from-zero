@@ -123,12 +123,12 @@ public final class Stores {
                     if (Commodities.SUPPLIES.equals(mk.getKey())) {
                         if (out > 0f && suppliesRoom / out < eff) {
                             eff = suppliesRoom / out;
-                            full = "no room in the cargo hold";
+                            full = "there's no room in your cargo hold";
                         }
                     } else if (Commodities.FUEL.equals(mk.getKey())) {
                         if (out > 0f && fuelRoom / out < eff) {
                             eff = fuelRoom / out;
-                            full = "the fuel tanks are full";
+                            full = "your fuel tanks are full";
                         }
                     } else {
                         intoStores += out;
@@ -140,11 +140,11 @@ public final class Stores {
                     float e = (room + freed * Math.min(1f, eff)) / intoStores;
                     if (e < eff) {
                         eff = e;
-                        full = "no room in the stores";
+                        full = "there's no room in your stores";
                     }
                 }
                 eff = Math.max(0f, Math.min(1f, eff));
-                if (eff < STOPPED) t.stopped.putIfAbsent(type.id, full != null ? full : "no " + name(lacks) + " in the stores");
+                if (eff < STOPPED) t.stopped.putIfAbsent(type.id, full != null ? full : "you don't have enough " + name(lacks) + " in your stores");
                 else t.ran.merge(type.id, eff, Math::max);
                 if (eff <= 0f) continue;
                 for (Map.Entry<String, Float> u : type.uses.entrySet()) {
@@ -530,15 +530,15 @@ public final class Stores {
         List<String> said = new ArrayList<>();
         for (String id : newlyStopped(t, s.productionStopped())) said.add(stopLine(id, t.stopped.get(id)));
         if (!said.isEmpty() && Global.getSector().getCampaignUI() != null) {
-            Global.getSector().getCampaignUI().addMessage("Production stopped: " + String.join("; ", said) + ".",
+            Global.getSector().getCampaignUI().addMessage(String.join(" ", said),
                     Misc.getHighlightColor());
         }
     }
 
-    /** "Refinery (S), no ore in the stores". */
+    /** "Your Refinery (S) stopped because you don't have enough ore in your stores." */
     public static String stopLine(String typeId, String why) {
         Modules.Type t = Modules.get().type(typeId);
-        return (t == null ? typeId : t.name) + ", " + why;
+        return "Your " + (t == null ? typeId : t.name) + " stopped because " + why + ".";
     }
 
     /** Each month: the Trading Posts may sell their full amount again. */
@@ -655,12 +655,12 @@ public final class Stores {
         }
         if (Global.getSector().getCampaignUI() == null) return;
         if (!bought.isEmpty()) {
-            Global.getSector().getCampaignUI().addMessage("Frames' stores bought " + String.join(", ", bought) + " for "
+            Global.getSector().getCampaignUI().addMessage("Your stores bought " + String.join(", ", bought) + " for "
                     + Misc.getDGSCredits(spent) + ".", Misc.getTextColor(), Misc.getDGSCredits(spent), null,
                     Misc.getHighlightColor(), null);
         }
         if (!sold.isEmpty()) {
-            Global.getSector().getCampaignUI().addMessage("Trading Post sold " + String.join(", ", sold)
+            Global.getSector().getCampaignUI().addMessage("Your Trading Posts sold " + String.join(", ", sold)
                     + (courier ? " at " + market.getName() + " by courier" : "") + " for "
                     + Misc.getDGSCredits(earned) + ".", Misc.getTextColor(), Misc.getDGSCredits(earned), null,
                     Misc.getHighlightColor(), null);

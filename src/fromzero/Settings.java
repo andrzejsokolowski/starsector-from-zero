@@ -32,7 +32,7 @@ public final class Settings {
     // ---- 0.21.0 (FZ-96): the two halves, each can be turned off in LunaLib ----
 
     /** 0.21.0 (FZ-96): what a Console Commands command or a hidden screen says while the logistics half is off. */
-    public static final String LOGISTICS_OFF = "Frames and logistics are off in LunaLib.";
+    public static final String LOGISTICS_OFF = "Frames and logistics are turned off in LunaLib.";
 
     /** Read when a game loads ({@link #readHalves}), so a half never turns on or off in the middle of a game. */
     private static boolean shipHalf = true;

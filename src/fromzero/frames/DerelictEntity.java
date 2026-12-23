@@ -62,7 +62,7 @@ public class DerelictEntity extends BaseCustomEntityPlugin {
         try {
             String path = Global.getSettings().getSpriteName("fz_frames", m.art);
             SpriteAPI art = Global.getSettings().getSprite(path);
-            float scale = length(frame) / Math.max(1f, art.getHeight());
+            float scale = length(frame) / Math.max(1f, Math.max(art.getWidth(), art.getHeight()));
             sprite = new GenericCampaignEntitySprite(entity, path, scale);
             SpriteAPI overlay = Global.getSettings().getSprite("misc", "campaignDerelictOverlay");
             float size = Math.max(art.getWidth(), art.getHeight()) * 3f * scale;

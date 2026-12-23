@@ -189,11 +189,12 @@ public final class CabinEffects {
     static void shipStat(MutableShipStatsAPI st, Effect e, String key, boolean on, float a) {
         switch (e.kind) {
             case "supplies":
-                if (on) st.getSuppliesPerMonth().modifyPercent(key, -a, DESC);
+                // 0.28.0 (FZ-114): multipliers, so two strong pieces can't take it below 0.
+                if (on) st.getSuppliesPerMonth().modifyMult(key, 1f - a / 100f, DESC);
                 else st.getSuppliesPerMonth().unmodify(key);
                 break;
             case "fuel":
-                if (on) st.getFuelUseMod().modifyPercent(key, -a, DESC);
+                if (on) st.getFuelUseMod().modifyMult(key, 1f - a / 100f, DESC);
                 else st.getFuelUseMod().unmodify(key);
                 break;
             case "recovery":

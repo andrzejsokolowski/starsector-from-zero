@@ -83,6 +83,36 @@ public final class State {
         derelictsPlaced = placed;
     }
 
+    /** 0.28.0 (FZ-106): true once this game has its unique frames. */
+    private boolean uniquesPlaced;
+
+    public boolean uniquesPlaced() {
+        return uniquesPlaced;
+    }
+
+    public void setUniquesPlaced(boolean placed) {
+        uniquesPlaced = placed;
+    }
+
+    /** 0.28.0 (FZ-106): the ids of the unique frames the player has taken; there is no second one, whatever became of it. */
+    private List<String> uniquesTaken;
+
+    public List<String> uniquesTaken() {
+        if (uniquesTaken == null) uniquesTaken = new ArrayList<>();
+        return uniquesTaken;
+    }
+
+    /** 0.28.0 (FZ-106): the id of the market the Boomerang takes the fleet home to. */
+    private String home;
+
+    public String home() {
+        return home;
+    }
+
+    public void setHome(String market) {
+        home = market;
+    }
+
     /** 0.27.3 (FZ-104): the unique modules that turned up in this game, by type id: found, or aboard a derelict frame. */
     private List<String> uniques;
 

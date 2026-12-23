@@ -65,21 +65,22 @@ final class StoresBoard {
         // 0.12.0 (FZ-27): what it does now, and the mutiny risk while it is at 0.
         int work = Math.round(Stores.work(stability) * 100f);
         float wy = y;
-        p.marked("Production and research " + (work > 100 ? Canvas.green(work + "%") : work < 100 ? Canvas.red(work + "%")
+        p.marked("Production and research speed: " + (work > 100 ? Canvas.green(work + "%") : work < 100 ? Canvas.red(work + "%")
                 : work + "%"), Misc.getTextColor(), ix, y, iw);
         y += 20f;
         int zero = s.stabilityZeroDays();
         if (stability <= 0.0001f && Crew.embarked() > 0) {
             int risk = Math.round(fromzero.flotilla.Mutiny.chance(zero + 1) * 100f);
-            p.marked(Canvas.red("Mutiny risk " + risk + "% a day") + (zero > 0 ? " (" + zero + (zero == 1 ? " day" : " days")
-                    + " at 0)" : ""),
+            p.marked("Mutiny risk: " + Canvas.red(risk + "% a day") + (zero > 0 ? " (" + zero + (zero == 1 ? " day" : " days")
+                    + " at 0 stability)" : ""),
                     Misc.getTextColor(), ix, y, iw);
             y += 20f;
         }
-        p.tip(ix, wy, iw, y - wy, "Each point of stability above " + FrameCard.num(mods.stabilityBase) + " is +"
-                + Math.round(mods.stabilityStep * 100f) + "% production and research; each point below is -"
-                + Math.round(mods.stabilityStep * 100f) + "%.", "At 0, mutinies may break out, more likely every day: they kill"
-                + " crew, and after " + mods.mutinyFrameAfterDays + " days they may wreck a frame.");
+        p.tip(ix, wy, iw, y - wy, "Production and research: +" + Math.round(mods.stabilityStep * 100f)
+                + "% for every point of stability above " + FrameCard.num(mods.stabilityBase) + ", -"
+                + Math.round(mods.stabilityStep * 100f) + "% for every point below.", "At 0 stability your crew can mutiny, and it gets more"
+                + " likely every day. Mutinies kill crew, and after " + mods.mutinyFrameAfterDays
+                + " days they can also wreck a frame.");
         // 0.27.2 (FZ-110): how much of its production the fleet can run.
         int cells = Stores.productionCells(Frames.owned());
         if (cells > 0) {
@@ -88,8 +89,8 @@ final class StoresBoard {
             p.marked("Production: " + (running < 1f ? Canvas.red(String.valueOf(cells)) : String.valueOf(cells)) + " / "
                     + most + " cells" + (running < 1f ? ", " + Canvas.red(Math.round(running * 100f) + "% speed") : ""),
                     Misc.getTextColor(), ix, y, iw);
-            p.tip(ix, y, iw, 20f, "The fleet can run " + most + " cells of production modules. With more, all of them slow"
-                    + " down to match.", "Modules without crew don't count.");
+            p.tip(ix, y, iw, 20f, "Your fleet can run " + most + " cells of production modules at full speed. If you have more,"
+                    + " all of them slow down.", "Modules without crew don't count.");
             y += 20f;
         }
         y += 4f;
@@ -110,21 +111,21 @@ final class StoresBoard {
             y += 22f;
         }
         java.util.List<String> useTip = new java.util.ArrayList<>();
-        useTip.add("Every embarked crew unit (" + Crew.embarked() + " now) uses these from the stores.");
+        useTip.add("Your " + Crew.embarked() + " embarked crew use these goods from your stores.");
         // 0.26.0 (FZ-107): the miners' drugs, and what a shortage costs.
         java.util.List<fromzero.frames.Frame> owned = fromzero.frames.Frames.owned();
         int miners = Stores.miners(owned);
         if (miners > 0) for (Map.Entry<String, Float> e : mods.minerGoods.entrySet()) {
-            useTip.add("Mining Drone Bay crews use " + FrameCard.one(e.getValue() * miners) + " " + Stores.name(e.getKey())
-                    + ". Without it they mine " + Math.round(mods.minerShort * 100f) + "% less.");
+            useTip.add("The crew in your Mining Drone Bays use " + FrameCard.one(e.getValue() * miners) + " "
+                    + Stores.name(e.getKey()) + ". They mine " + Math.round(mods.minerShort * 100f) + "% less without them.");
         }
         int fed = fromzero.flotilla.Rares.fed(owned);
-        if (fed > 0) useTip.add("The crew in Cryo Quarters (" + fed + ") use nothing.");
+        if (fed > 0) useTip.add("The " + fed + " crew living in Cryo Quarters don't use anything.");
         // 0.13.0 (FZ-64): decisions such as Extra rations use goods too.
         for (Map.Entry<String, Float> e : Stores.decisionGoods(fromzero.frames.Frames.owned()).entrySet()) {
-            useTip.add("Decisions use " + FrameCard.one(e.getValue()) + " " + Stores.name(e.getKey()) + " of that.");
+            useTip.add(FrameCard.one(e.getValue()) + " " + Stores.name(e.getKey()) + " of that goes to your captains' decisions.");
         }
-        useTip.add("Running short lowers stability.");
+        useTip.add("If you run out of something, stability goes down.");
         p.tip(ix, y - 22f * people.size(), iw, 22f * people.size(), useTip.toArray(new String[0]));
         y += 8f;
 
@@ -133,8 +134,8 @@ final class StoresBoard {
         float cap = Stores.capacity();
         float used = Stores.used(stock);
         p.marked((used > cap ? Canvas.red(FrameCard.num(used)) : FrameCard.num(used)) + " / " + FrameCard.num(cap)
-                + " in the stores", Misc.getTextColor(), ix, y, iw);
-        p.tip(ix, y, iw, 20f, "Room from Stores modules. It holds the frames' own goods, not the fleet's cargo.");
+                + " in your stores", Misc.getTextColor(), ix, y, iw);
+        p.tip(ix, y, iw, 20f, "Your Stores modules hold the goods your frames use. They're separate from your fleet's cargo.");
         y += 22f;
         p.box(ix, y, iw, 6f, new Color(0, 0, 0, 255), Canvas.CARD_EDGE);
         if (cap > 0f) {
@@ -144,16 +145,16 @@ final class StoresBoard {
         y += 16f;
         float trade = Flotilla.totals(Frames.owned()).trade;
         if (trade > 0f) {
-            p.marked("Trading Posts can sell " + Canvas.yellow(FrameCard.num(Stores.sellLeft()))
-                    + " more goods this month (" + FrameCard.num(trade) + " a month).", Misc.getTextColor(), ix, y, iw);
+            p.marked("Your Trading Posts can sell " + Canvas.yellow(FrameCard.num(Stores.sellLeft()))
+                    + " more goods this month (out of " + FrameCard.num(trade) + ").", Misc.getTextColor(), ix, y, iw);
         } else {
-            p.text("No Trading Post: nothing is sold.", Misc.getGrayColor(), ix, y, iw);
+            p.text("You need a Trading Post to sell goods.", Misc.getGrayColor(), ix, y, iw);
         }
         float tradeH = 36f;
-        p.tip(ix, y, iw, tradeH, "While docked, Trading Posts sell what is above a good's maximum, at "
+        p.tip(ix, y, iw, tradeH, "While you're docked, your Trading Posts sell everything above the maximum you set, for "
                 + Math.round(Stores.sellShare() * 100f) + "% of the market's price.",
-                "Together they sell up to " + FrameCard.num(trade) + " goods a month.",
-                "Below a good's minimum the stores buy at the market's price plus "
+                "Together they can sell up to " + FrameCard.num(trade) + " goods a month.",
+                "Your stores also buy goods that are below your minimum. You pay the market's price plus "
                         + Math.round(Stores.buyTariffMult() * 100f) + "% of its tariff.");
         y += tradeH + 8f;
 
@@ -162,7 +163,7 @@ final class StoresBoard {
         y += Canvas.SECTION_H + 6f;
         java.util.List<fromzero.flotilla.TradeEntry> log = s.tradeLog();
         if (log.isEmpty()) {
-            p.text("Nothing traded yet.", Misc.getGrayColor(), ix, y, iw);
+            p.text("You haven't traded anything yet.", Misc.getGrayColor(), ix, y, iw);
         }
         float logBottom = height - 8f;
         for (fromzero.flotilla.TradeEntry e : log) {
@@ -204,17 +205,18 @@ final class StoresBoard {
         p.text("Used a month", head, cUsed, ry, 100f);
         p.text("Made a month", head, cMade, ry, 100f);
         p.text("Trend", head, cTrend, ry, 70f);
-        p.tip(cTrend, ry, 70f, 18f, "Made a month minus used a month.");
+        p.tip(cTrend, ry, 70f, 18f, "How much you make each month minus how much you use.");
         p.label("Minimum", head, cMin, ry, 150f, 18f, Alignment.MID, Fonts.DEFAULT_SMALL);
         p.label("Maximum", head, cMax, ry, 150f, 18f, Alignment.MID, Fonts.DEFAULT_SMALL);
-        String keys = "Click the number to type one. + and - change it by 10, by 1 with Ctrl, by 100 with Shift.";
-        p.tip(cMin, ry, 150f, 18f, "Below it, the good is bought at any market you dock at. Your own colonies take no tariff.",
-                "What you pay with (builds, orders, research) comes from the stores too, down to this.", keys);
-        p.tip(cMax, ry, 150f, 18f, "Above it, a Trading Post sells the good while docked.", keys);
+        String keys = "Click the number to type a new one. + and - change it by 10, or by 1 with Ctrl and 100 with Shift.";
+        p.tip(cMin, ry, 150f, 18f, "If you have less than this, your stores buy more at any market you dock at. Your own colonies"
+                + " don't charge a tariff.",
+                "Builds, orders and research can also use goods from your stores, but they always leave you this much.", keys);
+        p.tip(cMax, ry, 150f, 18f, "If you have more than this, your Trading Posts sell the rest while you're docked.", keys);
         ry += 24f;
 
         // 0.27.0 (FZ-111): one maximum for every good.
-        p.text("Every good without its own maximum", Misc.getGrayColor(), cName, ry + 4f, cMin - cName);
+        p.text("Maximum for all other goods", Misc.getGrayColor(), cName, ry + 4f, cMin - cName);
         limit(Stores.ALL, "max", Stores.max(Stores.ALL), cMax, ry);
         ry += ROW_H + 2f;
 
@@ -236,8 +238,8 @@ final class StoresBoard {
             boolean toFleet = "supplies".equals(id) || "fuel".equals(id);
             if (toFleet) {
                 p.text("to fleet", Misc.getGrayColor(), cStock, gy + 4f, 80f);
-                p.tip(cStock, gy, 80f, ROW_H - 3f, "Made " + Stores.name(id) + " goes into the fleet's "
-                        + ("fuel".equals(id) ? "fuel tanks" : "cargo") + ", as far as there is room.");
+                p.tip(cStock, gy, 80f, ROW_H - 3f, "The " + Stores.name(id) + " your modules make " + ("fuel".equals(id) ? "goes" : "go") + " into your fleet's "
+                        + ("fuel".equals(id) ? "fuel tanks" : "cargo") + ", as long as there's room.");
             } else {
                 p.text(FrameCard.num(have), below ? Misc.getNegativeHighlightColor() : Misc.getTextColor(), cStock,
                         gy + 4f, 80f);
@@ -286,10 +288,10 @@ final class StoresBoard {
     /** 0.27.0 (FZ-111): why less of a good is made than its modules can: the modules that stand still and what they lack. */
     private static String[] heldLines(String id, float full, Stores.Tick now) {
         java.util.List<String> out = new java.util.ArrayList<>();
-        out.add("At full work, your modules make " + FrameCard.one(full) + " a month.");
+        out.add("At full speed, your modules make " + FrameCard.one(full) + " a month.");
         for (Map.Entry<String, String> e : now.stopped.entrySet()) {
             Modules.Type t = Modules.get().type(e.getKey());
-            if (t != null && t.makes.containsKey(id)) out.add(Canvas.red("Stopped") + ": " + Stores.stopLine(t.id, e.getValue()) + ".");
+            if (t != null && t.makes.containsKey(id)) out.add(Canvas.red(Stores.stopLine(t.id, e.getValue())));
         }
         return out.toArray(new String[0]);
     }
@@ -339,7 +341,7 @@ final class StoresBoard {
         for (Map.Entry<String, Float> e : State.get().shortages().entrySet()) {
             Float wgt = mods.shortStability.get(e.getKey());
             if (wgt == null) continue;
-            out.add("    Short of " + Stores.name(e.getKey()) + ": " + Canvas.red("-" + FrameCard.one(wgt * Math.min(1f,
+            out.add("    Not enough " + Stores.name(e.getKey()) + ": " + Canvas.red("-" + FrameCard.one(wgt * Math.min(1f,
                     e.getValue()))));
         }
         // 0.22.0 (the author's words for it).

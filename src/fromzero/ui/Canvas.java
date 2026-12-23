@@ -199,7 +199,7 @@ public abstract class Canvas implements CustomUIPanelPlugin {
         } catch (RuntimeException e) {
             // A drawing bug must not end the game: say so on the page and keep the log.
             Global.getLogger(Canvas.class).error("From Zero: a page could not be drawn", e);
-            text("This page hit an error and could not be drawn. The details are in starsector.log.",
+            text("This page couldn't be drawn because of an error. The details are in starsector.log.",
                     Misc.getNegativeHighlightColor(), 20f, height - 60f, width - 40f);
         }
     }

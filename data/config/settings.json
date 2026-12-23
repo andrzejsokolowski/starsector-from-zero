@@ -20,7 +20,13 @@
 			"maw": "graphics/from_zero/frames/maw.png",
 			"chimera": "graphics/from_zero/frames/chimera.png",
 			"argosy": "graphics/from_zero/frames/argosy.png",
-			"trident": "graphics/from_zero/frames/trident.png"
+			"trident": "graphics/from_zero/frames/trident.png",
+			"stowaway": "graphics/from_zero/frames/stowaway.png",
+			"icebreaker": "graphics/from_zero/frames/icebreaker.png",
+			"patchwork": "graphics/from_zero/frames/patchwork.png",
+			"carousel": "graphics/from_zero/frames/carousel.png",
+			"coral": "graphics/from_zero/frames/coral.png",
+			"boomerang": "graphics/from_zero/frames/boomerang.png"
 		},
 		"fz_modules": {
 			"small_hauler": "graphics/from_zero/modules/small_hauler.png",

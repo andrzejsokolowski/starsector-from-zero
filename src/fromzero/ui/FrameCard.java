@@ -7,6 +7,7 @@ import java.util.Map;
 
 import com.fs.starfarer.api.Global;
 import com.fs.starfarer.api.graphics.SpriteAPI;
+import com.fs.starfarer.api.ui.LabelAPI;
 import com.fs.starfarer.api.util.Misc;
 
 import fromzero.flotilla.Flotilla;
@@ -55,8 +56,9 @@ final class FrameCard {
     /** An icon in its color, then text (with {g:..} {r:..} marks). Returns the y under it. */
     static float statLine(Canvas c, String icon, String text, float x, float y, float w) {
         if (icon != null) c.picture(icon, x, y + 1f, 24f, 18f, tint(icon));
-        c.marked(text, Misc.getTextColor(), x + 30f, y, w - 30f);
-        return y + 22f;
+        LabelAPI l = c.marked(text, Misc.getTextColor(), x + 30f, y, w - 30f);
+        // 0.28.0 (FZ-114): a sentence that needs two rows gets them.
+        return y + Math.max(22f, l.autoSizeToWidth(w - 30f).getHeight() + 4f);
     }
     static final String BURN_ICON = "graphics/icons/abilities/travel_drive.png";
     /** 0.8.0: thrust in the drive bubble, the game's Burn Drive system icon. */
@@ -125,8 +127,8 @@ final class FrameCard {
     }
 
     /**
-     * 0.19.4 (FZ-95, found in the FZ-94 test: the Barge's card said 90 while it added 72 with Baffled drives): "Research:
-     * -20%: sensor profile 72.", or null when no research changes this number.
+     * 0.19.4 (FZ-95, found in the FZ-94 test: the Barge's card said 90 while it added 72 with Baffled drives): "Research
+     * (-20%) brings it to a sensor profile of 72.", or null when no research changes this number.
      */
     static String researchLine(Catalog.Model m, String property, int g) {
         float share = researchShare(property);
@@ -135,10 +137,10 @@ final class FrameCard {
         String pct = (share > 0f ? "+" : "-") + Math.round(Math.abs(share) * 100f) + "%";
         float mult = researchMult(property);
         String now;
-        if (Catalog.STEALTH.equals(property)) now = "sensor profile " + num(Frame.profile(m, g) * mult);
-        else if (Catalog.MAINTENANCE.equals(property)) now = one(Frame.supplies(m, g) * mult) + " supplies a month";
-        else now = "thrust " + num(Frame.thrust(m, g) * mult);
-        return "Research: " + (good ? Canvas.green(pct) : Canvas.red(pct)) + ": " + now + ".";
+        if (Catalog.STEALTH.equals(property)) now = num(Frame.profile(m, g) * mult);
+        else if (Catalog.MAINTENANCE.equals(property)) now = one(Frame.supplies(m, g) * mult);
+        else now = num(Frame.thrust(m, g) * mult);
+        return "With research (" + (good ? Canvas.green(pct) : Canvas.red(pct)) + "): " + now;
     }
 
     /**
@@ -190,18 +192,18 @@ final class FrameCard {
     static String[] specTip(Frame f, Flotilla.Spec s) {
         fromzero.flotilla.Modules mods = fromzero.flotilla.Modules.get();
         List<String> tip = new ArrayList<>();
-        tip.add(s == null ? Canvas.yellow("No specialization.")
+        tip.add(s == null ? Canvas.yellow("This frame has no specialization.")
                 : Canvas.yellow(specName(s) + ": ") + Canvas.green(specBonusText(s.spec, s.level)) + ".");
         tip.add("");
-        tip.add(mods.specializationMinModules + " or more modules of one kind specialize a frame.");
+        tip.add("A frame becomes specialized when it has " + mods.specializationMinModules + " or more modules of the same kind.");
         // 0.15.0 (FZ-71, the author asked why two 1x1 tanks on a 13-cell Crate kept Transport): this frame's numbers.
         int pct = Math.round(mods.specializationSlack * 100f);
         if (f != null) {
             int cells = fromzero.flotilla.Grid.cells(f);
             int slack = (int) Math.ceil(cells * mods.specializationSlack - 1e-6);
-            tip.add("Other kinds may take " + slack + " of its " + cells + " cells (" + pct + "%).");
+            tip.add("Modules of other kinds can take up to " + slack + " of its " + cells + " cells (" + pct + "%).");
         } else {
-            tip.add("Other kinds may take " + pct + "% of its cells.");
+            tip.add("Modules of other kinds can take up to " + pct + "% of its cells.");
         }
         // 0.18.7 (FZ-92): every module size, XL (level 4) included. 0.22.0 (the author: "Only show the specialization
         // currently active - Dismiss all other ones ... IT should say "Levels": {S}/{M}/{L}/{XL}").
@@ -211,7 +213,7 @@ final class FrameCard {
             if (i > 0) letters.append("/");
             letters.append(fromzero.flotilla.Modules.sizeLetter(i));
         }
-        tip.add("Its level is set by its biggest module of that kind (" + letters + ").");
+        tip.add("The level depends on the size of its biggest module of that kind (" + letters + ").");
         if (s != null) tip.add("Levels: " + levelsText(s.spec, sizes));
         return tip.toArray(new String[0]);
     }
@@ -246,19 +248,19 @@ final class FrameCard {
         // 0.22.0 (the author: "Instead just say: "Uses 4 fuel/LY"", "Get rid of "It's modules add none"", "Stop
         // tutorializing things in 3 different places"): each tooltip states its number, nothing more.
         if (Catalog.WEIGHT.equals(property)) {
-            out.add("The frame weighs " + Canvas.red(num(frameWeight)) + ".");
-            if (owned != null && weight != frameWeight) out.add("With its modules: " + Canvas.red(num(weight)) + ".");
+            out.add("Weight: " + Canvas.red(num(frameWeight)));
+            if (owned != null && weight != frameWeight) out.add("With its modules: " + Canvas.red(num(weight)));
         } else if (Catalog.FUEL.equals(property)) {
             out.add("Uses " + one(owned != null ? Flotilla.fuelUse(owned) : Frame.fuelUse(weight, g)) + " fuel/LY.");
         } else if (Catalog.STEALTH.equals(property)) {
             // 0.19.2 (FZ-93): set by the frame's tier (the author asked "by what?" when it said "by the frame's size").
-            out.add("Sensor profile " + num(Frame.profile(m, g)) + " (tier " + Catalog.tierName(m) + ").");
+            out.add("Sensor profile: " + num(Frame.profile(m, g)) + " (tier " + Catalog.tierName(m) + ")");
             addIf(out, researchLine(m, property, g));
         } else if (Catalog.MAINTENANCE.equals(property)) {
             out.add("Uses " + one(Frame.supplies(m, g)) + " supplies a month.");
             addIf(out, researchLine(m, property, g));
         } else if (Catalog.ENGINES.equals(property)) {
-            out.add("Thrust " + num(Frame.thrust(m, g)) + ".");
+            out.add("Thrust: " + num(Frame.thrust(m, g)));
             addIf(out, researchLine(m, property, g));
             // 0.22.0 (the author: "show the total net burn updated whenever you add or remove a module under the Engines
             // tooltip instead of the text that's there").
@@ -267,7 +269,7 @@ final class FrameCard {
         // 0.26.0 (FZ-105): what a derelict's damage takes off.
         if (owned != null && owned.damaged() && owned.damage.getOrDefault(property, 0) > 0) {
             int lost = owned.damage.get(property);
-            out.add("Damage: " + Canvas.red("-" + lost + (lost == 1 ? " grade" : " grades")) + ".");
+            out.add("Damage: " + Canvas.red("-" + lost + (lost == 1 ? " grade" : " grades")));
         }
         // 0.13.0 (FZ-46, FZ-64): what the frame's fittings and decisions change, and the number with them.
         if (owned != null) {
@@ -276,10 +278,10 @@ final class FrameCard {
             if (share != 0f) {
                 boolean good = fromzero.flotilla.Upgrades.THRUST.equals(stat) ? share > 0f : share < 0f;
                 String pct = (share > 0f ? "+" : "-") + Math.round(Math.abs(share) * 100f) + "%";
-                out.add("Fittings and decisions: " + (good ? Canvas.green(pct) : Canvas.red(pct)) + ".");
-                if (Catalog.STEALTH.equals(property)) out.add("With them: sensor profile " + num(Flotilla.profile(owned)) + ".");
-                else if (Catalog.MAINTENANCE.equals(property)) out.add("With them: " + one(Flotilla.supplies(owned)) + " supplies a month.");
-                else if (Catalog.ENGINES.equals(property)) out.add("With them: thrust " + num(Flotilla.thrust(owned)) + ".");
+                out.add("Fittings and decisions: " + (good ? Canvas.green(pct) : Canvas.red(pct)));
+                if (Catalog.STEALTH.equals(property)) out.add("With them: " + num(Flotilla.profile(owned)));
+                else if (Catalog.MAINTENANCE.equals(property)) out.add("With them: " + one(Flotilla.supplies(owned)));
+                else if (Catalog.ENGINES.equals(property)) out.add("With them: " + num(Flotilla.thrust(owned)));
             }
         }
         return out.toArray(new String[0]);
@@ -290,7 +292,7 @@ final class FrameCard {
     }
 
     /**
-     * 0.22.0: "Fleet burn: 9 (extra +3)." The fleet's burn as the last fleet sync left it; adding or removing a module
+     * 0.22.0: "Your fleet's burn is 9 (extra burn +3)." The fleet's burn as the last fleet sync left it; adding or removing a module
      * syncs the fleet ({@code Workshop.refreshFleet}), so it follows. Null outside the campaign or with bubble burn off.
      */
     static String fleetBurnLine() {
@@ -300,7 +302,7 @@ final class FrameCard {
         float thrust = fromzero.hullmods.FleetRules.lastFrameThrust;
         int extra = Flotilla.burnChange(thrust, fromzero.hullmods.FleetRules.lastFrameWeight);
         String e = extra > 0 ? Canvas.green("+" + extra) : extra < 0 ? Canvas.red(String.valueOf(extra)) : "+0";
-        return "Fleet burn: " + Canvas.yellow(num(fleet.getFleetData().getBurnLevel())) + " (extra " + e + ").";
+        return "Fleet burn: " + Canvas.yellow(num(fleet.getFleetData().getBurnLevel())) + " (extra burn " + e + ")";
     }
 
     /** 0.13.0: the frame number a grade's tooltip shows, as fittings and decisions name it (null for none). */
@@ -321,7 +323,9 @@ final class FrameCard {
             Map<String, Integer> steps, Frame owned) {
         Catalog cat = Catalog.get();
         String title = "Tier " + Catalog.tierName(m) + " " + m.name;
-        com.fs.starfarer.api.ui.LabelAPI head = c.highlighted(m.desc.isEmpty() ? title : title + ". " + m.desc,
+        // 0.28.0 (FZ-106): a unique frame's rule.
+        String desc = m.unique == null ? m.desc : fromzero.frames.Uniques.text(m, owned);
+        com.fs.starfarer.api.ui.LabelAPI head = c.highlighted(desc.isEmpty() ? title : title + ". " + desc,
                 Misc.getTextColor(), Misc.getHighlightColor(), x, y, w, title);
         // A long description wraps: measure it so the next line sits under it.
         y += Math.max(18f, head.autoSizeToWidth(w).getHeight()) + 8f;

@@ -16,6 +16,7 @@ import com.fs.starfarer.api.Global;
 import com.fs.starfarer.api.campaign.BaseCampaignEventListener;
 import com.fs.starfarer.api.campaign.BattleAPI;
 import com.fs.starfarer.api.campaign.CampaignFleetAPI;
+import com.fs.starfarer.api.campaign.LocationAPI;
 import com.fs.starfarer.api.campaign.CargoAPI;
 import com.fs.starfarer.api.campaign.CargoStackAPI;
 import com.fs.starfarer.api.campaign.EngagementResultForFleetAPI;
@@ -30,6 +31,7 @@ import com.fs.starfarer.api.campaign.econ.Industry;
 import com.fs.starfarer.api.campaign.econ.MarketAPI;
 import com.fs.starfarer.api.campaign.econ.SubmarketAPI;
 import com.fs.starfarer.api.campaign.listeners.ColonyInteractionListener;
+import com.fs.starfarer.api.campaign.listeners.CurrentLocationChangedListener;
 import com.fs.starfarer.api.campaign.listeners.ColonyPlayerHostileActListener;
 import com.fs.starfarer.api.campaign.listeners.ShipRecoveryListener;
 import com.fs.starfarer.api.campaign.listeners.ShowLootListener;
@@ -71,7 +73,7 @@ import oddiszcommons.furniture.Furniture;
  * Quarters' effects), and puts From Zero's own furniture in markets and loot.
  */
 public final class CabinWatch implements EveryFrameScript, ColonyInteractionListener, ShowLootListener,
-        ColonyPlayerHostileActListener, ShipRecoveryListener {
+        ColonyPlayerHostileActListener, ShipRecoveryListener, CurrentLocationChangedListener {
 
     private static final Logger LOG = Global.getLogger(CabinWatch.class);
     private static final float EVERY = 0.5f;
@@ -159,8 +161,20 @@ public final class CabinWatch implements EveryFrameScript, ColonyInteractionList
             if (fromzero.Settings.logisticsHalf()) fromzero.research.Perks.watch();
             // 0.27.3 (FZ-104): a unique module left behind in a loot screen can turn up again.
             fromzero.flotilla.RareFinds.watch();
+            // 0.28.0 (FZ-106): Go home is on the ability bar while the fleet has the Boomerang.
+            fromzero.frames.Uniques.watch();
         } catch (RuntimeException e) {
             LOG.error("From Zero: the cabin's fleet effects failed", e);
+        }
+    }
+
+    /** 0.28.0 (FZ-106): a system the Threat is in may hold the Carousel. */
+    @Override
+    public void reportCurrentLocationChanged(LocationAPI prev, LocationAPI curr) {
+        try {
+            if (fromzero.Settings.logisticsHalf()) fromzero.frames.Uniques.arrived(curr, random);
+        } catch (RuntimeException e) {
+            LOG.error("From Zero: looking for a unique frame failed", e);
         }
     }
 
@@ -246,7 +260,9 @@ public final class CabinWatch implements EveryFrameScript, ColonyInteractionList
         // 0.11.0 (FZ-25): the frames' stores buy below their minimums and the Trading Posts sell above their maximums.
         // 0.21.0 (FZ-96): only while frames and logistics are on.
         try {
-            if (fromzero.Settings.logisticsHalf()) fromzero.flotilla.Stores.docked(market);
+            if (fromzero.Settings.logisticsHalf()) {
+                fromzero.flotilla.Stores.docked(market);
+            }
         } catch (RuntimeException e) {
             LOG.error("From Zero: the stores' trading failed", e);
         }
@@ -302,7 +318,7 @@ public final class CabinWatch implements EveryFrameScript, ColonyInteractionList
                 }
             }
         }
-        if (!said.isEmpty()) say("better relations with " + Misc.getAndJoined(said.toArray(new String[0])) + ".");
+        if (!said.isEmpty()) say("your relations with " + Misc.getAndJoined(said.toArray(new String[0])) + " improved.");
     }
 
     private static boolean due(Map<String, Long> gains, String key, int days) {
@@ -329,26 +345,23 @@ public final class CabinWatch implements EveryFrameScript, ColonyInteractionList
         if (tariff <= 0f) return;
         float power = Cabin.power();
         Map<String, Float> used = State.get().tariffBack();
-        float shareLeft = CabinDefs.get().tariffShareMax;
         float back = 0f;
         for (Object[] de : active("tariff")) {
             Def d = (Def) de[0];
             Effect e = (Effect) de[1];
             if (!inGroup(market, e.arg)) continue;
-            float share = Math.min(shareLeft, e.powered(power));
-            if (share <= 0f) break;
             Float u = used.get(d.id);
             float left = e.cap - (u == null ? 0f : u);
-            float give = Math.min(left, tariff * share / 100f);
+            // 0.28.0 (FZ-116): each piece refunds its share of what the others left.
+            float give = Math.min(left, (tariff - back) * e.powered(power) / 100f);
             if (give < 1f) continue;
             give = (float) Math.floor(give);
             used.put(d.id, (u == null ? 0f : u) + give);
-            shareLeft -= share;
             back += give;
         }
         if (back > 0f) {
             Global.getSector().getPlayerFleet().getCargo().getCredits().add(back);
-            say(Misc.getDGSCredits(back) + " of tariffs back.");
+            say("you got back " + Misc.getDGSCredits(back) + " of tariffs.");
         }
     }
 
@@ -405,9 +418,8 @@ public final class CabinWatch implements EveryFrameScript, ColonyInteractionList
                 Effect e = (Effect) de[1];
                 if ("hyperspace".equals(e.arg) && !fleet.isInHyperspace()) continue;
                 if ("no_ship_destroyed".equals(e.arg) && shipLost) continue;
-                back += (int) Math.min(e.cap, Math.round(lost * e.powered(power) / 100f));
+                back += (int) Math.min(e.cap, Math.round((lost - back) * e.powered(power) / 100f));
             }
-            back = Math.min(back, lost);
             if (back > 0) {
                 fleet.getCargo().addCrew(back);
                 said.add(back + " crew came back");
@@ -417,10 +429,10 @@ public final class CabinWatch implements EveryFrameScript, ColonyInteractionList
         if (leader != null && leaderCrBefore >= 0f) {
             float cr = leader.getRepairTracker().getCR();
             float cost = leaderCrBefore - cr;
-            float share = 0f;
-            for (Object[] de : active("cr_regained")) share += ((Effect) de[1]).powered(power);
-            if (cost > 0f && share > 0f) {
-                float gain = Math.min(cost, cost * share / 100f);
+            float kept = 1f;
+            for (Object[] de : active("cr_regained")) kept *= 1f - ((Effect) de[1]).powered(power) / 100f;
+            if (cost > 0f && kept < 1f) {
+                float gain = cost * (1f - kept);
                 leader.getRepairTracker().setCR(Math.min(leader.getRepairTracker().getMaxCR(), cr + gain));
                 said.add("the leader ship got back " + Math.round(gain * 100f) + "% combat readiness");
             }
@@ -460,9 +472,8 @@ public final class CabinWatch implements EveryFrameScript, ColonyInteractionList
             int back = 0;
             for (Object[] de : active("marines_returned")) {
                 Effect e = (Effect) de[1];
-                back += (int) Math.min(e.cap, Math.round(lost * e.powered(power) / 100f));
+                back += (int) Math.min(e.cap, Math.round((lost - back) * e.powered(power) / 100f));
             }
-            back = Math.min(back, lost);
             if (back <= 0) return;
             Global.getSector().getPlayerFleet().getCargo().addMarines(back);
             say(back + " marines came back.");

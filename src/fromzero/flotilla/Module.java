@@ -24,6 +24,9 @@ public class Module {
     public String builtBy;
     public float weightShare;
     public float amountShare;
+    /** 0.28.0 (FZ-116): the shares of its metals and heavy machinery that came back when it was finished. */
+    public float metalsBack;
+    public float machineryBack;
     /** 0.24.0 (FZ-100, Grown modules): whole months on its current frame (0 in the stock; moving it starts over). */
     public int months;
 

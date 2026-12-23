@@ -178,20 +178,20 @@ public final class Yards {
     /** 0.27.0 (FZ-111): with the frame (id) the new one replaces, or null; the frame limit doesn't stop such an order. */
     public static String cannotOrder(Catalog.Model model, MarketAPI yard, String foremanId, String replaces) {
         if (yard == null) return "You don't own a colony with Heavy Industry.";
-        if (!known(model)) return "You do not have its blueprint.";
+        if (!known(model)) return "You don't have the blueprint for this frame.";
         // 0.14.0 (FZ-31): the drive bubble's top tier.
         String bubble = fromzero.frames.Bubble.cannotHold(model);
         if (bubble != null) return bubble;
         if (replaces != null && !replaceable().contains(Frames.find(replaces))) return "That frame is already being replaced.";
-        String limit = replaces != null ? null : fromzero.frames.Frames.cannotAdd();
-        if (limit != null) return limit + " Choose a frame it replaces.";
-        if (foremanId != null && !Foremen.isHired(foremanId)) return "That foreman does not work for you.";
+        String limit = replaces != null && Frames.takesPlace(Frames.find(replaces)) ? null : Frames.cannotAdd();
+        if (limit != null) return limit + " Pick a frame to replace.";
+        if (foremanId != null && !Foremen.isHired(foremanId)) return "That foreman doesn't work for you.";
         if (maxTier(yard) < model.tier) {
-            return yard.getName() + " builds up to tier " + Catalog.roman(maxTier(yard)) + ". Orbital Works or a nanoforge builds every"
-                    + " tier.";
+            return yard.getName() + " can only build frames up to tier " + Catalog.roman(maxTier(yard)) + ". It needs Orbital Works or"
+                    + " a nanoforge to build higher tiers.";
         }
         if (!orderCost(model, Foremen.def(foremanId)).met(GamePlayer.INSTANCE)) {
-            return "You are missing something on the list.";
+            return "You don't have everything on the list.";
         }
         return null;
     }
@@ -337,9 +337,10 @@ public final class Yards {
         if (old != null) {
             float back = replacedValue(old);
             int left = takeOver(old, f);
-            took = " It replaces the " + (old.model() == null ? "" : old.model().name + " ") + old.name + ", sold for "
+            took = " It replaced your " + (old.model() == null ? "" : old.model().name + " ") + old.name + ", which was sold for "
                     + Misc.getDGSCredits(back) + "."
-                    + (left == 0 ? "" : left == 1 ? " 1 module went to Your modules." : " " + left + " modules went to Your modules.");
+                    + (left == 0 ? "" : left == 1 ? " 1 module was moved to Your modules."
+                    : " " + left + " modules were moved to Your modules.");
             fromzero.captains.Captain c = fromzero.captains.Captains.of(old);
             if (c != null) {
                 fromzero.captains.Captains.assign(c, f.id);

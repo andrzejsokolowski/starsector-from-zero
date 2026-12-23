@@ -32,7 +32,7 @@ public class FZ_ForemanOptions extends BaseCommandPlugin {
         dialog.getOptionPanel().setTooltip(OPTION, d.perk + "\n" + d.fab.perk);
         if (Global.getSector().getPlayerFleet().getCargo().getCredits().get() < d.hire) {
             dialog.getOptionPanel().setEnabled(OPTION, false);
-            dialog.getOptionPanel().setTooltip(OPTION, d.perk + "\n" + d.fab.perk + "\nNot enough credits.");
+            dialog.getOptionPanel().setTooltip(OPTION, d.perk + "\n" + d.fab.perk + "\nYou don't have enough credits.");
         }
         return true;
     }

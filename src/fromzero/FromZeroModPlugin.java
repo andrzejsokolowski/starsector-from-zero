@@ -97,6 +97,10 @@ public class FromZeroModPlugin extends BaseModPlugin {
         Clock.onMonth(() -> {
             if (Settings.logisticsHalf()) fromzero.research.Perks.monthly();
         });
+        // 0.28.0 (FZ-106): the Coral opens more cells.
+        Clock.onMonth(() -> {
+            if (Settings.logisticsHalf()) fromzero.frames.Uniques.monthly();
+        });
         Clock.onMonth(CabinWatch.MONTHLY);
         // 0.13.0 (FZ-46): fittings show their hull mod's icon.
         for (fromzero.flotilla.Upgrades.Fitting ft : fromzero.flotilla.Upgrades.get().fittings.values()) {
@@ -132,6 +136,12 @@ public class FromZeroModPlugin extends BaseModPlugin {
             "graphics/icons/campaign/sensor_strength.png",
             "graphics/icons/hullsys/burn_drive.png"};
 
+    /** 0.28.0 (FZ-106): the Boomerang's system, before the game makes the random stars around it. */
+    @Override
+    public void onNewGame() {
+        fromzero.frames.Hideouts.outback();
+    }
+
     @Override
     public void onGameLoad(boolean newGame) {
         // 0.21.0 (FZ-96): the two halves are read once per load. A half that is off does nothing and is hidden; nothing is
@@ -157,6 +167,8 @@ public class FromZeroModPlugin extends BaseModPlugin {
             Workshop.giveStart();
             // 0.26.0 (FZ-105): the derelict frames adrift in the Sector.
             fromzero.frames.Derelicts.place(new Random());
+            // 0.28.0 (FZ-106): and the unique ones, under guard.
+            fromzero.frames.Uniques.place(new Random());
         }
         // Frame merchants and foremen leave the comm directories while the half is off, and come back with it.
         Merchants.setHidden(!logistics);
@@ -186,6 +198,8 @@ public class FromZeroModPlugin extends BaseModPlugin {
         // 0.18.0 (FZ-82): Nanoforges work the Production queue.
         fromzero.production.Production.daily();
         fromzero.research.Research.daily();
+        // 0.28.0 (FZ-106): the Coral's system and the bounties on the unique frames' guards.
+        fromzero.frames.Uniques.daily();
         fromzero.captains.Captains.daily();
         fromzero.captains.Headhunters.daily();
         // 0.12.0 (FZ-27): mutinies while stability is at 0.

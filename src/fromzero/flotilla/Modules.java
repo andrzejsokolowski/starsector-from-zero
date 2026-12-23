@@ -389,6 +389,12 @@ public final class Modules {
      */
     public final Map<String, Float> supportFull = new LinkedHashMap<>();
 
+    /**
+     * 0.28.0 (FZ-116): up to where one module's bonuses count in full, as a share (modules.json "bonusFull"). Past it,
+     * diminishing returns ({@code Flotilla.lift}).
+     */
+    public float bonusFull = Float.MAX_VALUE;
+
     /** Up to where a fleet support effect counts in full (always, when the file names none). */
     public float supportFull(String effect) {
         Float v = supportFull.get(effect);
@@ -794,6 +800,8 @@ public final class Modules {
             }
         }
         // 0.20.1 (FZ-34 Changes): where each fleet support effect stops counting in full.
+        if (o.has("bonusFull")) m.bonusFull = (float) o.getDouble("bonusFull");
+        if (m.bonusFull <= 0f) throw new JSONException("bonusFull: above 0");
         JSONObject sup = o.optJSONObject("supportFull");
         if (sup != null) {
             java.util.Iterator<?> keys = sup.keys();

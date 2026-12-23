@@ -35,6 +35,9 @@ public class Frame {
     /** 0.26.0 (FZ-105): grades lost by property id, on a derelict frame that is not repaired. */
     public Map<String, Integer> damage;
 
+    /** 0.28.0 (FZ-106): cells a growing frame has opened past its first ones. */
+    public int grown;
+
     public Map<String, Integer> damage() {
         if (damage == null) damage = new HashMap<>();
         return damage;

@@ -220,8 +220,8 @@ public final class Research {
                 }
                 // 0.23.0 (the author: "research doesn't unlock buying them? ... We need to lock them behind research
                 // as well"): it unlocks buying them from merchants and building them in your colonies' yards.
-                out.add("Unlock: " + String.join(", ", names) + " frames, to buy from merchants and to build in your"
-                        + " colonies' yards.");
+                out.add("Unlock: " + String.join(", ", names) + ". You can buy them from frame merchants and build them at"
+                        + " your colonies.");
             }
             for (String id : e.fittings) {
                 fromzero.flotilla.Upgrades.Fitting f = null;
@@ -230,16 +230,16 @@ public final class Research {
                 } catch (RuntimeException ex) {
                     f = null;
                 }
-                out.add("Unlock: " + (f == null ? id : f.name) + " Fitting" + (f == null || f.desc.isEmpty() ? "." : " - " + f.desc));
+                out.add("Unlock: " + (f == null ? id : f.name) + " Fitting" + (f == null ? "." : " - " + fittingEffect(f) + "."));
             }
-            if (e.core != null) out.add("Unlock: " + commodityName(e.core) + " in labs and production modules.");
+            if (e.core != null) out.add("Unlock: " + plural(commodityName(e.core)) + " in labs and production modules.");
             if (e.grade != null) out.add(gradeLine(e));
         }
         if (n.desc != null && !n.desc.isEmpty()) out.add(n.desc);
         return out;
     }
 
-    /** 0.19.3 (FZ-94): "Tier I and II frames: Stealth 4 grades better, frames you own too." */
+    /** 0.19.3 (FZ-94): "Tier I and II frames: Stealth +4 grades, also the ones you own." */
     static String gradeLine(ResearchDefs.Effect e) {
         String tiers = e.maxTier == 1 ? "Tier I"
                 : "Tier I " + (e.maxTier == 2 ? "and " : "to ") + fromzero.frames.Catalog.roman(e.maxTier);
@@ -251,8 +251,8 @@ public final class Research {
             name = e.grade;
         }
         int n = Math.abs(e.steps);
-        return tiers + " frames: " + name + " " + n + (n == 1 ? " grade " : " grades ") + (e.steps > 0 ? "better" : "worse")
-                + ", frames you own too.";
+        return tiers + " frames: " + name + (e.steps > 0 ? " +" : " -") + n + (n == 1 ? " grade" : " grades")
+                + ", also the ones you own.";
     }
 
     /** 0.17.0: "3 Alpha Cores" for a study of several, else the item's name. */
@@ -263,7 +263,26 @@ public final class Research {
     /** "Alpha Core" for one, "3 Alpha Cores" for several. */
     static String counted(int count, String name) {
         if (count <= 1) return name;
-        return count + " " + (name.endsWith("s") ? name : name + "s");
+        return count + " " + plural(name);
+    }
+
+    /** "Engines +25%": what a fitting does, for its node's line. */
+    private static String fittingEffect(fromzero.flotilla.Upgrades.Fitting f) {
+        List<String> out = new ArrayList<>();
+        for (fromzero.flotilla.Upgrades.Line l : fromzero.flotilla.Upgrades.lines(f.effect, null)) out.add(l.text);
+        return String.join(", ", out);
+    }
+
+    /** "a Fullerene Spool", "an Autonomous Mantle Bore", "3 Alpha Cores", "Shrouded Substrate". */
+    public static String studyPhrase(ResearchDefs.Study s) {
+        String label = studyLabel(s);
+        if (s.amount > 1 || (s.commodity == null && s.item == null) || "shrouded_substrate".equals(s.item)) return label;
+        return ("AEIOU".indexOf(Character.toUpperCase(label.charAt(0))) >= 0 ? "an " : "a ") + label;
+    }
+
+    /** "Gamma Cores" for "Gamma Core". */
+    private static String plural(String name) {
+        return name.endsWith("s") ? name : name + "s";
     }
 
     public static String studyName(ResearchDefs.Study s) {
@@ -281,14 +300,14 @@ public final class Research {
 
     /** Why a study cannot start now, or null when it can. */
     public static String cannotStudy(ResearchDefs.Ring r, ResearchDefs.Study s) {
-        if (r.index == 0 || !r.needsStudy()) return "Nothing to study.";
-        if (State.get().studied().contains(r.id)) return "Already studied.";
-        if (queued(ResearchJob.STUDY, r.id) != null) return "Already in the queue.";
-        if (!ringOpen(ResearchDefs.get().rings.get(r.index - 1))) return "Open " + ResearchDefs.get().rings.get(r.index - 1).name + " first.";
-        if (!r.either && !featMet(r, GamePlayer.INSTANCE)) return "Not yet: see what it takes.";
+        if (r.index == 0 || !r.needsStudy()) return "This tier doesn't need a study.";
+        if (State.get().studied().contains(r.id)) return "You've already studied this.";
+        if (queued(ResearchJob.STUDY, r.id) != null) return "This is already in the queue.";
+        if (!ringOpen(ResearchDefs.get().rings.get(r.index - 1))) return "You have to open the " + ResearchDefs.get().rings.get(r.index - 1).name + " tier first.";
+        if (!r.either && !featMet(r, GamePlayer.INSTANCE)) return "You don't meet the other requirements yet.";
         if (have(s) < s.amount) {
             return s.amount > 1 ? "You need " + studyLabel(s) + " (you have " + have(s) + ")."
-                    : "You have no " + studyName(s) + ".";
+                    : "You need " + Misc.getAOrAnFor(studyName(s)) + " " + studyName(s) + " in your cargo.";
         }
         return null;
     }
@@ -329,17 +348,17 @@ public final class Research {
 
     /** Why a node cannot be queued now, or null when it can. */
     public static String cannotStart(ResearchDefs.Node n) {
-        if (isDone(n.id)) return "Done.";
-        if (queued(ResearchJob.NODE, n.id) != null) return "Already in the queue.";
-        if (!shown(n.branch)) return "The leader ship is off in LunaLib.";
+        if (isDone(n.id)) return "You've already researched this.";
+        if (queued(ResearchJob.NODE, n.id) != null) return "This is already in the queue.";
+        if (!shown(n.branch)) return "The leader ship is turned off in LunaLib.";
         ResearchDefs.Ring r = ResearchDefs.get().ring(n.ring);
-        if (!ringOpen(r)) return r.name + " is not open yet.";
+        if (!ringOpen(r)) return "You haven't opened the " + r.name + " tier yet.";
         for (String need : n.needs) {
             if (!isDone(need) && queued(ResearchJob.NODE, need) == null) {
-                return "Needs " + ResearchDefs.get().node(need).name + " first.";
+                return "You have to research " + ResearchDefs.get().node(need).name + " first.";
             }
         }
-        if (!n.cost.met(GamePlayer.INSTANCE)) return "You are missing something on the list.";
+        if (!n.cost.met(GamePlayer.INSTANCE)) return "You don't have everything on the list.";
         return null;
     }
 
@@ -374,7 +393,7 @@ public final class Research {
             // 0.18.7 (FZ-92): "3 Alpha Cores", as the Study button writes it.
             String what = j.weapon ? weaponName(j.took)
                     : counted(Math.max(1, j.tookCount), j.commodity ? commodityName(j.took) : GamePlayer.INSTANCE.itemName(j.took));
-            return "Study: " + what;
+            return "Studying " + what;
         }
         ResearchDefs.Node n = ResearchDefs.get().node(j.id);
         return n == null ? j.id : n.name;
@@ -480,19 +499,19 @@ public final class Research {
         if (j.isStudy()) {
             if (!s.studied().contains(j.id)) s.studied().add(j.id);
             ResearchDefs.Ring r = ResearchDefs.get().ring(j.id);
-            message("Study done" + (r != null && ringOpen(r) ? ": " + r.name + " research is open." : ".") + idle());
+            message("You finished the study" + (r != null && ringOpen(r) ? " and opened " + r.name + " research." : ".") + idle());
             return;
         }
         ResearchDefs.Node n = ResearchDefs.get().node(j.id);
         if (n == null || s.researched().contains(n.id)) return;
         s.researched().add(n.id);
         apply(n, s);
-        message("Researched: " + n.name + ". " + String.join(" ", effectLines(n)) + idle());
+        message("You researched " + n.name + ". " + String.join(" ", effectLines(n)) + idle());
     }
 
     /** 0.27.0 (FZ-111): the last entry of the queue says so. */
     private static String idle() {
-        return queue().isEmpty() ? " Nothing left to research." : "";
+        return queue().isEmpty() ? " Your research queue is empty." : "";
     }
 
     /** 0.27.0 (FZ-111): why an entry can't go to the front of the queue (something before it opens it), or null. */
@@ -500,8 +519,8 @@ public final class Research {
         if (j.isStudy()) return null;
         ResearchDefs.Node n = ResearchDefs.get().node(j.id);
         if (n == null) return null;
-        for (String need : n.needs) if (!isDone(need)) return "Needs " + ResearchDefs.get().node(need).name + " first.";
-        return ringOpen(ResearchDefs.get().ring(n.ring)) ? null : "Its research tier is not open yet.";
+        for (String need : n.needs) if (!isDone(need)) return "You have to research " + ResearchDefs.get().node(need).name + " first.";
+        return ringOpen(ResearchDefs.get().ring(n.ring)) ? null : "You haven't opened its research tier yet.";
     }
 
     /** 0.21.8: a new game starts with the nodes marked startDone researched, their effects applied (Tier I frames). */

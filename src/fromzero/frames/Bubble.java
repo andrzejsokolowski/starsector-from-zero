@@ -93,15 +93,16 @@ public final class Bubble {
     /** Why the fleet can't take a frame of this model, or null when it can. */
     public static String cannotHold(Catalog.Model m) {
         if (m == null || m.tier <= maxTierNow()) return null;
-        return "Your drive bubble holds frames up to tier " + Catalog.roman(maxTierNow()) + ". Upgrade it on the Fleet page.";
+        return "Your drive bubble can only hold frames up to tier " + Catalog.roman(maxTierNow())
+                + ". You can upgrade it on the Fleet page.";
     }
 
     /** Why the bubble can't be upgraded now, or null when it can. */
     public static String cannotUpgrade() {
         Requirements r = get().cost(now() + 1);
-        if (r == null) return "Your drive bubble is at its top tier.";
+        if (r == null) return "Your drive bubble can't be upgraded any further.";
         if (Leader.dock() == null) return "Requires dock.";
-        if (!r.met(GamePlayer.INSTANCE)) return "You are missing something on the list.";
+        if (!r.met(GamePlayer.INSTANCE)) return "You don't have everything on the list.";
         return null;
     }
 
@@ -112,9 +113,9 @@ public final class Bubble {
         if (Global.getSector().getCampaignUI() != null) {
             // 0.18.4 (FZ-81): a tier may add base burn (frames.json bubbleBurn; 0 since 0.18.5).
             String burn = Catalog.get().bubbleBurn > 0f
-                    ? "base burn " + (int) fromzero.flotilla.Flotilla.bubbleBase(now()) + ", and " : "";
-            Global.getSector().getCampaignUI().addMessage("Drive bubble upgraded to tier " + Catalog.roman(maxTierNow())
-                    + ": " + burn + "your fleet can hold frames up to tier " + Catalog.roman(maxTierNow()) + ".",
+                    ? " It gives a base burn of " + (int) fromzero.flotilla.Flotilla.bubbleBase(now()) + "." : "";
+            Global.getSector().getCampaignUI().addMessage("Your drive bubble is now tier " + Catalog.roman(maxTierNow())
+                    + ", so your fleet can hold frames up to tier " + Catalog.roman(maxTierNow()) + "." + burn,
                     Misc.getPositiveHighlightColor());
         }
         return true;

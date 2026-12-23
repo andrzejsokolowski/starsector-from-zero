@@ -48,6 +48,9 @@ public final class CabinDefs {
     public static final Set<String> BATTLE_WHEN = new HashSet<>(Arrays.asList("opening", "outnumbered", "peak_out"));
     /** Kinds that count whole things: the powered amount is rounded up (contacts, command points). */
     static final Set<String> ROUNDED_UP = new HashSet<>(Arrays.asList("max_contacts", "command_points"));
+    /** Kinds that take a share away (or give a share of a loss back), so 100% would be all of it. */
+    public static final Set<String> CUTS = new HashSet<>(Arrays.asList("supplies", "fuel", "corona", "stealth", "shield", "armor",
+            "overload", "crew_safety", "tariff", "crew_returned", "marines_returned", "cr_regained"));
     /** Recovered ship groups. */
     public static final Set<String> GROUPS = new HashSet<>(Arrays.asList("frigate", "destroyer", "cruiser", "capital",
             "civilian", "low_tech", "midline", "high_tech", "pirate", "derelict"));
@@ -96,9 +99,14 @@ public final class CabinDefs {
             return KINDS.get(kind);
         }
 
-        /** The amount at a power level, rounded up for whole things (contacts, command points). */
+        /**
+         * The amount at a power level, rounded up for whole things (contacts, command points). 0.28.0 (FZ-116): a cut
+         * counts in full up to cabin.json cutFull percent, then less and less, so it never reaches 100%.
+         */
         public float powered(float power) {
             float a = amount * power;
+            float full = get().cutFull;
+            if (CUTS.contains(kind) && a > full) return Math.round(fromzero.flotilla.Modules.diminish(true, full, a));
             return ROUNDED_UP.contains(kind) ? (float) Math.ceil(a - 0.001f) : a;
         }
 
@@ -155,7 +163,9 @@ public final class CabinDefs {
     public final Map<String, List<float[]>> spots = new LinkedHashMap<>();
     public int marketDays, marketMinSize, recoveryCargoDays;
     public float marketChance, marketChancePerSize, salvageChance, battleChance;
-    public float dockedDays, openingSeconds, tariffShareMax;
+    public float dockedDays, openingSeconds;
+    /** 0.28.0 (FZ-116): up to where a piece's cut counts in full, in percent. */
+    public float cutFull = Float.MAX_VALUE;
     public final Map<String, Map<String, Float>> weights = new HashMap<>();
 
     private static CabinDefs current = new CabinDefs();
@@ -220,7 +230,8 @@ public final class CabinDefs {
         }
         d.dockedDays = (float) json.getDouble("dockedDays");
         d.openingSeconds = (float) json.getDouble("openingSeconds");
-        d.tariffShareMax = (float) json.getDouble("tariffShareMax");
+        d.cutFull = (float) json.getDouble("cutFull");
+        if (d.cutFull <= 0f || d.cutFull >= 100f) throw new IllegalArgumentException("cabin.json: cutFull is above 0 and below 100");
         d.recoveryCargoDays = json.getInt("recoveryCargoDays");
 
         for (int i = 0; i < rows.length(); i++) {
@@ -354,22 +365,23 @@ public final class CabinDefs {
             case "xp": text = xpLine(e.arg, n); break;
             case "relationship": text = relationshipLine(e, n); break;
             case "tariff":
-                text = n + "% of tariffs back at " + group(e.arg, names) + " markets, up to " + number(e.cap)
+                text = "Refunds " + n + "% of tariffs at " + group(e.arg, names)
+                        + ", up to " + number(e.cap)
                         + " credits a month";
                 break;
             case "crew_returned":
-                text = n + "% of crew lost in a battle come back, up to " + number(e.cap)
-                        + ("hyperspace".equals(e.arg) ? ", in hyperspace battles"
-                        : "no_ship_destroyed".equals(e.arg) ? ", if none of your ships is destroyed" : "");
+                text = n + "% of crew lost in " + ("hyperspace".equals(e.arg) ? "hyperspace battles" : "a battle")
+                        + " come back, up to " + number(e.cap)
+                        + ("no_ship_destroyed".equals(e.arg) ? ", if none of your ships are destroyed" : "");
                 break;
             case "marines_returned":
                 text = n + "% of marines lost in a raid come back, up to " + number(e.cap);
                 break;
-            case "cr_regained": text = "The leader ship gets back " + n + "% of the combat readiness a battle cost it"; break;
+            case "cr_regained": text = "The leader ship recovers " + n + "% of the combat readiness it loses in battle"; break;
             case "recovery_dmods":
                 text = a >= 1f ? "Recovered " + groupShips(e.arg) + " have " + number((float) Math.floor(a))
-                        + (a > Math.floor(a) + 0.001f ? "-" + number((float) Math.ceil(a)) : "") + " less d-mod"
-                        + (a >= 2f ? "s" : "")
+                        + (a > Math.floor(a) + 0.001f ? " or " + number((float) Math.ceil(a)) : "") + " less d-mod"
+                        + (a > 1f ? "s" : "")
                         : number(a * 100f) + "% chance that recovered " + groupShips(e.arg) + " have 1 less d-mod";
                 break;
             case "recovery_cargo":
@@ -385,7 +397,7 @@ public final class CabinDefs {
         switch (who) {
             case "player": return "+" + n + " experience each month";
             case "officers": return "+" + n + " experience for each officer each month";
-            case "officer_highest": return "+" + n + " experience each month for your 2 highest-level officers below the top level";
+            case "officer_highest": return "+" + n + " experience each month for your 2 highest-level officers who aren't at max level yet";
             case "officer_lowest": return "+" + n + " experience each month for your 2 lowest-level officers";
             case "officers_below_3": return "+" + n + " experience each month for each officer below level 3";
             case "marines": return "+" + n + "% marine experience each month";
@@ -402,15 +414,15 @@ public final class CabinDefs {
         return "+" + n + " relationship with " + who + ", once every " + days + " days";
     }
 
-    /** A market group as a word: independent, Hegemony, Luddic majority, military base. */
+    /** The markets of a group: "independent markets", "markets with a military base". */
     static String group(String g, Names names) {
         switch (g) {
-            case "independent": return "independent";
-            case "luddic_majority": return "Luddic majority";
-            case "military_base": return "military base";
-            case "commission": return "your commission's";
-            case "heavy_industry": return "heavy industry";
-            default: return names.faction(g);
+            case "independent": return "independent markets";
+            case "luddic_majority": return "markets with a Luddic majority";
+            case "military_base": return "markets with a military base";
+            case "commission": return "markets of the faction you have a commission with";
+            case "heavy_industry": return "markets with heavy industry";
+            default: return names.faction(g) + " markets";
         }
     }
 

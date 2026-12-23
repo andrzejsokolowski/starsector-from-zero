@@ -31,9 +31,9 @@ public final class Workshop {
      * fabricator on a frame that builds its size; the fabricator is the build spot, so no dock.
      */
     public static String cannotBuild(Modules.Type t) {
-        if (!State.get().blueprints().contains(t.id)) return "You have no blueprint for it.";
-        if (!canBeBuilt(t)) return "No Module Fab on your frames builds this size.";
-        if (!t.cost.met(GamePlayer.INSTANCE)) return "You are missing something on the list.";
+        if (!State.get().blueprints().contains(t.id)) return "You don't have the blueprint for this module.";
+        if (!canBeBuilt(t)) return "None of your Module Fabs can build this size.";
+        if (!t.cost.met(GamePlayer.INSTANCE)) return "You don't have everything on the list.";
         return null;
     }
 
@@ -83,7 +83,7 @@ public final class Workshop {
     public static String cannotBuild(Modules.Type t, int n) {
         String why = cannotBuild(t);
         if (why != null) return why;
-        return t.cost.scaled(n).met(GamePlayer.INSTANCE) ? null : "You can't pay for " + n + ".";
+        return t.cost.scaled(n).met(GamePlayer.INSTANCE) ? null : "You can't afford " + n + ".";
     }
 
     /** 0.27.0 (FZ-111): a build goes to the front of the queue, or one place up. */
@@ -204,7 +204,7 @@ public final class Workshop {
         if (m.type() != null && m.type().rare) return null;
         if (m.core != null) Cores.set(m, null);
         if (m.item != null) ColonyItems.set(m, null);
-        Map<String, Float> back = scrapValue(m.type());
+        Map<String, Float> back = scrapValue(m);
         State.get().stock().remove(m);
         Map<String, Float> took = back.isEmpty() ? back : Stores.receive(back);
         for (Map.Entry<String, Float> e : overflow(back, took).entrySet()) {
@@ -224,24 +224,28 @@ public final class Workshop {
         return out;
     }
 
-    /** "20 metals into the stores, 10 metals into your cargo", or "" for nothing. */
+    /** "20 metals in your stores and 10 metals in your cargo", or "" for nothing. */
     public static String whereTo(Map<String, Float> stores, Map<String, Float> cargo) {
-        return (stores.isEmpty() ? "" : Extraction.list(stores) + " into the stores")
-                + (stores.isEmpty() || cargo.isEmpty() ? "" : ", ")
-                + (cargo.isEmpty() ? "" : Extraction.list(cargo) + " into your cargo");
+        return (stores.isEmpty() ? "" : Extraction.list(stores) + " in your stores")
+                + (stores.isEmpty() || cargo.isEmpty() ? "" : " and ")
+                + (cargo.isEmpty() ? "" : Extraction.list(cargo) + " in your cargo");
     }
 
-    /** Scrap converters: the metals and heavy machinery a module of this type gives back (its build cost's). */
-    public static Map<String, Float> scrapValue(Modules.Type t) {
+    /**
+     * Scrap converters: the metals and heavy machinery a module gives back: its build cost's, less what already came back
+     * when it was finished (0.28.0, FZ-116: with Recursive fabs and a foreman, building and scrapping gave back up to 150%).
+     */
+    public static Map<String, Float> scrapValue(Module m) {
         Map<String, Float> out = new java.util.LinkedHashMap<>();
+        Modules.Type t = m.type();
         if (t == null || t.cost == null) return out;
         for (Requirement r : t.cost.list()) {
             if (!(r instanceof Requirement.Commodity)) continue;
             Requirement.Commodity c = (Requirement.Commodity) r;
-            if (com.fs.starfarer.api.impl.campaign.ids.Commodities.METALS.equals(c.id)
-                    || com.fs.starfarer.api.impl.campaign.ids.Commodities.HEAVY_MACHINERY.equals(c.id)) {
-                out.merge(c.id, c.amount, Float::sum);
-            }
+            boolean metals = com.fs.starfarer.api.impl.campaign.ids.Commodities.METALS.equals(c.id);
+            if (!metals && !com.fs.starfarer.api.impl.campaign.ids.Commodities.HEAVY_MACHINERY.equals(c.id)) continue;
+            float left = (float) Math.floor(c.amount * (1f - (metals ? m.metalsBack : m.machineryBack)) + 0.001f);
+            if (left >= 1f) out.merge(c.id, left, Float::sum);
         }
         return out;
     }
@@ -282,10 +286,10 @@ public final class Workshop {
     /** Why the last {@link #placeOver} or {@link #toStock} moved nothing, or null: crew live in the Quarters. */
     public static String refused;
 
-    /** "Crew live in these Quarters...", or null when {@code housing} is room enough for everyone embarked. */
+    /** "You'd have too little room...", or null when {@code housing} is room enough for everyone embarked. */
     public static String crewLeft(int embarked, int before, int after) {
         if (after >= embarked || after >= before) return null;
-        return "Crew live there: disembark " + (embarked - after) + " first.";
+        return "You'd have too little room for your crew. Disembark " + (embarked - after) + " of them first.";
     }
 
     /**
@@ -471,12 +475,14 @@ public final class Workshop {
                 builds.remove(work);
                 Modules.Type t = work.type();
                 Module m = give(t.id);
+                m.metalsBack = metalsBack(foreman == null ? null : foreman.fab);
+                m.machineryBack = machineryBack();
                 String free = "";
                 if (foreman != null) {
                     m.builtBy = foreman.id;
                     foreman.fab.shape(m, Misc.random.nextFloat());
                     if (fromzero.yard.Foremen.built(foreman) && give(foreman.fab.module) != null) {
-                        free = " A free " + Modules.get().type(foreman.fab.module).name + " came with it.";
+                        free = " You also got a free " + Modules.get().type(foreman.fab.module).name + ".";
                     }
                 }
                 Color hl = Misc.getHighlightColor();
@@ -490,10 +496,10 @@ public final class Workshop {
                 Map<String, Float> rest = overflow(back, took);
                 for (Map.Entry<String, Float> e : rest.entrySet()) GamePlayer.INSTANCE.addCommodity(e.getKey(), e.getValue());
                 String where = whereTo(took, rest);
-                if (credits > 0f) where = Misc.getDGSCredits(credits) + (where.isEmpty() ? "" : ", " + where);
+                if (credits > 0f) where = Misc.getDGSCredits(credits) + (where.isEmpty() ? "" : " and " + where);
                 // 0.27.0 (FZ-111): the last one says so.
-                String plus = free + (where.isEmpty() ? "" : " Back from the build: " + where + ".")
-                        + (builds.isEmpty() ? " Nothing left to build." : "");
+                String plus = free + (where.isEmpty() ? "" : " You got back " + where + ".")
+                        + (builds.isEmpty() ? " The build queue is empty." : "");
                 Global.getSector().getCampaignUI().addMessage((foreman == null ? "Your crew" : foreman.name()) + " built a "
                         + t.name + "." + plus, Misc.getTextColor(), t.name, t.name, hl, hl);
             }
@@ -509,11 +515,19 @@ public final class Workshop {
     /** 0.27.0 (FZ-113): the same with what the foreman running the Module Fab gives back (null for none). */
     public static Map<String, Float> refund(Build b, fromzero.yard.Foremen.Fab by) {
         Map<String, Float> out = new java.util.LinkedHashMap<>();
-        float share = Math.max(0f, fromzero.research.Research.bonus("buildRefund"));
-        back(b, com.fs.starfarer.api.impl.campaign.ids.Commodities.METALS, share + (by == null ? 0f : by.metals), out);
-        back(b, com.fs.starfarer.api.impl.campaign.ids.Commodities.HEAVY_MACHINERY, share, out);
+        back(b, com.fs.starfarer.api.impl.campaign.ids.Commodities.METALS, metalsBack(by), out);
+        back(b, com.fs.starfarer.api.impl.campaign.ids.Commodities.HEAVY_MACHINERY, machineryBack(), out);
         back(b, com.fs.starfarer.api.impl.campaign.ids.Commodities.RARE_METALS, by != null && by.rareMetals ? 1f : 0f, out);
         return out;
+    }
+
+    /** The share of a finished module's metals that comes back: Recursive fabs and the foreman who built it (or null). */
+    static float metalsBack(fromzero.yard.Foremen.Fab by) {
+        return Math.min(1f, machineryBack() + (by == null ? 0f : by.metals));
+    }
+
+    static float machineryBack() {
+        return Math.max(0f, Math.min(1f, fromzero.research.Research.bonus("buildRefund")));
     }
 
     private static void back(Build b, String id, float share, Map<String, Float> out) {

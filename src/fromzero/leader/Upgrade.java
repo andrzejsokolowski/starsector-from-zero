@@ -70,12 +70,12 @@ public final class Upgrade {
     /** Why the leader ship cannot take this reached design now, or null when it can (docked, free). */
     public static String cannotPick(int index) {
         Ladder l = Ladder.get();
-        if (l == null || index < 0 || index > top()) return "Not unlocked yet.";
-        if (index == l.index(currentHullId())) return "Your leader ship has this design now.";
-        if (Leader.inFleet() == null) return "Your leader ship is not in your fleet.";
+        if (l == null || index < 0 || index > top()) return "You haven't unlocked this design yet.";
+        if (index == l.index(currentHullId())) return "Your leader ship already has this design.";
+        if (Leader.inFleet() == null) return "Your leader ship isn't in your fleet.";
         if (Leader.dock() == null) return "Requires dock.";
         // 0.27.0 (FZ-112): the new hull is whole, so changing the design was a free full repair.
-        if (Leader.inFleet().getStatus().needsRepairs()) return "Repair your leader ship first.";
+        if (Leader.inFleet().getStatus().needsRepairs()) return "You need to repair your leader ship first.";
         return null;
     }
 
@@ -101,10 +101,10 @@ public final class Upgrade {
     public static String cannot() {
         Ladder.Step next = next();
         if (next == null) return "Your leader ship is in its final form.";
-        if (Leader.inFleet() == null) return "Your leader ship is not in your fleet.";
+        if (Leader.inFleet() == null) return "Your leader ship isn't in your fleet.";
         if (Global.getSettings().getHullSpec(next.hullId) == null) return "The next hull is missing.";
         if (Leader.dock() == null) return "Requires dock.";
-        if (!next.cost.met(GamePlayer.INSTANCE)) return "You are missing something on the list.";
+        if (!next.cost.met(GamePlayer.INSTANCE)) return "You don't have everything on the list.";
         return null;
     }
 
@@ -135,7 +135,7 @@ public final class Upgrade {
         if (l == null) return "The leader line is not loaded.";
         if (index < 0 || index >= l.steps.size()) return "Steps go from 0 to " + (l.steps.size() - 1) + ".";
         FleetMemberAPI member = Leader.inFleet();
-        if (member == null) return "Your leader ship is not in your fleet.";
+        if (member == null) return "Your leader ship isn't in your fleet.";
         Ladder.Step step = l.steps.get(index);
         ShipHullSpecAPI spec = Global.getSettings().getHullSpec(step.hullId);
         if (spec == null) return "The hull " + step.hullId + " is missing.";
@@ -234,7 +234,7 @@ public final class Upgrade {
         List<String> less = new ArrayList<>(off);
         if (vents > v.getNumFluxVents()) less.add(counted(vents - v.getNumFluxVents(), "vent"));
         if (caps > v.getNumFluxCapacitors()) less.add(counted(caps - v.getNumFluxCapacitors(), "capacitor"));
-        if (!less.isEmpty()) said.append(" Taken off to fit the hull: ").append(Misc.getJoined("and", less)).append(".");
+        if (!less.isEmpty()) said.append(" These had to be removed: ").append(Misc.getJoined("and", less)).append(".");
         return said.toString();
     }
 

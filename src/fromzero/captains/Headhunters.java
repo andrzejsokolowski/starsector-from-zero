@@ -74,7 +74,7 @@ public final class Headhunters {
 
     /** Why a search cannot start, or null. */
     public static String cannotSearch(Hunter h) {
-        if (daysLeft(h) >= 0f) return "Already searching.";
+        if (daysLeft(h) >= 0f) return "They're already searching.";
         if (Global.getSector().getPlayerFleet().getCargo().getCredits().get() < h.fee) {
             return "You need " + Misc.getDGSCredits(h.fee) + ".";
         }
@@ -117,8 +117,8 @@ public final class Headhunters {
             }
             c.id = State.get().newId("captain");
             Captains.forHire().add(0, c);
-            Global.getSector().getCampaignUI().addMessage(h.name + " found a frame captain: " + c.name()
-                    + ". They are on the Captains page.", Misc.getTextColor(), h.name, c.name(),
+            Global.getSector().getCampaignUI().addMessage(h.name + " found a frame captain for you: " + c.name()
+                    + ". You can hire them on the Captains page.", Misc.getTextColor(), h.name, c.name(),
                     Misc.getHighlightColor(), Misc.getHighlightColor());
         }
     }

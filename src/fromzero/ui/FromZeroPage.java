@@ -147,7 +147,7 @@ public final class FromZeroPage implements ManagePage {
             List<Mode> modeList = shown(Settings.shipHalf(), logistics,
                     logistics && fromzero.production.Production.unlocked());
             if (modeList.isEmpty()) {
-                text("From Zero is off in LunaLib.", Misc.getGrayColor(), M, TOP, width - 2 * M);
+                text("From Zero is turned off in LunaLib.", Misc.getGrayColor(), M, TOP, width - 2 * M);
                 return;
             }
             if (!modeList.contains(mode)) mode = modeList.get(0);
@@ -178,7 +178,7 @@ public final class FromZeroPage implements ManagePage {
 
         private String tabName(Mode md) {
             switch (md) {
-                case FRAMES: return "Frames (" + Frames.owned().size() + "/" + Frames.limit() + ")";
+                case FRAMES: return "Frames (" + Frames.inLimit() + "/" + Frames.limit() + ")";
                 case MODULES: return "Modules (" + State.get().stock().size() + ")";
                 case CREW: return "Crew (" + Crew.embarked() + ")";
                 case STORES: return "Stores";
@@ -300,6 +300,11 @@ public final class FromZeroPage implements ManagePage {
             } else if ("repair".equals(a)) {
                 Frame f = selected();
                 if (f != null && fromzero.frames.Derelicts.repair(f)) message = "Repaired the " + f.name + ".";
+            } else if ("set_home".equals(a)) {
+                if (fromzero.frames.Uniques.setHome()) {
+                    say(fromzero.frames.Uniques.home().getName() + " is now your home.",
+                            Misc.getPositiveHighlightColor());
+                }
             } else if ("sell".equals(a) || "destroy".equals(a)) {
                 sellOrDestroy(a);
             } else if (a.startsWith("yard:")) {
@@ -324,7 +329,7 @@ public final class FromZeroPage implements ManagePage {
                 Foremen.Def d = Foremen.def(a.substring(12));
                 Module fab = d == null ? null : Foremen.nextFab(d.id);
                 if (d != null) {
-                    say(fab == null ? d.name() + " runs no Module Fab." : d.name() + " runs the " + fabName(fab) + ".",
+                    say(fab == null ? d.name() + " isn't running a Module Fab now." : d.name() + " is now running the " + fabName(fab) + ".",
                             Misc.getPositiveHighlightColor());
                 }
             } else if ("builder_prev".equals(a) || "builder_next".equals(a)) {
@@ -538,7 +543,7 @@ public final class FromZeroPage implements ManagePage {
             // 0.8.0 (FZ-13, the author: "sort by efficiency, sort by stealth, sort by maintenance, sort by engine, sort by
             // size, sort by tier"): one button steps through the orders, one flips them.
             button("fsort", "Sort: " + SORT_NAMES[frameSort], M, y, LIST_W - 106f, 26f, true);
-            tip(M, y, LIST_W - 106f, 26f, "Click for the next order: " + String.join(", ", SORT_NAMES) + ".");
+            tip(M, y, LIST_W - 106f, 26f, "Click to sort by something else: " + String.join(", ", SORT_NAMES) + ".");
             button("fsort_dir", sortBest ? "Best first" : "Worst first", M + LIST_W - 102f, y, 102f, 26f, true);
             y += 32f;
 
@@ -551,8 +556,10 @@ public final class FromZeroPage implements ManagePage {
                 toggle("frame:" + f.id, "", M, ry, LIST_W, rowH, f == sel);
                 Catalog.Model m = f.model();
                 text(f.name, GOLD, M + 10f, ry + 6f, LIST_W - 20f);
-                text(m == null ? f.model : "Tier " + Catalog.tierName(m) + " " + m.name, Misc.getGrayColor(), M + 10f, ry + 26f,
-                        LIST_W - 20f);
+                String kind = m == null ? f.model : "Tier " + Catalog.tierName(m) + " " + m.name;
+                // 0.28.0 (FZ-106): a unique frame is named after its model.
+                if (m != null && m.unique != null && m.name.equals(f.name)) kind = "Unique, tier " + Catalog.tierName(m);
+                text(kind, Misc.getGrayColor(), M + 10f, ry + 26f, LIST_W - 20f);
             }
             if (frames.size() > fit) {
                 float by = y + fit * (rowH + GAP);
@@ -598,14 +605,23 @@ public final class FromZeroPage implements ManagePage {
             sy = FrameCard.specializationLine(this, sel, sx, sy, sheetW);
             sy += 8f;
             // 0.26.0 (FZ-105): a derelict frame is repaired here.
-            float mw = sel.damaged() ? (sheetW - 10f) / 2f : sheetW;
+            boolean returns = fromzero.frames.Uniques.is(sel, fromzero.frames.Uniques.RETURNS);
+            float mw = sel.damaged() || returns ? (sheetW - 10f) / 2f : sheetW;
             button("open_modules", "Modules", sx, sy, mw, 32f, true);
-            if (sel.damaged()) {
+            if (returns) {
+                // 0.28.0 (FZ-106): the Boomerang.
+                String no = fromzero.frames.Uniques.cannotSetHome();
+                MarketAPI home = fromzero.frames.Uniques.home();
+                button("set_home", "Set home", sx + mw + 10f, sy, mw, 32f, no == null);
+                String now = home == null ? "You haven't set a home yet." : "Your home is currently " + home.getName() + ".";
+                boolean here = home != null && home == fromzero.Leader.dock();
+                tip(sx + mw + 10f, sy, mw, 32f, no == null ? new String[] {now} : here ? new String[] {no} : new String[] {now, no});
+            } else if (sel.damaged()) {
                 String no = fromzero.frames.Derelicts.cannotRepair(sel);
                 button("repair", "Repair", sx + mw + 10f, sy, mw, 32f, no == null);
                 fromzero.req.Requirements cost = fromzero.frames.Derelicts.repairCost(sel);
-                String[] why = no == null ? new String[] {"Every grade back to full."}
-                        : new String[] {"Every grade back to full.", no};
+                String[] why = no == null ? new String[] {"Restores all of the frame's grades."}
+                        : new String[] {"Restores all of the frame's grades.", no};
                 tip(sx + mw + 10f, sy, mw, 32f, FrameCard.tipLines(cost, GamePlayer.INSTANCE, why));
             }
             sy += 42f;
@@ -616,12 +632,13 @@ public final class FromZeroPage implements ManagePage {
             boolean merchantHere = dock != null && Merchants.shopAt(dock) != null;
             String sellCap = "sell".equals(armed) ? "Click again to sell"
                     : "Sell: " + Misc.getDGSCredits(Frames.sellValue(sel));
-            String modulesLine = sel.modules().isEmpty() ? "" : "Its modules go to Your modules.";
+            String modulesLine = sel.modules().isEmpty() ? "" : "Its modules will be moved to Your modules.";
+            if (m.unique != null) modulesLine = ("This frame is one of a kind, so you won't be able to get another one. " + modulesLine).trim();
             float bw = (sheetW - 10f) / 2f;
             // 0.27.0 (FZ-110): not while embarked crew live in its Quarters.
             String stay = Workshop.cannotLeave(sel);
             button("sell", sellCap, sx, sy, bw, 30f, merchantHere && stay == null);
-            if (!merchantHere) tip(sx, sy, bw, 30f, "Dock at a market with a frame merchant to sell.");
+            if (!merchantHere) tip(sx, sy, bw, 30f, "You can only sell it while docked at a market with a frame merchant.");
             else if (stay != null) tip(sx, sy, bw, 30f, stay);
             else if (!modulesLine.isEmpty()) tip(sx, sy, bw, 30f, modulesLine);
             String destroyCap = "destroy".equals(armed) ? "Click again to destroy" : "Destroy";
@@ -710,17 +727,17 @@ public final class FromZeroPage implements ManagePage {
                 MarketAPI m = yards.get(i);
                 toggle("yard:" + i, m.getName(), M, y, LIST_W, 28f, i == yardIndex);
                 Catalog.YardBonus b = Yards.bonus(m);
-                String head = m.getName() + ": up to tier " + Catalog.roman(Yards.maxTier(m)) + ".";
+                String head = m.getName() + " can build frames up to tier " + Catalog.roman(Yards.maxTier(m)) + ".";
                 if (b == null) {
                     tip(M, y, LIST_W, 28f, head);
                 } else {
-                    tip(M, y, LIST_W, 28f, head, Canvas.green("Every grade +" + b.grades) + (b.goodTraits > 0 ? ", "
+                    tip(M, y, LIST_W, 28f, head, "Frames built here: " + Canvas.green("every grade +" + b.grades) + (b.goodTraits > 0 ? ", "
                             + Canvas.green(b.goodTraits + " good trait" + (b.goodTraits > 1 ? "s" : "")) : "") + ".");
                 }
                 y += 32f;
             }
             if (yards.size() > YARDS_SHOWN) {
-                text((yardsFirst + 1) + " to " + lastYard + " of " + yards.size() + " colonies: scroll", Misc.getGrayColor(),
+                text((yardsFirst + 1) + " to " + lastYard + " of " + yards.size() + " colonies (scroll for more)", Misc.getGrayColor(),
                         M, y, LIST_W);
                 y += 20f;
                 yardsBottom = y;
@@ -788,7 +805,7 @@ public final class FromZeroPage implements ManagePage {
                     sheetW - 146f, 20f, Alignment.MID, Fonts.DEFAULT_SMALL);
             button("builder_next", ">", sx + sheetW - 30f, sy, 30f, 28f, choice);
             if (fd != null) tip(sx + 106f, sy, sheetW - 146f, 28f, fd.name(), Canvas.green(fd.perk));
-            else tip(sx + 106f, sy, sheetW - 146f, 28f, "The colony's own yard: one frame at a time.");
+            else tip(sx + 106f, sy, sheetW - 146f, 28f, "The colony's own yard builds one frame at a time.");
             sy += 34f;
             if (fd != null) {
                 // A long bonus wraps: measure it so the costs sit under it.
@@ -807,18 +824,18 @@ public final class FromZeroPage implements ManagePage {
                     Fonts.DEFAULT_SMALL);
             button("replace_next", ">", sx + sheetW - 30f, sy, 30f, 28f, any);
             if (old == null) {
-                tip(sx + 106f, sy, sheetW - 146f, 28f, "Choose one of your frames and the new one takes its place in the frame"
-                        + " limit.");
+                tip(sx + 106f, sy, sheetW - 146f, 28f, "Pick one of your frames here and the new one will replace it, so you won't"
+                        + " need room for another frame.");
             } else {
-                tip(sx + 106f, sy, sheetW - 146f, 28f, "It works until the new frame is ready.",
-                        "Then its modules, crew, captain and decisions move to the new frame, and it is sold for "
-                                + Misc.getDGSCredits(Yards.replacedValue(old)) + " with its fittings.");
+                tip(sx + 106f, sy, sheetW - 146f, 28f, "You can keep using it until the new frame is ready.",
+                        "After that, its modules, crew, captain and decisions move to the new frame, and the old one is sold with its fittings for "
+                                + Misc.getDGSCredits(Yards.replacedValue(old)) + ".");
             }
             sy += 34f;
             Requirements cost = Yards.orderCost(sel, fd);
             sy += FrameCard.costIcons(this, cost, GamePlayer.INSTANCE, sx, sy, sheetW) + 4f;
             String why = Yards.cannotOrder(sel, yard, orderForeman, orderReplaces);
-            button("order", "Order: " + Yards.orderDays(sel, fd, yard) + " days", sx, sy, sheetW, 30f, why == null);
+            button("order", "Order (" + Yards.orderDays(sel, fd, yard) + " days)", sx, sy, sheetW, 30f, why == null);
             if (why != null) tip(sx, sy, sheetW, 30f, why);
             sy += 42f;
 
@@ -835,7 +852,7 @@ public final class FromZeroPage implements ManagePage {
             if (jobs.size() > rows) {
                 jobsX = sx;
                 jobsTop = sy;
-                text((jobsFirst + 1) + " to " + lastJob + " of " + jobs.size() + ": scroll", Misc.getGrayColor(), sx,
+                text((jobsFirst + 1) + " to " + lastJob + " of " + jobs.size() + " (scroll for more)", Misc.getGrayColor(), sx,
                         sy + rows * 46f, sheetW);
             }
             for (Job j : jobs.subList(jobsFirst, lastJob)) {
@@ -845,13 +862,13 @@ public final class FromZeroPage implements ManagePage {
                 boolean stopped = Yards.stopped(j);
                 String status = stopped ? "Stopped on day " + j.done + " of " + j.days
                         : Yards.working(j) ? "Day " + j.done + " of " + j.days
-                        : "Waiting, done in " + Yards.daysLeft(j) + " days";
+                        : "Waiting. It will be done in " + Yards.daysLeft(j) + " days";
                 if (j.replaced() != null) status += ", replaces " + j.replaced().name;
                 text(status, stopped ? Misc.getNegativeHighlightColor() : Misc.getGrayColor(), sx + 8f, sy + 21f, sheetW - 100f);
-                if (stopped) tip(sx, sy, sheetW - 96f, 42f, "Its colony is gone or has no Heavy Industry.");
+                if (stopped) tip(sx, sy, sheetW - 96f, 42f, "The colony building it is gone or doesn't have Heavy Industry anymore.");
                 if (j.done == 0 || stopped) {
                     button("cancel:" + j.id, "Cancel", sx + sheetW - 88f, sy + 7f, 80f, 28f, true);
-                    tip(sx + sheetW - 88f, sy + 7f, 80f, 28f, "Everything paid comes back.");
+                    tip(sx + sheetW - 88f, sy + 7f, 80f, 28f, "You'll get back everything you paid.");
                 }
                 sy += 46f;
             }
@@ -867,7 +884,7 @@ public final class FromZeroPage implements ManagePage {
             return fab.type().name + (f == null ? "" : " on the " + f.model().name + " " + f.name);
         }
 
-        /** What the Module Fab they run builds: "Hauler (S), 5 days left", or "nothing to build". */
+        /** What the Module Fab they run builds: "Hauler (S), 5 days left", or "it has nothing to build". */
         private static String fabWork(Module fab) {
             List<String> out = new java.util.ArrayList<>();
             for (fromzero.flotilla.Build b : State.get().builds()) {
@@ -875,7 +892,7 @@ public final class FromZeroPage implements ManagePage {
                 float days = Workshop.daysLeft(b);
                 out.add(b.type().name + (Float.isInfinite(days) ? "" : ", " + (int) Math.ceil(days) + " days left"));
             }
-            return out.isEmpty() ? "nothing to build" : "building " + String.join("; ", out);
+            return out.isEmpty() ? "it has nothing to build" : "building " + String.join("; ", out);
         }
 
         /**
@@ -885,7 +902,7 @@ public final class FromZeroPage implements ManagePage {
         private void buildForemen() {
             List<Foremen.Def> list = Foremen.shown();
             if (list.isEmpty()) {
-                text("None of their worlds is in this sector.", Misc.getGrayColor(), M, TOP + 4f, width - 2 * M);
+                text("The foremen's home worlds don't exist in this sector.", Misc.getGrayColor(), M, TOP + 4f, width - 2 * M);
                 return;
             }
             float w = Math.min(width - 2 * M, 1100f);
@@ -931,9 +948,9 @@ public final class FromZeroPage implements ManagePage {
             if (hired) {
                 Job j = Foremen.workingOn(d.id);
                 int queued = Foremen.queued(d.id);
-                status = j == null ? fab == null ? "Free" : "Runs the " + fabName(fab) + ": " + fabWork(fab)
+                status = j == null ? fab == null ? "Not working on anything" : "Running the " + fabName(fab) + ": " + fabWork(fab)
                         : "Building: " + Yards.describe(j).replace(", " + d.name(), "") + ", "
-                        + (Yards.stopped(j) ? "stopped" : Yards.daysLeft(j) + " days") + (queued > 1 ? ", " + (queued - 1) + " more waiting" : "");
+                        + (Yards.stopped(j) ? "stopped" : Yards.daysLeft(j) + " days left") + (queued > 1 ? ", " + (queued - 1) + " more waiting" : "");
             } else {
                 status = "";
             }
@@ -949,17 +966,20 @@ public final class FromZeroPage implements ManagePage {
             if (!hired) {
                 button("hireforeman:" + d.id, "Hire on " + (world != null ? world : "their world"), bx, y + 29f, bw, 28f,
                         false);
-                tip(bx, y + 29f, bw, 28f, d.name(), "Talk to " + d.name() + " in the comm directory of "
-                        + (world != null ? world : "their world") + " to hire them.");
+                tip(bx, y + 29f, bw, 28f, d.name(), "To hire " + d.name() + ", talk to them through the comm directory of "
+                        + (world != null ? world : "their world") + ".");
             } else {
                 button("foreman_order:" + d.id, "Order a frame", bx, y + 11f, bw, 28f, true);
-                tip(bx, y + 11f, bw, 28f, "Opens Order frames with " + d.name() + " building.");
+                tip(bx, y + 11f, bw, 28f, "Opens the Order frames tab with " + d.name() + " picked as the builder.");
                 boolean any = !Foremen.fabsFor(d.id).isEmpty();
                 button("foreman_fab:" + d.id, fab == null ? "Run a Module Fab" : "Module Fab: " + Workshop.frameOf(fab).name,
                         bx, y + 47f, bw, 28f, any);
-                tip(bx, y + 47f, bw, 28f, fab == null ? "No Module Fab." : "Runs the " + fabName(fab) + ".",
-                        "The Module Fab needs no crew. While " + d.name() + " has a frame order, it goes back to its crew.",
-                        any ? "Click: the next Module Fab no other foreman runs, or none." : "You have no free Module Fab on a frame.");
+                tip(bx, y + 47f, bw, 28f, fab == null ? d.name() + " isn't running a Module Fab."
+                                : d.name() + " is running the " + fabName(fab) + ".",
+                        "A Module Fab run by " + d.name() + " doesn't need any crew. While " + d.name()
+                                + " is building a frame, the crew have to run it again.",
+                        any ? "Click to switch to your next free Module Fab, or to none."
+                                : "You don't have a free Module Fab on any of your frames.");
             }
         }
 
@@ -970,7 +990,7 @@ public final class FromZeroPage implements ManagePage {
             if (m == null) return;
             Job j = Yards.order(m, yard, orderForeman, orderReplaces);
             if (j == null) {
-                say("The order could not be placed.", Misc.getNegativeHighlightColor());
+                say("The order couldn't be placed.", Misc.getNegativeHighlightColor());
                 return;
             }
             orderReplaces = null;
@@ -980,7 +1000,7 @@ public final class FromZeroPage implements ManagePage {
         private void cancel(String jobId) {
             for (Job j : State.get().jobs()) {
                 if (j.id.equals(jobId)) {
-                    if (Yards.cancel(j)) say("Cancelled. Everything paid is back.", Misc.getPositiveHighlightColor());
+                    if (Yards.cancel(j)) say("Cancelled. You got back everything you paid.", Misc.getPositiveHighlightColor());
                     return;
                 }
             }

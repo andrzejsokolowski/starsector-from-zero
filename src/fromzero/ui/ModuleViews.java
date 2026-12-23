@@ -58,10 +58,9 @@ final class ModuleViews {
         // 0.22.0 (the author: "Can be raised by entertainment decks, certain captains and research upgrades"; frames
         // house nobody by themselves since 0.21.8).
         y = meter(p, "Embarked", embarked + " / " + t.housing, embarked / scale, FrameCard.CREW_TINT, x, y, w,
-                "Embarked crew / room in your Quarters.",
-                "Each embarked crew takes " + FrameCard.short1(fromzero.flotilla.Modules.get().crewStability)
-                        + " stability: " + Canvas.red(FrameCard.short1(fromzero.flotilla.Stores.crewStability(embarked)))
-                        + " now.");
+                "How many embarked crew you have, and how many your Quarters have room for.",
+                "Embarked crew: -" + FrameCard.short1(fromzero.flotilla.Modules.get().crewStability) + " stability each, "
+                        + Canvas.red("-" + FrameCard.short1(Math.abs(fromzero.flotilla.Stores.crewStability(embarked)))) + " in total.");
         // 0.22.0 (the author: "stability should be displayed on the crew page as well").
         fromzero.flotilla.Modules mods = fromzero.flotilla.Modules.get();
         float stab = fromzero.flotilla.Stores.stability();
@@ -70,14 +69,14 @@ final class ModuleViews {
         y = meter(p, "Stability", FrameCard.num(stab) + " / " + FrameCard.num(mods.stabilityMax), stab / mods.stabilityMax,
                 sc, x, y, w, StoresBoard.stabilityLines());
         y = meter(p, "Free crew", String.valueOf(spare), spare / scale, SPARE, x, y, w,
-                "Embarked crew not working in a module. Only they can disembark.");
+                "Embarked crew who don't work in a module. Only free crew can disembark.");
         y = meter(p, "Room left", String.valueOf(room), room / scale, ROOM_METER, x, y, w,
-                "Places aboard no one has taken yet.");
+                "How many more crew you have room for.");
         y += 8f;
         // 0.17.0 (FZ-78, the author: "A legend explaining the icon as well as "Click here to add/remove crew""): how the
         // bar works, said on the page, not only in its tooltip.
-        p.marked(Canvas.yellow("Click the bar to add or remove crew:") + " left click embarks one, right click disembarks one,"
-                + " hold Shift for 10.", Misc.getTextColor(), x, y, w);
+        p.marked(Canvas.yellow("Click the bar to add or remove crew:") + " left click to embark one, right click to disembark"
+                + " one. Hold Shift for 10.", Misc.getTextColor(), x, y, w);
         y += 24f;
         int slots = Math.max(embarked, t.housing);
         int perRow = Math.max(1, (int) ((w - ICON) / STEP) + 1);
@@ -87,9 +86,9 @@ final class ModuleViews {
         p.box(x - 4f, y - 4f, w + 8f, h + 8f, Canvas.CARD, Canvas.CARD_EDGE);
         String people = FrameCard.num(embarked * (float) unit);
         p.tip(x - 4f, y - 4f, w + 8f, h + 8f,
-                "Aboard: " + embarked + " (" + people + " people). Room for " + t.housing + ".",
-                "Working in modules: " + t.working + ". Spare: " + spare + ".",
-                "Left click: embark one. Right click: disembark one. Hold Shift for 10.",
+                "You have " + embarked + " embarked crew (" + people + " people) and room for " + t.housing + ".",
+                "Working in modules: " + t.working + ". Free: " + spare + ".",
+                "Left click to embark one, right click to disembark one. Hold Shift for 10.",
                 "One embarked crew is " + unit + " crew from your cargo.");
         y += h + 10f;
         // The legend: one icon of each kind, drawn by drawStrip, with its meaning.
@@ -97,9 +96,9 @@ final class ModuleViews {
         legend = new float[] {x, y};
         p.label("Working in a module", Misc.getTextColor(), x + ICON + 4f, y + 4f, lw - ICON - 8f, 20f,
                 com.fs.starfarer.api.ui.Alignment.LMID, com.fs.starfarer.api.ui.Fonts.DEFAULT_SMALL);
-        p.label("Spare: aboard, not working", Misc.getTextColor(), x + lw + ICON + 4f, y + 4f, lw - ICON - 8f, 20f,
+        p.label("Free, not working in a module", Misc.getTextColor(), x + lw + ICON + 4f, y + 4f, lw - ICON - 8f, 20f,
                 com.fs.starfarer.api.ui.Alignment.LMID, com.fs.starfarer.api.ui.Fonts.DEFAULT_SMALL);
-        p.label("Room: no one aboard yet", Misc.getTextColor(), x + 2f * lw + ICON + 4f, y + 4f, lw - ICON - 8f, 20f,
+        p.label("Empty place", Misc.getTextColor(), x + 2f * lw + ICON + 4f, y + 4f, lw - ICON - 8f, 20f,
                 com.fs.starfarer.api.ui.Alignment.LMID, com.fs.starfarer.api.ui.Fonts.DEFAULT_SMALL);
         y += ICON + 10f;
         int inCargo = Global.getSector().getPlayerFleet().getCargo().getCrew();
@@ -176,20 +175,20 @@ final class ModuleViews {
             n = Math.min(n, Crew.canEmbark());
             if (n > 0 && Crew.embark(n)) {
                 Global.getSoundPlayer().playUISound("ui_cargo_crew", 1f, 1f);
-                p.say("Embarked " + n + ".", Misc.getPositiveHighlightColor());
+                p.say(n + " crew embarked.", Misc.getPositiveHighlightColor());
             } else {
                 Global.getSoundPlayer().playUISound("ui_button_disabled_pressed", 1f, 1f);
-                p.say(Crew.room() <= 0 ? "No room aboard." : "Not enough crew in your cargo.",
+                p.say(Crew.room() <= 0 ? "There's no room for more crew." : "You don't have enough crew in your cargo.",
                         Misc.getNegativeHighlightColor());
             }
         } else {
             n = Math.min(n, Crew.spare());
             if (n > 0 && Crew.disembark(n)) {
                 Global.getSoundPlayer().playUISound("ui_cargo_crew_drop", 1f, 1f);
-                p.say("Disembarked " + n + ".", Misc.getPositiveHighlightColor());
+                p.say(n + " crew disembarked.", Misc.getPositiveHighlightColor());
             } else {
                 Global.getSoundPlayer().playUISound("ui_button_disabled_pressed", 1f, 1f);
-                p.say("Only spare crew can leave.", Misc.getNegativeHighlightColor());
+                p.say("Only free crew can disembark.", Misc.getNegativeHighlightColor());
             }
         }
         Workshop.refreshFleet();

@@ -60,6 +60,17 @@ public final class Catalog {
         public float orderWorth;
     }
 
+    /** 0.28.0 (FZ-106): what makes a frame one of a kind: its rule, its guards and where it drifts (Uniques, Guards). */
+    public static final class Unique {
+        public String rule;
+        public String guard;
+        public String place;
+        /** The rule's number: a share, cells a month or days. */
+        public float amount;
+        /** Cells open at the start, for one that grows. */
+        public int start;
+    }
+
     public static final class Model {
         public String id;
         public String name;
@@ -79,6 +90,8 @@ public final class Catalog {
         public final Map<String, Integer> grades = new HashMap<>();
         /** 0.4.0: the cells on its picture. */
         public Layout grid;
+        /** 0.28.0 (FZ-106): set on a frame that exists once a campaign. Never sold, ordered or researched. */
+        public Unique unique;
 
         public int grade(String property) {
             Integer g = grades.get(property);
@@ -123,8 +136,6 @@ public final class Catalog {
     /** 0.4.0: fuel use and sensor profile per weight, by the Fuel efficiency and Stealth grades. */
     public float[] useMult = new float[GRADES.length];
     public float fuelPerWeight;
-    /** 0.19.2 (FZ-93): only this many frames' sensor profiles count, the most visible ones (the game counts five ships). */
-    public int profileFrames;
     /** 0.7.0: the frame's push by Engines grade. */
     public float[] engineMult = new float[GRADES.length];
 
@@ -233,9 +244,10 @@ public final class Catalog {
         return tiers.get(t);
     }
 
+    /** The frames of a tier without the unique one: what is sold, ordered, researched and found damaged. */
     public List<Model> modelsOfTier(int tier) {
         List<Model> out = new ArrayList<>();
-        for (Model m : models.values()) if (m.tier == tier) out.add(m);
+        for (Model m : models.values()) if (m.tier == tier && m.unique == null) out.add(m);
         return out;
     }
 
@@ -245,8 +257,19 @@ public final class Catalog {
         return max;
     }
 
+    /** Every frame but the unique ones. */
     public List<Model> allModels() {
-        return Collections.unmodifiableList(new ArrayList<>(models.values()));
+        List<Model> out = new ArrayList<>();
+        for (Model m : models.values()) if (m.unique == null) out.add(m);
+        return Collections.unmodifiableList(out);
+    }
+
+    /** 0.28.0 (FZ-106): the unique frames, lowest tier first. */
+    public List<Model> uniqueModels() {
+        List<Model> out = new ArrayList<>();
+        for (Model m : models.values()) if (m.unique != null) out.add(m);
+        out.sort(java.util.Comparator.comparingInt(m -> m.tier));
+        return out;
     }
 
     // ---- Reading ----
@@ -268,8 +291,6 @@ public final class Catalog {
         c.weightMult = floats(frames.getJSONArray("weightMult"), "weightMult");
         c.useMult = floats(frames.getJSONArray("useMult"), "useMult");
         c.fuelPerWeight = (float) frames.getDouble("fuelPerWeight");
-        c.profileFrames = frames.getInt("profileFrames");
-        if (c.profileFrames < 1) throw new JSONException("profileFrames: at least 1");
         c.engineMult = floats(frames.getJSONArray("engineMult"), "engineMult");
 
         JSONArray tiers = frames.getJSONArray("tiers");
@@ -310,6 +331,7 @@ public final class Catalog {
                 m.grades.put(p, gradeIndex(g.getString(p), where + ".grades." + p));
             }
             m.grid = Layout.parse(o.getJSONObject("grid"), where + " (" + m.id + ").grid");
+            m.unique = unique(o.optJSONObject("unique"), m, where + " (" + m.id + ").unique");
             if (c.models.put(m.id, m) != null) throw new JSONException(where + ": model id " + m.id + " twice");
         }
         for (Integer t : c.tiers.keySet()) {
@@ -436,6 +458,26 @@ public final class Catalog {
         c.rollNone = (float) roll.getDouble("none");
         c.rollOne = (float) roll.getDouble("one");
         return c;
+    }
+
+    private static Unique unique(JSONObject o, Model m, String where) throws JSONException {
+        if (o == null) return null;
+        Unique u = new Unique();
+        u.rule = o.getString("rule");
+        u.guard = o.getString("guard");
+        u.place = o.getString("place");
+        u.amount = (float) o.optDouble("amount", 0);
+        u.start = o.optInt("start", 0);
+        if (!Uniques.RULES.contains(u.rule)) throw new JSONException(where + ".rule: no rule " + u.rule);
+        if (!Guards.KINDS.contains(u.guard)) throw new JSONException(where + ".guard: no guards " + u.guard);
+        if (!Uniques.PLACES.contains(u.place)) throw new JSONException(where + ".place: no place " + u.place);
+        if (m.desc.isEmpty()) throw new JSONException(where + ": the frame's desc says what the rule does");
+        boolean counts = Uniques.VARIETY.equals(u.rule) || Uniques.GROWS.equals(u.rule) || Uniques.RETURNS.equals(u.rule);
+        if (counts && u.amount <= 0f) throw new JSONException(where + ".amount: above 0");
+        if (Uniques.GROWS.equals(u.rule) && (u.start < 1 || u.start >= m.grid.cells())) {
+            throw new JSONException(where + ".start: at least 1 and less than its cells");
+        }
+        return u;
     }
 
     private static int gradeIndex(String g, String where) throws JSONException {

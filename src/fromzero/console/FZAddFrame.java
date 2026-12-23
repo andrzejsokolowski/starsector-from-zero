@@ -13,7 +13,7 @@ public class FZAddFrame implements BaseCommand {
     @Override
     public CommandResult runCommand(String args, CommandContext context) {
         if (!context.isInCampaign()) {
-            Console.showMessage("Campaign only.");
+            Console.showMessage("This command only works in the campaign.");
             return CommandResult.WRONG_CONTEXT;
         }
         if (Off.logistics()) return CommandResult.ERROR;
@@ -30,6 +30,16 @@ public class FZAddFrame implements BaseCommand {
             } catch (NumberFormatException e) {
                 return CommandResult.BAD_SYNTAX;
             }
+        }
+        // 0.28.0 (FZ-106): there is only one of a unique frame, so it leaves its place in space.
+        if (m.unique != null) {
+            for (fromzero.frames.Frame f : Frames.owned()) {
+                if (!m.id.equals(f.model)) continue;
+                Console.showMessage("You already have the " + m.name + ".");
+                return CommandResult.ERROR;
+            }
+            count = 1;
+            fromzero.frames.Uniques.taken(m.id);
         }
         for (int i = 0; i < count; i++) Frames.add(m, null, 0f, null);
         // 0.18.7 (FZ-92): the new frames' weight and engines count in the burn and the Fleet page at once.

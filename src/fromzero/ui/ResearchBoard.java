@@ -58,17 +58,17 @@ final class ResearchBoard {
         if (rate > 0f) {
             p.marked(Canvas.green("+" + FrameCard.one(rate)) + " research a day", Misc.getTextColor(), ix, y, iw);
         } else {
-            p.text("No research: put crew in a lab.", Misc.getNegativeHighlightColor(), ix, y, iw);
+            p.text("Put crew in a lab to start researching.", Misc.getNegativeHighlightColor(), ix, y, iw);
         }
-        p.tip(ix, y, iw, 20f, "Each scientist (embarked crew in a lab) earns research every day.",
-                "Labs: the Research category on the Modules page.");
+        p.tip(ix, y, iw, 20f, "The embarked crew in your labs earn research points every day.",
+                "You can find labs in the Research category on the Modules page.");
         y += 26f;
 
         List<ResearchJob> q = Research.queue();
         p.text("Queue", Canvas.GOLD, ix, y, iw);
         y += 20f;
         if (q.isEmpty()) {
-            p.text("Empty.", Misc.getGrayColor(), ix, y, iw);
+            p.text("The queue is empty.", Misc.getGrayColor(), ix, y, iw);
             y += 20f;
         }
         for (int i = 0; i < q.size(); i++) {
@@ -92,8 +92,8 @@ final class ResearchBoard {
             p.button("rup:" + i, "^", ix + iw - 56f, y + 8f, 24f, 24f, i > 0 && stays == null);
             p.tip(ix + iw - 56f, y + 8f, 24f, 24f, stays == null ? ModuleBoard.UP_TIP : new String[] {stays});
             p.button("rcancel:" + i, "x", ix + iw - 28f, y + 8f, 24f, 24f, true);
-            p.tip(ix + iw - 28f, y + 8f, 24f, 24f, j.progress <= 0f ? "Cancel: everything paid comes back."
-                    : "Cancel: the progress and what was paid are lost.");
+            p.tip(ix + iw - 28f, y + 8f, 24f, 24f, j.progress <= 0f ? "Cancel it and get back everything you paid."
+                    : "Cancel it. You'll lose the progress and everything you paid.");
             y += 44f;
         }
 
@@ -102,7 +102,7 @@ final class ResearchBoard {
         y = Math.max(y + 8f, height - 150f);
         if (next != null && !Research.ringKnown(next)) {
             // 0.11.1 (FZ-37): a hidden ring shows its hint, not its gate. A study shows its item only when you have one.
-            p.text("Opens " + UNKNOWN, Misc.getGrayColor(), ix, y, iw);
+            p.text("Next tier: " + UNKNOWN, Misc.getGrayColor(), ix, y, iw);
             y += 20f;
             boolean met = next.feat.isEmpty() || next.feat.met(GamePlayer.INSTANCE);
             com.fs.starfarer.api.ui.LabelAPI h = p.text(next.hint.isEmpty() ? UNKNOWN : next.hint,
@@ -111,7 +111,7 @@ final class ResearchBoard {
             if ((met || next.either) && next.needsStudy()) {
                 ResearchJob studying = Research.queued(ResearchJob.STUDY, next.id);
                 if (studying != null) {
-                    p.text("Studying, in the queue.", Misc.getGrayColor(), ix, y, iw);
+                    p.text("The study is already in the queue.", Misc.getGrayColor(), ix, y, iw);
                 } else {
                     for (int k = 0; k < next.studies.size() && y + 28f < height; k++) {
                         ResearchDefs.Study s = next.studies.get(k);
@@ -119,14 +119,14 @@ final class ResearchBoard {
                         String why = Research.cannotStudy(next, s);
                         p.button("rstudy:" + next.id + ":" + k, "Study " + Research.studyLabel(s), ix, y, iw, 26f,
                                 why == null);
-                        p.tip(ix, y, iw, 26f, "Takes " + FrameCard.num(next.points) + " research and uses up "
+                        p.tip(ix, y, iw, 26f, "This takes " + FrameCard.num(next.points) + " research points and uses up "
                                 + Research.studyName(s) + ".", why == null ? Canvas.green("Ready.") : Canvas.red(why));
                         y += 30f;
                     }
                 }
             }
         } else if (next != null) {
-            p.text("Opens " + next.name, next.color, ix, y, iw);
+            p.text("Next tier: " + next.name, next.color, ix, y, iw);
             y += 20f;
             if (!next.feat.isEmpty()) {
                 for (Requirement r : next.feat.list()) {
@@ -144,7 +144,7 @@ final class ResearchBoard {
             if (next.needsStudy()) {
                 ResearchJob studying = Research.queued(ResearchJob.STUDY, next.id);
                 if (studying != null) {
-                    p.text("Studying, in the queue.", Misc.getGrayColor(), ix, y, iw);
+                    p.text("The study is already in the queue.", Misc.getGrayColor(), ix, y, iw);
                     y += 20f;
                 } else {
                     for (int k = 0; k < next.studies.size() && y + 28f < height; k++) {
@@ -152,15 +152,15 @@ final class ResearchBoard {
                         String why = Research.cannotStudy(next, s);
                         p.button("rstudy:" + next.id + ":" + k, "Study " + Research.studyLabel(s), ix, y, iw, 26f,
                                 why == null);
-                        p.tip(ix, y, iw, 26f, "Takes " + FrameCard.num(next.points) + " research and uses up "
-                                + Research.studyName(s) + " (" + Research.have(s) + " in your cargo).",
+                        p.tip(ix, y, iw, 26f, "This takes " + FrameCard.num(next.points) + " research points and uses up "
+                                + Research.studyName(s) + " (you have " + Research.have(s) + ").",
                                 why == null ? Canvas.green("Ready.") : Canvas.red(why));
                         y += 30f;
                     }
                 }
             }
         } else {
-            p.text("Every tier is open.", Canvas.GOLD, ix, y, iw);
+            p.text("You've opened every research tier.", Canvas.GOLD, ix, y, iw);
         }
 
         // ---- Right: the chosen node ----
@@ -198,7 +198,7 @@ final class ResearchBoard {
             p.marked(Canvas.yellow(FrameCard.num(node.points)) + " research points", Misc.getTextColor(), kx, cy, kw);
             cy += 22f;
             if (!Research.ringOpen(r)) {
-                p.text(r.name + " is not open yet.", Misc.getNegativeHighlightColor(), kx, cy, kw);
+                p.text("You haven't opened the " + r.name + " tier yet.", Misc.getNegativeHighlightColor(), kx, cy, kw);
                 cy += 22f;
             }
             if (Research.isDone(node.id)) {
@@ -207,7 +207,7 @@ final class ResearchBoard {
                 cy += FrameCard.costIcons(p, node.cost, GamePlayer.INSTANCE, kx, cy, kw) + 6f;
                 ResearchJob in = Research.queued(ResearchJob.NODE, node.id);
                 if (in != null) {
-                    p.text("In the queue.", Misc.getPositiveHighlightColor(), kx, cy, kw);
+                    p.text("It's in the queue.", Misc.getPositiveHighlightColor(), kx, cy, kw);
                 } else {
                     String why = Research.cannotStart(node);
                     p.button("rstart", "Research", kx, cy, kw, 30f, why == null);
@@ -393,7 +393,7 @@ final class ResearchBoard {
         List<String> tip = new ArrayList<>();
         tip.add(Canvas.yellow(n.name));
         tip.addAll(Research.effectLines(n));
-        tip.add(done ? Canvas.yellow("Researched.") : in != null ? "In the queue." : FrameCard.num(n.points) + " research points.");
+        tip.add(done ? Canvas.yellow("Researched.") : in != null ? "It's in the queue." : FrameCard.num(n.points) + " research points.");
         p.tip(x, y, w, h, tip.toArray(new String[0]));
     }
 
@@ -421,18 +421,18 @@ final class ResearchBoard {
             if (!r.hint.isEmpty()) out.add(r.hint);
             return out.toArray(new String[0]);
         }
-        out.add(r.name + (Research.ringOpen(r) ? ": open." : ": not open yet."));
-        if (r.index == 0) return out.toArray(new String[0]);
+        out.add(r.name + (Research.ringOpen(r) ? " is open." : " isn't open yet."));
+        if (r.index == 0 || Research.ringOpen(r)) return out.toArray(new String[0]);
         if (!r.feat.isEmpty()) {
             for (Requirement q : r.feat.list()) out.add("Needs " + q.text(GamePlayer.INSTANCE));
         }
         if (r.needsStudy()) {
-            StringBuilder sb = new StringBuilder("Study ");
+            StringBuilder sb = new StringBuilder("You can open it by studying ");
             for (int i = 0; i < r.studies.size(); i++) {
                 if (i > 0) sb.append(" or ");
-                sb.append(Research.studyLabel(r.studies.get(i)));
+                sb.append(Research.studyPhrase(r.studies.get(i)));
             }
-            out.add(sb + ": " + FrameCard.num(r.points) + " research, the item is used up.");
+            out.add(sb + ". This takes " + FrameCard.num(r.points) + " research points and uses up the item.");
         }
         return out.toArray(new String[0]);
     }
@@ -444,7 +444,7 @@ final class ResearchBoard {
         } else if ("rstart".equals(a)) {
             ResearchDefs.Node n = ResearchDefs.get().node(chosen);
             if (n != null && Research.start(n)) {
-                p.say("Queued: " + n.name + ".", Misc.getPositiveHighlightColor());
+                p.say("Added to the queue: " + n.name + ".", Misc.getPositiveHighlightColor());
                 Global.getSoundPlayer().playUISound("ui_button_pressed", 1f, 1f);
             }
         } else if (a.startsWith("rup:")) {
@@ -458,14 +458,14 @@ final class ResearchBoard {
                 ResearchJob j = q.get(i);
                 boolean back = j.progress <= 0f;
                 Research.cancel(j);
-                p.say(back ? "Cancelled. Everything paid is back." : "Cancelled.", Misc.getPositiveHighlightColor());
+                p.say(back ? "Cancelled. You got back everything you paid." : "Cancelled.", Misc.getPositiveHighlightColor());
             }
         } else if (a.startsWith("rstudy:")) {
             String[] parts = a.split(":");
             ResearchDefs.Ring r = ResearchDefs.get().ring(parts[1]);
             int k = Integer.parseInt(parts[2]);
             if (r != null && k >= 0 && k < r.studies.size() && Research.startStudy(r, r.studies.get(k))) {
-                p.say("Queued: study of " + Research.studyLabel(r.studies.get(k)) + ".", Misc.getPositiveHighlightColor());
+                p.say("Added to the queue: studying " + Research.studyLabel(r.studies.get(k)) + ".", Misc.getPositiveHighlightColor());
             }
         } else if ("rring_prev".equals(a)) {
             firstRing = Math.max(0, firstRing - 1);

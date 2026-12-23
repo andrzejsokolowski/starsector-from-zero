@@ -92,7 +92,7 @@ public final class FrameShop extends Canvas implements CustomVisualDialogDelegat
         if (list.isEmpty()) {
             float days = Catalog.get().shopRefreshDays
                     - Global.getSector().getClock().getElapsedDaysSince(shop.rolledAt);
-            text("Nothing for sale right now. New frames arrive in " + Math.max(1, Math.round(days)) + " days.",
+            text("There are no frames for sale right now. New ones will arrive in " + Math.max(1, Math.round(days)) + " days.",
                     M, y, width - 2 * M);
             showMessage();
             return;
@@ -159,7 +159,7 @@ public final class FrameShop extends Canvas implements CustomVisualDialogDelegat
         if (bubble == null) bubble = fromzero.frames.Frames.cannotAdd();
         boolean ok = bubble == null && cost.met(GamePlayer.INSTANCE);
         button("buy", "Buy the " + m.name, dx, cy, 260f, 32f, ok);
-        if (!ok) tip(dx, cy, 260f, 32f, bubble != null ? bubble : "You are missing something on the list.");
+        if (!ok) tip(dx, cy, 260f, 32f, bubble != null ? bubble : "You don't have everything on the list.");
         showMessage();
     }
 
@@ -194,10 +194,10 @@ public final class FrameShop extends Canvas implements CustomVisualDialogDelegat
                 Shop.Listing l = list.get(selected);
                 Frame f = Merchants.buy(shop, l, market);
                 if (f == null) {
-                    message = "You cannot buy this one.";
+                    message = "You can't buy this frame.";
                     messageColor = Misc.getNegativeHighlightColor();
                 } else {
-                    message = "Bought the " + f.model().name + " " + f.name + ".";
+                    message = "You bought the " + f.model().name + " " + f.name + ".";
                     messageColor = Misc.getPositiveHighlightColor();
                     selected = 0;
                 }

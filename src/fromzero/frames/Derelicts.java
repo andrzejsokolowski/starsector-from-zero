@@ -143,19 +143,20 @@ public final class Derelicts {
 
     /** Why it can't be got running now, or null when it can. */
     public static String cannotRun(Frame f) {
-        String no = Frames.cannotAdd();
+        String no = Frames.takesPlace(f) ? Frames.cannotAdd() : null;
         if (no == null) no = Bubble.cannotHold(f.model());
-        if (no == null && !runCost(f).met(GamePlayer.INSTANCE)) no = "You are missing something on the list.";
+        if (no == null && !runCost(f).met(GamePlayer.INSTANCE)) no = "You don't have everything on the list.";
         return no;
     }
 
-    /** It joins the fleet, still damaged. */
+    /** It joins the fleet: a derelict still damaged, a unique frame whole. */
     public static boolean run(Frame f) {
         if (cannotRun(f) != null || !runCost(f).pay(GamePlayer.INSTANCE)) return false;
         f.id = State.get().newId("frame");
-        f.name = Frames.clean(Frames.madeName(f.model().name));
+        f.name = f.model().unique != null ? f.model().name : Frames.clean(Frames.madeName(f.model().name));
         for (Module m : f.modules()) m.id = State.get().newId("module");
         Frames.owned().add(f);
+        if (f.model().unique != null) Uniques.taken(f.model);
         Workshop.refreshFleet();
         return true;
     }
@@ -179,13 +180,13 @@ public final class Derelicts {
 
     /** Why the frame can't be repaired now, or null when it can. */
     public static String cannotRepair(Frame f) {
-        if (f.damage().isEmpty()) return "Not damaged.";
+        if (f.damage().isEmpty()) return "This frame isn't damaged.";
         if (fromzero.shop.Merchants.locked(f.model()) != null) {
             fromzero.research.ResearchDefs.Node n = fromzero.research.Research.frameNode(f.model);
-            return n == null ? "Not known yet." : "Research " + n.name + " first.";
+            return n == null ? "You don't know how to repair this frame yet." : "You have to research " + n.name + " first.";
         }
         if (fromzero.Leader.dock() == null && !fromzero.research.Perks.on("fieldRefits")) return "Requires dock.";
-        if (!repairCost(f).met(GamePlayer.INSTANCE)) return "You are missing something on the list.";
+        if (!repairCost(f).met(GamePlayer.INSTANCE)) return "You don't have everything on the list.";
         return null;
     }
 
@@ -236,7 +237,12 @@ public final class Derelicts {
     }
 
     private static boolean eligible(StarSystemAPI s) {
-        if (!s.isProcgen() || s.isDeepSpace() || s.getStar() == null) return false;
+        return s.getStar() != null && empty(s);
+    }
+
+    /** An uninhabited system anyone can fly to, nebulas (which have no star) included. */
+    static boolean empty(StarSystemAPI s) {
+        if (!s.isProcgen() || s.isDeepSpace()) return false;
         for (String tag : new String[] {Tags.THEME_CORE, Tags.THEME_HIDDEN, Tags.THEME_SPECIAL, Tags.SYSTEM_ABYSSAL,
                 Tags.SYSTEM_CUT_OFF_FROM_HYPER}) {
             if (s.hasTag(tag)) return false;

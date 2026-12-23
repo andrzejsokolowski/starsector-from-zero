@@ -1,3 +1,23 @@
+Version 0.28.0 (2026-12-23)
+- Six unique frames, one for each tier from II to VII. Each one exists once per campaign, has a rule of its own and is guarded. They can't be bought, ordered or researched.
+- Stowaway (tier II): doesn't count toward your frame limit.
+- Icebreaker (tier III): protects your whole fleet from hyperspace storms, star coronas and pulsar beams.
+- Patchwork (tier IV): modules +5% for every different type of module on the frame.
+- Carousel (tier V): all of its modules count as touching each other.
+- Coral (tier VI): starts with 80 cells and grows by 5 every month, up to 200.
+- Boomerang (tier VII): adds the Go home ability, which returns your fleet to its home market from anywhere for 50% of the usual fuel, as often as you like. Any market can be your home.
+- Ordinary derelict frames can lead you to the Stowaway, the Icebreaker and the Patchwork. The Coral and the Boomerang get a bounty each later in the campaign.
+- Sensor profile: only the 5 biggest ships or frames in the fleet count. Before, 5 ships and 5 frames counted.
+- Bonuses to one module count in full up to +100% together, and less past that.
+- Furniture that lowers a cost counts in full up to 50% per piece, and less past that. The fixed limits are gone.
+- Scrapping a module no longer gives back metals and heavy machinery that you already got back when it was built.
+- Lucky Fen's modules are 20% better or 30% worse instead of 10% better or worse.
+- Most of the mod's texts are rewritten in clearer English.
+- Fixed: long lines on module cards ran into the next line.
+- Fixed: the last row of fittings stuck out of its panel.
+- Fixed: numbers above 999 had no comma in some places.
+- Fixed: a derelict frame that is wider than tall was drawn too big in space.
+
 Version 0.27.3 (2026-12-23)
 - The fourteen rare modules are unique now: each one exists only once per campaign. One you sell or lose is gone for good. One you leave behind in a loot screen can turn up again.
 - Unique modules turn up less often. Research stations and vast ruins: 5%. Orbital habitats, mining stations and extensive ruins: 3%. Widespread ruins: 2%. Scattered ruins: 1%. Remnant battlestations: 15%. Remnant, Threat and Dweller ships: 1% to 5%. Omega ships: 4% to 15%. Derelict frames carry one less often too.

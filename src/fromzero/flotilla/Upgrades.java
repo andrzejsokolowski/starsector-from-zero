@@ -335,7 +335,7 @@ public final class Upgrades {
             Catalog.Model m = f == null ? null : f.model();
             Catalog.Tier tier = Catalog.get().tier(m == null ? 1 : m.tier);
             float amount = tier == null ? 0f : e.fuel * tier.weight;
-            out.add(new Line(sign(amount) + Math.round(amount) + " fuel space", amount > 0f));
+            out.add(new Line((amount > 0f ? "+" : "") + fromzero.req.Requirement.num(amount) + " fuel space", amount > 0f));
         }
         // A fixed order: the file's order is not kept when it is read.
         for (String stat : STAT_ORDER) {
@@ -345,8 +345,8 @@ public final class Upgrades {
             boolean good = THRUST.equals(stat) ? v > 0f : v < 0f;
             out.add(new Line(statName(stat) + " " + pct(v), good));
         }
-        if (e.worked != 0f) out.add(new Line("Modules worked by crew on it " + pct(e.worked), e.worked > 0f));
-        if (e.modules != 0f) out.add(new Line("Every module on it " + pct(e.modules), e.modules > 0f));
+        if (e.worked != 0f) out.add(new Line("Every module with crew on this frame " + pct(e.worked), e.worked > 0f));
+        if (e.modules != 0f) out.add(new Line("Every module on this frame " + pct(e.modules), e.modules > 0f));
         if (!e.families.isEmpty()) {
             List<String> names = new ArrayList<>();
             float v = 0f;
@@ -355,15 +355,15 @@ public final class Upgrades {
                 names.add(fam == null ? fm.getKey() : fam.name);
                 v = fm.getValue();
             }
-            out.add(new Line("Its " + String.join(" and ", names) + " modules " + pct(v), v > 0f));
+            out.add(new Line("Every " + String.join(" and ", names) + " on this frame " + pct(v), v > 0f));
         }
         if (e.stability != 0f) out.add(new Line("Stability " + sign(e.stability) + one(e.stability), e.stability > 0f));
         for (Map.Entry<String, Float> g : e.goods.entrySet()) {
-            out.add(new Line("Uses " + one(g.getValue()) + " " + Stores.name(g.getKey()) + " a month from the stores",
+            out.add(new Line("Uses " + one(g.getValue()) + " " + Stores.name(g.getKey()) + " a month from your stores",
                     false));
         }
-        if (e.shielded) out.add(new Line("Contraband in its haulers is harder to find in cargo scans", true));
-        if (e.dock) out.add(new Line("Your ships can fit and remove dock-only hull mods anywhere", true));
+        if (e.shielded) out.add(new Line("Contraband in the frame's haulers is harder to find during cargo scans", true));
+        if (e.dock) out.add(new Line("You can change hull mods that normally require a dock anywhere", true));
         // What it gives first, then what it costs (a stable sort keeps the rest in order).
         out.sort((a, b) -> Boolean.compare(b.good, a.good));
         return out;
@@ -409,13 +409,13 @@ public final class Upgrades {
         Upgrades u = get();
         if (!known(ft)) {
             fromzero.research.ResearchDefs.Node n = fromzero.research.Research.fittingNode(ft.id);
-            return n == null ? "Not known yet." : "Research " + n.name + " first.";
+            return n == null ? "You don't know this fitting yet." : "You have to research " + n.name + " first.";
         }
-        if (f.fittings().contains(ft.id)) return "Already fitted.";
-        if (u.fittingsOn(f).size() >= u.fittingSlots(f)) return "No free fitting slot.";
+        if (f.fittings().contains(ft.id)) return "This frame already has it.";
+        if (u.fittingsOn(f).size() >= u.fittingSlots(f)) return "This frame doesn't have a free slot for it.";
         // 0.25.0 (FZ-101, Field refits): fittings go on anywhere.
         if (Leader.dock() == null && !fromzero.research.Perks.on("fieldRefits")) return "Requires dock.";
-        if (!u.cost(ft, f).met(GamePlayer.INSTANCE)) return "You are missing something on the list.";
+        if (!u.cost(ft, f).met(GamePlayer.INSTANCE)) return "You don't have everything on the list.";
         return null;
     }
 
@@ -433,7 +433,7 @@ public final class Upgrades {
     }
 
     public static String cannotRemove(Frame f, Fitting ft) {
-        if (!f.fittings().contains(ft.id)) return "Not fitted.";
+        if (!f.fittings().contains(ft.id)) return "This frame doesn't have this fitting.";
         if (Leader.dock() == null && !fromzero.research.Perks.on("fieldRefits")) return "Requires dock.";
         return null;
     }
@@ -451,13 +451,14 @@ public final class Upgrades {
     public static String cannotTake(Frame f, Decision d) {
         Upgrades u = get();
         Captain c = Captains.of(f);
-        if (c == null) return "A frame needs a captain to take decisions.";
-        if (f.decisions().contains(d.id)) return "Already taken.";
+        if (c == null) return "This frame needs a captain to make decisions.";
+        if (f.decisions().contains(d.id)) return "This decision is already active.";
         int slots = u.decisionSlots(c.charisma);
         if (u.decisionsOn(f).size() >= slots) {
             String letter = Captains.letter(c, fromzero.captains.CaptainDefs.CHARISMA);
-            return slots == 0 ? "Their captain's Charisma (" + letter + ") holds no decisions."
-                    : "Their captain's Charisma (" + letter + ") holds " + slots + (slots == 1 ? " decision." : " decisions.");
+            return slots == 0 ? "This frame's captain has too little Charisma (" + letter + ") to make decisions."
+                    : "With " + letter + " in Charisma, this frame's captain can only make " + (slots == 1 ? "one decision."
+                    : slots + " decisions.");
         }
         return null;
     }
@@ -479,9 +480,9 @@ public final class Upgrades {
     }
 
     public static String cannotLift(Frame f, Decision d) {
-        if (!f.decisions().contains(d.id)) return "Not taken.";
+        if (!f.decisions().contains(d.id)) return "This decision isn't active.";
         int days = daysLeft(f, d);
-        if (days > 0) return "It can be lifted in " + days + (days == 1 ? " day." : " days.");
+        if (days > 0) return "You can undo it in " + days + (days == 1 ? " day." : " days.");
         return null;
     }
 

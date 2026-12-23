@@ -16,7 +16,7 @@ public class FZAddModule implements BaseCommand {
     @Override
     public CommandResult runCommand(String args, CommandContext context) {
         if (!context.isInCampaign()) {
-            Console.showMessage("Campaign only.");
+            Console.showMessage("This command only works in the campaign.");
             return CommandResult.WRONG_CONTEXT;
         }
         if (Off.logistics()) return CommandResult.ERROR;

@@ -19,11 +19,11 @@ public class FZFulfilNextShipFeats implements BaseCommand {
     @Override
     public CommandResult runCommand(String args, CommandContext context) {
         if (!context.isInCampaign()) {
-            Console.showMessage("Campaign only.");
+            Console.showMessage("This command only works in the campaign.");
             return CommandResult.WRONG_CONTEXT;
         }
         if (!Settings.shipHalf()) {
-            Console.showMessage("The leader ship is off in LunaLib.");
+            Console.showMessage("The leader ship is turned off in LunaLib.");
             return CommandResult.ERROR;
         }
         Ladder.Step next = Upgrade.next();

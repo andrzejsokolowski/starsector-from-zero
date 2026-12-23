@@ -39,16 +39,27 @@ public final class Frames {
      * a frame of yours takes that one's place.
      */
     public static int counted() {
-        int n = owned().size();
-        for (fromzero.yard.Job j : State.get().jobs()) if (j.replaced() == null) n++;
+        int n = inLimit();
+        for (fromzero.yard.Job j : State.get().jobs()) if (j.replaced() == null || !takesPlace(j.replaced())) n++;
         return n;
+    }
+
+    /** 0.28.0 (FZ-106): frames owned that take a place in the limit: all but the Stowaway. */
+    public static int inLimit() {
+        int n = 0;
+        for (Frame f : owned()) if (takesPlace(f)) n++;
+        return n;
+    }
+
+    public static boolean takesPlace(Frame f) {
+        return !Uniques.is(f, Uniques.NO_LIMIT);
     }
 
     /** Why one more frame cannot be bought or ordered now, or null when it can. */
     public static String cannotAdd() {
         int limit = limit();
         if (counted() < limit) return null;
-        return "Frame limit reached: " + counted() + " of " + limit + (State.get().jobs().isEmpty() ? "." : ", orders included.");
+        return "You already have " + counted() + " of " + limit + " frames" + (State.get().jobs().isEmpty() ? "." : ", including the ones you ordered.");
     }
 
     /** A new frame in the fleet, named from the player faction's ship names. */
@@ -59,7 +70,7 @@ public final class Frames {
         f.traits = new ArrayList<>(traits == null ? new ArrayList<String>() : traits);
         f.paid = paid;
         f.origin = origin;
-        f.name = clean(madeName(model.name));
+        f.name = model.unique != null ? model.name : clean(madeName(model.name));
         owned().add(f);
         // 0.22.0 (the author: "I added every single frame ... my maintenance did not update ... neither did the fuel
         // marker"): a bought frame or a finished order did not sync the fleet, so its supplies and fuel use showed late.

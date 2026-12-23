@@ -106,7 +106,7 @@ public final class Mutiny {
         Workshop.refreshFleet();
         if (Global.getSector() == null || Global.getSector().getCampaignUI() == null) return;
         int people = dead * fromzero.Settings.crewUnit();
-        String text = "Mutiny on your frames: " + Misc.getWithDGS(people) + " crew killed"
+        String text = "There was a mutiny on your frames. " + Misc.getWithDGS(people) + " crew were killed"
                 + (wreckName == null ? "." : ", and the mutineers wrecked the " + wreckName + " with all its modules.");
         Global.getSector().getCampaignUI().addMessage(text, Misc.getNegativeHighlightColor());
     }

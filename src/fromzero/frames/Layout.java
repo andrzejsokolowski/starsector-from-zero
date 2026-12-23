@@ -61,6 +61,49 @@ public final class Layout {
         return i >= 0 && i < bays.size() ? bays.get(i) : null;
     }
 
+    /** 0.28.0 (FZ-106): the layouts {@link #opened} made, by how many cells are open. */
+    private final java.util.Map<Integer, Layout> opened = new java.util.HashMap<>();
+
+    /** The same bays with only the {@code n} cells nearest to the middle of the frame open. */
+    Layout opened(int n) {
+        if (n >= cells()) return this;
+        return opened.computeIfAbsent(n, k -> {
+            float cx = 0f;
+            float cy = 0f;
+            List<float[]> all = new ArrayList<>();
+            for (int i = 0; i < bays.size(); i++) {
+                Bay b = bays.get(i);
+                for (int r = 0; r < b.rows; r++) for (int c = 0; c < b.cols; c++) {
+                    if (!b.open[r][c]) continue;
+                    float x = b.x + (c + 0.5f) * b.cw;
+                    float y = b.y + (r + 0.5f) * b.ch;
+                    cx += x;
+                    cy += y;
+                    all.add(new float[] {x, y, i, r, c});
+                }
+            }
+            float mx = cx / all.size();
+            float my = cy / all.size();
+            // Whole units: cells equally far from the middle stay in reading order.
+            all.sort(java.util.Comparator.comparingInt((float[] p) -> Math.round((float) Math.hypot(p[0] - mx, p[1] - my))));
+            Layout l = new Layout();
+            l.cell = cell;
+            for (Bay b : bays) {
+                Bay o = new Bay();
+                o.x = b.x;
+                o.y = b.y;
+                o.cols = b.cols;
+                o.rows = b.rows;
+                o.cw = b.cw;
+                o.ch = b.ch;
+                o.open = new boolean[b.rows][b.cols];
+                l.bays.add(o);
+            }
+            for (float[] p : all.subList(0, k)) l.bays.get((int) p[2]).open[(int) p[3]][(int) p[4]] = true;
+            return l;
+        });
+    }
+
     static Layout parse(JSONObject o, String where) throws JSONException {
         Layout l = new Layout();
         l.cell = (float) o.getDouble("cell");

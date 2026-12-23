@@ -105,7 +105,7 @@ public class ModuleItem extends BaseSpecialItemPlugin {
         tooltip.addPara("Weight " + t.weight + (t.crew > 0 ? ", crew " + t.crew : ""), Misc.getGrayColor(), 3f);
         addCostLabel(tooltip, opad, transferHandler, stackSource);
         if (fromzero.Settings.logisticsHalf()) {
-            tooltip.addPara("Right-click to put it in Your modules", Misc.getPositiveHighlightColor(), opad);
+            tooltip.addPara("Right-click to move it to Your modules", Misc.getPositiveHighlightColor(), opad);
         }
     }
 
@@ -124,6 +124,6 @@ public class ModuleItem extends BaseSpecialItemPlugin {
         Modules.Type t = type();
         if (t == null || !fromzero.Settings.logisticsHalf() || Workshop.give(t.id) == null) return;
         Global.getSoundPlayer().playUISound("ui_cargo_special_industrial_drop", 1f, 1f);
-        Global.getSector().getCampaignUI().getMessageDisplay().addMessage(t.name + " added to Your modules");
+        Global.getSector().getCampaignUI().getMessageDisplay().addMessage(t.name + " was moved to Your modules");
     }
 }

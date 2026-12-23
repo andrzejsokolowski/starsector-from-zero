@@ -57,18 +57,18 @@ public final class Cores {
     /** Why the core button does nothing for this module, or null when it can change its core. */
     public static String cannotChange(Module m) {
         if (!Modules.get().takesCore(m.type())) {
-            return Modules.get().isStorage(m.type()) ? "Storage modules take an AI core after Spatial quantum compression."
-                    : "Only labs, production and storage modules take an AI core.";
+            return Modules.get().isStorage(m.type()) ? "You need to research Spatial quantum compression before you can put an AI core in a storage module."
+                    : "You can only put AI cores in labs, production modules and storage modules.";
         }
         if (m.core != null) return null;
         List<Modules.Core> ok = allowed(m);
         if (ok.isEmpty()) {
             Modules.Core first = Modules.get().cores.isEmpty() ? null : Modules.get().cores.get(0);
             ResearchDefs.Node n = first == null ? null : Research.coreNode(first.id);
-            return n == null ? "No AI core can be used yet." : "Research " + n.name + " first.";
+            return n == null ? "You can't use AI cores yet." : "You have to research " + n.name + " first.";
         }
         for (Modules.Core c : ok) if (inCargo(c.id) > 0) return null;
-        return "No AI core you can use is in your cargo.";
+        return "You don't have an AI core you can use in your cargo.";
     }
 
     /**
@@ -100,17 +100,17 @@ public final class Cores {
         Modules.Core c = Modules.get().core(id);
         if (c == null || t == null) return "";
         // 0.26.0 (FZ-104): the Nexus Relay.
-        if (Rares.SHARE_CORE.equals(t.rule)) return "works in every module touching it";
+        if (Rares.SHARE_CORE.equals(t.rule)) return "works in every module next to it";
         Modules.Family f = Modules.get().family(t.family);
         if (f != null && Modules.RESEARCH.equals(f.effect)) return "+" + pct(c.research - 1f) + " research";
         // 0.17.0 (FZ-80): storage modules.
         if (Modules.get().isStorage(t)) {
-            if (c.storage <= 0f) return "does nothing here";
+            if (c.storage <= 0f) return "doesn't do anything here";
             String flat = c.storageFlat > 0f ? "+" + Math.round(c.storageFlat) + " room, then " : "";
-            return flat + (c.storage >= 2f && c.storageFlat > 0f ? "twice the room" : "+" + pct(c.storage - 1f) + " room");
+            return flat + (c.storage >= 2f && c.storageFlat > 0f ? "doubles it" : "+" + pct(c.storage - 1f) + " room");
         }
         List<String> parts = new ArrayList<>();
-        if (c.uses < 1f) parts.add(c.uses <= 0.5f ? "uses half" : "uses " + pct(1f - c.uses) + " less");
+        if (c.uses < 1f) parts.add(c.uses <= 0.5f ? "uses half the goods" : "uses " + pct(1f - c.uses) + " less goods");
         if (c.makes > 1f) parts.add("makes " + pct(c.makes - 1f) + " more");
         return String.join(", ", parts);
     }
