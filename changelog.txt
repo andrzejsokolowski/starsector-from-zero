@@ -1,3 +1,7 @@
+Version 1.0.1 (2026-12-23)
+- Captains are now assigned on the Frames page. Every frame shows a small portrait of its captain: click it to choose one of your captains, or to remove the one it has. If the captain you choose already has a frame, the two captains swap.
+- The Captains page is now only for hiring and dismissing captains. A captain you hire has no frame until you assign them to one.
+
 Version 1.0.0 (2026-12-23)
 - Same content as 0.28.0, released as 1.0.0: the first full release.
 - Six unique frames, one for each tier from II to VII. Each one exists once per campaign, has a rule of its own and is guarded. They can't be bought, ordered or researched.

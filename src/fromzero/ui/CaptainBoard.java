@@ -17,20 +17,29 @@ import fromzero.frames.Frame;
 import fromzero.frames.Frames;
 
 /**
- * 0.11.0 (FZ-28): the Captains page. Left: your captains, each on a frame (arrows) with their pay. Right: who is for
- * hire, rolled again every refreshDays.
+ * 0.11.0 (FZ-28): the Captains page. Left: your captains, with their frame and pay. Right: who is for hire, rolled again
+ * every refreshDays. 1.0.1 (FZ-121, the author: "hireable from the captain screen, but assigned from a small portrait on
+ * each frame under the frames menu"): also the portrait of a frame's captain and the list to pick one from, both on the
+ * Frames page.
  */
 final class CaptainBoard {
 
     private static final float M = 20f;
     private static final float CARD_H = 92f;
     private static final float PORTRAIT = 64f;
+    /** What {@link UpgradeBoard#picking} says while the Frames page shows {@link #picker}. */
+    static final String PICKING = "captain";
+    /** Clicking a frame's captain portrait: this and the frame's id. */
+    static final String PICK = "cap_pick:";
 
     private final FromZeroPage.Panel p;
     /** The captain whose Dismiss was pressed once: the second press lets them go. */
     private String armed;
     private int skipHired;
     private int skipHire;
+    private int skipPick;
+    /** The last captain is in view: the wheel goes no further down. */
+    private boolean pickEnd;
 
     CaptainBoard(FromZeroPage.Panel p) {
         this.p = p;
@@ -61,7 +70,7 @@ final class CaptainBoard {
             for (int i = skipHired; i < hired.size(); i++) {
                 // Each card is as tall as its traits; one that would not fit waits for Down.
                 if (i > skipHired && ly + CARD_H > height - 34f) break;
-                ly += card(hired.get(i), lx + 8f, ly, colW - 16f, true) + 6f;
+                ly += card(hired.get(i), lx + 8f, ly, colW - 16f, true, null) + 6f;
                 last = i;
             }
             if (skipHired > 0 || last < hired.size() - 1) {
@@ -110,7 +119,7 @@ final class CaptainBoard {
         int lastHire = skipHire - 1;
         for (int i = skipHire; i < list.size(); i++) {
             if (i > skipHire && ry + CARD_H > height - 34f) break;
-            ry += card(list.get(i), rx + 8f, ry, colW - 16f, false) + 6f;
+            ry += card(list.get(i), rx + 8f, ry, colW - 16f, false, null) + 6f;
             lastHire = i;
         }
         if (skipHire > 0 || lastHire < list.size() - 1) {
@@ -119,11 +128,86 @@ final class CaptainBoard {
         }
     }
 
+    // ---- 1.0.1 (FZ-121): a frame's captain on the Frames page ----
+
     /**
-     * One captain: portrait, name and grade, traits, then their frame (hired) or the fee (for hire). Returns its height:
-     * at least CARD_H, more when its trait lines wrap.
+     * The portrait of a frame's captain as a button, the base game's empty portrait in the player's color when it has none
+     * (as on the base game's fleet screen).
      */
-    private float card(Captain c, float x, float y, float w, boolean hired) {
+    static void portrait(Canvas c, Frame f, float x, float y, float size) {
+        Captain cap = Captains.of(f);
+        c.button(PICK + f.id, "", x, y, size, size, true);
+        String path = cap == null || cap.person == null ? null : cap.person.getPortraitSprite();
+        boolean drawn = path != null && c.picture(path, x + 3f, y + 3f, size - 6f, size - 6f);
+        if (!drawn) {
+            c.picture(Global.getSettings().getSpriteName("misc", "default_portrait"), x + 3f, y + 3f, size - 6f, size - 6f,
+                    Misc.getBasePlayerColor());
+        }
+        List<String> tip = new ArrayList<>();
+        if (cap == null) {
+            tip.add("No captain");
+            tip.add("Click to choose a captain for this frame.");
+        } else {
+            tip.add(Canvas.yellow(cap.name()));
+            StringBuilder skills = new StringBuilder();
+            for (CaptainDefs.Skill k : CaptainDefs.get().skills.values()) {
+                skills.append(skills.length() == 0 ? "" : ", ").append(k.name).append(' ')
+                        .append(Canvas.yellow(Captains.letter(cap, k.id)));
+            }
+            tip.add(skills.toString());
+            for (String id : cap.traits()) {
+                CaptainDefs.Trait t = CaptainDefs.get().trait(id);
+                if (t != null) tip.add((t.good ? Canvas.green(t.name) : Canvas.red(t.name)) + ": " + t.desc);
+            }
+            tip.add("Click to choose a different captain.");
+        }
+        c.tip(x, y, size, size, tip.toArray(new String[0]));
+    }
+
+    /** Your captains to pick one for the frame, where its picture was: its own first, then those without a frame. */
+    void picker(Frame f, float x, float y, float w, float h) {
+        float bottom = y + h;
+        p.panelBox(x - 8f, y - 8f, w + 16f, h + 8f);
+        p.heading("Captain for " + f.name, x, y + 3f, w - 200f);
+        p.button("upg_back", "Back to the frame", x + w - 190f, y, 190f, 30f, true);
+        y += 40f;
+        List<Captain> list = new ArrayList<>(Captains.hired());
+        if (list.isEmpty()) {
+            p.text("You don't have any captains yet.", Misc.getTextColor(), x, y + 6f, w - 200f);
+            p.button(FromZeroPage.Mode.CAPTAINS, "Hire captains", x + w - 190f, y, 190f, 30f, true);
+            return;
+        }
+        list.sort(java.util.Comparator.comparingInt(c -> f.id.equals(c.frameId) ? 0 : Frames.find(c.frameId) == null ? 1 : 2));
+        skipPick = Math.max(0, Math.min(skipPick, list.size() - 1));
+        int last = skipPick;
+        for (int i = skipPick; i < list.size(); i++) {
+            if (i > skipPick && y + CARD_H > bottom - 38f) break;
+            y += card(list.get(i), x, y, w, true, f) + 6f;
+            last = i;
+        }
+        pickEnd = last >= list.size() - 1;
+        if (skipPick > 0 || !pickEnd) {
+            p.button("cap_pup", "Up", x, bottom - 32f, 80f, 24f, skipPick > 0);
+            p.button("cap_pdown", "Down", x + 84f, bottom - 32f, 80f, 24f, !pickEnd);
+        }
+    }
+
+    /** The mouse wheel over {@link #picker}. */
+    void scrollPicker(int dir) {
+        if (dir > 0 || !pickEnd) skipPick = Math.max(0, skipPick - dir);
+    }
+
+    /** Opening the list for another frame starts it from the top. */
+    void startPicker() {
+        skipPick = 0;
+    }
+
+    /**
+     * One captain: portrait, name and grade, traits, then their frame (hired) or the fee (for hire). With {@code pick} the
+     * button assigns them to that frame instead of dismissing them. Returns its height: at least CARD_H, more when its
+     * trait lines wrap.
+     */
+    private float card(Captain c, float x, float y, float w, boolean hired, Frame pick) {
         if (c.person != null && c.person.getPortraitSprite() != null) {
             p.picture(c.person.getPortraitSprite(), x + 6f, y + 6f, PORTRAIT, PORTRAIT);
         }
@@ -155,22 +239,34 @@ final class CaptainBoard {
         }
         float h = Math.max(CARD_H, ty - y + 6f);
         // Boxes are drawn under labels and pictures, but in the order they are added: the card first, then the grade's.
-        p.box(x, y, w, h, hired ? Canvas.CARD : Canvas.ROW, Canvas.CARD_EDGE);
+        boolean current = pick != null && pick.id.equals(c.frameId);
+        p.box(x, y, w, h, hired && !current ? Canvas.CARD : Canvas.ROW, current ? Canvas.BTN_EDGE : Canvas.CARD_EDGE);
         for (float[] b : boxes) p.box(b[0], y + 26f, 20f, 18f, gradeColor((int) b[1]), null);
 
         float bx = x + w - rightW - 6f;
         if (hired) {
             Frame f = c.frameId == null ? null : Frames.find(c.frameId);
-            p.button("cap_frame:" + c.id + ":-1", "<", bx, y + 6f, 26f, 24f, true);
-            p.label(f == null ? "No frame" : f.name, f == null ? Misc.getGrayColor() : Canvas.GOLD, bx + 30f, y + 6f,
-                    rightW - 60f, 24f, Alignment.MID, Fonts.DEFAULT_SMALL);
-            p.button("cap_frame:" + c.id + ":1", ">", bx + rightW - 26f, y + 6f, 26f, 24f, true);
-            p.tip(bx + 30f, y + 6f, rightW - 60f, 24f, f == null ? "They don't command a frame, so their skills and traits don't do anything."
-                    : "Their skills and traits work on " + f.name + ".");
+            p.text(f == null ? "No frame" : f.name, f == null ? Misc.getGrayColor() : Canvas.GOLD, bx, y + 8f, rightW);
+            p.tip(bx, y + 6f, rightW, 22f, f != null ? "Their skills and traits work on " + f.name + "."
+                    : pick != null ? "They don't command a frame, so their skills and traits don't do anything."
+                    : "They don't command a frame, so their skills and traits don't do anything. To give them one, click a"
+                            + " frame's captain portrait on the Frames page.");
             p.marked("Pay " + Canvas.yellow(Misc.getDGSCredits(Captains.pay(c))) + " a month", Misc.getTextColor(), bx,
-                    y + 36f, rightW);
-            boolean sure = c.id.equals(armed);
-            p.button("cap_dismiss:" + c.id, sure ? "Let them go?" : "Dismiss", bx, y + h - 32f, rightW, 26f, true);
+                    y + 28f, rightW);
+            if (current) {
+                p.button("cap_off:" + c.id, "Remove", bx, y + h - 32f, rightW, 26f, true);
+                p.tip(bx, y + h - 32f, rightW, 26f, "Leaves " + pick.name + " without a captain. " + c.name() + " stays in your fleet.");
+            } else if (pick != null) {
+                p.button("cap_on:" + c.id, "Assign", bx, y + h - 32f, rightW, 26f, true);
+                Captain now = Captains.of(pick);
+                if (f != null) {
+                    p.tip(bx, y + h - 32f, rightW, 26f, now == null ? f.name + " will be left without a captain."
+                            : now.name() + " will take over " + f.name + ".");
+                }
+            } else {
+                boolean sure = c.id.equals(armed);
+                p.button("cap_dismiss:" + c.id, sure ? "Let them go?" : "Dismiss", bx, y + h - 32f, rightW, 26f, true);
+            }
         } else {
             p.marked("Fee " + Canvas.yellow(Misc.getDGSCredits(Captains.fee(c))), Misc.getTextColor(), bx, y + 8f, rightW);
             p.marked("Pay " + Canvas.yellow(Misc.getDGSCredits(Captains.pay(c))) + " a month", Misc.getTextColor(), bx,
@@ -229,10 +325,6 @@ final class CaptainBoard {
         return null;
     }
 
-    /** The captain whose arrows were pressed last, and every captain's frame before and after those presses. */
-    private String moving;
-    private java.util.Map<String, String> movedFrom, movedTo;
-
     /** This page's actions. False when the action is not one of them. */
     boolean act(String a) {
         if (!a.startsWith("cap_")) return false;
@@ -241,20 +333,32 @@ final class CaptainBoard {
         if (a.startsWith("cap_hire:")) {
             Captain c = find(new ArrayList<>(Captains.forHire()), a.substring(9));
             if (c != null && Captains.hire(c)) {
-                Frame f = c.frameId == null ? null : Frames.find(c.frameId);
-                p.say("You hired " + c.name() + (f == null ? "." : ", who now commands " + f.name + "."), Misc.getPositiveHighlightColor());
+                p.say("You hired " + c.name() + ". You can assign them on the Frames page.", Misc.getPositiveHighlightColor());
                 Global.getSoundPlayer().playUISound("ui_char_spent_story_point_industry", 1f, 1f);
             }
-        } else if (a.startsWith("cap_frame:")) {
-            String[] parts = a.split(":");
-            Captain c = find(Captains.hired(), parts[1]);
-            if (c != null) {
-                // 0.25.1 (FZ-103): a run of presses on one captain starts from where everybody was before it.
-                if (!c.id.equals(moving) || !Captains.frames().equals(movedTo)) movedFrom = Captains.frames();
-                Captains.step(movedFrom, c, Captains.nextFrame(c, Integer.parseInt(parts[2])));
-                moving = c.id;
-                movedTo = Captains.frames();
+        } else if (a.startsWith("cap_on:")) {
+            Captain c = find(Captains.hired(), a.substring(7));
+            Frame f = p.selectedFrameOrNull();
+            if (c != null && f != null) {
+                Captain before = Captains.of(f);
+                Captains.command(c, f.id);
+                Frame other = before == null ? null : Frames.find(before.frameId);
+                p.say(c.name() + " now commands " + f.name + "." + (other == null ? "" : " " + before.name()
+                        + " now commands " + other.name + "."), Misc.getPositiveHighlightColor());
+                p.stopPicking();
             }
+        } else if (a.startsWith("cap_off:")) {
+            Captain c = find(Captains.hired(), a.substring(8));
+            Frame f = c == null ? null : Frames.find(c.frameId);
+            if (f != null) {
+                Captains.command(c, null);
+                p.say(c.name() + " no longer commands " + f.name + ".", Misc.getHighlightColor());
+                p.stopPicking();
+            }
+        } else if ("cap_pup".equals(a)) {
+            skipPick = Math.max(0, skipPick - 1);
+        } else if ("cap_pdown".equals(a)) {
+            skipPick++;
         } else if (a.startsWith("cap_dismiss:")) {
             String id = a.substring(12);
             Captain c = find(Captains.hired(), id);

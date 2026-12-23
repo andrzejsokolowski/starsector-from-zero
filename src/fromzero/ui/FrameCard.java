@@ -347,6 +347,11 @@ final class FrameCard {
             c.tip(bx, y, BADGE, BADGE + 18f, gradeLines(m, traits, steps, owned, prop.id));
             bx += BADGE + BADGE_GAP;
         }
+        // 1.0.1 (FZ-121): an owned frame's captain, next to its grades.
+        if (owned != null && fromzero.frames.Frames.find(owned.id) != null) {
+            float size = Math.min(BADGE, x + w - bx);
+            if (size >= 40f) CaptainBoard.portrait(c, owned, x + w - size, y, size);
+        }
         y += BADGE + 26f;
         if (traits != null) {
             // 0.9.2 (FZ-60, the author: "display them ... as icons, same as landlord sector does it").

@@ -206,6 +206,19 @@ public final class FromZeroPage implements ManagePage {
             lastFrame = id;
         }
 
+        /** 1.0.1 (FZ-121): a click on a frame's captain portrait: that frame with the captains to pick from, or back. */
+        private void pickCaptain(String id) {
+            boolean close = id.equals(lastFrame) && CaptainBoard.PICKING.equals(upgrades.picking);
+            lastFrame = id;
+            message = "";
+            upgrades.picking = close ? null : CaptainBoard.PICKING;
+            captains.startPicker();
+        }
+
+        void stopPicking() {
+            upgrades.picking = null;
+        }
+
         /** Opens a page (the Fleet page's frame pictures open the Frames page on that frame). */
         void open(Mode m) {
             mode = m;
@@ -260,6 +273,10 @@ public final class FromZeroPage implements ManagePage {
             if (board.act(a)) return;
             if (research.act(a)) return;
             if (production.act(a)) return;
+            if (a.startsWith(CaptainBoard.PICK)) {
+                pickCaptain(a.substring(CaptainBoard.PICK.length()));
+                return;
+            }
             if (captains.act(a)) return;
             if (stores.act(a)) return;
             if ("bring_back".equals(a)) {
@@ -267,9 +284,11 @@ public final class FromZeroPage implements ManagePage {
             } else if (a.startsWith("frame:")) {
                 lastFrame = a.substring(6);
                 message = "";
+                if (CaptainBoard.PICKING.equals(upgrades.picking)) upgrades.picking = null;
             } else if (a.startsWith("fleetframe:")) {
                 lastFrame = a.substring(11);
                 ordering = false;
+                if (CaptainBoard.PICKING.equals(upgrades.picking)) upgrades.picking = null;
                 open(Mode.FRAMES);
             } else if ("open_modules".equals(a)) {
                 open(Mode.MODULES);
@@ -495,6 +514,11 @@ public final class FromZeroPage implements ManagePage {
                 rebuild();
                 return true;
             }
+            if (mode == Mode.FRAMES && !ordering && x > M + LIST_W && CaptainBoard.PICKING.equals(upgrades.picking)) {
+                captains.scrollPicker(dir);
+                rebuild();
+                return true;
+            }
             if (x > M + LIST_W || y < TOP) return false;
             if (mode == Mode.FRAMES && ordering && y < yardsBottom) yardsFirst = Math.max(0, yardsFirst - dir);
             else if (mode == Mode.FRAMES && !ordering) framesFirst = Math.max(0, framesFirst - dir);
@@ -553,13 +577,16 @@ public final class FromZeroPage implements ManagePage {
             for (int i = framesFirst; i < frames.size() && i < framesFirst + fit; i++) {
                 Frame f = frames.get(i);
                 float ry = y + (i - framesFirst) * (rowH + GAP);
-                toggle("frame:" + f.id, "", M, ry, LIST_W, rowH, f == sel);
+                // 1.0.1 (FZ-121): the captain's portrait at the end of the row is a button of its own.
+                float rowW = LIST_W - rowH - GAP;
+                toggle("frame:" + f.id, "", M, ry, rowW, rowH, f == sel);
+                CaptainBoard.portrait(this, f, M + rowW + GAP, ry, rowH);
                 Catalog.Model m = f.model();
-                text(f.name, GOLD, M + 10f, ry + 6f, LIST_W - 20f);
+                text(f.name, GOLD, M + 10f, ry + 6f, rowW - 14f);
                 String kind = m == null ? f.model : "Tier " + Catalog.tierName(m) + " " + m.name;
                 // 0.28.0 (FZ-106): a unique frame is named after its model.
                 if (m != null && m.unique != null && m.name.equals(f.name)) kind = "Unique, tier " + Catalog.tierName(m);
-                text(kind, Misc.getGrayColor(), M + 10f, ry + 26f, LIST_W - 20f);
+                text(kind, Misc.getGrayColor(), M + 10f, ry + 26f, rowW - 14f);
             }
             if (frames.size() > fit) {
                 float by = y + fit * (rowH + GAP);
@@ -576,7 +603,9 @@ public final class FromZeroPage implements ManagePage {
             float sheetW = Math.min(380f, Math.max(300f, available * 0.36f));
             float picW = available - sheetW - 24f;
             float picTop = TOP + 40f;
-            if (upgrades.picking != null) {
+            if (CaptainBoard.PICKING.equals(upgrades.picking)) {
+                captains.picker(sel, dx, TOP, picW, bottom - TOP);
+            } else if (upgrades.picking != null) {
                 // 0.13.0: the fittings or decisions to choose from, where the frame's picture is.
                 upgrades.chooser(sel, dx, TOP, picW, bottom - TOP);
             } else {

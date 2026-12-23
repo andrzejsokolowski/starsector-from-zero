@@ -287,13 +287,8 @@ public final class Captains {
         Global.getSector().getPlayerFleet().getCargo().getCredits().subtract(fee(c));
         forHire().remove(c);
         State.get().captains().add(c);
-        // Straight onto a frame with no captain, if there is one.
-        for (Frame f : Frames.owned()) {
-            if (of(f) == null) {
-                c.frameId = f.id;
-                break;
-            }
-        }
+        // 1.0.1 (FZ-121): they wait without a frame until the player picks them on the Frames page.
+        c.frameId = null;
         refresh();
         return true;
     }
@@ -308,40 +303,25 @@ public final class Captains {
     }
 
     /**
-     * 0.25.1 (FZ-103): one press of a captain's arrows: they swap frames with whoever commands the next one.
-     * {@code before} is every captain's frame before the first press, so passing over a frame changes nothing for good.
+     * 1.0.1 (FZ-121, the author: "Just like you assign captains to ships in the base game"): the captain takes a frame.
+     * Whoever commanded it takes the captain's old frame, or none, as the base game does with ship officers.
      */
-    public static void step(List<Captain> all, java.util.Map<String, String> before, Captain c, String to) {
-        for (Captain o : all) if (before.containsKey(o.id)) o.frameId = before.get(o.id);
+    public static void command(List<Captain> all, Captain c, String to) {
         String home = c.frameId;
         if (to != null) for (Captain o : all) if (o != c && to.equals(o.frameId)) o.frameId = home;
         c.frameId = to;
     }
 
-    public static void step(java.util.Map<String, String> before, Captain c, String to) {
-        step(hired(), before, c, to);
+    public static void command(Captain c, String to) {
+        // A frame sold today still has its captain until the next day.
+        if (Frames.find(c.frameId) == null) c.frameId = null;
+        command(hired(), c, to);
         refresh();
-    }
-
-    /** Every hired captain's frame, by captain. */
-    public static java.util.Map<String, String> frames() {
-        java.util.Map<String, String> out = new java.util.HashMap<>();
-        for (Captain o : hired()) out.put(o.id, o.frameId);
-        return out;
     }
 
     public static void dismiss(Captain c) {
         State.get().captains().remove(c);
         refresh();
-    }
-
-    /** The next frame for the arrows: frames in order, then none. */
-    public static String nextFrame(Captain c, int dir) {
-        List<String> ids = new ArrayList<>();
-        ids.add(null);
-        for (Frame f : Frames.owned()) ids.add(f.id);
-        int i = ids.indexOf(c.frameId);
-        return ids.get(((i + dir) % ids.size() + ids.size()) % ids.size());
     }
 
     private static void refresh() {

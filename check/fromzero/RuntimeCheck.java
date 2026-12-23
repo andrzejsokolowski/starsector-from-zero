@@ -799,16 +799,16 @@ public final class RuntimeCheck {
         fab.months = 10;
         expect("Module Fabs: 10% faster after 10 months of Grown modules", rate * 1.1f,
                 fromzero.flotilla.Flotilla.workRate(lone, fab));
-        // 12: a captain's arrows swap two captains; passing over a frame changes nobody for good.
-        List<fromzero.captains.Captain> all = Arrays.asList(captain("p", "f1"), captain("q", "f2"), captain("r", "f3"));
-        Map<String, String> before = new HashMap<>();
-        for (fromzero.captains.Captain o : all) before.put(o.id, o.frameId);
-        fromzero.captains.Captains.step(all, before, all.get(0), "f2");
-        expect("one press: the two swap", "p=f2 q=f1 r=f3", where(all));
-        fromzero.captains.Captains.step(all, before, all.get(0), "f3");
-        expect("two presses: the one passed over is back", "p=f3 q=f2 r=f1", where(all));
-        fromzero.captains.Captains.step(all, before, all.get(0), null);
-        expect("on to no frame: the others keep theirs", "p=null q=f2 r=f3", where(all));
+        // 12, 1.0.1 (FZ-121): a captain who takes a frame swaps with whoever commands it.
+        List<fromzero.captains.Captain> all = Arrays.asList(captain("p", "f1"), captain("q", "f2"), captain("r", null));
+        fromzero.captains.Captains.command(all, all.get(0), "f2");
+        expect("both have a frame: the two swap", "p=f2 q=f1 r=null", where(all));
+        fromzero.captains.Captains.command(all, all.get(2), "f2");
+        expect("one without a frame: the other is left without one", "p=null q=f1 r=f2", where(all));
+        fromzero.captains.Captains.command(all, all.get(0), "f3");
+        expect("a frame with no captain: nobody else moves", "p=f3 q=f1 r=f2", where(all));
+        fromzero.captains.Captains.command(all, all.get(1), null);
+        expect("off a frame: nobody else moves", "p=f3 q=null r=f2", where(all));
         // 13: Cramped takes a place from the fleet, never under 0.
         fromzero.research.Research.testDone = new ArrayList<>();
         Frame cramped = frame("fxc", "raft");

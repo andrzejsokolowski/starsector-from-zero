@@ -1086,3 +1086,14 @@ at most"):
 
 1.0.0 (FZ-118): 0.28.0 renumbered, no other change. The author plays his full campaign from here on: every update has to load
 the saves of 1.0.0 (new `State` fields must work as 0, false or null, saved classes and fields keep their names).
+
+1.0.1 (FZ-121, the author: "I would like captains to be hireable from the captain screen, but assigned from a small portrait on
+each frame under the frames menu. Just like you assign captains to ships in the base game"):
+
+- `CaptainBoard.portrait` draws a frame's captain as a button: at the end of each row of Your frames and next to the grade
+  badges of the frame's sheet. No captain: the base game's `misc` / `default_portrait` in the player's color, as on the fleet screen.
+- `CaptainBoard.picker` lists the hired captains where the frame's picture is, while `UpgradeBoard.picking` is
+  `CaptainBoard.PICKING`. The Captains page only hires and dismisses; a new captain has no frame (the base game does the same).
+- `Captains.command` swaps two captains when both have a frame, as the base game's officer picker does (decompiled
+  `coreui/t.actionPerformed`). `assign` stays for a frame that replaces another one and for FZAddCaptain. The arrows are gone.
+- No saved class changed.
