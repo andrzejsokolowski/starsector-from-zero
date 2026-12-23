@@ -27,7 +27,7 @@ flotilla (civilian frames that exist only as artwork in the tab). id `from_zero`
 staging folder `FromZero`, plain Java 17. Needs LunaLib and OddiszCommons (by id and name only).
 
 Do not copy code from Nomad Flotilla or Project Arondight (GPL 3). Their behaviour is written up on the
-Claude Information pages. Assume a fresh save: no migrations for older saves.
+Claude Information pages. Saves from 1.0.0 on must keep loading; no migrations for older ones.
 
 ## Build
 
@@ -1083,3 +1083,6 @@ at most"):
 - Example fleets, credits a month: -2,251, -638, 27,362, and the late one 81,328 with new modules, 94,567 after two years on
   their frame (94,872 before). The numbers under 0.27.1 and 0.27.2 are with modules two years old.
 - Lucky Fen (FZ-117): foremen.json `coin` 0.2 better or `coinBad` 0.3 worse. Quarters are left out.
+
+1.0.0 (FZ-118): 0.28.0 renumbered, no other change. The author plays his full campaign from here on: every update has to load
+the saves of 1.0.0 (new `State` fields must work as 0, false or null, saved classes and fields keep their names).
