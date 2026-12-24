@@ -47,7 +47,9 @@ public final class ResearchDefs {
             // 0.27.0 (FZ-110), production modules: Two shifts (share), Closed loops (share of the goods used), Production
             // lines (share for each other one on the frame), Replicator works (Works levels), Substrate hands, Fractal
             // works; Colony item sockets.
-            "works", "worksUses", "worksLines", "worksLevel", "worksCrew", "worksTwice", "colonyItems"));
+            "works", "worksUses", "worksLines", "worksLevel", "worksCrew", "worksTwice", "colonyItems",
+            // 1.1.0 (FZ-123): Handshake protocol and Symbiosis (share more from good synergies; over corners too).
+            "synergies", "corners"));
 
     /** One way to open a ring: study an item (used up) or a weapon with a tag. */
     public static final class Study {
@@ -61,6 +63,12 @@ public final class ResearchDefs {
         public String commodity;
     }
 
+    /** 1.1.0 (FZ-124): goods put into a ring bit by bit until it opens. */
+    public static final class Stock {
+        public String commodity;
+        public int amount;
+    }
+
     public static final class Ring {
         public String id;
         public String name;
@@ -71,6 +79,8 @@ public final class ResearchDefs {
         /** What must be true first (a feat), or none. */
         public Requirements feat = Requirements.NONE;
         public final List<Study> studies = new ArrayList<>();
+        /** 1.1.0 (FZ-124): what opens it instead of a study, or null. */
+        public Stock stock;
         /** 0.11.1 (FZ-37): what to do, shown in place of the gate while the ring is hidden. */
         public String hint = "";
         /** 0.17.0 (FZ-79): the feat or a study opens it (otherwise the feat and a study). */
@@ -236,6 +246,14 @@ public final class ResearchDefs {
                     if (st.weaponTag != null && st.name == null) throw new JSONException(where + ": a weaponTag needs a name");
                     ring.studies.add(st);
                 }
+            }
+            JSONObject stock = r.optJSONObject("stock");
+            if (stock != null) {
+                ring.stock = new Stock();
+                ring.stock.commodity = stock.getString("commodity");
+                ring.stock.amount = stock.getInt("amount");
+                if (ring.stock.amount <= 0) throw new JSONException(where + ".stock: amount must be above 0");
+                if (!ring.needsStudy()) throw new JSONException(where + ".stock: only next to a study");
             }
             if (ring.needsStudy() && ring.points <= 0) throw new JSONException(where + ": a study needs points");
             if (i == 0 && (ring.needsStudy() || !ring.feat.isEmpty())) throw new JSONException(where + ": the first ring is open");

@@ -390,22 +390,8 @@ final class GridView {
      * that synergy hurts. Partners are drawn first, so the module's own yellow edge stays on top where they meet.
      */
     void highlight(Canvas c, Module m, float alpha) {
-        List<Module> partners = Flotilla.partners(frame, m);
-        for (Module o : partners) outline(c, o, hurts(m, o) ? BAD : GOOD, alpha);
+        Flotilla.partners(frame, m).forEach((o, good) -> outline(c, o, good ? GOOD : BAD, alpha));
         outline(c, m, HOVER, alpha);
-    }
-
-    /** True when a touch synergy between the two modules, either way, is a bad one. */
-    private static boolean hurts(Module a, Module b) {
-        if (a.type() == null || b.type() == null) return false;
-        String fa = a.type().family;
-        String fb = b.type().family;
-        for (Modules.Synergy y : Modules.get().synergies) {
-            if (!Modules.TOUCH.equals(y.scope)) continue;
-            boolean links = (fa.equals(y.family) && fb.equals(y.touching)) || (fb.equals(y.family) && fa.equals(y.touching));
-            if (links && y.bonus + y.flat < 0f) return true;
-        }
-        return false;
     }
 
     private static boolean has(int[][] cells, int x, int y) {

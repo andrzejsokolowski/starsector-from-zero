@@ -159,6 +159,8 @@ public final class Modules {
     public static final String SET = "set";
     public static final String TOUCH = "touch";
     public static final String FLEET = "fleet";
+    /** 1.1.0 (FZ-123, Clear signal): no module shares an edge with it. */
+    public static final String ALONE = "alone";
 
     public static final class Family {
         public String id;
@@ -292,6 +294,15 @@ public final class Modules {
         /** 0.8.0, fleet: only frames with this specialization count towards minFrames. */
         public String specialization;
         public int atLeast = 1;
+        /** 1.1.0 (FZ-123), touch: next to the unique module with this rule ({@link Rares}) instead of a family. */
+        public String touchingRule;
+        /** 1.1.0 (FZ-123), touch: the module next to it must itself be next to one of this family. */
+        public String through;
+
+        /** It helps; a bad one takes something away. */
+        public boolean good() {
+            return bonus + flat >= 0f;
+        }
     }
 
     /**
@@ -671,21 +682,32 @@ public final class Modules {
             y.touching = s.has("touching") && !s.isNull("touching") ? s.getString("touching") : null;
             y.specialization = s.has("specialization") && !s.isNull("specialization") ? s.getString("specialization") : null;
             y.atLeast = Math.max(1, s.optInt("atLeast", 1));
+            y.touchingRule = s.has("touchingRule") && !s.isNull("touchingRule") ? s.getString("touchingRule") : null;
+            y.through = s.has("through") && !s.isNull("through") ? s.getString("through") : null;
+            if (!y.desc.contains("{n}")) throw new JSONException(where + ": desc needs {n} for what it gives");
             if (SET.equals(y.scope)) {
                 if (y.minModules < 1) throw new JSONException(where + ": a set synergy needs minModules");
             } else if (TOUCH.equals(y.scope)) {
                 if (y.family == null || !m.families.containsKey(y.family)) {
                     throw new JSONException(where + ": a touch synergy needs a family");
                 }
-                if (y.touching == null || !m.families.containsKey(y.touching)) {
-                    throw new JSONException(where + ": a touch synergy needs a touching family");
+                if (y.touchingRule != null ? y.touching != null || !Rares.RULES.contains(y.touchingRule)
+                        : y.touching == null || !m.families.containsKey(y.touching)) {
+                    throw new JSONException(where + ": a touch synergy needs a touching family or a touchingRule");
+                }
+                if (y.through != null && !m.families.containsKey(y.through)) {
+                    throw new JSONException(where + ": no family " + y.through);
+                }
+            } else if (ALONE.equals(y.scope)) {
+                if (y.family == null || !m.families.containsKey(y.family)) {
+                    throw new JSONException(where + ": an alone synergy needs a family");
                 }
             } else if (FLEET.equals(y.scope)) {
                 if (y.family == null || !m.families.containsKey(y.family)) {
                     throw new JSONException(where + ": a fleet synergy needs a family");
                 }
             } else {
-                throw new JSONException(where + ": scope must be set, touch or fleet");
+                throw new JSONException(where + ": scope must be set, touch, alone or fleet");
             }
             m.synergies.add(y);
         }

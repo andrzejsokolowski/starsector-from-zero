@@ -32,7 +32,7 @@ public final class Rares {
     private Rares() {
     }
 
-    private static boolean is(Module m, String rule) {
+    static boolean is(Module m, String rule) {
         return m != null && m.type() != null && rule.equals(m.type().rule);
     }
 
@@ -40,6 +40,13 @@ public final class Rares {
     public static boolean has(Frame f, String rule) {
         if (f == null) return false;
         for (Module m : f.modules()) if (is(m, rule)) return true;
+        return false;
+    }
+
+    /** 1.1.0 (FZ-123): the player has the unique module with this rule, on a frame or in Your modules. */
+    public static boolean owned(String rule) {
+        for (Frame f : fromzero.frames.Frames.owned()) if (has(f, rule)) return true;
+        for (Module m : fromzero.State.get().stock()) if (is(m, rule)) return true;
         return false;
     }
 

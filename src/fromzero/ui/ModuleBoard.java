@@ -523,7 +523,7 @@ public final class ModuleBoard {
 
     /** A synergy that helps: green; one that hurts: red. */
     static boolean good(Modules.Synergy s) {
-        return s.bonus + s.flat >= 0f;
+        return s.good();
     }
 
     /**
@@ -532,7 +532,15 @@ public final class ModuleBoard {
      */
     static String synergyLine(Modules.Synergy s, boolean lit) {
         String name = !lit ? s.name : good(s) ? Canvas.green(s.name) : Canvas.red(s.name);
-        return name + ": " + s.desc;
+        return name + ": " + s.desc.replace("{n}", gives(s));
+    }
+
+    /** 1.1.0 (FZ-123): "+15%", "-1", what a synergy gives with the research done so far. */
+    static String gives(Modules.Synergy s) {
+        int plus = Flotilla.plus(s);
+        if (plus != 0) return (plus > 0 ? "+" : "") + plus;
+        float share = Flotilla.share(s) * 100f;
+        return (share < 0f ? "-" : "+") + FrameCard.short1(Math.abs(share)) + "%";
     }
 
     /** "Needs 3 crew" and, for a fabricator, what its crew does. */
@@ -552,7 +560,9 @@ public final class ModuleBoard {
         for (Modules.Synergy s : Modules.get().synergies) {
             // 0.17.0 (FZ-78, the author: "do not display the synergies until you know the thing that gives you that
             // technology"): a synergy with a kind of module you have no blueprint for stays hidden.
-            if (t.family.equals(s.family) && known(s.touching)) out.add(s);
+            // 1.1.0 (FZ-123): also one with a unique module you don't have.
+            if (t.family.equals(s.family) && known(s.touching) && known(s.through)
+                    && (s.touchingRule == null || fromzero.flotilla.Rares.owned(s.touchingRule))) out.add(s);
         }
         return out;
     }

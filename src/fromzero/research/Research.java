@@ -298,6 +298,39 @@ public final class Research {
         }
     }
 
+    /** 1.1.0 (FZ-124): how much of a ring's goods is in. */
+    public static int stocked(ResearchDefs.Ring r) {
+        return r.stock == null ? 0 : Math.min(r.stock.amount, State.get().ringStock().getOrDefault(r.id, 0));
+    }
+
+    /** What the fleet can put in now: what it has (the stores' spare goods too), up to what is missing. */
+    public static int canStock(ResearchDefs.Ring r) {
+        if (r.stock == null) return 0;
+        return Math.max(0, Math.min((int) Math.floor(GamePlayer.INSTANCE.commodity(r.stock.commodity)),
+                r.stock.amount - stocked(r)));
+    }
+
+    /**
+     * 1.1.0 (FZ-124, the author: "stacking metals into the mid tier, and ... rare metals into the high tier"): puts up to
+     * {@code n} of a ring's goods in; the last one opens the ring. Returns how many went in.
+     */
+    public static int addStock(ResearchDefs.Ring r, int n) {
+        if (r.stock == null || r != nextRing() || (!r.either && !featMet(r, GamePlayer.INSTANCE))
+                || queued(ResearchJob.STUDY, r.id) != null) return 0;
+        int in = Math.min(n, canStock(r));
+        if (in <= 0) return 0;
+        GamePlayer.INSTANCE.addCommodity(r.stock.commodity, -in);
+        int now = stocked(r) + in;
+        State.get().ringStock().put(r.id, now);
+        if (now >= r.stock.amount && !State.get().studied().contains(r.id)) State.get().studied().add(r.id);
+        return in;
+    }
+
+    /** "metals", "transplutonics". */
+    public static String stockName(ResearchDefs.Ring r) {
+        return commodityName(r.stock.commodity).toLowerCase(java.util.Locale.ROOT);
+    }
+
     /** Why a study cannot start now, or null when it can. */
     public static String cannotStudy(ResearchDefs.Ring r, ResearchDefs.Study s) {
         if (r.index == 0 || !r.needsStudy()) return "This tier doesn't need a study.";

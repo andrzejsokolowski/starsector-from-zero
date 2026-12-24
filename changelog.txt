@@ -1,3 +1,18 @@
+Version 1.1.0 (2026-12-24)
+- Midline and High tech research can now be opened with goods as well: 10,000 metals for Midline, 10,000 transplutonics for High tech. Put them in on the Research page, as many at a time as you like. The tier opens as soon as the last ones are in. Studying a Fullerene Spool, Autonomous Mantle Bore, Pristine Nanoforge or Hypershunt Tap still works.
+- 25 new module synergies, listed below. A module gets one when it is next to the right module on the same frame. Hold Shift over a module to see its synergies.
+- Storage and fuel: stores next to a hauler have 15% more room. Fuel tanks next to a fuel mixer hold 10% more.
+- Building: Module Fabs next to stores and nanoforges next to a laboratory work 10% faster.
+- Laboratories: +10% research next to a radar array, +10% next to a salvage bay.
+- Production, +10%: refinery next to a mining drone bay, organics farm next to hydroponics, light industry next to an organics farm, fuel cracker next to a suction device.
+- Production, +15%: drug lab next to hydroponics, supply forge next to a refinery that is next to a mining drone bay.
+- Gathering, +10%: mining drone bay next to a refinery, suction device next to a maintenance bay, salvage bay next to a refinery.
+- Radar arrays: +25% sensor range with nothing next to them, +10% next to a laboratory, -15% next to a nanoforge.
+- Fleet support, +10%: maintenance bay next to a Module Fab, fuel recycler next to a fuel tank, fuel mixer next to a suction device.
+- Trade and crew: trading posts next to an entertainment deck sell 20% more goods a month. Entertainment decks give 30% more stability next to the Gravity Ring and 15% less next to a fuel tank. Quarters next to a mining drone bay have room for 1 crew less.
+- New Remnant research, Handshake protocol: good synergies are 50% stronger.
+- New Shrouded research, Symbiosis: good synergies are another 50% stronger, and they also work between modules that only touch at a corner.
+
 Version 1.0.2 (2026-12-24)
 - Esc now goes back one step on every From Zero screen. It closes the frame merchant and the derelict frame screens, and goes back from the captain, fitting and decision lists to the frame.
 - Esc also goes back to the page you came from when a button took you to another one, for example from a frame to its modules. It cancels a sale, removal or dismissal you haven't confirmed, and lets go of a module or piece of furniture you're dragging.

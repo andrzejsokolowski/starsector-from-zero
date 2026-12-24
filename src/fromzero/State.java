@@ -427,6 +427,14 @@ public final class State {
     /** 0.10.0 (FZ-38): rings whose study is done. */
     private List<String> studied;
 
+    /** 1.1.0 (FZ-124): the goods put into rings so far, by ring id. */
+    private Map<String, Integer> ringStock;
+
+    public Map<String, Integer> ringStock() {
+        if (ringStock == null) ringStock = new HashMap<>();
+        return ringStock;
+    }
+
     public List<String> researched() {
         if (researched == null) researched = new ArrayList<>();
         return researched;

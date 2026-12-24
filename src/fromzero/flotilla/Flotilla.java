@@ -352,8 +352,10 @@ public final class Flotilla {
             } else if (Modules.TOUCH.equals(y.scope)) {
                 if (!t.family.equals(y.family)) continue;
                 int n = 0;
-                for (Module o : Grid.neighbours(f, m)) if (y.touching.equals(family(o))) n++;
+                for (Module o : near(f, m, y.good())) if (partner(y, f, o)) n++;
                 if (n >= y.atLeast) out.add(y);
+            } else if (Modules.ALONE.equals(y.scope)) {
+                if (t.family.equals(y.family) && Grid.neighbours(f, m).isEmpty()) out.add(y);
             } else if (Modules.FLEET.equals(y.scope)) {
                 if (!t.family.equals(y.family)) continue;
                 int frames = 0;
@@ -373,38 +375,75 @@ public final class Flotilla {
     }
 
     /**
-     * The modules next to {@code m} that share a touch synergy with it, either way: the ones it lifts and the ones that
-     * lift it. For the green outline on hover.
+     * 1.1.0 (FZ-123): the modules that count as adjacent for a synergy: those sharing an edge and, for good ones with
+     * Symbiosis, those that meet at a corner. Bad ones never reach over a corner, so the research can't hurt.
      */
-    public static List<Module> partners(Frame f, Module m) {
-        List<Module> out = new ArrayList<>();
-        String mine = family(m);
-        if (mine == null) return out;
-        for (Module o : Grid.neighbours(f, m)) {
-            String theirs = family(o);
-            for (Modules.Synergy y : Modules.get().synergies) {
-                if (!Modules.TOUCH.equals(y.scope)) continue;
-                boolean lifts = mine.equals(y.family) && y.touching.equals(theirs);
-                boolean lifted = mine.equals(y.touching) && y.family.equals(theirs);
-                if (lifts || lifted) {
-                    out.add(o);
-                    break;
+    static List<Module> near(Frame f, Module m, boolean good) {
+        List<Module> out = Grid.neighbours(f, m);
+        if (!good || !fromzero.research.Perks.on("corners")) return out;
+        for (Module o : f.modules()) if (!out.contains(o) && Grid.corner(m, o)) out.add(o);
+        return out;
+    }
+
+    /** This neighbor is one the synergy needs: its family or rule, and for Full chain what is next to it. */
+    private static boolean partner(Modules.Synergy y, Frame f, Module o) {
+        if (y.touchingRule != null ? !Rares.is(o, y.touchingRule) : !y.touching.equals(family(o))) return false;
+        if (y.through == null) return true;
+        for (Module q : near(f, o, y.good())) if (y.through.equals(family(q))) return true;
+        return false;
+    }
+
+    /**
+     * The modules that share a synergy with {@code m}, either way: the ones it lifts and the ones that lift it, for the
+     * outlines on hover. True: a good one; false: at least one hurts. 1.1.0: Full chain links its two ends too.
+     */
+    public static java.util.Map<Module, Boolean> partners(Frame f, Module m) {
+        java.util.Map<Module, Boolean> out = new java.util.LinkedHashMap<>();
+        if (family(m) == null) return out;
+        for (Modules.Synergy y : Modules.get().synergies) {
+            if (!Modules.TOUCH.equals(y.scope)) continue;
+            for (Module lifted : f.modules()) {
+                if (!y.family.equals(family(lifted))) continue;
+                for (Module o : near(f, lifted, y.good())) {
+                    if (!partner(y, f, o)) continue;
+                    link(out, m, lifted, o, y.good());
+                    if (y.through == null) continue;
+                    for (Module q : near(f, o, y.good())) if (y.through.equals(family(q))) link(out, m, lifted, q, y.good());
                 }
             }
         }
         return out;
     }
 
+    private static void link(java.util.Map<Module, Boolean> out, Module m, Module a, Module b, boolean good) {
+        if (a != b && (m == a || m == b)) out.merge(m == a ? b : a, good, (x, z) -> x && z);
+    }
+
+    /** 1.1.0 (FZ-123): how strong good synergies are: Handshake protocol and Symbiosis add half each. */
+    private static float power(Modules.Synergy y) {
+        return y.good() ? Math.max(0f, 1f + fromzero.research.Research.bonus("synergies")) : 1f;
+    }
+
+    /** The share a synergy gives now. */
+    public static float share(Modules.Synergy y) {
+        return y.bonus * power(y);
+    }
+
+    /** The flat amount a synergy gives now, in whole units: 1 more crew room is 2 with both research nodes. */
+    public static int plus(Modules.Synergy y) {
+        return y.flat < 0f ? Math.round(y.flat) : (int) Math.floor(y.flat * power(y) + 1e-4f);
+    }
+
     public static float bonus(Frame f, Module m, List<Frame> all) {
         float b = 0f;
-        for (Modules.Synergy y : synergies(f, m, all)) b += y.bonus;
+        for (Modules.Synergy y : synergies(f, m, all)) b += share(y);
         return b;
     }
 
     /** 0.7.0: what the synergies add to the amount (such as 1 more embarked crew housed). */
     public static float flat(Frame f, Module m, List<Frame> all) {
         float b = 0f;
-        for (Modules.Synergy y : synergies(f, m, all)) b += y.flat;
+        for (Modules.Synergy y : synergies(f, m, all)) b += plus(y);
         return b;
     }
 
@@ -417,10 +456,11 @@ public final class Flotilla {
         float b = (f == null ? 0f : specBonus(f, m) + traitBonus(f, m))
                 // 0.10.0: research's "every module" nodes. 0.24.0 (FZ-100): what the module gained on its frame.
                 + fromzero.research.Research.bonus("modules") + fromzero.research.Perks.grown(m) + m.amountShare;
-        // A Module Fab has no synergies of its own; research makes it faster.
+        if (f != null) b += bonus(f, m, all);
+        // Research makes a Module Fab faster.
         if (m.type().isFabricator()) return b + fromzero.research.Research.bonus("fabricate");
         // 0.27.0: Two shifts and Production lines (FZ-110).
-        return b + bonus(f, m, all) + fromzero.research.Perks.works(f, m);
+        return b + fromzero.research.Perks.works(f, m);
     }
 
     /** What {@link #bonuses} come to: in full up to modules.json bonusFull, less and less above it. 1 is no change. */

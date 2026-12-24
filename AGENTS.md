@@ -1112,3 +1112,21 @@ select should go back to the frames, etc. For all screens"):
 - Dialogs: the Leave option gets Escape with `SetShortcut` in rules.csv or `setShortcut` in code. Without it a dialog has no Escape.
 - To hold the mouse button in a test game: set `MOUSE_HELD` and add to `MOUSE_EVENTS` of `sst.agent.Input` with `game_exec`,
   then `game_mouse move`.
+
+1.1.0 (FZ-123, the author graded a list of 27 synergies and took all but VIP lounge and Corner office: never add those two;
+FZ-124, the author: "Getting a random drop of a mantle bore of fullerene spool is... RNG dependent, and the early game is brutal
+... stacking metals into the mid tier, and ... rare metals into the high tier"):
+
+- modules.json `synergies`: `desc` holds `{n}`, filled by `ModuleBoard.gives` with the number after research. `touchingRule`: a
+  unique module by its rule instead of a family. `through`: the neighbor must itself be next to that family (Full chain). Scope
+  `alone`: nothing next to it (Clear signal). Same frame only, as before.
+- Research stats `synergies` (a share added to every good synergy) and `corners` (good synergies reach over a corner). Bad
+  synergies never get stronger and never reach over a corner; a corner doesn't break Clear signal. Flat ones are floored to whole
+  units (`Flotilla.plus`): Living decks +1 is +2 with both nodes. `Flotilla.partners` returns good or bad for the outlines.
+- A synergy stays hidden in tooltips until you know every module it needs. With three or more, the module card shows names only.
+- research.json ring `stock`: goods that open the tier, kept in `State.ringStock` (null in older saves). `Research.addStock` takes
+  them from the cargo, then what the stores can spare; the last unit opens the tier at once. Not while a study for that tier is
+  in the queue. The items' studies keep their points. Later tiers have no `stock`: they open with feats.
+- `Research.bonus` is cached by the researched list and its size: in test code change the size and call it once between two sets.
+- Example fleets, credits a month: -2,251, -638, 28,219 (Handshake), and the late one 81,651 with both nodes. The late fleet laid
+  out for the most synergies, with helper modules, two years old and with both nodes: 109,594.

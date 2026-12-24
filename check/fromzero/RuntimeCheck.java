@@ -524,12 +524,148 @@ public final class RuntimeCheck {
         return m;
     }
 
+    /** What the synergies of this module are now, by id, in file order. */
+    private static String syn(Frame f, fromzero.flotilla.Module m) {
+        List<String> ids = new ArrayList<>();
+        for (fromzero.flotilla.Modules.Synergy y : fromzero.flotilla.Flotilla.synergies(f, m, list(f))) ids.add(y.id);
+        return String.join(",", ids);
+    }
+
+    private static void research(String... ids) {
+        fromzero.research.Research.testDone = new ArrayList<>(Arrays.asList(ids));
+    }
+
+    /** 1.1.0 (FZ-123): every synergy has its text and number, the new rules, and the two research nodes. */
+    private static void checkSynergies(fromzero.flotilla.Modules mods) {
+        expect("35 synergies", 35, mods.synergies.size());
+        Set<String> ids = new HashSet<>();
+        Set<String> lifted = new HashSet<>();
+        for (fromzero.flotilla.Modules.Synergy y : mods.synergies) {
+            expect(y.id + " once", true, ids.add(y.id));
+            expect(y.id + " gives something", true, y.bonus != 0f || y.flat != 0f);
+            lifted.add(y.family);
+        }
+        for (fromzero.flotilla.Modules.Family f : mods.families.values()) {
+            if (f.id.equals("rare") || f.id.equals("colonial_lab")) continue;
+            expect(f.id + " has a synergy", true, lifted.contains(f.id));
+        }
+        // Each plain touch synergy works for every pair of small modules put side by side.
+        research();
+        for (fromzero.flotilla.Modules.Synergy y : mods.synergies) {
+            if (y.touching == null || y.through != null) continue;
+            fromzero.flotilla.Modules.Type a = smallest(mods, y.family);
+            fromzero.flotilla.Modules.Type b = smallest(mods, y.touching);
+            Frame f = frame(y.id, "argosy");
+            fromzero.flotilla.Module m = put(f, a.id, 0, 0, 0, 0);
+            fromzero.flotilla.Module o = null;
+            for (int x = 0; x < 8 && o == null; x++) {
+                for (int yy = 0; yy < 8 && o == null; yy++) {
+                    if (!fromzero.flotilla.Grid.fits(f, b, 0, x, yy, 0, null)) continue;
+                    fromzero.flotilla.Module q = put(f, b.id, 0, x, yy, 0);
+                    if (fromzero.flotilla.Grid.touching(m, q)) o = q;
+                    else f.modules().remove(q);
+                }
+            }
+            expect(y.id + ": found a place side by side", true, o != null);
+            expect(y.id + " works", true, ("," + syn(f, m) + ",").contains("," + y.id + ","));
+            expect(y.id + ": outlined by its color", y.good(), fromzero.flotilla.Flotilla.partners(f, m).get(o));
+            expect(y.id + ": outlined from the other side", y.good(), fromzero.flotilla.Flotilla.partners(f, o).get(m));
+            f.modules().remove(o);
+            expect(y.id + " stops alone", false, ("," + syn(f, m) + ",").contains("," + y.id + ","));
+        }
+
+        // Clear signal: nothing sharing an edge; a module at a corner is fine.
+        Frame r = frame("radar", "argosy");
+        fromzero.flotilla.Module radar = put(r, "radar_m", 0, 0, 0, 0);
+        expect("a radar on its own", "clear_signal", syn(r, radar));
+        fromzero.flotilla.Module lab = put(r, "large_lab", 0, 2, 2, 0);
+        expect("a lab at its corner leaves it clear", "clear_signal", syn(r, radar));
+        expect("110 + 25%", 137.5f, fromzero.flotilla.Flotilla.effect(r, radar, list(r)));
+        research("m_symbiosis");
+        expect("Symbiosis: also the lab at its corner", "signal_analysis,clear_signal", syn(r, radar));
+        expect("Symbiosis: (25% + 10%) x 1.5", 0.525f, fromzero.flotilla.Flotilla.bonus(r, radar, list(r)));
+        research();
+        r.modules().remove(lab);
+        put(r, "radar_s", 0, 2, 0, 0);
+        expect("another radar next to it ends it", "", syn(r, radar));
+
+        // Full chain: the refinery next to the forge has to be next to a mining drone bay.
+        Frame c = frame("chain", "argosy");
+        fromzero.flotilla.Module forge = put(c, "supply_forge", 0, 0, 0, 0);
+        fromzero.flotilla.Module ref = put(c, "refinery", 0, 0, 2, 0);
+        expect("a refinery: hot metal only", "hot_metal", syn(c, forge));
+        fromzero.flotilla.Module drones = put(c, "mining_rig", 0, 0, 4, 0);
+        expect("with a mining bay behind it: the full chain", "hot_metal,full_chain", syn(c, forge));
+        expect("the refinery gets its ore chute", "ore_chute", syn(c, ref));
+        expect("the mining bay goes straight to the smelter", "straight_to_smelter", syn(c, drones));
+        expect("the forge outlines both", 2, fromzero.flotilla.Flotilla.partners(c, forge).size());
+        expect("the mining bay outlines both", 2, fromzero.flotilla.Flotilla.partners(c, drones).size());
+        expect("+30% supplies", 0.3f, fromzero.flotilla.Flotilla.bonus(c, forge, list(c)));
+        research("m_handshake");
+        expect("Handshake protocol: +45%", 0.45f, fromzero.flotilla.Flotilla.bonus(c, forge, list(c)));
+        research("m_handshake", "m_symbiosis");
+        expect("both nodes: +60%", 0.6f, fromzero.flotilla.Flotilla.bonus(c, forge, list(c)));
+        research();
+        c.modules().remove(drones);
+        put(c, "mining_rig", 0, 3, 0, 0);
+        expect("a mining bay next to the forge is no chain", "hot_metal", syn(c, forge));
+
+        // Zero-G dance floor: the Gravity Ring, no other unique module.
+        Frame z = frame("zero", "argosy");
+        fromzero.flotilla.Module deck = put(z, "entertainment_s", 0, 0, 0, 0);
+        fromzero.flotilla.Module mirror = put(z, "fractal_mirror", 0, 0, 1, 0);
+        expect("the Fractal Mirror is no dance floor", "", syn(z, deck));
+        z.modules().remove(mirror);
+        put(z, "gravity_ring", 0, 0, 1, 0);
+        expect("the Gravity Ring is", "zero_g", syn(z, deck));
+
+        // Bad ones never reach over a corner and never get stronger; flat ones come in whole units.
+        Frame q = frame("quarters", "argosy");
+        fromzero.flotilla.Module home = put(q, "medium_quarters", 0, 0, 0, 0);
+        put(q, "refinery", 0, 6, 6, 0);
+        fromzero.flotilla.Module dig = put(q, "mining_rig", 0, 0, 2, 0);
+        research("m_handshake", "m_symbiosis");
+        expect("drilling next door: 1 less", -1f, fromzero.flotilla.Flotilla.flat(q, home, list(q)));
+        q.modules().remove(dig);
+        dig = put(q, "mining_rig", 0, 2, 2, 0);
+        expect("a corner away: nothing bad, even with Symbiosis", "", syn(q, home));
+        q.modules().remove(dig);
+        put(q, "small_berthing", 0, 2, 0, 0);
+        expect("Living decks with both nodes: +2", 2f, fromzero.flotilla.Flotilla.flat(q, home, list(q)));
+        research("m_handshake");
+        expect("Living decks with one: +1", 1f, fromzero.flotilla.Flotilla.flat(q, home, list(q)));
+        research();
+
+        // A Module Fab takes part now.
+        Frame b = frame("fab", "argosy");
+        fromzero.flotilla.Module fab = put(b, "small_fabricator", 0, 0, 0, 0);
+        put(b, "small_stores", 0, 3, 0, 0);
+        expect("Parts shelf: 3 crew-days +10%", 3.3f, fromzero.flotilla.Flotilla.workRate(b, fab));
+    }
+
+    private static fromzero.flotilla.Modules.Type smallest(fromzero.flotilla.Modules mods, String family) {
+        fromzero.flotilla.Modules.Type best = null;
+        for (fromzero.flotilla.Modules.Type t : mods.allTypes()) {
+            if (t.rare || !t.family.equals(family)) continue;
+            if (best == null || t.size() < best.size()) best = t;
+        }
+        return best;
+    }
+
     /** 0.10.0 (FZ-36 to FZ-39): the research tree loads, unlocks what it should, and its bonuses reach the numbers. */
     private static void checkResearch() throws Exception {
         fromzero.research.ResearchDefs d = fromzero.research.ResearchDefs.parse(json(fromzero.research.ResearchDefs.PATH),
                 Catalog.get().models.keySet(), fromzero.flotilla.Modules.get().types.keySet());
         fromzero.research.ResearchDefs.set(d);
+        checkSynergies(fromzero.flotilla.Modules.get());
+        fromzero.research.Research.testDone = null;
         expect("seven rings", 7, d.rings.size());
+        // 1.1.0 (FZ-124): metals open midline, transplutonics high tech; the others keep their feats.
+        StringBuilder stocks = new StringBuilder();
+        for (fromzero.research.ResearchDefs.Ring r : d.rings) {
+            if (r.stock != null) stocks.append(r.id + " " + r.stock.amount + " " + r.stock.commodity + ";");
+        }
+        expect("what opens a ring besides a study", "mid 10000 metals;high 10000 rare_metals;", stocks.toString());
         // 0.14.0 (FZ-26): Trade is the fifth.
         expect("five branches", 5, d.branches.size());
         // 0.11.1 (FZ-37 Changes): every ring past the three basic ones has a hint to show while it is hidden.
@@ -1355,6 +1491,8 @@ public final class RuntimeCheck {
         // 800 limit.
         Frame e = frame("se", "ark");
         put(e, "radar_xl", 0, 0, 0, 0);
+        // 1.1.0 (FZ-123): something next to it, or Clear signal lifts it.
+        put(e, "small_tank", 0, 4, 0, 0);
         fromzero.flotilla.Flotilla.Totals t1 = fromzero.flotilla.Flotilla.totals(list(e));
         expect("a Radar Array (XL) sums to +520", 520f, t1.sensorSum);
         expect("a Radar Array (XL): +505 sensor range", (float) Math.round(400f * (1f + (float) Math.log(1.3))), t1.sensor);

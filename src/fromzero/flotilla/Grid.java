@@ -81,6 +81,18 @@ public final class Grid {
         return Uniques.is(f, Uniques.ALL_TOUCH) ? a != b : touching(a, b);
     }
 
+    /** 1.1.0 (FZ-123, Symbiosis): the two are in the same bay and meet at a corner. */
+    public static boolean corner(Module a, Module b) {
+        if (a == b || a.bay != b.bay) return false;
+        int[][] bc = b.cells();
+        for (int[] p : a.cells()) {
+            for (int[] q : bc) {
+                if (Math.abs(p[0] - q[0]) == 1 && Math.abs(p[1] - q[1]) == 1) return true;
+            }
+        }
+        return false;
+    }
+
     public static List<Module> neighbours(Frame f, Module m) {
         List<Module> out = new ArrayList<>();
         for (Module o : f.modules()) if (touching(f, m, o)) out.add(o);

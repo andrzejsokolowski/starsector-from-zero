@@ -64,6 +64,9 @@ final class ResearchBoard {
                 "You can find labs in the Research category on the Modules page.");
         y += 26f;
 
+        ResearchDefs.Ring next = Research.nextRing();
+        // 1.1.0 (FZ-124): a tier that takes goods needs more room under the queue.
+        float gate = next != null && next.stock != null && Research.ringKnown(next) ? 176f : 150f;
         List<ResearchJob> q = Research.queue();
         p.text("Queue", Canvas.GOLD, ix, y, iw);
         y += 20f;
@@ -72,7 +75,7 @@ final class ResearchBoard {
             y += 20f;
         }
         for (int i = 0; i < q.size(); i++) {
-            if (y + 44f > height - 150f) {
+            if (y + 44f > height - gate) {
                 p.text("And " + (q.size() - i) + " more.", Misc.getGrayColor(), ix, y, iw);
                 y += 20f;
                 break;
@@ -98,8 +101,7 @@ final class ResearchBoard {
         }
 
         // The next ring and how it opens.
-        ResearchDefs.Ring next = Research.nextRing();
-        y = Math.max(y + 8f, height - 150f);
+        y = Math.max(y + 8f, height - gate);
         if (next != null && !Research.ringKnown(next)) {
             // 0.11.1 (FZ-37): a hidden ring shows its hint, not its gate. A study shows its item only when you have one.
             p.text("Next tier: " + UNKNOWN, Misc.getGrayColor(), ix, y, iw);
@@ -147,6 +149,7 @@ final class ResearchBoard {
                     p.text("The study is already in the queue.", Misc.getGrayColor(), ix, y, iw);
                     y += 20f;
                 } else {
+                    if (next.stock != null) y = stock(next, ix, y, iw);
                     for (int k = 0; k < next.studies.size() && y + 28f < height; k++) {
                         ResearchDefs.Study s = next.studies.get(k);
                         String why = Research.cannotStudy(next, s);
@@ -308,6 +311,34 @@ final class ResearchBoard {
         }
     }
 
+    /** 1.1.0 (FZ-124): the goods that open the tier: how much is in, and buttons to put more in. Returns the y under it. */
+    private float stock(ResearchDefs.Ring r, float x, float y, float w) {
+        int in = Research.stocked(r);
+        int can = Research.canStock(r);
+        int have = (int) Math.floor(GamePlayer.INSTANCE.commodity(r.stock.commodity));
+        String name = Research.stockName(r);
+        p.box(x, y, w, 24f, Canvas.ROW, Canvas.CARD_EDGE);
+        if (in > 0) p.box(x + 1f, y + 20f, (w - 2f) * in / r.stock.amount, 3f, Misc.getPositiveHighlightColor(), null);
+        FrameCard.statLine(p, Global.getSettings().getCommoditySpec(r.stock.commodity).getIconName(),
+                FrameCard.num(in) + " / " + FrameCard.num(r.stock.amount) + " " + name, x + 4f, y + 1f, w - 8f);
+        String what = "Put in " + FrameCard.num(r.stock.amount) + " " + name + " to open the " + r.name + " tier.";
+        String mine = "You have " + FrameCard.num(have) + ". What you put in is used up.";
+        p.tip(x, y, w, 24f, what, mine);
+        y += 28f;
+        float bw = (w - 8f) / 3f;
+        int[] steps = {100, 1000, can};
+        for (int i = 0; i < steps.length; i++) {
+            boolean all = i == steps.length - 1;
+            float bx = x + i * (bw + 4f);
+            p.button("rstock:" + r.id + ":" + (all ? "all" : String.valueOf(steps[i])), all ? "All" : "+" + FrameCard.num(steps[i]),
+                    bx, y, bw, 26f, all ? can > 0 : can >= steps[i]);
+            p.tip(bx, y, bw, 26f, all && can > 0 ? "Put in " + FrameCard.num(can) + " " + name + "." : what, mine);
+        }
+        y += 30f;
+        p.text("or", Misc.getGrayColor(), x, y, w);
+        return y + 20f;
+    }
+
     static final String UNKNOWN = "???";
     /** 0.21.8 (the author: "Research with ??? should show ..."): his words, on a hidden node's card and tooltip. */
     static final String LOCKED = "Research the appropriate Era to unlock this research.";
@@ -426,8 +457,11 @@ final class ResearchBoard {
         if (!r.feat.isEmpty()) {
             for (Requirement q : r.feat.list()) out.add("Needs " + q.text(GamePlayer.INSTANCE));
         }
+        if (r.stock != null) {
+            out.add("You can open it by putting in " + FrameCard.num(r.stock.amount) + " " + Research.stockName(r) + ".");
+        }
         if (r.needsStudy()) {
-            StringBuilder sb = new StringBuilder("You can open it by studying ");
+            StringBuilder sb = new StringBuilder(r.stock != null ? "You can also open it by studying " : "You can open it by studying ");
             for (int i = 0; i < r.studies.size(); i++) {
                 if (i > 0) sb.append(" or ");
                 sb.append(Research.studyPhrase(r.studies.get(i)));
@@ -467,6 +501,15 @@ final class ResearchBoard {
             if (r != null && k >= 0 && k < r.studies.size() && Research.startStudy(r, r.studies.get(k))) {
                 p.say("Added to the queue: studying " + Research.studyLabel(r.studies.get(k)) + ".", Misc.getPositiveHighlightColor());
             }
+        } else if (a.startsWith("rstock:")) {
+            String[] parts = a.split(":");
+            ResearchDefs.Ring r = ResearchDefs.get().ring(parts[1]);
+            if (r == null || r.stock == null) return true;
+            int in = Research.addStock(r, "all".equals(parts[2]) ? r.stock.amount : Integer.parseInt(parts[2]));
+            if (in <= 0) return true;
+            p.say(Research.ringOpen(r) ? "You opened " + r.name + " research."
+                    : "Added " + FrameCard.num(in) + " " + Research.stockName(r) + ".", Misc.getPositiveHighlightColor());
+            Global.getSoundPlayer().playUISound("ui_button_pressed", 1f, 1f);
         } else if ("rring_prev".equals(a)) {
             firstRing = Math.max(0, firstRing - 1);
         } else if ("rring_next".equals(a)) {
