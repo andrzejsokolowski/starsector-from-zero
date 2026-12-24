@@ -165,6 +165,8 @@ public class FromZeroModPlugin extends BaseModPlugin {
             if (newGame) fromzero.yard.Foremen.carryIn();
             Workshop.tidy();
             Workshop.giveStart();
+            // 1.2.0 (FZ-125): the merchants' first modules, now that the first blueprints are known.
+            Merchants.update(new Random());
             // 0.26.0 (FZ-105): the derelict frames adrift in the Sector.
             fromzero.frames.Derelicts.place(new Random());
             // 0.28.0 (FZ-106): and the unique ones, under guard.

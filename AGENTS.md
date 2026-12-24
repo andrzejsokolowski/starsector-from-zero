@@ -1133,3 +1133,13 @@ FZ-124, the author: "Getting a random drop of a mantle bore of fullerene spool i
 
 1.1.1 (FZ-124, the author: "lower it to 2500 then"): High tech's `stock` is 2,500 transplutonics (about 500,000 credits).
 `Research.ringOpen` also counts a tier whose goods are all in, so lowering an amount opens it in a save that already paid that much.
+
+1.2.0 (FZ-125, the author: "Right now building every module by hand takes so much time its unreal", then "Just make frame
+merchants sell modules normally, but hike up the price 25%"): frame merchants sell modules.
+
+- modules.json `merchants`: how many, the largest size by market size, what is never sold, `priceMult`. Only modules the player has
+  the blueprint for. Prices are the build cost with the goods at base price, times `priceMult`.
+- `Shop.modules` is null in saves from before 1.2.0 and in a new game before the first blueprints; `Merchants.update` rolls it then.
+  A sold-out merchant has an empty list, which stays empty until the next stock.
+- Never add damaged modules or repairs for them: built, seen in the test game and rejected by the author ("lets ditch the whole
+  repair thing").

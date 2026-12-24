@@ -1,3 +1,8 @@
+Version 1.2.0 (2026-12-24)
+- Frame merchants now sell modules too. You pay only credits, 25% more than building the module would cost, and you get it at once.
+- A merchant has 4 modules on a market of size 4, 6 on size 5, 8 on size 6 and 10 on larger ones. New ones arrive every 60 days, together with the frames.
+- They sell modules you have the blueprint for: S and M everywhere, L on markets of size 5 and up. XL modules, Nanoforges and a few special modules are not for sale.
+
 Version 1.1.1 (2026-12-24)
 - High tech research now opens with 2,500 transplutonics instead of 10,000. If you already put in that many, it is open.
 

@@ -406,6 +406,14 @@ public final class Modules {
      */
     public float bonusFull = Float.MAX_VALUE;
 
+    /** 1.2.0 (FZ-125): how many modules a frame merchant sells, which, and for how much (modules.json "merchants"). */
+    public float merchantPriceMult = 1.25f;
+    public int merchantListings = 4;
+    public int merchantPerSize = 2;
+    public int merchantMost = 10;
+    public final Map<Integer, String> merchantMaxSize = new LinkedHashMap<>();
+    public final java.util.Set<String> merchantNever = new java.util.HashSet<>();
+
     /** Up to where a fleet support effect counts in full (always, when the file names none). */
     public float supportFull(String effect) {
         Float v = supportFull.get(effect);
@@ -824,6 +832,31 @@ public final class Modules {
         // 0.20.1 (FZ-34 Changes): where each fleet support effect stops counting in full.
         if (o.has("bonusFull")) m.bonusFull = (float) o.getDouble("bonusFull");
         if (m.bonusFull <= 0f) throw new JSONException("bonusFull: above 0");
+        // 1.2.0 (FZ-125): the modules frame merchants sell.
+        JSONObject mer = o.getJSONObject("merchants");
+        m.merchantPriceMult = (float) mer.getDouble("priceMult");
+        if (m.merchantPriceMult <= 0f) throw new JSONException("merchants.priceMult: above 0");
+        m.merchantListings = mer.getInt("listings");
+        m.merchantPerSize = mer.getInt("perSize");
+        m.merchantMost = mer.getInt("most");
+        JSONObject bySize = mer.getJSONObject("maxSize");
+        for (java.util.Iterator<?> it = bySize.keys(); it.hasNext();) {
+            String k = (String) it.next();
+            if (sizeRank(bySize.getString(k)) < 0) throw new JSONException("merchants.maxSize: small, medium, large or xl");
+            m.merchantMaxSize.put(Integer.parseInt(k), bySize.getString(k));
+        }
+        JSONArray noFamilies = mer.getJSONArray("neverFamilies");
+        for (int i = 0; i < noFamilies.length(); i++) {
+            if (!m.families.containsKey(noFamilies.getString(i))) {
+                throw new JSONException("merchants.neverFamilies: no family " + noFamilies.getString(i));
+            }
+            for (Type t : m.types.values()) if (t.family.equals(noFamilies.getString(i))) m.merchantNever.add(t.id);
+        }
+        JSONArray no = mer.getJSONArray("never");
+        for (int i = 0; i < no.length(); i++) {
+            if (!m.types.containsKey(no.getString(i))) throw new JSONException("merchants.never: no module " + no.getString(i));
+            m.merchantNever.add(no.getString(i));
+        }
         JSONObject sup = o.optJSONObject("supportFull");
         if (sup != null) {
             java.util.Iterator<?> keys = sup.keys();

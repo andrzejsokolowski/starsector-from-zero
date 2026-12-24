@@ -46,6 +46,7 @@ public final class RuntimeCheck {
         checkDerelicts();
         checkUniqueFrames();
         checkForemen();
+        checkMerchantModules();
         checkCabin();
         checkResearch();
         checkCaptains();
@@ -2532,6 +2533,52 @@ public final class RuntimeCheck {
         expect("Ione carries over with New Game Plus", true, fromzero.yard.Foremen.def("fw_ancyra").ngpCarry);
     }
 
+    /** 1.2.0 (FZ-125): how many modules the merchants sell, which, and for how much. */
+    private static void checkMerchantModules() throws Exception {
+        fromzero.flotilla.Modules mods = fromzero.flotilla.Modules.get();
+        fromzero.research.Research.testDone = new ArrayList<>();
+        // The merchants: how many, how big, only what you have the blueprint for.
+        String counts = "";
+        for (int size = 4; size <= 10; size++) counts += fromzero.shop.Merchants.moduleCount(size) + " ";
+        expect("modules for sale on sizes 4 to 10", "4 6 8 10 10 10 10 ", counts);
+        List<String> everything = new ArrayList<>(mods.types.keySet());
+        for (int size = 4; size <= 8; size++) {
+            for (fromzero.flotilla.Modules.Type t : fromzero.shop.Merchants.sold(size, everything)) {
+                expect(t.id + " on size " + size + ": not too big", true,
+                        fromzero.flotilla.Modules.sizeRank(t.size) <= (size == 4 ? 1 : 2));
+                expect(t.id + " may be sold", false, t.rare || t.nanoforge || t.id.equals("omega_suction"));
+            }
+        }
+        expect("L modules from size 5", true, fromzero.shop.Merchants.sold(5, everything).contains(mods.type("large_hauler")));
+        expect("without a blueprint, nothing", 0, fromzero.shop.Merchants.sold(8, new ArrayList<>()).size());
+        expect("with one, that one", "[small_tank]", ids(fromzero.shop.Merchants.sold(8, Arrays.asList("small_tank", "nanoforge_s"))));
+        java.util.Random random = new java.util.Random(5);
+        for (int i = 0; i < 200; i++) {
+            List<fromzero.flotilla.Modules.Type> got = fromzero.shop.Merchants.pick(
+                    fromzero.shop.Merchants.sold(8, mods.startBlueprints), 10, random);
+            expect("ten at the start of a game", 10, got.size());
+            for (fromzero.flotilla.Modules.Type t : got) {
+                expect("no more than two of a kind", true, java.util.Collections.frequency(got, t) <= 2);
+            }
+        }
+        expect("few kinds: still four", 4, fromzero.shop.Merchants.pick(Arrays.asList(mods.type("small_tank")), 4, random).size());
+        // The price: what building it costs in credits, and 25% more.
+        java.util.function.Function<String, Float> base = id -> id.equals("metals") ? 30f : id.equals("heavy_machinery") ? 150f : 0f;
+        for (String t : new String[] {"small_tank", "small_hauler", "medium_hauler", "large_hauler"}) {
+            Requirements cost = mods.type(t).cost;
+            float sum = cost.credits() + goods(cost, "metals") * 30f + goods(cost, "heavy_machinery") * 150f;
+            expect(t + ": 25% above its build cost", Math.round(sum * 1.25f / 100f) * 100f,
+                    fromzero.shop.Merchants.price(mods.type(t), base));
+        }
+        expect("a Fuel Tank (S) for 10,800", 10800f, fromzero.shop.Merchants.price(mods.type("small_tank"), base));
+    }
+
+    private static String ids(List<fromzero.flotilla.Modules.Type> types) {
+        List<String> out = new ArrayList<>();
+        for (fromzero.flotilla.Modules.Type t : types) out.add(t.id);
+        return out.toString();
+    }
+
     private static float metals(Requirements r) {
         return goods(r, "metals");
     }
@@ -2610,6 +2657,13 @@ public final class RuntimeCheck {
         l.model = "crate";
         l.price = 15000f;
         s.listings().add(l);
+        // 1.2.0 (FZ-125): a merchant from before modules were sold, and one with a module.
+        expect("an older save's merchant has no modules yet", "0 null", s.modules().size() + " " + s.modules);
+        s.modules = new ArrayList<>();
+        Shop.ModuleListing ml = new Shop.ModuleListing();
+        ml.type = "small_tank";
+        ml.price = 10800f;
+        s.modules.add(ml);
         state.shops().put("jangala", s);
         fromzero.flotilla.Module mod = new fromzero.flotilla.Module();
         mod.id = "module_9";
@@ -2680,6 +2734,8 @@ public final class RuntimeCheck {
         expect("frame blueprints survive", Arrays.asList("crate", "barge"), loaded.frameBlueprints());
         expect("job survives", 100f, loaded.jobs().get(0).paidGoods().get("metals"));
         expect("listing survives", "crate", loaded.shops().get("jangala").listings().get(0).model);
+        Shop.ModuleListing mlBack = loaded.shops().get("jangala").modules().get(0);
+        expect("a module for sale survives", "small_tank 10800.0", mlBack.type + " " + mlBack.price);
         expect("module survives", "small_tank", loaded.frames().get(0).modules().get(0).type);
         expect("module crew survives", 1, loaded.frames().get(0).modules().get(0).assigned);
         expect("embarked crew survives", 6, loaded.getEmbarked());

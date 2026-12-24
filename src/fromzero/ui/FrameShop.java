@@ -12,6 +12,7 @@ import com.fs.starfarer.api.ui.CustomPanelAPI;
 import com.fs.starfarer.api.ui.Fonts;
 import com.fs.starfarer.api.util.Misc;
 
+import fromzero.flotilla.Modules;
 import fromzero.frames.Catalog;
 import fromzero.frames.Frame;
 import fromzero.req.GamePlayer;
@@ -19,7 +20,10 @@ import fromzero.req.Requirements;
 import fromzero.shop.Merchants;
 import fromzero.shop.Shop;
 
-/** The frame merchant's screen: frames for sale on the left, the chosen one large on the right. */
+/**
+ * The frame merchant's screen: what is for sale on the left, the chosen one large on the right. 1.2.0 (FZ-125): two tabs,
+ * frames and modules.
+ */
 public final class FrameShop extends Canvas implements CustomVisualDialogDelegate {
 
     private static final float M = 16f;
@@ -30,6 +34,9 @@ public final class FrameShop extends Canvas implements CustomVisualDialogDelegat
     private final Shop shop;
     private DialogCallbacks callbacks;
     private int selected;
+    /** 1.2.0 (FZ-125): the modules' tab is open, and the module chosen there. */
+    private boolean modules;
+    private int selectedModule;
     private String message = "";
     private Color messageColor = Misc.getTextColor();
 
@@ -82,17 +89,24 @@ public final class FrameShop extends Canvas implements CustomVisualDialogDelegat
     protected void build() {
         preview = null;
         tape = null;
-        title("Frames for sale on " + market.getName(), M, 12f, width - 2 * M - 140f);
+        shown = null;
+        title((modules ? "Modules" : "Frames") + " for sale on " + market.getName(), M, 12f, width - 2 * M - 140f);
         button("leave", "Leave", width - M - 120f, 12f, 120f, 30f, true);
         text("Credits: " + Misc.getDGSCredits(GamePlayer.INSTANCE.credits()), Misc.getGrayColor(), M, 46f,
                 width - 2 * M);
-        float y = 76f;
+        float tabW = (LIST_W - 4f) / 2f;
+        toggle("tab:frames", "Frames (" + shop.listings().size() + ")", M, 70f, tabW, 30f, !modules);
+        toggle("tab:modules", "Modules (" + shop.modules().size() + ")", M + tabW + 4f, 70f, tabW, 30f, modules);
+        float y = 110f;
+        if (modules) {
+            buildModules(y);
+            showMessage();
+            return;
+        }
 
         List<Shop.Listing> list = shop.listings();
         if (list.isEmpty()) {
-            float days = Catalog.get().shopRefreshDays
-                    - Global.getSector().getClock().getElapsedDaysSince(shop.rolledAt);
-            text("There are no frames for sale right now. New ones will arrive in " + Math.max(1, Math.round(days)) + " days.",
+            text("There are no frames for sale right now. New ones will arrive in " + refreshDays() + " days.",
                     M, y, width - 2 * M);
             showMessage();
             return;
@@ -163,6 +177,87 @@ public final class FrameShop extends Canvas implements CustomVisualDialogDelegat
         showMessage();
     }
 
+    /** Days until the merchant has new frames and modules. */
+    private int refreshDays() {
+        return Math.max(1, Math.round(Catalog.get().shopRefreshDays
+                - Global.getSector().getClock().getElapsedDaysSince(shop.rolledAt)));
+    }
+
+    /** 1.2.0 (FZ-125): the modules for sale, and the chosen one with what it does and its price. */
+    private void buildModules(float y) {
+        List<Shop.ModuleListing> list = shop.modules();
+        if (list.isEmpty()) {
+            text("There are no modules for sale right now. New ones will arrive in " + refreshDays() + " days.", M, y,
+                    width - 2 * M);
+            return;
+        }
+        selectedModule = Math.max(0, Math.min(selectedModule, list.size() - 1));
+        float rowH = Math.min(ROW_H, (height - y - 40f) / list.size() - 4f);
+        for (int i = 0; i < list.size(); i++) {
+            Shop.ModuleListing l = list.get(i);
+            Modules.Type t = l.type();
+            if (t == null) continue;
+            float ry = y + i * (rowH + 4f);
+            toggle("pickm:" + i, "", M, ry, LIST_W, rowH, i == selectedModule);
+            float pic = rowH - 10f;
+            picture(GridView.art(t), M + 8f, ry + 5f, pic, pic);
+            float tx = M + 16f + ROW_H - 10f;
+            float tw = LIST_W - (tx - M) - 10f;
+            float ty = ry + (rowH - 38f) / 2f;
+            text(t.name, GOLD, tx, ty, tw);
+            text(Misc.getDGSCredits(l.price), tx, ty + 19f, tw);
+        }
+
+        Shop.ModuleListing l = list.get(selectedModule);
+        Modules.Type t = l.type();
+        if (t == null) return;
+        Modules mods = Modules.get();
+        float dx = M + LIST_W + 24f;
+        float dw = Math.min(760f, width - dx - M);
+        float picW = dw * 0.4f;
+        float cell = (float) Math.floor(Math.min(80f, Math.min(picW / t.w, Math.min(420f, height - y - 60f) / t.h)));
+        shown = l;
+        shownAt = new float[] {dx + (picW - t.w * cell) / 2f, y, cell};
+
+        float x = dx + picW + 20f;
+        float w = dw - picW - 20f;
+        float cy = y;
+        text(t.name, GOLD, x, cy, w);
+        cy += 19f;
+        Modules.Category cat = mods.category(mods.categoryOf(t));
+        text("Size " + Modules.sizeName(t.size) + (cat == null ? "" : ", " + cat.name), Misc.getGrayColor(), x, cy, w);
+        cy += 26f;
+        cy = FrameCard.statLine(this, ModuleBoard.effectIcon(t), green(ModuleBoard.effectLine(t, t.amount)), x, cy, w);
+        for (String[] line : ModuleBoard.produceLines(t, 1f)) {
+            cy = FrameCard.statLine(this, line[0], line[1], x, cy, w);
+        }
+        cy = FrameCard.statLine(this, FrameCard.WEIGHT_ICON, "Weight " + red(FrameCard.num(t.weight)), x, cy, w);
+        if (t.crew > 0) cy = FrameCard.statLine(this, FrameCard.EMBARKED_ICON, ModuleBoard.crewLine(t), x, cy, w);
+        cy += 8f;
+        List<Modules.Synergy> syn = ModuleBoard.synergiesOf(t);
+        if (!syn.isEmpty()) {
+            heading("Synergies", x, cy, w);
+            cy += 26f;
+            for (Modules.Synergy s : syn) {
+                com.fs.starfarer.api.ui.LabelAPI line = marked(ModuleBoard.synergyLine(s, true), Misc.getTextColor(), x, cy, w);
+                cy += Math.max(18f, line.autoSizeToWidth(w).getHeight() + 2f);
+            }
+            cy += 8f;
+        }
+        heading("Price", x, cy, w);
+        cy += 26f;
+        Requirements cost = Merchants.cost(l);
+        cy += FrameCard.costIcons(this, cost, GamePlayer.INSTANCE, x, cy, w);
+        cy += 8f;
+        boolean ok = cost.met(GamePlayer.INSTANCE);
+        button("buym", "Buy the " + t.name, x, cy, 260f, 32f, ok);
+        if (!ok) tip(x, cy, 260f, 32f, "You don't have enough credits.");
+    }
+
+    /** 1.2.0 (FZ-125): the chosen module and where its picture goes: x, y, cell. */
+    private Shop.ModuleListing shown;
+    private float[] shownAt;
+
     /** The chosen frame's cells, drawn over its picture every frame. */
     private GridView preview;
     /** 0.23.0: x, y, w, h of the caution tape across a locked frame's picture, or null. */
@@ -170,6 +265,14 @@ public final class FrameShop extends Canvas implements CustomVisualDialogDelegat
 
     @Override
     protected void drawUnder(float alpha) {
+        if (shown != null && shown.type() != null) {
+            Modules.Type t = shown.type();
+            GridView.drawModule(this, t, 0, shownAt[0], shownAt[1], shownAt[2], shownAt[2], alpha, null);
+            for (int[] c : t.cells(0)) {
+                frame(shownAt[0] + c[0] * shownAt[2], shownAt[1] + c[1] * shownAt[2], shownAt[2], shownAt[2], GridView.CELL_EDGE,
+                        alpha);
+            }
+        }
         if (preview != null) preview.drawCells(this, alpha);
         if (tape != null) cautionTape(tape[0], tape[1], tape[2], tape[3], alpha);
     }
@@ -195,6 +298,20 @@ public final class FrameShop extends Canvas implements CustomVisualDialogDelegat
         if (a.startsWith("pick:")) {
             selected = Integer.parseInt(a.substring(5));
             message = "";
+        } else if (a.startsWith("tab:")) {
+            modules = "tab:modules".equals(a);
+            message = "";
+        } else if (a.startsWith("pickm:")) {
+            selectedModule = Integer.parseInt(a.substring(6));
+            message = "";
+        } else if ("buym".equals(a)) {
+            List<Shop.ModuleListing> list = shop.modules();
+            if (selectedModule < list.size()) {
+                Shop.ModuleListing l = list.get(selectedModule);
+                boolean got = Merchants.buy(shop, l) != null;
+                message = got ? "You bought the " + l.type().name + ". It's in Your modules now." : "You can't buy this module.";
+                messageColor = got ? Misc.getPositiveHighlightColor() : Misc.getNegativeHighlightColor();
+            }
         } else if ("buy".equals(a)) {
             List<Shop.Listing> list = shop.listings();
             if (selected < list.size()) {

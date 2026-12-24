@@ -20,6 +20,7 @@ import com.fs.starfarer.api.impl.campaign.ids.Tags;
 import com.fs.starfarer.api.impl.campaign.ids.Voices;
 
 import fromzero.State;
+import fromzero.flotilla.Modules;
 import fromzero.frames.Catalog;
 import fromzero.frames.Frame;
 import fromzero.frames.Frames;
@@ -115,6 +116,8 @@ public final class Merchants {
             float age = s.rolledAt == 0L ? Float.MAX_VALUE
                     : Global.getSector().getClock().getElapsedDaysSince(s.rolledAt);
             if (age >= Catalog.get().shopRefreshDays) roll(s, m, random);
+            // 1.2.0 (FZ-125): a save from before modules were sold, or a new game before the first blueprints.
+            else if (s.modules == null) rollModules(s, m, random);
         }
 
     }
@@ -196,6 +199,90 @@ public final class Merchants {
             s.listings().add(l);
         }
         s.rolledAt = Global.getSector().getClock().getTimestamp();
+        rollModules(s, m, random);
+    }
+
+    // ---- 1.2.0 (FZ-125): modules ----
+
+    /** New modules for sale. With no blueprint yet for anything sold here the list stays null, to be rolled another day. */
+    private static void rollModules(Shop s, MarketAPI m, Random random) {
+        s.modules = null;
+        List<Modules.Type> types = sold(m.getSize(), State.get().blueprints());
+        if (types.isEmpty()) return;
+        s.modules = new ArrayList<>();
+        for (Modules.Type t : pick(types, moduleCount(m.getSize()), random)) {
+            Shop.ModuleListing l = new Shop.ModuleListing();
+            l.type = t.id;
+            l.price = price(t, id -> Global.getSettings().getCommoditySpec(id).getBasePrice());
+            s.modules.add(l);
+        }
+    }
+
+    /** How many modules a merchant on a market this size has: 4 on size 4, two more per size, at most 10. */
+    public static int moduleCount(int marketSize) {
+        Modules mods = Modules.get();
+        return Math.min(mods.merchantMost,
+                mods.merchantListings + mods.merchantPerSize * Math.max(0, marketSize - Catalog.get().shopMinSize));
+    }
+
+    /** What a merchant on a market this size can have: modules you have the blueprint for, up to the market's largest size. */
+    public static List<Modules.Type> sold(int marketSize, java.util.Collection<String> blueprints) {
+        Modules mods = Modules.get();
+        int most = -1;
+        int bestSize = -1;
+        for (Map.Entry<Integer, String> e : mods.merchantMaxSize.entrySet()) {
+            if (e.getKey() <= marketSize && e.getKey() > bestSize) {
+                bestSize = e.getKey();
+                most = Modules.sizeRank(e.getValue());
+            }
+        }
+        List<Modules.Type> out = new ArrayList<>();
+        for (Modules.Type t : mods.allTypes()) {
+            if (t.rare || !blueprints.contains(t.id) || mods.merchantNever.contains(t.id)) continue;
+            if (Modules.sizeRank(t.size) > most || price(t, id -> 0f) < 0f) continue;
+            out.add(t);
+        }
+        return out;
+    }
+
+    /** Each size as often as the others, and no more than two of a kind while there are others; small ones first. */
+    public static List<Modules.Type> pick(List<Modules.Type> types, int count, Random random) {
+        List<Modules.Type> out = new ArrayList<>();
+        for (int i = 0; i < count && !types.isEmpty(); i++) {
+            List<Modules.Type> pool = new ArrayList<>(types);
+            pool.removeIf(t -> java.util.Collections.frequency(out, t) >= 2);
+            if (pool.isEmpty()) pool = new ArrayList<>(types);
+            List<String> sizes = new ArrayList<>();
+            for (Modules.Type t : pool) if (!sizes.contains(t.size)) sizes.add(t.size);
+            String size = sizes.get(random.nextInt(sizes.size()));
+            pool.removeIf(t -> !t.size.equals(size));
+            out.add(pool.get(random.nextInt(pool.size())));
+        }
+        out.sort(java.util.Comparator.<Modules.Type>comparingInt(t -> Modules.sizeRank(t.size)).thenComparingInt(types::indexOf));
+        return out;
+    }
+
+    /** What building it costs, all in credits by the goods' base prices, and 25% more; -1 when it takes more than credits and goods. */
+    public static float price(Modules.Type t, java.util.function.Function<String, Float> basePrice) {
+        float sum = 0f;
+        for (Requirement r : t.cost.list()) {
+            if (r instanceof Requirement.Credits) sum += ((Requirement.Credits) r).amount;
+            else if (r instanceof Requirement.Commodity) {
+                sum += ((Requirement.Commodity) r).amount * basePrice.apply(((Requirement.Commodity) r).id);
+            } else return -1f;
+        }
+        return Frames.round(sum * Modules.get().merchantPriceMult);
+    }
+
+    public static Requirements cost(Shop.ModuleListing l) {
+        return Requirements.of(new Requirement.Credits(l.price));
+    }
+
+    /** Pays for the module and puts it in Your modules. Null when it cannot be paid. */
+    public static fromzero.flotilla.Module buy(Shop s, Shop.ModuleListing l) {
+        if (l.type() == null || !s.modules().contains(l) || !cost(l).pay(GamePlayer.INSTANCE)) return null;
+        s.modules().remove(l);
+        return fromzero.flotilla.Workshop.give(l.type);
     }
 
     /** Tier 1 is picked {@code top} times as often as the top tier. */
