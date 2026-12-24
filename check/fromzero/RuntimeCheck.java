@@ -665,7 +665,7 @@ public final class RuntimeCheck {
         for (fromzero.research.ResearchDefs.Ring r : d.rings) {
             if (r.stock != null) stocks.append(r.id + " " + r.stock.amount + " " + r.stock.commodity + ";");
         }
-        expect("what opens a ring besides a study", "mid 10000 metals;high 10000 rare_metals;", stocks.toString());
+        expect("what opens a ring besides a study", "mid 10000 metals;high 2500 rare_metals;", stocks.toString());
         // 0.14.0 (FZ-26): Trade is the fifth.
         expect("five branches", 5, d.branches.size());
         // 0.11.1 (FZ-37 Changes): every ring past the three basic ones has a hint to show while it is hidden.

@@ -1130,3 +1130,6 @@ FZ-124, the author: "Getting a random drop of a mantle bore of fullerene spool i
 - `Research.bonus` is cached by the researched list and its size: in test code change the size and call it once between two sets.
 - Example fleets, credits a month: -2,251, -638, 28,219 (Handshake), and the late one 81,651 with both nodes. The late fleet laid
   out for the most synergies, with helper modules, two years old and with both nodes: 109,594.
+
+1.1.1 (FZ-124, the author: "lower it to 2500 then"): High tech's `stock` is 2,500 transplutonics (about 500,000 credits).
+`Research.ringOpen` also counts a tier whose goods are all in, so lowering an amount opens it in a save that already paid that much.

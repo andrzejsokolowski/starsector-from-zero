@@ -161,7 +161,8 @@ public final class Research {
         if (r.index == 0) return true;
         ResearchDefs.Ring before = ResearchDefs.get().rings.get(r.index - 1);
         if (!ringOpen(before)) return false;
-        boolean studied = r.needsStudy() && State.get().studied().contains(r.id);
+        // 1.1.1 (FZ-124): or all of its goods are in (a price that went down can already be paid in a save).
+        boolean studied = r.needsStudy() && (State.get().studied().contains(r.id) || filled(r));
         // 0.17.0 (FZ-79): an "either" ring opens with its feat or with a study.
         if (r.either) return featMet(r, GamePlayer.INSTANCE) || studied;
         if (!featMet(r, GamePlayer.INSTANCE)) return false;
@@ -301,6 +302,11 @@ public final class Research {
     /** 1.1.0 (FZ-124): how much of a ring's goods is in. */
     public static int stocked(ResearchDefs.Ring r) {
         return r.stock == null ? 0 : Math.min(r.stock.amount, State.get().ringStock().getOrDefault(r.id, 0));
+    }
+
+    /** 1.1.1: every one of a ring's goods is in. */
+    private static boolean filled(ResearchDefs.Ring r) {
+        return r.stock != null && stocked(r) >= r.stock.amount;
     }
 
     /** What the fleet can put in now: what it has (the stores' spare goods too), up to what is missing. */

@@ -1,3 +1,6 @@
+Version 1.1.1 (2026-12-24)
+- High tech research now opens with 2,500 transplutonics instead of 10,000. If you already put in that many, it is open.
+
 Version 1.1.0 (2026-12-24)
 - Midline and High tech research can now be opened with goods as well: 10,000 metals for Midline, 10,000 transplutonics for High tech. Put them in on the Research page, as many at a time as you like. The tier opens as soon as the last ones are in. Studying a Fullerene Spool, Autonomous Mantle Bore, Pristine Nanoforge or Hypershunt Tap still works.
 - 25 new module synergies, listed below. A module gets one when it is next to the right module on the same frame. Hold Shift over a module to see its synergies.

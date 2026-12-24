@@ -7,7 +7,7 @@
 			"stock": {"commodity": "metals", "amount": 10000},
 			"studies": [{"item": "fullerene_spool"}, {"item": "mantle_bore"}]},
 		{"id": "high", "name": "High tech", "color": [98, 174, 240], "points": 400,
-			"stock": {"commodity": "rare_metals", "amount": 10000},
+			"stock": {"commodity": "rare_metals", "amount": 2500},
 			"studies": [{"item": "pristine_nanoforge"}, {"item": "coronal_portal"}]},
 		{"id": "remnant", "name": "Remnant", "color": [63, 208, 201], "points": 1200, "either": true,
 			"hint": "Destroy Remnant capital ships, or study Alpha cores.",
