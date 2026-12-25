@@ -97,19 +97,25 @@ public final class Rares {
      * storage module takes the relay's only once it could hold a core of its own.
      */
     public static String core(Frame f, Module m) {
+        Module holder = coreHolder(f, m);
+        return holder == null ? null : holder.core;
+    }
+
+    /** 1.4.0 (FZ-126): the module whose AI core works in {@code m}: itself or a Nexus Relay. Null for no core. */
+    public static Module coreHolder(Frame f, Module m) {
         if (m == null) return null;
-        if (f == null || m.type() == null) return m.core;
+        Module best = m.core == null ? null : m;
+        if (f == null || m.type() == null) return best;
         Modules mods = Modules.get();
-        String best = m.core;
         if (is(m, SHARE_CORE) || !mods.takesCore(m.type())) return best;
         for (Module o : f.modules()) {
             if (o == m || o.core == null || !is(o, SHARE_CORE) || !Grid.touching(f, o, m)) continue;
-            if (rank(mods, o.core) > rank(mods, best)) best = o.core;
+            if (rank(mods, o.core) > (best == null ? -1 : rank(mods, best.core))) best = o;
         }
         return best;
     }
 
     private static int rank(Modules mods, String core) {
-        return core == null ? -1 : mods.cores.indexOf(mods.core(core));
+        return mods.cores.indexOf(mods.core(core));
     }
 }

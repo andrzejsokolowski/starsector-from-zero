@@ -450,6 +450,8 @@ public final class Modules {
         public float uses = 1f;
         public float makes = 1f;
         public float research = 1f;
+        /** 1.4.0 (FZ-126): the most research a day it adds to a lab. */
+        public float researchMax = Float.MAX_VALUE;
         /**
          * 0.17.0 (FZ-80): in a storage module (cargo, fuel, stores) after Spatial quantum compression: its room plus
          * {@code storageFlat}, times {@code storage}. 0 means it cannot go into storage modules.
@@ -467,6 +469,8 @@ public final class Modules {
     }
 
     public final List<Core> cores = new ArrayList<>();
+    /** 1.4.0 (FZ-126): days of research after which an AI core in a lab burns out. */
+    public int labCoreDays = 90;
 
     public Core core(String id) {
         if (id == null) return null;
@@ -505,6 +509,12 @@ public final class Modules {
     public boolean produces(Type t) {
         Family f = t == null ? null : family(t.family);
         return f != null && PRODUCE.equals(f.effect);
+    }
+
+    /** 1.4.0: whether this is a lab. */
+    public boolean isLab(Type t) {
+        Family f = t == null ? null : family(t.family);
+        return f != null && RESEARCH.equals(f.effect);
     }
 
     /** 0.12.0 (FZ-67): labs and production modules take an AI core. */
@@ -899,6 +909,8 @@ public final class Modules {
                 throw new JSONException("extraction: range 0 or more, rest days above 0");
             }
         }
+        m.labCoreDays = o.optInt("labCoreDays", m.labCoreDays);
+        if (m.labCoreDays < 1) throw new JSONException("labCoreDays must be 1 or more");
         // 0.12.0 (FZ-67): AI cores in labs and production modules.
         JSONArray cores = o.optJSONArray("cores");
         if (cores != null) {
@@ -909,11 +921,12 @@ public final class Modules {
                 core.uses = (float) c.optDouble("uses", 1);
                 core.makes = (float) c.optDouble("makes", 1);
                 core.research = (float) c.optDouble("research", 1);
+                core.researchMax = (float) c.optDouble("researchMax", Float.MAX_VALUE);
                 core.storage = (float) c.optDouble("storage", 0);
                 core.storageFlat = (float) c.optDouble("storageFlat", 0);
                 core.mod = c.isNull("mod") ? null : c.optString("mod", null);
-                if (core.uses < 0 || core.makes < 0 || core.research < 0) {
-                    throw new JSONException("cores[" + i + "]: uses, makes and research must be 0 or more");
+                if (core.uses < 0 || core.makes < 0 || core.research < 0 || core.researchMax < 0) {
+                    throw new JSONException("cores[" + i + "]: uses, makes, research and researchMax must be 0 or more");
                 }
                 m.cores.add(core);
             }

@@ -83,7 +83,7 @@ public final class Research {
         return done().contains(nodeId);
     }
 
-    /** 0.12.0 (FZ-67): labs and production modules may take this AI core once a finished node names it. */
+    /** 0.12.0 (FZ-67): production modules may take this AI core once a finished node names it (1.4.0: labs always). */
     public static boolean coreAllowed(String coreId) {
         if (coreId == null) return false;
         for (String id : done()) {
@@ -142,7 +142,25 @@ public final class Research {
     /** Research points a day from every lab, with research's own bonus. */
     public static float pointsPerDay() {
         // 0.12.0 (FZ-27): stability speeds research up or slows it down.
-        return pointsPerDay(Flotilla.totals(Frames.owned()).research) * fromzero.flotilla.Stores.work();
+        return pointsPerDay(Frames.owned(), fromzero.flotilla.Stores.work());
+    }
+
+    /** The labs of these frames with their AI cores; {@code work} is stability's share. */
+    public static float pointsPerDay(List<fromzero.frames.Frame> frames, float work) {
+        float sum = 0f;
+        for (fromzero.frames.Frame f : frames) {
+            for (fromzero.flotilla.Module m : f.modules()) {
+                if (!fromzero.flotilla.Modules.get().isLab(m.type())) continue;
+                float own = labPerDay(f, m, frames, work);
+                sum += own + Flotilla.coreResearch(f, m, own);
+            }
+        }
+        return sum;
+    }
+
+    /** 1.4.0 (FZ-126): what one lab makes a day without its AI core, every other bonus counted. */
+    public static float labPerDay(fromzero.frames.Frame f, fromzero.flotilla.Module m, List<fromzero.frames.Frame> all, float work) {
+        return pointsPerDay(Flotilla.effect(f, m, all)) * work;
     }
 
     public static float pointsPerDay(float labs) {
@@ -233,7 +251,7 @@ public final class Research {
                 }
                 out.add("Unlock: " + (f == null ? id : f.name) + " Fitting" + (f == null ? "." : " - " + fittingEffect(f) + "."));
             }
-            if (e.core != null) out.add("Unlock: " + plural(commodityName(e.core)) + " in labs and production modules.");
+            if (e.core != null) out.add("Unlock: " + plural(commodityName(e.core)) + " in production modules.");
             if (e.grade != null) out.add(gradeLine(e));
         }
         if (n.desc != null && !n.desc.isEmpty()) out.add(n.desc);
@@ -484,29 +502,37 @@ public final class Research {
         // 0.25.0 (FZ-101, Parallel scheduling): the second entry also gets a share, on top.
         List<ResearchJob> q = queue();
         ResearchJob second = q.size() > 1 ? q.get(1) : null;
-        advance(points);
+        boolean worked = advance(points);
         float extra = points * bonus("parallel");
-        if (extra > 0f && second != null) parallel(second, extra);
+        if (extra > 0f && second != null) worked |= parallel(second, extra);
+        // 1.4.0 (FZ-126): the AI cores in the labs burn out, but only on days with something to research.
+        if (!worked) return;
+        List<String> burned = fromzero.flotilla.Cores.burn(Frames.owned());
+        if (burned.size() == 1) message(burned.get(0));
+        else if (!burned.isEmpty()) message(burned.size() + " AI cores in your labs burned out.");
     }
 
-    /** Parallel scheduling: points for an entry that is not first, if it can be worked on now. */
-    public static void parallel(ResearchJob j, float points) {
+    /** Parallel scheduling: points for an entry that is not first, if it can be worked on now. False when it can't. */
+    public static boolean parallel(ResearchJob j, float points) {
         List<ResearchJob> q = queue();
-        if (!q.contains(j) || q.indexOf(j) == 0) return;
+        if (!q.contains(j) || q.indexOf(j) == 0) return false;
         if (!j.isStudy()) {
             ResearchDefs.Node n = ResearchDefs.get().node(j.id);
-            if (n == null || !ringOpen(ResearchDefs.get().ring(n.ring))) return;
-            for (String need : n.needs) if (!isDone(need)) return;
+            if (n == null || !ringOpen(ResearchDefs.get().ring(n.ring))) return false;
+            for (String need : n.needs) if (!isDone(need)) return false;
         }
         j.progress += points;
         if (j.progress >= points(j)) {
             q.remove(j);
             finish(j);
         }
+        return true;
     }
 
-    public static void advance(float points) {
+    /** Points for the queue, in order. False when nothing in it could be worked on. */
+    public static boolean advance(float points) {
         List<ResearchJob> q = queue();
+        boolean worked = false;
         while (points > 0f && !q.isEmpty()) {
             ResearchJob j = q.get(0);
             // A node whose ring closed (its study was cancelled) waits; nothing after it moves either.
@@ -516,20 +542,22 @@ public final class Research {
                     q.remove(0);
                     continue;
                 }
-                if (!ringOpen(ResearchDefs.get().ring(n.ring))) return;
+                if (!ringOpen(ResearchDefs.get().ring(n.ring))) return worked;
                 boolean ready = true;
                 for (String need : n.needs) if (!isDone(need)) ready = false;
-                if (!ready) return;
+                if (!ready) return worked;
             }
             float need = points(j) - j.progress;
+            worked = true;
             if (points < need) {
                 j.progress += points;
-                return;
+                return true;
             }
             points -= need;
             q.remove(0);
             finish(j);
         }
+        return worked;
     }
 
     /** What a finished entry does: a node's effects, or a study opens its ring. */

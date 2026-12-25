@@ -788,16 +788,29 @@ public final class ModuleBoard {
             // 0.26.0 (FZ-104): the one that works in it, which may be the core of a Nexus Relay touching it.
             String core = fromzero.flotilla.Rares.core(Workshop.frameOf(mod), mod);
             boolean relay = core != null && !core.equals(mod.core);
+            // 1.4.0 (FZ-126): a core in a lab burns out; the row counts its days (its icon says which core it is).
+            Module holder = fromzero.flotilla.Rares.coreHolder(Workshop.frameOf(mod), mod);
+            boolean lab = Modules.get().isLab(mod.type());
+            boolean burns = holder != null && (lab || fromzero.flotilla.Cores.burns(f, mod));
+            boolean used = fromzero.flotilla.Cores.used(mod);
+            String left = holder == null ? "" : fromzero.flotilla.Cores.days(fromzero.flotilla.Cores.daysLeft(holder));
             if (core != null) p.picture(FrameCard.commodityIcon(core), x + 4f, y + 3f, 20f, 20f);
             String name = mod.type().name + (!Modules.get().takesCore(mod.type()) ? "" : ": "
-                    + (core == null ? "no core" : fromzero.flotilla.Cores.name(core)));
+                    + (core == null ? "no core" : burns ? left + " left" : fromzero.flotilla.Cores.name(core)));
             p.text(name, core == null ? Misc.getGrayColor() : Misc.getTextColor(), x + 28f, y + 4f, cw - 32f);
             List<String> tip = new ArrayList<>();
             if (core != null) {
                 tip.add(fromzero.flotilla.Cores.name(core) + (relay ? " of the Nexus Relay" : "") + ": "
-                        + fromzero.flotilla.Cores.effectText(mod.type(), core) + ".");
+                        + fromzero.flotilla.Cores.effectText(mod.type(), Modules.get().effectiveCore(core) == null ? core
+                                : Modules.get().effectiveCore(core).id) + "."
+                        + (burns ? " Burns out after " + left + " of research." : ""));
             }
-            tip.add(why == null ? "Click to switch to your next AI core, or to none. The old one goes back to your cargo." : why);
+            if (lab && core == null) {
+                tip.add("An AI core in a lab burns out after " + fromzero.flotilla.Cores.days(Modules.get().labCoreDays)
+                        + " of research. Once it's been used, you can't get it back.");
+            }
+            tip.add(why != null ? why : used ? "Click twice to throw it out. It's been used, so you can't get it back."
+                    : "Click to switch to your next AI core, or to none. The old one goes back to your cargo.");
             p.tip(x, y, cw, 26f, tip.toArray(new String[0]));
             if (socket) {
                 String none = fromzero.flotilla.ColonyItems.cannotChange(mod);
@@ -817,9 +830,16 @@ public final class ModuleBoard {
         }
     }
 
+    /** 1.4.0 (FZ-126): " Burns out after 62 days of research." for the module whose core it is, or "". */
+    private static String burnText(Frame f, Module holder) {
+        if (holder == null || holder.core == null || !fromzero.flotilla.Cores.burns(f, holder)) return "";
+        return " Burns out after " + fromzero.flotilla.Cores.days(fromzero.flotilla.Cores.daysLeft(holder)) + " of research.";
+    }
+
     /** "Beta Core and Catalytic Core": the AI core and colony item in a module, or "". */
     private static String inside(Module m) {
-        String core = m.core == null ? "" : fromzero.flotilla.Cores.name(m.core);
+        // 1.4.0 (FZ-126): a core that worked in a lab doesn't come back.
+        String core = m.core == null || fromzero.flotilla.Cores.used(m) ? "" : fromzero.flotilla.Cores.name(m.core);
         String item = m.item == null ? "" : fromzero.flotilla.ColonyItems.name(m.item);
         return core.isEmpty() || item.isEmpty() ? core + item : core + " and " + item;
     }
@@ -943,6 +963,13 @@ public final class ModuleBoard {
 
     /** 0.25.0 (FZ-101, Scrap converters): the module in Your modules one right click away from being scrapped. */
     private Module scrapArmed;
+    /** 1.4.0 (FZ-126): the lab whose used AI core is one click away from being thrown out. */
+    private Module coreArmed;
+
+    /** The second click of two on the same used AI core. */
+    boolean confirms(Object action) {
+        return coreArmed != null && ("mcore:" + coreArmed.id).equals(action);
+    }
 
     boolean onPress(int button, float x, float y) {
         if (button == 1) {
@@ -1110,7 +1137,7 @@ public final class ModuleBoard {
         onMouse(p.mouseX(), p.mouseY());
     }
 
-    /** 1.0.2 (FZ-122): Escape lets go of the module in hand (it stays where it was) or of a scrap not yet confirmed. */
+    /** 1.0.2 (FZ-122): Escape lets go of the module in hand (it stays where it was) or of a click not yet confirmed. */
     boolean onEscape() {
         if (dragging) {
             pressed = null;
@@ -1122,10 +1149,11 @@ public final class ModuleBoard {
         return disarm();
     }
 
-    /** Takes back a scrap that waits for its second click, with its message. False when there is none. */
+    /** Takes back a scrap or a used core that waits for its second click, with its message. False when there is none. */
     boolean disarm() {
-        if (scrapArmed == null) return false;
+        if (scrapArmed == null && coreArmed == null) return false;
         scrapArmed = null;
+        coreArmed = null;
         p.say("", Misc.getTextColor());
         return true;
     }
@@ -1225,7 +1253,7 @@ public final class ModuleBoard {
             out.add(Canvas.iconLine(FrameCard.WEIGHT_ICON, Canvas.red(FrameCard.num(m.weight()))));
             if (t.crew > 0) out.add(Canvas.iconLine(FrameCard.EMBARKED_ICON, crewLine(t)));
             // 0.25.1 (FZ-103): a module in Your modules keeps its AI core.
-            if (m.core != null) out.add("AI core: " + fromzero.flotilla.Cores.name(m.core) + ".");
+            if (m.core != null) out.add("AI core: " + fromzero.flotilla.Cores.name(m.core) + "." + burnText(null, m));
             if (m.item != null) out.add("Colony item: " + fromzero.flotilla.ColonyItems.name(m.item) + ".");
             // 0.25.0 (FZ-101, Scrap converters).
             if (fromzero.research.Perks.on("scrapConvert") && !t.rare && State.get().stock().contains(m)) {
@@ -1239,9 +1267,12 @@ public final class ModuleBoard {
             float work = produce ? fromzero.flotilla.Stores.work() * running : 1f;
             boolean lab = Modules.get().family(t.family) != null
                     && Modules.RESEARCH.equals(Modules.get().family(t.family).effect);
-            float shown = produce ? e * Flotilla.coreMakes(f, m) * work
-                    : lab ? e * Flotilla.coreResearch(f, m) * fromzero.flotilla.Stores.work() : e;
-            out.add(Canvas.iconLine(effectIcon(t), Canvas.green(effectLine(t, shown))));
+            float shown = produce ? e * Flotilla.coreMakes(f, m) * work : e;
+            // 1.4.0 (FZ-126): a lab's own research a day, and what its AI core adds.
+            float labOwn = lab ? fromzero.research.Research.labPerDay(f, m, all, fromzero.flotilla.Stores.work()) : 0f;
+            float labCore = lab ? Flotilla.coreResearch(f, m, labOwn) : 0f;
+            out.add(Canvas.iconLine(effectIcon(t), Canvas.green(lab ? "+" + FrameCard.one(labOwn + labCore) + " research a day"
+                    : effectLine(t, shown))));
             if (produce) {
                 float useK = (t.amount > 0f ? e / t.amount : 1f) * Flotilla.coreUses(f, m) * work;
                 for (String[] line : produceLines(t, useK)) out.add(Canvas.iconLine(line[0], line[1]));
@@ -1282,7 +1313,9 @@ public final class ModuleBoard {
                 out.add(core == null ? "There's no AI core in it." : "AI core: " + fromzero.flotilla.Cores.name(core)
                         + (core.equals(m.core) ? "" : " of the Nexus Relay")
                         + (core.equals(works) ? "" : " (works as " + fromzero.flotilla.Cores.name(works) + ")") + ", "
-                        + Canvas.green(fromzero.flotilla.Cores.effectText(t, works)) + ".");
+                        + Canvas.green(lab ? "+" + FrameCard.short1(labCore) + " research a day"
+                                : fromzero.flotilla.Cores.effectText(t, works)) + "."
+                        + burnText(f, lab ? fromzero.flotilla.Rares.coreHolder(f, m) : m));
             }
             // 0.27.0 (FZ-110): the colony item on this frame that works for it.
             Modules.ColonyItem item = fromzero.flotilla.ColonyItems.working(f, m);
@@ -1435,7 +1468,18 @@ public final class ModuleBoard {
             }
         } else if (a.startsWith("mcore:")) {
             Module m = Workshop.find(a.substring(6));
-            if (m != null) {
+            if (m != null && fromzero.flotilla.Cores.used(m)) {
+                // 1.4.0 (FZ-126): it can't go back to the cargo, so the first click only asks.
+                String core = fromzero.flotilla.Cores.name(m.core);
+                if (coreArmed != m) {
+                    coreArmed = m;
+                    p.say("Click it again to throw out the used " + core + ". You won't get it back.", Misc.getHighlightColor());
+                } else {
+                    coreArmed = null;
+                    fromzero.flotilla.Cores.set(m, null);
+                    p.say("You threw out the used " + core + ".", Misc.getHighlightColor());
+                }
+            } else if (m != null) {
                 String now = fromzero.flotilla.Cores.cycle(m);
                 p.say(now == null ? "AI core removed. It's back in your cargo."
                         : fromzero.flotilla.Cores.name(now) + " installed.", Misc.getPositiveHighlightColor());

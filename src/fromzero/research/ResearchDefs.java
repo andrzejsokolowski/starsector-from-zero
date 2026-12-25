@@ -104,7 +104,7 @@ public final class ResearchDefs {
         public int cabinSlots;
         public String bonus;
         public float amount;
-        /** 0.12.0 (FZ-67): an AI core (commodity id) labs and production modules may take from now on. */
+        /** 0.12.0 (FZ-67): an AI core (commodity id) production modules may take from now on (1.4.0: labs always). */
         public String core;
         /** 0.13.0 (FZ-46): fittings (fittings.json ids) frames may take from now on. */
         public final List<String> fittings = new ArrayList<>();

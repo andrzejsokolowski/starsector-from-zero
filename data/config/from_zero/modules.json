@@ -248,12 +248,13 @@
 		"gasGiant": 5, "nebula": 20, "clouds": 10, "abyss": {"volatiles": 15, "organics": 10}, "abyssDays": 30,
 		"most": {"ore": 600, "rare_ore": 250, "volatiles": 50, "organics": 50}
 	},
-	"#cores": "0.12.0 (FZ-67, the author: AI cores go into labs and production modules, from cargo and back when taken out). Each core: research the node that names it first (core in a node's effects); uses and makes multiply a production module's goods, research a lab's points. mod: only with that mod on (Omega Core Everywhere for the Omega core). 0.27.0 (FZ-110, the author: 'the production was really that weak eh? Yeah, make it stronger ... the upgrades like AI cores, colony items'): cores do more for production. 0.27.1 (FZ-110, the author: '1 mil per month at the very end is too insane. I was hoping it would be like ~100k at most'): they save goods, and make only a little more.",
+	"#cores": "0.12.0 (FZ-67, the author: AI cores go into labs and production modules, from cargo and back when taken out). Each core: research the node that names it first (core in a node's effects); uses and makes multiply a production module's goods, research a lab's points. mod: only with that mod on (Omega Core Everywhere for the Omega core). 0.27.0 (FZ-110, the author: 'the production was really that weak eh? Yeah, make it stronger ... the upgrades like AI cores, colony items'): cores do more for production. 0.27.1 (FZ-110, the author: '1 mil per month at the very end is too insane. I was hoping it would be like ~100k at most'): they save goods, and make only a little more. 1.4.0 (FZ-126, the author: 'I want research labs to accept AI cores at the start, but these cores are \"eaten\" after some time. Gamma = +25% Beta +50% Alpha +100% Omega + 500% All burn out after 3 months of research'): labs take every core without research; a core in a lab burns out after labCoreDays days on which research was done. researchMax (the author: 'I dont want to make alpha cores overpowered in research. Maybe a flat research increase is better? +1 for gamma, +3 for beta and +8 for alpha, +20 for omega', then 'Lower of the two'): the most research a day one core adds to a lab.",
+	"labCoreDays": 90,
 	"cores": [
-		{"id": "gamma_core", "uses": 0.85, "makes": 1, "research": 1.1},
-		{"id": "beta_core", "uses": 0.7, "makes": 1.05, "research": 1.2, "storage": 1.25},
-		{"id": "alpha_core", "uses": 0.6, "makes": 1.1, "research": 1.35, "storage": 1.5},
-		{"id": "omega_core", "uses": 0.5, "makes": 1.15, "research": 2, "storage": 2, "storageFlat": 200, "mod": "omega_core_everywhere"}
+		{"id": "gamma_core", "uses": 0.85, "makes": 1, "research": 1.25, "researchMax": 1},
+		{"id": "beta_core", "uses": 0.7, "makes": 1.05, "research": 1.5, "researchMax": 3, "storage": 1.25},
+		{"id": "alpha_core", "uses": 0.6, "makes": 1.1, "research": 2, "researchMax": 8, "storage": 1.5},
+		{"id": "omega_core", "uses": 0.5, "makes": 1.15, "research": 6, "researchMax": 20, "storage": 2, "storageFlat": 200, "mod": "omega_core_everywhere"}
 	],
 	"#colonyItems": "0.27.0 (FZ-110): the colony item a module of these families can hold after Colony item sockets, the one the base game's industry of that kind takes. makes multiplies what every module of those families on the frame makes; two items on a frame count as the better one.",
 	"colonyItems": [

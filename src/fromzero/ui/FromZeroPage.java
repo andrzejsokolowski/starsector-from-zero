@@ -309,7 +309,7 @@ public final class FromZeroPage implements ManagePage {
         protected void onAction(Object action) {
             boolean armable = "sell".equals(action) || "destroy".equals(action);
             if (!(action instanceof Mode) && !armable) armed = null;
-            board.disarm();
+            if (!board.confirms(action)) board.disarm();
             boolean naming = "rename".equals(action) || "rename_save".equals(action)
                     || "rename_cancel".equals(action);
             if (!naming && !"msearch".equals(action) && !"psearch".equals(action)) stopTyping();

@@ -1,3 +1,11 @@
+Version 1.4.0 (2026-12-25)
+- Laboratories take AI cores from the start, without the core integration research. Each core speeds up its lab: Gamma +25% (up to +1 research a day), Beta +50% (up to +3), Alpha +100% (up to +8), and Omega +500% (up to +20) with Omega Core Everywhere.
+- AI cores in laboratories burn out after 90 days of research. Days with an empty research queue don't count. The Modules page shows how many days each core has left.
+- Once an AI core has been used in a laboratory, you can't get it back. Click it twice on the Modules page to throw it out and make room for another one.
+- A core in a Nexus Relay next to a laboratory burns out the same way while the laboratory uses it.
+- The core integration research now only unlocks AI cores in production modules. Cores in production and storage modules don't burn out.
+- Fixed: with Tesseract logic, the AI cores list on the Modules page showed the bonus of the core itself instead of the one it works as.
+
 Version 1.3.0 (2026-12-25)
 - New Midline research, Overcharged Drive Field: base burn +1.
 - The burn you gain from strong frame engines or lose to heavy frames is now added after Sustained Burn, so Sustained Burn only doubles your base burn. With base burn 6 and -1 from weight you now travel at 11 instead of 10. With +2 from engines it's 14 instead of 16.

@@ -18,6 +18,8 @@ public class Module {
     public int rot;
     /** 0.12.0 (FZ-67): the AI core in it (commodity id), or null. Labs and production modules only. */
     public String core;
+    /** 1.4.0 (FZ-126): days of research its AI core has worked in a lab; at 0 it is as good as new. */
+    public int coreDays;
     /** 0.27.0 (FZ-110): the colony item in it (special item id), or null. Production and gathering modules only. */
     public String item;
     /** 0.27.0 (FZ-113): the foreman who built it (their id), or null, and the share more or less it weighs and does. */

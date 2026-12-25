@@ -486,10 +486,13 @@ public final class Flotilla {
         return Math.max(0f, base * strength(f, m));
     }
 
-    /** 0.12.0 (FZ-67): a lab's AI core on its research (1 with none). */
-    public static float coreResearch(Frame f, Module m) {
+    /**
+     * 0.12.0 (FZ-67): the research a day its AI core adds to a lab that makes {@code perDay} without it (0 with none).
+     * 1.4.0 (FZ-126): a share of the lab's own, up to the core's limit.
+     */
+    public static float coreResearch(Frame f, Module m, float perDay) {
         Modules.Core c = Modules.get().effectiveCore(Rares.core(f, m));
-        return c == null ? 1f : c.research;
+        return c == null ? 0f : Math.min(perDay * (c.research - 1f), c.researchMax);
     }
 
     /**
@@ -535,7 +538,7 @@ public final class Flotilla {
                 else if (Modules.CREW.equals(fam.effect)) t.crew += e;
                 else if (Modules.HOUSING.equals(fam.effect)) t.housing += (int) Math.floor(e);
                 else if (Modules.SENSOR.equals(fam.effect)) t.sensor += e;
-                else if (Modules.RESEARCH.equals(fam.effect)) t.research += e * coreResearch(f, m);
+                else if (Modules.RESEARCH.equals(fam.effect)) t.research += e;
                 else if (Modules.STORES.equals(fam.effect)) t.stores += e;
                 else if (Modules.TRADE.equals(fam.effect)) t.trade += e;
                 else if (Modules.STABILITY.equals(fam.effect)) t.stability += e;

@@ -1692,15 +1692,44 @@ public final class RuntimeCheck {
                 fromzero.flotilla.Cores.effectText(mods.type("refinery"), "alpha_core"));
         expect("core text: omega", "uses half the goods, makes 15% more",
                 fromzero.flotilla.Cores.effectText(mods.type("refinery"), "omega_core"));
-        expect("core text: a lab", "+35% research", fromzero.flotilla.Cores.effectText(mods.type("small_lab"), "alpha_core"));
+        expect("core text: a lab", "+100% research, up to +8 a day", fromzero.flotilla.Cores.effectText(mods.type("small_lab"), "alpha_core"));
         expect("labs and production take cores", true, mods.takesCore(mods.type("small_lab"))
                 && mods.takesCore(mods.type("supply_forge")) && !mods.takesCore(mods.type("small_hauler")));
-        // A lab's research with a beta core: +20%.
+        // A lab's research with each core (1.4.0, FZ-126: +25%, +50%, +100%, +500%, at most +1, +3, +8, +20 a day).
         Frame labs = frame("pl", "crate");
         put(labs, "small_lab", 1, 0, 0, 0);
-        float plain = fromzero.flotilla.Flotilla.totals(list(labs)).research;
-        labs.modules().get(0).core = "beta_core";
-        expect("beta core: +20% research", plain * 1.2f, fromzero.flotilla.Flotilla.totals(list(labs)).research);
+        float plain = fromzero.research.Research.pointsPerDay(list(labs), 1f);
+        expect("a small lab without a core: 3 a day", 3f, plain);
+        fromzero.flotilla.Module one = labs.modules().get(0);
+        String[] ids = {"gamma_core", "beta_core", "alpha_core", "omega_core"};
+        float[] times = {1.25f, 1.5f, 2f, 6f};
+        float[] most = {1f, 3f, 8f, 20f};
+        for (int i = 0; i < ids.length; i++) {
+            one.core = ids[i];
+            expect("a small lab with a " + ids[i], plain * times[i], fromzero.research.Research.pointsPerDay(list(labs), 1f));
+            expect("the most a " + ids[i] + " adds", most[i], fromzero.flotilla.Flotilla.coreResearch(labs, one, 22f));
+        }
+        fromzero.research.Research.testDone = new ArrayList<>();
+        expect("labs take every core without research", 4, fromzero.flotilla.Cores.allowed(one).size());
+        expect("production modules need the research", 0, fromzero.flotilla.Cores.allowed(ref).size());
+        // They burn out after 90 days of research, and only a lab at work uses its core up.
+        expect("a new core can be taken back", false, fromzero.flotilla.Cores.used(one));
+        for (int i = 0; i < 89; i++) fromzero.flotilla.Cores.burn(list(labs));
+        expect("day 89: still there", "omega_core", one.core);
+        expect("day 89: one day left", 1, fromzero.flotilla.Cores.daysLeft(one));
+        expect("day 89: it can't be taken back", true, fromzero.flotilla.Cores.used(one));
+        expect("day 90: one core burned out", 1, fromzero.flotilla.Cores.burn(list(labs)).size());
+        expect("day 90: gone", null, one.core);
+        expect("day 90: plain research again", plain, fromzero.research.Research.pointsPerDay(list(labs), 1f));
+        one.core = "gamma_core";
+        expect("the next core starts fresh", 90, fromzero.flotilla.Cores.daysLeft(one));
+        int crew = one.assigned;
+        one.assigned = 0;
+        fromzero.flotilla.Cores.burn(list(labs));
+        expect("a lab with no crew keeps its core as it is", 0, one.coreDays);
+        one.assigned = crew;
+        fromzero.flotilla.Cores.burn(raft);
+        expect("cores in production modules don't burn out", 0, ref.coreDays);
         ref.core = null;
         // 0.27.0 (FZ-110): the production research, colony items, and both on two refineries side by side.
         stock.put("ore", 1000f);
@@ -2179,8 +2208,13 @@ public final class RuntimeCheck {
         relay.core = "beta_core";
         expect("Nexus Relay: the touching lab works with its core", "beta_core", fromzero.flotilla.Rares.core(f, near));
         expect("Nexus Relay: not away from it", null, fromzero.flotilla.Rares.core(f, far));
-        expect("Nexus Relay: more research", true, fromzero.flotilla.Flotilla.coreResearch(f, near) > 1f);
+        expect("Nexus Relay: more research", true, fromzero.flotilla.Flotilla.coreResearch(f, near, 3f) > 0f);
+        fromzero.flotilla.Cores.burn(list(f));
+        expect("Nexus Relay: a lab uses up its core", 1, relay.coreDays);
+        expect("Nexus Relay: its core burns out next to a lab", true, fromzero.flotilla.Cores.burns(f, relay));
         near.core = "alpha_core";
+        fromzero.flotilla.Cores.burn(list(f));
+        expect("Nexus Relay: not while the lab's own core is better", 1, relay.coreDays);
         expect("Nexus Relay: the better core counts", "alpha_core", fromzero.flotilla.Rares.core(f, near));
         near.core = "gamma_core";
         expect("Nexus Relay: also over a worse one", "beta_core", fromzero.flotilla.Rares.core(f, near));

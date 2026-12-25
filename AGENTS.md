@@ -1153,3 +1153,16 @@ and not disturb the base burn ... sustained burn which now does 6x2 = 12 -1 = 11
 - Go Dark and moving slowly go by the slowest ship, so by half the base burn. Silent drive still gives the ships twice the whole
   burn, extra burn included, and the flat bonus is off meanwhile.
 - `f_burn` (Midline) and `f_abyss` (Shrouded) are base burn +1 each and share a row.
+
+1.4.0 (FZ-126, the author: "I want research labs to accept AI cores at the start, but these cores are "eaten" after some time ... All
+burn out after 3 months of research", then "I dont want to make alpha cores overpowered in research" and "Lower of the two"):
+
+- Labs take every core without research (`Cores.allowed(Module)`); core integration nodes are for production modules only.
+- modules.json cores: `research` (a share of what the lab makes a day with every other bonus) and `researchMax` (the most research a day
+  one core adds); the lower one counts. `Research.labPerDay` is a lab without its core, `Flotilla.coreResearch` what the core adds.
+  `Totals.research` leaves the cores out; use `Research.pointsPerDay` for the real number.
+- `Module.coreDays` (save): days of research the core has worked. `Cores.burn` runs once a day from `Research.daily`, only when something
+  in the queue got points and only for labs that make research; at `labCoreDays` (90) the core is gone, with a campaign message.
+- A used core (`Cores.used`) never goes back to the cargo, or it would be as good as new: `Cores.set` and scrapping drop it, and the
+  Modules page asks for a second click (`ModuleBoard.coreArmed`).
+- A Nexus Relay's core that works in a lab wears down too (`Rares.coreHolder`), one day however many labs use it.
