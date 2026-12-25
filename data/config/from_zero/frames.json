@@ -66,11 +66,12 @@
 		]
 	},
 	"#grid": "Cells on the picture, in pixels of the picture drawn 384 tall: cell is a cell's side, each bay its top left corner, columns and rows, and an optional mask (# a cell, . none).",
-	"#models": "0.19.0 (FZ-87, FZ-90, FZ-91): three frames per tier, each in its tier's look: two frames and a plus frame (plus: true, shown as III+), an upgraded one unlocked by the next tier's research node, never sold by merchants. Grids are one cell size per frame.",
+	"#models": "0.19.0 (FZ-87, FZ-90, FZ-91): three frames per tier, each in its tier's look: two frames and a plus frame (plus: true, shown as III+), an upgraded one unlocked by the next tier's research node. Grids are one cell size per frame.",
 	"#unique": "0.28.0 (FZ-106, the author: 'I do want the unique frames'): a model with unique exists once a campaign, adrift under guard; it is never sold, ordered or researched. rule (Uniques), guard (Guards), place (Uniques.place), amount (the rule's number: a share or cells a month), start (cells open at first). desc says what the rule does.",
 	"models": [
 		{"id": "raft", "name": "Raft", "tier": 1, "price": 25000, "art": "raft",
-			"grades": {"weight": "D", "fuel": "E", "stealth": "C", "maintenance": "C", "engines": "E"},
+			"#stealth": "1.5.0 (FZ-129, the author: 'the raft... suuuucks ... maybe giving it a smaller stealth profile would be better?'): C before.",
+			"grades": {"weight": "D", "fuel": "E", "stealth": "A", "maintenance": "C", "engines": "E"},
 			"grid": {"cell": 35.77, "bays": [
 				{"x": 12.7, "y": 140.5, "cols": 2, "rows": 3},
 				{"x": 156.7, "y": 140.5, "cols": 2, "rows": 3}]}},
@@ -268,9 +269,8 @@
 	],
 	"shop": {
 		"refreshDays": 60,
-		"baseListings": 3,
 		"minSize": 4,
-		"#maxTier": "0.19.0 (FZ-91, the author: normal merchants sell up to tier 3, tier 4 only on AI-allowed markets like Tri-Tachyon's, anything above player made): aiMarketTier on markets where AI cores are legal, if maxTierBySize already gives 3. Plus frames are never sold.",
+		"#maxTier": "0.19.0 (FZ-91, the author: normal merchants sell up to tier 3, tier 4 only on AI-allowed markets like Tri-Tachyon's, anything above player made): aiMarketTier on markets where AI cores are legal, if maxTierBySize already gives 3. 1.5.0 (FZ-128, the author: 'I want them to sell + frames ... It's possible to never find a crate, only rafts'): a merchant has one of every frame up to their top tier, + frames too.",
 		"maxTierBySize": {"4": 2, "5": 3},
 		"aiMarketTier": 4,
 		"traitPriceStep": 0.15,

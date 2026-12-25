@@ -233,14 +233,19 @@ public final class Research {
             }
             if (!e.frames.isEmpty()) {
                 List<String> names = new ArrayList<>();
+                List<String> sold = new ArrayList<>();
                 for (String id : e.frames) {
                     fromzero.frames.Catalog.Model m = fromzero.frames.Catalog.get().models.get(id);
                     names.add(m == null ? id : "Tier " + fromzero.frames.Catalog.tierName(m) + " " + m.name);
+                    if (fromzero.frames.Catalog.get().sold(m)) sold.add("the " + m.name);
                 }
                 // 0.23.0 (the author: "research doesn't unlock buying them? ... We need to lock them behind research
                 // as well"): it unlocks buying them from merchants and building them in your colonies' yards.
-                out.add("Unlock: " + String.join(", ", names) + ". You can buy them from frame merchants and build them at"
-                        + " your colonies.");
+                // 1.5.0 (FZ-128): only what merchants really sell.
+                String where = sold.size() == names.size() ? "You can buy them from frame merchants and build them at your colonies."
+                        : sold.isEmpty() ? "You can build them at your colonies."
+                        : "You can build them at your colonies, and some frame merchants sell " + String.join(" and ", sold) + ".";
+                out.add("Unlock: " + String.join(", ", names) + ". " + where);
             }
             for (String id : e.fittings) {
                 fromzero.flotilla.Upgrades.Fitting f = null;

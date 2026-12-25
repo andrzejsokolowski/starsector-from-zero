@@ -566,7 +566,7 @@ it"):
 - Frame tier = research tier, and each frame wears that tier's look: I low tech, II midline, III high tech, IV Remnant,
   V Threat, VI Shrouded, VII Omega (research tiers: Shrouded is the 6th, Omega the 7th and last, "almost exactly 4
   tesseracts on the map"). Three frames a tier: two and a plus frame (`plus: true`, `Catalog.tierName` writes III+), an
-  upgraded one unlocked by the NEXT tier's "Tier N frames" node, never sold. 20 frames: Raft, Crate, Spindle (I+); Barge,
+  upgraded one unlocked by the NEXT tier's "Tier N frames" node (sold since 1.5.0). 20 frames: Raft, Crate, Spindle (I+); Barge,
   Trellis, Caravel (II+); Hulk, Clipper, Galleon (III+); Carrack, Longhaul (4x16), Bulwark (IV+); Ark, Cradle, Reliquary
   (V+); Leviathan, Maw, Chimera (VI+); Argosy, Trident. The Argosy is the ultimate frame: 224 cells, S/A/A/S/S+, engines
   over weight 5.0 empty.
@@ -576,7 +576,7 @@ it"):
   `art-source/frames/<id>_fz87_master.jpg`.
 - Shop: merchants sell tiers I to III (`maxTierBySize`), tier IV (`aiMarketTier`) only where AI cores are not illegal
   (`Merchants.aiCoresLegal`: independents, pirates and free ports such as Tri-Tachyon's Eochu Bres and Tibicena; Culann
-  bans them). Plus frames are never listed.
+  bans them). Plus frames are listed since 1.5.0.
 - Orders: a tier with `"credits": false` (V to VII) takes no credits, only materials: Threat Processing Units (V),
   Shrouded Substrate (VI), Fractal Fragments (VII). The drive bubble has steps to VI and VII; yards order up to VII.
 - Fractal Fragment (`fz_fractal_fragment`, data/campaign/commodities.csv, `nonecon`, icon
@@ -1173,3 +1173,14 @@ burn out after 3 months of research", then "I dont want to make alpha cores over
   they were. The rarity weights stay. Landlordsector got the same cut for its own furniture.
 - FZ-126, the author: "Just a notification "{} ai core has burned out" and it's auto-removed from the module": `Cores.burn` returns the
   ids that burned out, `Cores.burnedTexts` makes one line for each kind of core.
+
+1.5.0:
+
+- FZ-128, the author: "I want them to sell + frames ... I want frame merchants to have a bigger selection of frames - It's possible to never
+  find a crate, only rafts": `Merchants.stock` lists one of every frame up to `maxTier(market)`, + frames too, unique ones never. No more
+  random count (`baseListings` is gone). `Shop.everyFrame` (save) is false in older saves: `Merchants.update` adds the missing frames
+  at once and keeps the first listing of each model.
+- `FrameShop` rows are two lines high when 12 rows don't fit (1920x1080 at the game's default UI scale).
+- `Catalog.sold(model)`: whether any merchant sells it; the frame research text (`Research.effectLines`) uses it.
+- FZ-129, the author: "the raft... suuuucks ... maybe giving it a smaller stealth profile would be better?": Raft Stealth C to A. A second
+  exception to "no tier I or II frame above C", next to the Spindle.

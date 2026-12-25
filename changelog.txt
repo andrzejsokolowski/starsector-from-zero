@@ -1,3 +1,9 @@
+Version 1.5.0 (2026-12-25)
+- Frame merchants now sell + frames too, once you've researched them: I+ and II+ at every frame merchant, III+ on markets of size 5 or more, and IV+ on those where AI cores are legal.
+- Every frame merchant now has one of each frame they can sell: 6 on markets of size 4, 9 on larger ones, and 12 on larger ones where AI cores are legal. You no longer have to search for a Crate. In a running campaign the new frames arrive as soon as you load it.
+- Raft: Stealth A (was C). Its sensor profile is 45 (was 60), half of the Crate's. Rafts you already own change too.
+- Fixed: the research for new frames said that merchants sell them, even when no merchant does.
+
 Version 1.4.1 (2026-12-25)
 - Cabin furniture is 60% rarer in markets, salvage and battle loot.
 - Shorter message when an AI core in a laboratory burns out, for example "Alpha AI core has burned out." The core still leaves the laboratory by itself.

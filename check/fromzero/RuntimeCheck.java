@@ -49,6 +49,7 @@ public final class RuntimeCheck {
         checkMerchantModules();
         checkCabin();
         checkResearch();
+        checkFrameTexts();
         checkCaptains();
         checkUpgrades();
         checkCommerce();
@@ -193,6 +194,34 @@ public final class RuntimeCheck {
         expect("the Spindle is tier I+", "I+", Catalog.tierName(c.model("spindle")));
         for (int t = 1; t <= 7; t++) expect("tier " + t + " orders cost credits", t <= 4, c.tier(t).credits);
         expect("AI-core markets sell tier IV", 4, c.shopAiMarketTier);
+        // 1.5.0 (FZ-128): merchants have one of every frame up to their top tier, + frames too, never a unique one.
+        String[] stock = {"", "", "raft crate spindle barge trellis caravel", " hulk clipper galleon", " carrack longhaul bulwark"};
+        stock[3] = stock[2] + stock[3];
+        stock[4] = stock[3] + stock[4];
+        for (int top = 2; top <= 4; top++) {
+            Shop shop = new Shop();
+            fromzero.shop.Merchants.stock(shop, top, new Random(top));
+            expect("for sale up to tier " + top, new java.util.TreeSet<>(Arrays.asList(stock[top].split(" "))).toString(),
+                    new java.util.TreeSet<>(shop.listings().stream().map(x -> x.model)
+                            .collect(java.util.stream.Collectors.toList())).toString());
+            expect("one of each up to tier " + top, stock[top].split(" ").length, shop.listings().size());
+        }
+        // A merchant from an older save keeps what they have, and gets the rest.
+        Shop older = new Shop();
+        for (int i = 0; i < 3; i++) {
+            Shop.Listing l = new Shop.Listing();
+            l.model = "raft";
+            l.price = 100f + i;
+            older.listings().add(l);
+        }
+        expect("an older save's merchant lacks frames", false, older.everyFrame);
+        fromzero.shop.Merchants.stock(older, 2, new Random(1));
+        expect("three Rafts become six frames", 6, older.listings().size());
+        expect("the first Raft stays", 100f, older.listings().get(0).price);
+        expect("and it's done once", true, older.everyFrame);
+        expect("the Bulwark is sold", true, c.sold(c.model("bulwark")));
+        expect("the Ark isn't", false, c.sold(c.model("ark")));
+        expect("the Stowaway isn't", false, c.sold(c.model("stowaway")));
         // 0.19.1 (FZ-91 Changes): fragments by fleet points for every Omega-type ship, modded ones too.
         expect("a Tesseract (40 points) drops 27 Fractal Fragments", 27, fromzero.frames.Fragments.amount(40f));
         expect("a Facet (20 points) drops 13", 13, fromzero.frames.Fragments.amount(20f));
@@ -297,7 +326,9 @@ public final class RuntimeCheck {
             for (String p : c.properties.keySet()) {
                 int g = m.grade(p);
                 // 0.22.0: the Spindle's stealth and the Cradle are the author's exceptions (see above).
-                boolean exception = m.id.equals("cradle") || (m.id.equals("spindle") && Catalog.STEALTH.equals(p));
+                // 1.5.0 (FZ-129): and the Raft's stealth.
+                boolean exception = m.id.equals("cradle")
+                        || (Arrays.asList("spindle", "raft").contains(m.id) && Catalog.STEALTH.equals(p));
                 if (exception) continue;
                 if (m.tier <= 2 && !Catalog.MAINTENANCE.equals(p)) expect(m.id + " " + p + " at most C", true, g <= 3);
                 // 0.19.0: tiers I to IV stay at B or under.
@@ -758,7 +789,7 @@ public final class RuntimeCheck {
         float arkProfile = fromzero.flotilla.Flotilla.profile(frame("ta", "ark"));
         fromzero.research.Research.testDone = new ArrayList<>(Arrays.asList("f_camo"));
         expect("Threat camouflage: an owned Barge E to A", bargeStealth + 4, barge.grade(Catalog.STEALTH));
-        expect("the Raft C to S+", Catalog.MAX_GRADE, Frame.grade(cat.model("raft"), null, null, Catalog.STEALTH));
+        expect("the Raft to S+", Catalog.MAX_GRADE, Frame.grade(cat.model("raft"), null, null, Catalog.STEALTH));
         expect("a Hulk keeps its grade", cat.model("hulk").grade(Catalog.STEALTH),
                 Frame.grade(cat.model("hulk"), null, null, Catalog.STEALTH));
         expect("the Barge's profile drops", true, fromzero.flotilla.Flotilla.profile(barge) < bargeProfile);
@@ -2578,6 +2609,18 @@ public final class RuntimeCheck {
         expect("Dell: a quarter of the metals back", "{metals=100.0}", fromzero.flotilla.Workshop.refund(paid, dell.fab).toString());
         expect("Varro: the rare metals back", "{rare_metals=40.0}", fromzero.flotilla.Workshop.refund(paid, varro.fab).toString());
         expect("Ione carries over with New Game Plus", true, fromzero.yard.Foremen.def("fw_ancyra").ngpCarry);
+    }
+
+    /** 1.5.0 (FZ-128): the frame research says only what is true about buying. */
+    private static void checkFrameTexts() {
+        String[][] says = {{"h_trellis", "You can buy them from frame merchants and build them at your colonies."},
+            {"h_t4", "You can buy them from frame merchants and build them at your colonies."},
+            {"h_t5", "You can build them at your colonies, and some frame merchants sell the Bulwark."},
+            {"h_t7", "You can build them at your colonies."}};
+        for (String[] s : says) {
+            String line = fromzero.research.Research.effectLines(fromzero.research.ResearchDefs.get().node(s[0])).get(0);
+            expect(s[0] + " says where its frames come from: " + line, true, line.endsWith(". " + s[1]));
+        }
     }
 
     /** 1.2.0 (FZ-125): how many modules the merchants sell, which, and for how much. */

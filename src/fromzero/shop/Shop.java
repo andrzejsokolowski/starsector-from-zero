@@ -15,6 +15,8 @@ public class Shop {
     /** When the listings were last rolled (campaign clock). 0 means never. */
     public long rolledAt;
     public List<Listing> listings;
+    /** 1.5.0 (FZ-128): the listings hold one of every frame; false in older saves, whose merchants get the missing ones. */
+    public boolean everyFrame;
 
     public List<Listing> listings() {
         if (listings == null) listings = new ArrayList<>();

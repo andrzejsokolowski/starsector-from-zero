@@ -112,28 +112,34 @@ public final class FrameShop extends Canvas implements CustomVisualDialogDelegat
             return;
         }
         selected = Math.max(0, Math.min(selected, list.size() - 1));
+        // 1.5.0 (FZ-128): up to 12 frames; on a low screen the rows are two lines high, not three.
+        float rowH = Math.min(ROW_H, (height - y - 40f) / list.size() - 4f);
+        boolean low = rowH < 58f;
+        float top = low ? Math.max(2f, (rowH - 36f) / 2f) : 6f;
+        float icon = low ? 18f : 24f;
         for (int i = 0; i < list.size(); i++) {
             Shop.Listing l = list.get(i);
             Catalog.Model m = Catalog.get().model(l.model);
             if (m == null) continue;
-            float ry = y + i * (ROW_H + 4f);
-            toggle("pick:" + i, "", M, ry, LIST_W, ROW_H, i == selected);
-            text("Tier " + fromzero.frames.Catalog.tierName(m) + " " + m.name, GOLD, M + 10f, ry + 6f, LIST_W - 20f);
-            text(Misc.getDGSCredits(l.price), M + 10f, ry + 24f, LIST_W - 20f);
+            float ry = y + i * (rowH + 4f);
+            toggle("pick:" + i, "", M, ry, LIST_W, rowH, i == selected);
+            text("Tier " + fromzero.frames.Catalog.tierName(m) + " " + m.name, GOLD, M + 10f, ry + top, LIST_W - 20f);
+            text(Misc.getDGSCredits(l.price), M + 10f, ry + top + 18f, LIST_W - 20f);
             // 0.9.2 (FZ-60): the traits as icons, like Landlordsector's homes; their names on hover.
             float tx = M + LIST_W - 10f;
             int shown = 0;
             for (int k = l.traits().size() - 1; k >= 0; k--) {
                 Catalog.Trait t = Catalog.get().trait(l.traits().get(k));
                 if (t == null) continue;
-                tx -= 26f;
-                FrameCard.traitIcon(this, t, tx, ry + 22f, 24f);
+                tx -= icon + 2f;
+                FrameCard.traitIcon(this, t, tx, low ? ry + top - 1f : ry + 22f, icon);
                 shown++;
             }
             // 0.23.0: frames your research does not cover yet are listed, taped off.
             if (Merchants.locked(m) != null) {
-                text("Unable to operate yet", new Color(242, 196, 24), M + 10f, ry + 40f, LIST_W - 20f);
-            } else if (shown == 0) {
+                float lx = low ? M + 120f : M + 10f;
+                text("Unable to operate yet", new Color(242, 196, 24), lx, low ? ry + top + 18f : ry + 40f, M + LIST_W - 10f - lx);
+            } else if (shown == 0 && !low) {
                 text("No traits", Misc.getGrayColor(), M + 10f, ry + 40f, LIST_W - 20f);
             }
         }

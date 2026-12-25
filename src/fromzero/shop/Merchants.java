@@ -36,7 +36,6 @@ public final class Merchants {
 
     public static final String MERCHANT_FLAG = "$fz_frameMerchant";
     public static final String MERCHANT_POST = "fz_frame_merchant";
-    private static final int MAX_LISTINGS = 6;
     private static final Logger LOG = Global.getLogger(Merchants.class);
 
     private Merchants() {
@@ -115,9 +114,14 @@ public final class Merchants {
             }
             float age = s.rolledAt == 0L ? Float.MAX_VALUE
                     : Global.getSector().getClock().getElapsedDaysSince(s.rolledAt);
-            if (age >= Catalog.get().shopRefreshDays) roll(s, m, random);
+            if (age >= Catalog.get().shopRefreshDays) {
+                roll(s, m, random);
+                continue;
+            }
+            // 1.5.0 (FZ-128): a save from before merchants had one of every frame.
+            if (!s.everyFrame) stock(s, maxTier(m), random);
             // 1.2.0 (FZ-125): a save from before modules were sold, or a new game before the first blueprints.
-            else if (s.modules == null) rollModules(s, m, random);
+            if (s.modules == null) rollModules(s, m, random);
         }
 
     }
@@ -180,26 +184,37 @@ public final class Merchants {
 
     // ---- Listings ----
 
-    /** New frames for sale: 3 on a size 4 market, one more per size, at most 6, lower tiers more often. */
+    /** New frames and modules for sale. */
     public static void roll(Shop s, MarketAPI m, Random random) {
-        Catalog c = Catalog.get();
         s.listings().clear();
-        int count = Math.min(MAX_LISTINGS, c.shopBaseListings + Math.max(0, m.getSize() - c.shopMinSize));
-        int top = maxTier(m);
-        for (int i = 0; i < count; i++) {
-            int tier = pickTier(top, random);
-            List<Catalog.Model> models = c.modelsOfTier(tier);
-            models.removeIf(x -> x.plus);   // 0.19.0: plus frames are never sold
-            if (models.isEmpty()) continue;
-            Catalog.Model model = models.get(random.nextInt(models.size()));
-            Shop.Listing l = new Shop.Listing();
-            l.model = model.id;
-            l.traits = Frames.rollTraits(random);
-            l.price = price(model, l.traits);
-            s.listings().add(l);
-        }
+        stock(s, maxTier(m), random);
         s.rolledAt = Global.getSector().getClock().getTimestamp();
         rollModules(s, m, random);
+    }
+
+    /**
+     * 1.5.0 (FZ-128, the author: "I want them to sell + frames ... I want frame merchants to have a bigger selection of
+     * frames - It's possible to never find a crate, only rafts"): one of every frame up to the merchant's top tier, + frames
+     * too, each with its own traits. A frame that is for sale already stays; a second one of the same model goes.
+     */
+    public static void stock(Shop s, int top, Random random) {
+        Catalog c = Catalog.get();
+        List<Shop.Listing> before = new ArrayList<>(s.listings());
+        s.listings().clear();
+        for (int tier = 1; tier <= top; tier++) {
+            for (Catalog.Model model : c.modelsOfTier(tier)) {
+                Shop.Listing l = null;
+                for (Shop.Listing old : before) if (l == null && model.id.equals(old.model)) l = old;
+                if (l == null) {
+                    l = new Shop.Listing();
+                    l.model = model.id;
+                    l.traits = Frames.rollTraits(random);
+                    l.price = price(model, l.traits);
+                }
+                s.listings().add(l);
+            }
+        }
+        s.everyFrame = true;
     }
 
     // ---- 1.2.0 (FZ-125): modules ----
@@ -283,18 +298,6 @@ public final class Merchants {
         if (l.type() == null || !s.modules().contains(l) || !cost(l).pay(GamePlayer.INSTANCE)) return null;
         s.modules().remove(l);
         return fromzero.flotilla.Workshop.give(l.type);
-    }
-
-    /** Tier 1 is picked {@code top} times as often as the top tier. */
-    private static int pickTier(int top, Random random) {
-        int total = 0;
-        for (int t = 1; t <= top; t++) total += top - t + 1;
-        int r = random.nextInt(total);
-        for (int t = 1; t <= top; t++) {
-            r -= top - t + 1;
-            if (r < 0) return t;
-        }
-        return 1;
     }
 
     public static float price(Catalog.Model model, List<String> traits) {

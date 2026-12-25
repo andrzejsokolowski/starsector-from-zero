@@ -141,7 +141,6 @@ public final class Catalog {
 
     // Shop
     public float shopRefreshDays;
-    public int shopBaseListings;
     public int shopMinSize;
     public final Map<Integer, Integer> shopMaxTierBySize = new HashMap<>();
     /** 0.19.0 (FZ-91): the top tier on markets where AI cores are legal (Tri-Tachyon and the like), 0 for none. */
@@ -251,6 +250,13 @@ public final class Catalog {
         return out;
     }
 
+    /** 1.5.0 (FZ-128): whether some frame merchant sells this model: every frame up to their top tier, but no unique one. */
+    public boolean sold(Model m) {
+        int top = shopAiMarketTier;
+        for (int t : shopMaxTierBySize.values()) top = Math.max(top, t);
+        return m != null && m.unique == null && m.tier <= top;
+    }
+
     public int maxTier() {
         int max = 0;
         for (Integer t : tiers.keySet()) max = Math.max(max, t);
@@ -340,7 +346,6 @@ public final class Catalog {
 
         JSONObject shop = frames.getJSONObject("shop");
         c.shopRefreshDays = (float) shop.getDouble("refreshDays");
-        c.shopBaseListings = shop.getInt("baseListings");
         c.shopMinSize = shop.getInt("minSize");
         JSONObject bySize = shop.getJSONObject("maxTierBySize");
         for (java.util.Iterator<?> it = bySize.keys(); it.hasNext(); ) {
