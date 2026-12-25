@@ -1720,6 +1720,8 @@ public final class RuntimeCheck {
         expect("day 89: it can't be taken back", true, fromzero.flotilla.Cores.used(one));
         expect("day 90: one core burned out", 1, fromzero.flotilla.Cores.burn(list(labs)).size());
         expect("day 90: gone", null, one.core);
+        expect("one message for each kind of core that burned out", 2, fromzero.flotilla.Cores.burnedTexts(
+                list("alpha_core", "gamma_core", "alpha_core")).size());
         expect("day 90: plain research again", plain, fromzero.research.Research.pointsPerDay(list(labs), 1f));
         one.core = "gamma_core";
         expect("the next core starts fresh", 90, fromzero.flotilla.Cores.daysLeft(one));

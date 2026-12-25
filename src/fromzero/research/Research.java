@@ -507,9 +507,7 @@ public final class Research {
         if (extra > 0f && second != null) worked |= parallel(second, extra);
         // 1.4.0 (FZ-126): the AI cores in the labs burn out, but only on days with something to research.
         if (!worked) return;
-        List<String> burned = fromzero.flotilla.Cores.burn(Frames.owned());
-        if (burned.size() == 1) message(burned.get(0));
-        else if (!burned.isEmpty()) message(burned.size() + " AI cores in your labs burned out.");
+        for (String text : fromzero.flotilla.Cores.burnedTexts(fromzero.flotilla.Cores.burn(Frames.owned()))) message(text);
     }
 
     /** Parallel scheduling: points for an entry that is not first, if it can be worked on now. False when it can't. */

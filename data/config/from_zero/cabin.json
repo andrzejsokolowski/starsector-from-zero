@@ -32,13 +32,14 @@
 		"seat": "Seat",
 		"appliance": "Appliance"
 	},
+	"#finds": "1.4.1 (FZ-127, the author: 'Make furniture less common ... Cut the drop rates by 60%'): the four chances are 40% of what they were (0.35, 0.05, 0.25, 0.2). marketChance is for a size 4 market, once every marketDays.",
 	"finds": {
 		"marketDays": 30,
 		"marketMinSize": 3,
-		"marketChance": 0.35,
-		"marketChancePerSize": 0.05,
-		"salvageChance": 0.25,
-		"battleChance": 0.2,
+		"marketChance": 0.14,
+		"marketChancePerSize": 0.02,
+		"salvageChance": 0.1,
+		"battleChance": 0.08,
 		"market": {"common": 3, "uncommon": 1.5, "rare": 0.5},
 		"salvage": {"common": 1, "uncommon": 2, "rare": 1.5, "exceptional": 0.6},
 		"battle": {"common": 2, "uncommon": 2, "rare": 1, "exceptional": 0.3}

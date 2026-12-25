@@ -1,3 +1,7 @@
+Version 1.4.1 (2026-12-25)
+- Cabin furniture is 60% rarer in markets, salvage and battle loot.
+- Shorter message when an AI core in a laboratory burns out, for example "Alpha AI core has burned out." The core still leaves the laboratory by itself.
+
 Version 1.4.0 (2026-12-25)
 - Laboratories take AI cores from the start, without the core integration research. Each core speeds up its lab: Gamma +25% (up to +1 research a day), Beta +50% (up to +3), Alpha +100% (up to +8), and Omega +500% (up to +20) with Omega Core Everywhere.
 - AI cores in laboratories burn out after 90 days of research. Days with an empty research queue don't count. The Modules page shows how many days each core has left.

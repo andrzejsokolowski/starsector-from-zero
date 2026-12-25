@@ -1166,3 +1166,10 @@ burn out after 3 months of research", then "I dont want to make alpha cores over
 - A used core (`Cores.used`) never goes back to the cargo, or it would be as good as new: `Cores.set` and scrapping drop it, and the
   Modules page asks for a second click (`ModuleBoard.coreArmed`).
 - A Nexus Relay's core that works in a lab wears down too (`Rares.coreHolder`), one day however many labs use it.
+
+1.4.1:
+
+- FZ-127, the author: "Make furniture less common ... Cut the drop rates by 60%": the four chances in cabin.json `finds` are 40% of what
+  they were. The rarity weights stay. Landlordsector got the same cut for its own furniture.
+- FZ-126, the author: "Just a notification "{} ai core has burned out" and it's auto-removed from the module": `Cores.burn` returns the
+  ids that burned out, `Cores.burnedTexts` makes one line for each kind of core.

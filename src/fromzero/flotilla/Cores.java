@@ -131,7 +131,10 @@ public final class Cores {
         return n + (n == 1 ? " day" : " days");
     }
 
-    /** One day of research: each core that worked in a lab is a day older. Returns what burned out, for the message. */
+    /**
+     * One day of research: each core that worked in a lab is a day older, and leaves the module when it burns out. Returns
+     * the ids of the cores that burned out, for {@link #burnedTexts}.
+     */
     public static List<String> burn(List<Frame> frames) {
         List<String> out = new ArrayList<>();
         for (Frame f : frames) {
@@ -144,10 +147,24 @@ public final class Cores {
             for (Module m : worked) {
                 m.coreDays++;
                 if (m.coreDays < Modules.get().labCoreDays) continue;
-                out.add("The " + name(m.core) + " in the " + m.type().name + " on " + f.name + " burned out.");
+                out.add(m.core);
                 m.core = null;
                 m.coreDays = 0;
             }
+        }
+        return out;
+    }
+
+    /**
+     * 1.4.1 (the author: "Just a notification "{} ai core has burned out" and it's auto-removed"): one line for each kind of
+     * core, "Alpha AI core has burned out." or "3 Alpha AI cores have burned out."
+     */
+    public static List<String> burnedTexts(List<String> burned) {
+        List<String> out = new ArrayList<>();
+        for (String id : new LinkedHashSet<>(burned)) {
+            int n = java.util.Collections.frequency(burned, id);
+            String kind = name(id).replaceFirst(" Core$", "");
+            out.add(n == 1 ? kind + " AI core has burned out." : n + " " + kind + " AI cores have burned out.");
         }
         return out;
     }
