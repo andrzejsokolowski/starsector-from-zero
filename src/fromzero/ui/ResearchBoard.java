@@ -95,8 +95,12 @@ final class ResearchBoard {
             p.button("rup:" + i, "^", ix + iw - 56f, y + 8f, 24f, 24f, i > 0 && stays == null);
             p.tip(ix + iw - 56f, y + 8f, 24f, 24f, stays == null ? ModuleBoard.UP_TIP : new String[] {stays});
             p.button("rcancel:" + i, "x", ix + iw - 28f, y + 8f, 24f, 24f, true);
-            p.tip(ix + iw - 28f, y + 8f, 24f, 24f, j.progress <= 0f ? "Cancel it and get back everything you paid."
-                    : "Cancel it. You'll lose the progress and everything you paid.");
+            // 1.7.0 (FZ-132): the later steps behind it go too.
+            List<String> also = new ArrayList<>();
+            for (ResearchJob o : Research.dependents(j)) also.add(Research.name(o));
+            p.tip(ix + iw - 28f, y + 8f, 24f, 24f, (j.progress <= 0f ? "Cancel it and get back everything you paid."
+                    : "Cancel it. You'll lose the progress and everything you paid.")
+                    + (also.isEmpty() ? "" : " This also cancels " + String.join(", ", also) + "."));
             y += 44f;
         }
 
@@ -206,9 +210,13 @@ final class ResearchBoard {
             cy += 6f;
             p.marked(Canvas.yellow(FrameCard.num(node.points)) + " research points", Misc.getTextColor(), kx, cy, kw);
             cy += 22f;
-            if (!Research.ringOpen(r)) {
-                p.text("You haven't opened the " + r.name + " tier yet.", Misc.getNegativeHighlightColor(), kx, cy, kw);
-                cy += 22f;
+            // 1.7.0 (FZ-132): and the step before it that is missing.
+            List<String> locks = new ArrayList<>();
+            if (!Research.ringOpen(r)) locks.add("You haven't opened the " + r.name + " tier yet.");
+            if (!Research.isDone(node.id) && Research.missing(node) != null) locks.add(Research.missing(node));
+            for (String line : locks) {
+                com.fs.starfarer.api.ui.LabelAPI d = p.text(line, Misc.getNegativeHighlightColor(), kx, cy, kw);
+                cy += Math.max(20f, d.autoSizeToWidth(kw).getHeight()) + 2f;
             }
             if (Research.isDone(node.id)) {
                 p.text("Researched.", Canvas.GOLD, kx, cy, kw);
@@ -431,6 +439,7 @@ final class ResearchBoard {
         tip.add(Canvas.yellow(n.name));
         tip.addAll(Research.effectLines(n));
         for (String line : Research.itemLines(n)) tip.add(Canvas.green(line));
+        if (!done && Research.missing(n) != null) tip.add(Canvas.red(Research.missing(n)));
         tip.add(done ? Canvas.yellow("Researched.") : in != null ? "It's in the queue." : FrameCard.num(n.points) + " research points.");
         p.tip(x, y, w, h, tip.toArray(new String[0]));
     }

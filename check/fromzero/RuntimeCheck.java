@@ -691,6 +691,57 @@ public final class RuntimeCheck {
     }
 
     /** 0.10.0 (FZ-36 to FZ-39): the research tree loads, unlocks what it should, and its bonuses reach the numbers. */
+    private static void checkResearchSteps(fromzero.research.ResearchDefs d) {
+        String[][] chains = {{"h_raft", "h_trellis", "h_hulk", "h_t4", "h_t5", "h_t6", "h_t7"}, {"h_cap1", "h_cap2", "h_cap3", "h_cap4"},
+            {"m_medhold", "m_largehold", "m_xlhold"}, {"m_medfab", "m_largefab", "m_xlfab"}, {"m_medlab", "m_largelab", "m_xllab"},
+            {"m_gamma", "m_beta", "m_alpha", "m_omega"}, {"m_nanoforge", "m_nanoforge_m", "m_nanoforge_l", "m_nanoforge_xl"}};
+        for (String[] c : chains) {
+            for (int i = 0; i < c.length; i++) {
+                expect(c[i] + " needs the step before it", i == 0 ? new ArrayList<String>() : Arrays.asList(c[i - 1]), d.node(c[i]).needs);
+            }
+        }
+        // By name: every (M), (L), (XL) and II, III, IV with a smaller one on its row needs one of that row.
+        for (fromzero.research.ResearchDefs.Node n : d.nodes.values()) {
+            String base = n.name.replaceAll(" (\\((M|L|XL)\\)|I+|IV)$", "");
+            for (fromzero.research.ResearchDefs.Node o : d.nodes.values()) {
+                boolean earlier = o != n && o.branch.equals(n.branch) && o.line == n.line && d.ring(o.ring).index < d.ring(n.ring).index
+                        && !base.equals(n.name) && o.name.replaceAll(" (\\((S|M|L|XL)\\)|I+|IV)$", "").equals(base);
+                if (earlier) expect(n.id + " needs a smaller one", false, n.needs.isEmpty());
+            }
+            for (String need : n.needs) {
+                expect(n.id + " needs one from an earlier tier", true, d.ring(d.node(need).ring).index < d.ring(n.ring).index);
+                expect(n.id + " never needs one that can be missing", true, d.node(need).mod == null);
+            }
+            boolean addsUp = n.branch.equals("cabin") || n.branch.equals("trade");
+            if (addsUp) expect(n.id + " adds up, so it needs nothing", true, n.needs.isEmpty());
+        }
+        // The queue: nothing starts without its step, M and L can be queued together, cancelling M takes L with it, and an older
+        // save's queue with only L in it goes on.
+        fromzero.research.Research.testDone = new ArrayList<>();
+        List<fromzero.research.ResearchJob> q = new ArrayList<>();
+        fromzero.research.Research.testQueue = q;
+        expect("Holds (L) without (M)", "You have to research Holds (M) first.", fromzero.research.Research.missing(d.node("m_largehold")));
+        expect("Heavy Works names both", "You have to research Refinery (S) and Supply Forge (M) first.",
+                fromzero.research.Research.missing(d.node("m_heavyworks")));
+        fromzero.research.Research.testDone = new ArrayList<>(Arrays.asList("m_medhold"));
+        expect("Holds (L) with (M)", null, fromzero.research.Research.missing(d.node("m_largehold")));
+        fromzero.research.Research.testDone = new ArrayList<>();
+        for (String id : new String[] {"m_medhold", "f_rota", "m_largehold", "m_xlhold"}) {
+            fromzero.research.ResearchJob j = new fromzero.research.ResearchJob();
+            j.kind = fromzero.research.ResearchJob.NODE;
+            j.id = id;
+            q.add(j);
+        }
+        expect("(L) with (M) in the queue", null, fromzero.research.Research.missing(d.node("m_largehold")));
+        expect("cancelling (M) takes (L) and (XL)", Arrays.asList(q.get(2), q.get(3)), fromzero.research.Research.dependents(q.get(0)));
+        expect("cancelling another takes nothing", new ArrayList<fromzero.research.ResearchJob>(),
+                fromzero.research.Research.dependents(q.get(1)));
+        q.get(2).progress = 5f;
+        expect("one begun in an older save stays", false, fromzero.research.Research.dependents(q.get(0)).contains(q.get(2)));
+        fromzero.research.Research.testQueue = null;
+        fromzero.research.Research.testDone = null;
+    }
+
     private static void checkResearch() throws Exception {
         fromzero.research.ResearchDefs d = fromzero.research.ResearchDefs.parse(json(fromzero.research.ResearchDefs.PATH),
                 Catalog.get().models.keySet(), fromzero.flotilla.Modules.get().types.keySet());
@@ -747,10 +798,10 @@ public final class RuntimeCheck {
         expect("the Small Lab is a start blueprint", true, fromzero.flotilla.Modules.get().startBlueprints.contains("small_lab"));
         expect("three cabin slots from research", 3, slots);
         // 0.17.0 (FZ-79, the author: "+25%, +25%, then 50%, then another 50%, ... another +100%"): power adds up.
-        expect("Medium fabrication needs nothing", true, d.node("m_medfab").needs.isEmpty());
-        // 0.17.0 (FZ-79, the author: "Make it so that research cannot have requirements"): only the ring gates a node.
+        // 1.7.0 (FZ-132, the author: "do I need to research hauler M to get hauler L research available? It should be"): a bigger
+        // size, tier or level needs the one before. Bonuses that add up need nothing (FZ-79, his cabin example).
+        checkResearchSteps(d);
         for (fromzero.research.ResearchDefs.Node n : d.nodes.values()) {
-            expect(n.id + " needs no other node", true, n.needs.isEmpty());
             expect(n.id + " has lore", true, !n.lore.isEmpty());
             expect(n.id + " says what it does", true, !fromzero.research.Research.effectLines(n).isEmpty());
         }

@@ -79,6 +79,9 @@ public final class Research {
         return steps;
     }
 
+    /** Stands in for the save's queue in the runtime check. */
+    public static List<ResearchJob> testQueue;
+
     public static boolean isDone(String nodeId) {
         return done().contains(nodeId);
     }
@@ -130,7 +133,7 @@ public final class Research {
     }
 
     public static List<ResearchJob> queue() {
-        return State.get().researchQueue();
+        return testQueue != null ? testQueue : State.get().researchQueue();
     }
 
     /** The queue entry for a node or a ring's study, or null. */
@@ -427,13 +430,52 @@ public final class Research {
         if (!shown(n.branch)) return "The leader ship is turned off in LunaLib.";
         ResearchDefs.Ring r = ResearchDefs.get().ring(n.ring);
         if (!ringOpen(r)) return "You haven't opened the " + r.name + " tier yet.";
-        for (String need : n.needs) {
-            if (!isDone(need) && queued(ResearchJob.NODE, need) == null) {
-                return "You have to research " + ResearchDefs.get().node(need).name + " first.";
-            }
-        }
+        String missing = missing(n);
+        if (missing != null) return missing;
         if (!n.cost.met(GamePlayer.INSTANCE)) return "You don't have everything on the list.";
         return null;
+    }
+
+    /**
+     * 1.7.0 (FZ-132, the author: "do I need to research hauler M to get hauler L research available? It should be"): "You have to
+     * research Holds (M) first." while a step before this one is neither researched nor in the queue, else null.
+     */
+    public static String missing(ResearchDefs.Node n) {
+        List<String> names = new ArrayList<>();
+        for (String need : n.needs) {
+            if (!isDone(need) && queued(ResearchJob.NODE, need) == null) names.add(ResearchDefs.get().node(need).name);
+        }
+        return names.isEmpty() ? null : "You have to research " + String.join(" and ", names) + " first.";
+    }
+
+    /**
+     * The step before this entry that is ahead of it in the queue, or null. One queued before 1.7.0 without its step before it
+     * goes on as it was, so an older save's queue never stops.
+     */
+    static ResearchDefs.Node waitsFor(ResearchJob j) {
+        ResearchDefs.Node n = j.isStudy() ? null : ResearchDefs.get().node(j.id);
+        if (n == null) return null;
+        for (ResearchJob o : queue()) {
+            if (o == j) return null;
+            if (!o.isStudy() && n.needs.contains(o.id) && !isDone(o.id)) return ResearchDefs.get().node(o.id);
+        }
+        return null;
+    }
+
+    /** The entries that go when this one is cancelled: later steps behind it in the queue, not begun. */
+    public static List<ResearchJob> dependents(ResearchJob j) {
+        List<ResearchJob> out = new ArrayList<>();
+        if (j.isStudy()) return out;
+        List<ResearchJob> q = queue();
+        List<String> ids = new ArrayList<>();
+        ids.add(j.id);
+        for (ResearchJob o : q.subList(Math.max(0, q.indexOf(j)), q.size())) {
+            ResearchDefs.Node n = o == j || o.isStudy() ? null : ResearchDefs.get().node(o.id);
+            if (n == null || o.progress > 0f || java.util.Collections.disjoint(n.needs, ids)) continue;
+            out.add(o);
+            ids.add(o.id);
+        }
+        return out;
     }
 
     /** 0.25.1 (FZ-103): the Cabin branch does nothing, and is hidden, while the leader ship is off in LunaLib. */
@@ -479,6 +521,7 @@ public final class Research {
      */
     public static void cancel(ResearchJob j) {
         List<ResearchJob> q = queue();
+        List<ResearchJob> later = dependents(j);
         if (!q.remove(j)) return;
         if (j.progress <= 0f) {
             if (j.isStudy()) {
@@ -490,14 +533,12 @@ public final class Research {
                 if (n != null) n.cost.refund(GamePlayer.INSTANCE);
             }
         }
-        // Whatever needed it (a node, or a node in the ring this study opens) cannot run now.
+        // Whatever needed it (a later step, or a node in the ring this study opens) cannot run now.
+        for (ResearchJob o : later) cancel(o);
+        if (!j.isStudy()) return;
         for (ResearchJob o : new ArrayList<>(q)) {
-            if (o.isStudy()) continue;
-            ResearchDefs.Node n = ResearchDefs.get().node(o.id);
-            if (n == null) continue;
-            boolean broken = !j.isStudy() && n.needs.contains(j.id) && !isDone(j.id);
-            if (j.isStudy() && n.ring.equals(j.id) && !ringOpen(ResearchDefs.get().ring(n.ring))) broken = true;
-            if (broken) cancel(o);
+            ResearchDefs.Node n = o.isStudy() ? null : ResearchDefs.get().node(o.id);
+            if (n != null && n.ring.equals(j.id) && !ringOpen(ResearchDefs.get().ring(n.ring))) cancel(o);
         }
     }
 
@@ -533,8 +574,7 @@ public final class Research {
         if (!q.contains(j) || q.indexOf(j) == 0) return false;
         if (!j.isStudy()) {
             ResearchDefs.Node n = ResearchDefs.get().node(j.id);
-            if (n == null || !ringOpen(ResearchDefs.get().ring(n.ring))) return false;
-            for (String need : n.needs) if (!isDone(need)) return false;
+            if (n == null || !ringOpen(ResearchDefs.get().ring(n.ring)) || waitsFor(j) != null) return false;
         }
         j.progress += points;
         if (j.progress >= points(j)) {
@@ -558,9 +598,6 @@ public final class Research {
                     continue;
                 }
                 if (!ringOpen(ResearchDefs.get().ring(n.ring))) return worked;
-                boolean ready = true;
-                for (String need : n.needs) if (!isDone(need)) ready = false;
-                if (!ready) return worked;
             }
             float need = points(j) - j.progress;
             worked = true;
@@ -601,7 +638,8 @@ public final class Research {
         if (j.isStudy()) return null;
         ResearchDefs.Node n = ResearchDefs.get().node(j.id);
         if (n == null) return null;
-        for (String need : n.needs) if (!isDone(need)) return "You have to research " + ResearchDefs.get().node(need).name + " first.";
+        ResearchDefs.Node before = waitsFor(j);
+        if (before != null) return "You have to research " + before.name + " first.";
         return ringOpen(ResearchDefs.get().ring(n.ring)) ? null : "You haven't opened its research tier yet.";
     }
 

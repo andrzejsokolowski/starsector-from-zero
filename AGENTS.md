@@ -453,7 +453,7 @@ FZ-82, is 0.18.0):
   stores (`Stores.receive`, room-limited); each place rests in `State.extracted`. Other factions' colonies are never mined.
 - AI cores in storage modules (FZ-80): cores `storage` / `storageFlat`, `Modules.isStorage`, `Flotilla.effect`
   ((room + flat) x multiplier), research bonus `storageCores`.
-- Research (FZ-79): nodes have `line` (row, the same in every ring), `lore`, no `needs`; `Research.effectLines` writes
+- Research (FZ-79): nodes have `line` (row, the same in every ring), `lore`, no `needs` (until 1.7.0); `Research.effectLines` writes
   "Unlock: ..." from effects; rings may be `either` (feat or study); studies may take a `commodity` and an `amount`.
   Cabin power = the first tier's power (100% since 1.6.0) + research `cabinPower`.
 - Names: every module ends with its size letter; `Modules.sizeName` S, M, L, XL. Tab Quarters is Cabin; crew-housing
@@ -1197,3 +1197,14 @@ burn out after 3 months of research", then "I dont want to make alpha cores over
 - Strip light: an effect for the leader ship in battle must never wait for something on the campaign map (`FLEET_WHEN`; RuntimeCheck).
 - FZ-131, the author about the Colony item sockets card: "i have no idea what this means". A node that unlocks a rule says what you do, with
   what, and what you get. `Research.itemLines` lists the items from modules.json; the + on the Modules page names its item too.
+
+1.7.0:
+
+- FZ-132, the author: "do I need to research hauler M to get hauler L research available? It should be, if it's not." This takes back a part of
+  FZ-79 ("research cannot have requirements", said about cabin furniture power). Rule: `needs` in research.json is only for the same thing in a
+  bigger size, a higher tier or a higher level (44 nodes). Bonuses that add up (the Cabin and Trade branches, Assembly drones and the like) need
+  nothing. Nothing may need a node with a `mod`, since `keepMods` would take it out too. RuntimeCheck `checkResearchSteps` holds all of this.
+- `Research.missing(node)` is the text while a step is neither researched nor queued; the card, the tooltip and the Research button show it.
+- `Research.waitsFor(entry)` looks only at entries ahead of it in the queue, so a later step queued alone before 1.7.0 goes on. A step that waits
+  can't be moved to the front of the queue.
+- `Research.dependents(entry)`: what is cancelled with it, never one that has progress. The x tooltip names them.
