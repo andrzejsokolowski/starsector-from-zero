@@ -1,5 +1,5 @@
 {
-	"#": "0.9.0 (FZ-47): the captain's cabin on the leader ship. slots: cabin slots by leader ship tier (0, 1, ...). finds: how From Zero's own pieces turn up (rarity weights per source). Effects per piece are in cabin.csv. 0.9.1: power by furniture tier (1, 2, ...; research raises it), tier 3 is Captain's Quarters' numbers.",
+	"#": "0.9.0 (FZ-47): the captain's cabin on the leader ship. slots: cabin slots by leader ship tier (0, 1, ...). finds: how From Zero's own pieces turn up (rarity weights per source). Effects per piece are in cabin.csv. power: how strong furniture is, 1.0 before any research. 1.6.0 (FZ-130, the author: 'Start out each item at 100% power, lower the power a little bit, and increase the ceiling instead ... I want to avoid floats'): cabin.csv has whole numbers for 100%, about 60% of the old ones, and research goes to 600% (it was 50% to 300%).",
 	"#slots": "0.9.2 (the author: three slots at base, research adds more later): by leader ship tier, plus State.cabinExtraSlots (research). 0.21.0 (FZ-41): one entry per hull on the leader line (fz_leader_t0 to t13), about one more slot a research tier, 13 at Alpha Omega as before.",
 	"slots": [3, 4, 4, 5, 5, 6, 6, 7, 8, 9, 10, 11, 12, 13],
 	"#spots": "0.9.2 (the author: 'the cat always spawns here, the bed always is added'): where each kind of piece shows in the cabin picture: x and y of its middle as a share of the picture's width and height, and its height as a share of the picture's. A second piece of a kind takes the next spot; past the last spot it does not show.",
@@ -17,7 +17,9 @@
 		"seat": [[0.3, 0.86, 0.28], [0.7, 0.88, 0.28]],
 		"appliance": [[0.955, 0.7, 0.3], [0.3, 0.8, 0.26]]
 	},
-	"power": [0.5, 0.75, 1.0, 1.25, 1.5],
+	"power": [1.0, 1.5, 2.0, 2.5, 3.0],
+	"#growth": "1.6.0 (FZ-130): how much of the power research adds an effect kind takes, 1 when it is not listed. Goods at half: every goods piece together makes about 31,000 credits a month at 100% and 108,000 at 600% (185,000 at full growth). Contacts, command points and d-mods: 1 at 100%, 4 at 600%.",
+	"growth": {"yield": 0.5, "max_contacts": 0.5, "command_points": 0.5, "recovery_dmods": 0.5},
 	"kinds": {
 		"bed": "Bed",
 		"wall": "Wall",
@@ -46,7 +48,7 @@
 	},
 	"dockedDays": 2,
 	"openingSeconds": 150,
-	"#cutFull": "0.28.0 (FZ-116, the author: 'scan other effects for more than 100% off'): what a piece takes away (supplies, fuel, storm damage, tariffs, losses...) counts in full up to this percent. Above it: 100 - (100 - full)^2 / (100 - 2 full + amount), so 75% is 67%, 111% is 77% and 150% is 83%. Several pieces of a kind each work on what the others leave. Replaces tariffShareMax (at most 60% of a tariff).",
+	"#cutFull": "0.28.0 (FZ-116, the author: 'scan other effects for more than 100% off'): what a piece takes away (supplies, fuel, storm damage, tariffs, losses...) counts in full up to this percent. Above it: 100 - (100 - full)^2 / (100 - 2 full + amount), so 75% is 67%, 120% is 79% and 180% is 86%. Several pieces of a kind each work on what the others leave. Replaces tariffShareMax (at most 60% of a tariff).",
 	"cutFull": 50,
 	"recoveryCargoDays": 30
 }

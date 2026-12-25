@@ -93,7 +93,7 @@ final class CabinBoard {
         }
         y += ((n + perRow - 1) / perRow) * (SLOT + SLOT_GAP) + 4f;
 
-        // 0.9.1: research raises the furniture's power (tier 3 is Captain's Quarters' numbers).
+        // 0.9.1: research raises the furniture's power (100% before any, since 1.6.0).
         p.section("In the cabin (" + Math.round(Cabin.power() * 100f) + "% power)", ix, y, iw);
         y += Canvas.SECTION_H + 6f;
         if (!Cabin.working()) {

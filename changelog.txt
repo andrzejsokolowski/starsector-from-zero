@@ -1,3 +1,13 @@
+Version 1.6.0 (2026-12-25)
+- Cabin furniture starts at 100% power and grows to 600% with research (was 50% to 300%). Every number is now whole, and most pieces are a little stronger than before at every step. For example, the Cryo bunk gives +3% time flow at the start and +18% with all the research (was +2.5% and +15%).
+- Much more goods from furniture each month: 50 luxury goods, 50 lobster, 75 organics, 80 domestic goods, 100 food, 50 supplies or 100 fuel, depending on the piece. With all the cabin research it's 3.5 times as much.
+- Furniture only gives you the goods you have room for, so it never puts your fleet over its cargo or fuel capacity. The monthly message says what didn't fit.
+- Tariff refunds from furniture go up to 20,000 to 50,000 credits a month, depending on the piece (was 2,000 to 5,000).
+- Furniture that brings back lost crew or marines works for 5 times as many of them.
+- Furniture that takes d-mods off recovered ships now always takes off at least one. Before, it was a 50% chance at the start.
+- Strip light: +7% sensor range while Go Dark is on (was top speed for the leader ship).
+- The Colony item sockets research now says what it does, and lists which colony item goes in which module and what it gives. The colony item button on the Modules page also says which item the module takes before you have one.
+
 Version 1.5.0 (2026-12-25)
 - Frame merchants now sell + frames too, once you've researched them: I+ and II+ at every frame merchant, III+ on markets of size 5 or more, and IV+ on those where AI cores are legal.
 - Every frame merchant now has one of each frame they can sell: 6 on markets of size 4, 9 on larger ones, and 12 on larger ones where AI cores are legal. You no longer have to search for a Crate. In a running campaign the new frames arrive as soon as you load it.

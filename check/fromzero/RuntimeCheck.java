@@ -1807,6 +1807,9 @@ public final class RuntimeCheck {
         fromzero.research.Research.testDone = new ArrayList<>();
         expect("a Refinery takes one kind of colony item", 1, fromzero.flotilla.ColonyItems.choices(mods.type("refinery")).size());
         expect("a hauler takes none", false, fromzero.flotilla.ColonyItems.takes(mods.type("small_hauler")));
+        // 1.6.0 (FZ-131, the author: "i have no idea what this means"): each item, its modules and its number.
+        expect("which modules an item is for", "Hydroponics and Organics Farm +10%: Soil Nanites",
+                fromzero.flotilla.ColonyItems.line(mods.colonyItem("soil_nanites"), "Soil Nanites"));
         line.modules().get(0).item = "catalytic_core";
         expect("a Catalytic Core works in every refinery on the frame", 1.1f,
                 fromzero.flotilla.Flotilla.coreMakes(line, line.modules().get(2)));
@@ -2865,10 +2868,9 @@ public final class RuntimeCheck {
             }
         }
         expect("pieces with cabin effects", 70, d.defs.size());
-        // 0.9.1 (the author: "Match captains quarter's power level as tier 3"): weaker first, research raises it.
-        expect("tier 1 power", 0.5f, d.power(1));
-        expect("tier 3 is Captain's Quarters' numbers", 1.0f, d.power(3));
-        expect("power past the last tier", 1.5f, d.power(9));
+        // 1.6.0 (FZ-130, the author: "Start out each item at 100% power"): research raises it from there.
+        expect("power before any research", 1.0f, d.power(1));
+        expect("power past the last tier", 3.0f, d.power(9));
         JSONArray items = csv("data/campaign/special_items.csv");
         JSONArray shared = csv("data/config/oddisz_commons/furniture.csv");
         Set<String> itemIds = new HashSet<>();
@@ -2917,11 +2919,12 @@ public final class RuntimeCheck {
             }
             for (fromzero.cabin.CabinDefs.Effect e : def.effects) kindsUsed.add(e.kind);
             if (!def.when.isEmpty()) whenUsed.add(def.when);
-            for (float power : new float[] {0.5f, 0.75f, 1f, 1.25f}) {
+            for (float power : CABIN_POWERS) {
                 for (String line : linesOf(def, power)) {
                     expect(def.id + " says less, never fewer", false, line.contains("fewer"));
                     expect(def.id + " line is plain ASCII", true, line.chars().allMatch(c -> c >= 32 && c < 127));
-                    expect(def.id + " line has no stray decimals", false, line.matches(".*\\d\\.\\d{3,}.*"));
+                    // 1.6.0 (FZ-130, the author: "I want to avoid floats instead of integers").
+                    expect(def.id + " line has whole numbers only", false, line.matches(".*\\d\\.\\d.*"));
                 }
             }
         }
@@ -2936,43 +2939,76 @@ public final class RuntimeCheck {
         Set<String> allWhen = new HashSet<>(fromzero.cabin.CabinDefs.FLEET_WHEN);
         allWhen.addAll(fromzero.cabin.CabinDefs.BATTLE_WHEN);
         expect("every occasion is used", allWhen, whenUsed);
-        expect("star chart line at tier 3", "Refunds 25% of tariffs at independent markets, up to 2,000 credits a month",
+        expect("star chart line", "Refunds 15% of tariffs at independent markets, up to 20,000 credits a month",
                 linesOf(d.def("fz_star_chart"), 1f).get(0));
-        expect("banner line names the faction", "Refunds 50% of tariffs at {hegemony} markets, up to 5,000 credits a month",
+        expect("banner line names the faction", "Refunds 30% of tariffs at {hegemony} markets, up to 50,000 credits a month",
                 linesOf(d.def("fz_hegemony_banner"), 1f).get(0));
-        expect("cot line at tier 1", "+3.5% top speed for the leader ship for the first 150 seconds of a battle",
-                linesOf(d.def("fz_cot"), 0.5f).get(0));
-        expect("red lamp line at tier 3", "+12% sensor range while the transponder is off",
-                linesOf(d.def("fz_red_lamp"), 1f).get(0));
-        expect("coffee maker at tier 1", "+20 [domestic_goods] each month", linesOf(d.def("fz_coffee_maker"), 0.5f).get(0));
-        expect("dartboard at tier 3", "+6,750 experience each month for each officer below level 3",
+        expect("cot line", "+4% top speed for the leader ship for the first 150 seconds of a battle",
+                linesOf(d.def("fz_cot"), 1f).get(0));
+        // The author's own example: "Cryo bunk" should be +3% time flow at 100%.
+        for (int i = 0; i < CABIN_POWERS.length; i++) {
+            float p = CABIN_POWERS[i];
+            expect("cryo bunk at " + p, new int[] {3, 5, 6, 9, 12, 18}[i] + 0f, d.def("fz_cryo_bunk").effects.get(0).powered(p));
+            expect("contacts at " + p, new int[] {1, 1, 2, 2, 3, 4}[i] + 0f, d.def("fz_logbook").effects.get(0).powered(p));
+            expect("organics at " + p, new int[] {75, 94, 113, 150, 188, 263}[i] + 0f, d.def("lls_grow_lamps").effects.get(0).powered(p));
+        }
+        expect("strip light is on the campaign map only", "+7% sensor range while Go Dark is on",
+                linesOf(d.def("fz_strip_light"), 1f).get(0));
+        expect("red lamp line", "+7% sensor range while the transponder is off", linesOf(d.def("fz_red_lamp"), 1f).get(0));
+        // The month's goods never put the fleet over its capacity: what doesn't fit is named.
+        Map<String, Integer> missed = new java.util.LinkedHashMap<>();
+        expect("a month with room", "+50 Supplies.", fromzero.cabin.CabinWatch.monthText(Arrays.asList("+50 Supplies"), missed));
+        missed.put("Fuel", 100);
+        expect("a month with full tanks", "+50 Supplies. There was no room for 100 Fuel.",
+                fromzero.cabin.CabinWatch.monthText(Arrays.asList("+50 Supplies"), missed));
+        missed.put("Supplies", 20);
+        expect("a month with no room at all", "there was no room for 100 Fuel and 20 Supplies.",
+                fromzero.cabin.CabinWatch.monthText(new ArrayList<>(), missed));
+        // The author's own numbers for the goods at 100%.
+        Map<String, Integer> goods = new HashMap<>();
+        goods.put("luxury_goods", 50); goods.put("organics", 75); goods.put("lobster", 50); goods.put("food", 100);
+        goods.put("domestic_goods", 80); goods.put("supplies", 50); goods.put("fuel", 100);
+        Set<String> made = new HashSet<>();
+        for (fromzero.cabin.CabinDefs.Def def : d.defs.values()) {
+            for (fromzero.cabin.CabinDefs.Effect e : def.effects) {
+                if ("yield".equals(e.kind)) {
+                    expect(def.id + " makes " + e.arg, goods.get(e.arg) + 0f, e.powered(1f));
+                    made.add(e.arg);
+                }
+                if ("tariff".equals(e.kind)) expect(def.id + " refunds up to 20,000 or more", true, e.cap >= 20000f);
+                boolean combat = e.scope() == fromzero.cabin.CabinDefs.Scope.LEADER;
+                expect(def.id + ": no battle effect waits for something on the campaign map", false,
+                        combat && fromzero.cabin.CabinDefs.FLEET_WHEN.contains(def.when));
+            }
+        }
+        expect("every good on the author's list", goods.keySet(), made);
+        expect("dartboard line", "+4,000 experience each month for each officer below level 3",
                 linesOf(d.def("fz_dartboard"), 1f).get(0));
-        expect("logbook stays 1 at tier 1", "+1 to your contact limit", linesOf(d.def("fz_logbook"), 0.5f).get(0));
-        expect("model destroyer at tier 1", "50% chance that recovered destroyers have 1 less d-mod",
-                linesOf(d.def("fz_model_destroyer"), 0.5f).get(0));
-        expect("model destroyer at tier 3", "Recovered destroyers have 1 less d-mod",
-                linesOf(d.def("fz_model_destroyer"), 1f).get(0));
-        expect("model destroyer at tier 4", "Recovered destroyers have 1 or 2 less d-mods",
-                linesOf(d.def("fz_model_destroyer"), 1.25f).get(0));
-        expect("bonsai line", "12.5% of crew lost in a battle come back, up to 100, if none of your ships are destroyed",
-                linesOf(d.def("fz_bonsai"), 0.5f).get(0));
-        expect("writing desk line", "+2 relationship with your contacts at markets you dock at, once every 30 days",
-                linesOf(d.def("fz_writing_desk"), 0.5f).get(0));
-        expect("typewriter line", "+4 relationship with your trade contacts at markets you dock at, once every 15 days",
+        expect("logbook line", "+1 to your contact limit", linesOf(d.def("fz_logbook"), 1f).get(0));
+        expect("model destroyer line", "Recovered destroyers have 1 less d-mod", linesOf(d.def("fz_model_destroyer"), 1f).get(0));
+        expect("model destroyer at the top", "Recovered destroyers have 4 less d-mods",
+                linesOf(d.def("fz_model_destroyer"), 6f).get(0));
+        expect("bonsai line", "15% of crew lost in a battle come back, up to 500, if none of your ships are destroyed",
+                linesOf(d.def("fz_bonsai"), 1f).get(0));
+        expect("writing desk line", "+3 relationship with your contacts at markets you dock at, once every 30 days",
+                linesOf(d.def("fz_writing_desk"), 1f).get(0));
+        expect("typewriter line", "+3 relationship with your trade contacts at markets you dock at, once every 15 days",
                 linesOf(d.def("fz_typewriter"), 1f).get(0));
-        expect("trophy shelf line", "Recovered low tech ships come with 50 [supplies], once every 30 days",
+        expect("trophy shelf line", "Recovered low tech ships come with 30 [supplies], once every 30 days",
                 linesOf(d.def("fz_trophy_shelf"), 1f).get(0));
-        // 0.28.0 (FZ-116, the author: "more than 100% off"): at the best furniture tier (300%) no cut reaches 100%.
+        expectThrows("an amount that is no whole number", () -> fromzero.cabin.CabinDefs.parse(
+                json(fromzero.cabin.CabinDefs.JSON), rows("x,,,sensor,2.7,,,,,,")));
+        // 0.28.0 (FZ-116, the author: "more than 100% off"): with every node (600%) no cut reaches 100%.
         for (fromzero.cabin.CabinDefs.Def def : d.defs.values()) {
             for (fromzero.cabin.CabinDefs.Effect e : def.effects) {
                 if (!fromzero.cabin.CabinDefs.CUTS.contains(e.kind)) continue;
-                float strong = e.powered(3f);
-                expect(def.id + " " + e.kind + " at 300% stays under 90%", true, strong > 0f && strong < 90f);
+                float strong = e.powered(6f);
+                expect(def.id + " " + e.kind + " at 600% stays under 90%", true, strong > 0f && strong < 90f);
                 expect(def.id + " " + e.kind + " still grows", true, strong > e.powered(1f));
             }
         }
-        expect("a banner's 150% off is 83%", 83f, d.def("fz_hegemony_banner").effects.get(0).powered(3f));
-        expect("tariff caps are not scaled", 2000f, d.def("fz_star_chart").effects.get(0).cap);
+        expect("a banner's 180% off is 86%", 86f, d.def("fz_hegemony_banner").effects.get(0).powered(6f));
+        expect("tariff caps are not scaled", 20000f, d.def("fz_star_chart").effects.get(0).cap);
         expect("tier of the start hull", 0, Leader.tierOf("fz_leader_t0"));
         expect("tier 12", 12, Leader.tierOf("fz_leader_t12_b"));
         expect("no tier in the id", 0, Leader.tierOf("fz_leader"));
@@ -2989,6 +3025,9 @@ public final class RuntimeCheck {
         expectThrows("a d-mod group that does not exist", () -> fromzero.cabin.CabinDefs.parse(
                 json(fromzero.cabin.CabinDefs.JSON), rows("x,,,recovery_dmods,1,,battleship,,,,")));
     }
+
+    /** The furniture power before any research and after each cabin node. */
+    private static final float[] CABIN_POWERS = {1f, 1.5f, 2f, 3f, 4f, 6f};
 
     private static List<String> linesOf(fromzero.cabin.CabinDefs.Def def, float power) {
         List<String> out = new ArrayList<>();

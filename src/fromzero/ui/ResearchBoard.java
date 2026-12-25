@@ -197,6 +197,12 @@ final class ResearchBoard {
                 com.fs.starfarer.api.ui.LabelAPI d = p.text(line, Misc.getTextColor(), kx, cy, kw);
                 cy += Math.max(20f, d.autoSizeToWidth(kw).getHeight()) + 2f;
             }
+            List<String> items = Research.itemLines(node);
+            if (!items.isEmpty()) cy += 4f;
+            for (String line : items) {
+                com.fs.starfarer.api.ui.LabelAPI d = p.text(line, Misc.getPositiveHighlightColor(), kx, cy, kw);
+                cy += Math.max(16f, d.autoSizeToWidth(kw).getHeight()) + 2f;
+            }
             cy += 6f;
             p.marked(Canvas.yellow(FrameCard.num(node.points)) + " research points", Misc.getTextColor(), kx, cy, kw);
             cy += 22f;
@@ -424,6 +430,7 @@ final class ResearchBoard {
         List<String> tip = new ArrayList<>();
         tip.add(Canvas.yellow(n.name));
         tip.addAll(Research.effectLines(n));
+        for (String line : Research.itemLines(n)) tip.add(Canvas.green(line));
         tip.add(done ? Canvas.yellow("Researched.") : in != null ? "It's in the queue." : FrameCard.num(n.points) + " research points.");
         p.tip(x, y, w, h, tip.toArray(new String[0]));
     }

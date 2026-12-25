@@ -172,7 +172,7 @@ public final class Cabin {
         }
     };
 
-    /** 0.9.1: the furniture tier (research raises it) and how strong furniture is at it (tier 3 is 1.0). */
+    /** 0.9.1: the furniture tier (research raises it) and how strong furniture is at it (tier 1 is 1.0). */
     public static int tier() {
         try {
             return State.get().cabinTier();
@@ -183,8 +183,8 @@ public final class Cabin {
 
     /**
      * 0.17.0 (FZ-79, the author: "Instead of "your stuff works at X power", do "Your stuff works at +X% power""): the
-     * first tier's power (50%) plus every finished node's cabinPower (+25%, +25%, +50%, +50%, +100%), so no node needs
-     * another first. (cabinTier from older research still counts when it is higher.)
+     * first tier's power (100% since 1.6.0) plus every finished node's cabinPower (+50%, +50%, +100%, +100%, +200%), so
+     * no node needs another first. (cabinTier from older research still counts when it is higher.)
      */
     public static float power() {
         float added = 0f;

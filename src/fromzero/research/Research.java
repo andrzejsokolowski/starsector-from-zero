@@ -263,6 +263,18 @@ public final class Research {
         return out;
     }
 
+    /** 1.6.0 (FZ-131, the author: "i have no idea what this means"): the node that unlocks colony items lists them all. */
+    public static List<String> itemLines(ResearchDefs.Node n) {
+        List<String> out = new ArrayList<>();
+        for (ResearchDefs.Effect e : n.effects) {
+            if (!"colonyItems".equals(e.bonus)) continue;
+            for (fromzero.flotilla.Modules.ColonyItem c : fromzero.flotilla.Modules.get().colonyItems) {
+                out.add(fromzero.flotilla.ColonyItems.line(c, fromzero.flotilla.ColonyItems.name(c.id)));
+            }
+        }
+        return out;
+    }
+
     /** 0.19.3 (FZ-94): "Tier I and II frames: Stealth +4 grades, also the ones you own." */
     static String gradeLine(ResearchDefs.Effect e) {
         String tiers = e.maxTier == 1 ? "Tier I"

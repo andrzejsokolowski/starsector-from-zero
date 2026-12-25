@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
@@ -43,6 +44,7 @@ import com.fs.starfarer.api.combat.ShipVariantAPI;
 import com.fs.starfarer.api.fleet.FleetMemberAPI;
 import com.fs.starfarer.api.impl.PlayerFleetPersonnelTracker;
 import com.fs.starfarer.api.impl.campaign.DModManager;
+import com.fs.starfarer.api.impl.campaign.ids.Commodities;
 import com.fs.starfarer.api.impl.campaign.ids.Conditions;
 import com.fs.starfarer.api.impl.campaign.ids.Entities;
 import com.fs.starfarer.api.impl.campaign.ids.Factions;
@@ -198,6 +200,7 @@ public final class CabinWatch implements EveryFrameScript, ColonyInteractionList
         CampaignFleetAPI fleet = Global.getSector().getPlayerFleet();
         float power = Cabin.power();
         List<String> said = new ArrayList<>();
+        Map<String, Integer> missed = new LinkedHashMap<>();
         for (String id : Cabin.placed()) {
             Def d = CabinDefs.get().def(id);
             if (d == null) continue;
@@ -205,14 +208,40 @@ public final class CabinWatch implements EveryFrameScript, ColonyInteractionList
                 if (e.scope() != Scope.MONTH) continue;
                 float a = e.powered(power);
                 if ("yield".equals(e.kind)) {
-                    fleet.getCargo().addCommodity(e.arg, Math.round(a));
-                } else if ("xp".equals(e.kind)) {
-                    experience(fleet, e.arg, a);
+                    // 1.6.0 (FZ-130): only what there is room for, like the frames' production. Bigger amounts would
+                    // otherwise put a fleet with full tanks over its capacity at every month's end.
+                    int want = Math.round(a);
+                    int got = Math.min(want, room(fleet.getCargo(), e.arg));
+                    if (got > 0) {
+                        fleet.getCargo().addCommodity(e.arg, got);
+                        said.add("+" + got + " " + Cabin.NAMES.commodity(e.arg));
+                    }
+                    if (got < want) missed.merge(Cabin.NAMES.commodity(e.arg), want - got, Integer::sum);
+                    continue;
                 }
+                if ("xp".equals(e.kind)) experience(fleet, e.arg, a);
                 said.add(CabinDefs.line(e, "", power, Cabin.NAMES).replace(" each month", ""));
             }
         }
-        if (!said.isEmpty()) say(String.join(", ", said) + ".");
+        String text = monthText(said, missed);
+        if (!text.isEmpty()) say(text);
+    }
+
+    /** How many units of a good the fleet still has room for: fuel in its tanks, everything else in the hold. */
+    private static int room(CargoAPI cargo, String good) {
+        if (Commodities.FUEL.equals(good)) return (int) Math.max(0f, cargo.getMaxFuel() - cargo.getFuel());
+        return (int) Math.max(0f, cargo.getMaxCapacity() - cargo.getSpaceUsed());
+    }
+
+    /** "+50 Supplies. There was no room for 100 Fuel." */
+    public static String monthText(List<String> said, Map<String, Integer> missed) {
+        String got = said.isEmpty() ? "" : String.join(", ", said) + ".";
+        if (missed.isEmpty()) return got;
+        List<String> left = new ArrayList<>();
+        for (Map.Entry<String, Integer> m : missed.entrySet()) left.add(m.getValue() + " " + m.getKey());
+        String all = left.size() < 2 ? left.get(0)
+                : String.join(", ", left.subList(0, left.size() - 1)) + " and " + left.get(left.size() - 1);
+        return (got.isEmpty() ? "there" : got + " There") + " was no room for " + all + ".";
     }
 
     /** Experience for the player, officers (all, the 2 highest below the top level, the 2 lowest, below level 3) or marines. */
@@ -504,10 +533,7 @@ public final class CabinWatch implements EveryFrameScript, ColonyInteractionList
             for (Object[] de : active("recovery_dmods")) {
                 Effect e = (Effect) de[1];
                 if (!inGroup(m, e.arg, derelict)) continue;
-                float a = e.powered(power);
-                int n = (int) Math.floor(a);
-                if (random.nextFloat() < a - n) n++;
-                fewer += n;
+                fewer += Math.round(e.powered(power));
             }
             int removed = removeDMods(m, fewer);
             if (removed > 0) said.add(m.getShipName() + " has " + removed + " less d-mod" + (removed > 1 ? "s" : ""));

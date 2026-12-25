@@ -21,8 +21,8 @@ import org.json.JSONObject;
  *
  * <p>0.9.1 (the author: "I like'd captains' quarters effects. But you can also make them weaker first, and with research
  * from From zero, they can become stronger. Match captains quarter's power level as tier 3."): each kind of piece has
- * Captain's Quarters' effects at its numbers; {@link #power(int)} scales every amount by the furniture tier (tier 3 is
- * 1.0). Caps (credits, crew) are not scaled.
+ * Captain's Quarters' effects. 1.6.0 (FZ-130): cabin.csv has whole numbers for 100% power, which a new game starts with;
+ * research raises it and every amount stays whole. Caps (credits, crew) are not scaled.
  *
  * <p>Every effect has a scope. An occasion ({@code when}) limits a piece's effects to the fleet's situation (fleet, ship,
  * captain and leader ship effects) or a moment in battle (leader ship effects).
@@ -46,8 +46,6 @@ public final class CabinDefs {
             "hyperspace", "dark", "go_dark", "slow", "burn", "no_market", "docked"));
     /** Occasions a leader ship effect may have in battle. */
     public static final Set<String> BATTLE_WHEN = new HashSet<>(Arrays.asList("opening", "outnumbered", "peak_out"));
-    /** Kinds that count whole things: the powered amount is rounded up (contacts, command points). */
-    static final Set<String> ROUNDED_UP = new HashSet<>(Arrays.asList("max_contacts", "command_points"));
     /** Kinds that take a share away (or give a share of a loss back), so 100% would be all of it. */
     public static final Set<String> CUTS = new HashSet<>(Arrays.asList("supplies", "fuel", "corona", "stealth", "shield", "armor",
             "overload", "crew_safety", "tariff", "crew_returned", "marines_returned", "cr_regained"));
@@ -81,7 +79,7 @@ public final class CabinDefs {
     /** One effect of a piece. */
     public static final class Effect {
         public final String kind;
-        /** At tier 3 (Captain's Quarters' number); see {@link #powered}. */
+        /** At 100% power, a whole number; see {@link #powered}. */
         public final float amount;
         /** Credits a month (tariffs), crew or marines a battle or raid; 0 for none. Never scaled. */
         public final float cap;
@@ -100,14 +98,16 @@ public final class CabinDefs {
         }
 
         /**
-         * The amount at a power level, rounded up for whole things (contacts, command points). 0.28.0 (FZ-116): a cut
-         * counts in full up to cabin.json cutFull percent, then less and less, so it never reaches 100%.
+         * The amount at a power level, always a whole number (1.6.0, FZ-130). Kinds in cabin.json growth take only that
+         * share of what research adds. 0.28.0 (FZ-116): a cut counts in full up to cabin.json cutFull percent, then less
+         * and less, so it never reaches 100%.
          */
         public float powered(float power) {
-            float a = amount * power;
-            float full = get().cutFull;
-            if (CUTS.contains(kind) && a > full) return Math.round(fromzero.flotilla.Modules.diminish(true, full, a));
-            return ROUNDED_UP.contains(kind) ? (float) Math.ceil(a - 0.001f) : a;
+            CabinDefs d = get();
+            Float growth = d.growth.get(kind);
+            float a = amount * (1f + (power - 1f) * (growth == null ? 1f : growth));
+            if (CUTS.contains(kind) && a > d.cutFull) a = fromzero.flotilla.Modules.diminish(true, d.cutFull, a);
+            return Math.max(1f, Math.round(a));
         }
 
         /** The part of arg before ':' ("trade" of "trade:15"). */
@@ -164,6 +164,8 @@ public final class CabinDefs {
     public int marketDays, marketMinSize, recoveryCargoDays;
     public float marketChance, marketChancePerSize, salvageChance, battleChance;
     public float dockedDays, openingSeconds;
+    /** 1.6.0 (FZ-130): the share of research's power an effect kind takes; 1 for a kind that is not here. */
+    public final Map<String, Float> growth = new HashMap<>();
     /** 0.28.0 (FZ-116): up to where a piece's cut counts in full, in percent. */
     public float cutFull = Float.MAX_VALUE;
     public final Map<String, Map<String, Float>> weights = new HashMap<>();
@@ -188,7 +190,7 @@ public final class CabinDefs {
         return slots.get(Math.max(0, Math.min(tier, slots.size() - 1)));
     }
 
-    /** How strong furniture is at a furniture tier (1, 2, ...): tier 3 is 1.0, Captain's Quarters' numbers. */
+    /** How strong furniture is at a furniture tier (1, 2, ...): 1.0 at tier 1. */
     public float power(int tier) {
         if (power.isEmpty()) return 1f;
         return power.get(Math.max(0, Math.min(tier - 1, power.size() - 1)));
@@ -203,6 +205,11 @@ public final class CabinDefs {
         JSONArray power = json.getJSONArray("power");
         for (int i = 0; i < power.length(); i++) d.power.add((float) power.getDouble(i));
         if (d.power.isEmpty()) throw new IllegalArgumentException("cabin.json: power is empty");
+        JSONObject growth = json.getJSONObject("growth");
+        for (String k : JSONObject.getNames(growth)) {
+            if (!KINDS.containsKey(k)) throw new IllegalArgumentException("cabin.json: growth of an unknown effect " + k);
+            d.growth.put(k, (float) growth.getDouble(k));
+        }
         JSONObject kinds = json.getJSONObject("kinds");
         for (String k : JSONObject.getNames(kinds)) d.kindNames.put(k, kinds.getString(k));
         JSONObject spots = json.getJSONObject("spots");
@@ -276,7 +283,9 @@ public final class CabinDefs {
         } catch (NumberFormatException e) {
             throw new IllegalArgumentException("cabin.csv " + id + ": " + (cap ? "cap " : "amount ") + text);
         }
-        if (!(a > 0f)) throw new IllegalArgumentException("cabin.csv " + id + ": " + (cap ? "cap " : "amount ") + text);
+        if (!(a > 0f) || a != Math.round(a)) {
+            throw new IllegalArgumentException("cabin.csv " + id + ": " + (cap ? "cap " : "amount ") + text + " is no whole number above 0");
+        }
         return a;
     }
 
@@ -379,10 +388,7 @@ public final class CabinDefs {
                 break;
             case "cr_regained": text = "The leader ship recovers " + n + "% of the combat readiness it loses in battle"; break;
             case "recovery_dmods":
-                text = a >= 1f ? "Recovered " + groupShips(e.arg) + " have " + number((float) Math.floor(a))
-                        + (a > Math.floor(a) + 0.001f ? " or " + number((float) Math.ceil(a)) : "") + " less d-mod"
-                        + (a > 1f ? "s" : "")
-                        : number(a * 100f) + "% chance that recovered " + groupShips(e.arg) + " have 1 less d-mod";
+                text = "Recovered " + groupShips(e.arg) + " have " + n + " less d-mod" + (a > 1f ? "s" : "");
                 break;
             case "recovery_cargo":
                 text = "Recovered " + groupShips(e.argHead()) + " come with " + n + " " + names.commodity(e.argTail())

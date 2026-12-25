@@ -260,7 +260,7 @@ tier 3."):
 - 50 own pieces, 5 per kind, each with the Captain's Quarters effect of its kind at its number (cabin.csv columns id,
   rarity, when, effect, amount, cap, arg, effect2...). Rarity adds exceptional (salvage and battles only). Mamick's
   piece names are not used.
-- Power: cabin.json `power` by furniture tier (`State.cabinTier`, 0 reads as 1; research will raise it): 50%, 75%,
+- Power (other numbers since 1.6.0, see there): cabin.json `power` by furniture tier (`State.cabinTier`, 0 reads as 1): 50%, 75%,
   100% (tier 3 = Captain's Quarters), 125%, 150%. `Effect.powered` scales amounts; caps (credits, crew) never; contact
   limit and command points round up; d-mods below 1 are a chance.
 - New scopes: CAPTAIN (contact limit, command points on the player's stats), MARKET (tariff refunds from
@@ -455,7 +455,7 @@ FZ-82, is 0.18.0):
   ((room + flat) x multiplier), research bonus `storageCores`.
 - Research (FZ-79): nodes have `line` (row, the same in every ring), `lore`, no `needs`; `Research.effectLines` writes
   "Unlock: ..." from effects; rings may be `either` (feat or study); studies may take a `commodity` and an `amount`.
-  Cabin power = the first tier's 50% + research `cabinPower`.
+  Cabin power = the first tier's power (100% since 1.6.0) + research `cabinPower`.
 - Names: every module ends with its size letter; `Modules.sizeName` S, M, L, XL. Tab Quarters is Cabin; crew-housing
   modules stay Quarters.
 - Burn (FZ-81): baseBurn 6, engineMult x0.8, Drive Field Tuning +5% each.
@@ -1184,3 +1184,16 @@ burn out after 3 months of research", then "I dont want to make alpha cores over
 - `Catalog.sold(model)`: whether any merchant sells it; the frame research text (`Research.effectLines`) uses it.
 - FZ-129, the author: "the raft... suuuucks ... maybe giving it a smaller stealth profile would be better?": Raft Stealth C to A. A second
   exception to "no tier I or II frame above C", next to the Spindle.
+
+1.6.0:
+
+- FZ-130, the author: "Start out each item at 100% power, lower the power a little bit, and increase the ceiling instead ... I want to avoid
+  floats instead of integers": cabin.csv amounts are the numbers at 100%, whole ones only (anything else stops the game at startup), about 60%
+  of what they were. Research `cabinPower` 0.5, 0.5, 1, 1, 2 makes 600%. `Effect.powered` rounds, at least 1.
+- cabin.json `growth`: goods, contacts, command points and d-mods grow half as fast (350% at 600% power). All eight goods pieces together
+  are about 31,000 credits a month at the start and 108,000 with every node, before tariffs. At full growth it would be 185,000.
+- The author's numbers for goods at 100% and "at least like 20k minimum" for tariff refunds are in RuntimeCheck.
+- `CabinWatch.month` gives only the goods there is room for (`room`), like `Stores.run`: 100 fuel on full tanks stopped the fleet at burn 0.
+- Strip light: an effect for the leader ship in battle must never wait for something on the campaign map (`FLEET_WHEN`; RuntimeCheck).
+- FZ-131, the author about the Colony item sockets card: "i have no idea what this means". A node that unlocks a rule says what you do, with
+  what, and what you get. `Research.itemLines` lists the items from modules.json; the + on the Modules page names its item too.

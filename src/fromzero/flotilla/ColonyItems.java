@@ -56,12 +56,8 @@ public final class ColonyItems {
     /** Why the item button does nothing for this module, or null when it can change its item. */
     public static String cannotChange(Module m) {
         if (m.item != null) return null;
-        List<String> names = new ArrayList<>();
-        for (Modules.ColonyItem c : choices(m.type())) {
-            if (GamePlayer.INSTANCE.items(c.id) > 0) return null;
-            names.add(name(c.id));
-        }
-        return "You can put " + String.join(" or ", names) + " in this module, but you don't have one in your cargo.";
+        for (Modules.ColonyItem c : choices(m.type())) if (GamePlayer.INSTANCE.items(c.id) > 0) return null;
+        return "You don't have one in your cargo.";
     }
 
     /** The next choice after the module's item: none, then each one in your cargo. Returns the new item's id, or null. */
@@ -84,10 +80,20 @@ public final class ColonyItems {
         m.item = id;
     }
 
-    /** "makes 10% more in every Refinery on this frame". */
+    /** "+10% for every Refinery on this frame". */
     public static String effectText(Modules.ColonyItem c, Modules.Type t) {
         Modules.Family f = t == null ? null : Modules.get().family(t.family);
-        return "makes " + Math.round((c.makes - 1f) * 100f) + "% more in every " + (f == null ? "module" : f.name)
-                + " on this frame";
+        return "+" + percent(c) + "% for every " + (f == null ? "module" : f.name) + " on this frame";
+    }
+
+    /** "Hydroponics and Organics Farm +10%: Soil Nanites": which module takes the item and what it gives (1.6.0, FZ-131). */
+    public static String line(Modules.ColonyItem c, String name) {
+        List<String> kinds = new ArrayList<>();
+        for (String id : c.families) kinds.add(Modules.get().family(id).name);
+        return String.join(" and ", kinds) + " +" + percent(c) + "%: " + name;
+    }
+
+    private static int percent(Modules.ColonyItem c) {
+        return Math.round((c.makes - 1f) * 100f);
     }
 }

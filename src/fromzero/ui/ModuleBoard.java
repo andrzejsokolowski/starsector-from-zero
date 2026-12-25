@@ -822,8 +822,14 @@ public final class ModuleBoard {
                             + fromzero.flotilla.ColonyItems.effectText(here, mod.type()) + ".",
                             "Click to switch to your next colony item, or to none. The old one goes back to your cargo.");
                 } else {
-                    p.tip(x + w - 26f, y, 26f, 26f, none != null ? none
-                            : "Click to put in a colony item from your cargo.");
+                    // 1.6.0 (FZ-131): which item, and what it does, before you have one.
+                    List<String> what = new ArrayList<>();
+                    for (Modules.ColonyItem c : fromzero.flotilla.ColonyItems.choices(mod.type())) {
+                        what.add(fromzero.flotilla.ColonyItems.name(c.id) + ": "
+                                + fromzero.flotilla.ColonyItems.effectText(c, mod.type()) + ".");
+                    }
+                    what.add(none != null ? none : "Click to put one in from your cargo.");
+                    p.tip(x + w - 26f, y, 26f, 26f, what.toArray(new String[0]));
                 }
             }
             y += 30f;
