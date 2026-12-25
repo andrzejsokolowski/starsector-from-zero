@@ -149,7 +149,10 @@ public class FromZeroModPlugin extends BaseModPlugin {
         Settings.readHalves();
         boolean ship = Settings.shipHalf();
         boolean logistics = Settings.logisticsHalf();
-        State.get();
+        State state = State.get();
+        // 1.7.2 (FZ-134): no captain has an E anymore.
+        fromzero.captains.Captains.settle(state.captains());
+        fromzero.captains.Captains.settle(state.captainsForHire());
         Clock.install();
         Leader.install();
         Feats.install();

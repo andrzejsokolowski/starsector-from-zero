@@ -1,6 +1,6 @@
 {
 	"#": "0.13.0 (FZ-64, the author: decisions trade one resource for another on a frame, and the captain's Charisma decides how many a frame can hold). A taken decision stays lockDays before it can be lifted.",
-	"#slots": "Decisions a frame holds by its captain's Charisma grade, F first. No captain, no decisions.",
+	"#slots": "Decisions a frame holds by its captain's Charisma grade, F first (the second place was E, gone since 1.7.2: see captains.json). No captain, no decisions.",
 	"slots": [0, 1, 1, 1, 2, 2, 3],
 	"lockDays": 30,
 	"#decisions": "effect: stats (a share more or less of the frame's weight, fuelUse, profile, supplies or thrust), modules (a share on every module on the frame), worked (a share on its modules worked by crew), families (a share on its modules of those families), stability (on the fleet's stability), goods (used from the stores a month, like people's needs).",

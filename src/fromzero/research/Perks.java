@@ -128,18 +128,20 @@ public final class Perks {
         for (fromzero.captains.Captain c : captains) {
             int low = Math.min(c.piloting, Math.min(c.operations, c.charisma));
             if (low >= SCHOOL_MAX) continue;
+            fromzero.captains.CaptainDefs defs = fromzero.captains.CaptainDefs.get();
+            int next = defs.settle(low + 1);
             String skill;
             if (c.piloting == low) {
-                c.piloting++;
+                c.piloting = next;
                 skill = "Piloting";
             } else if (c.operations == low) {
-                c.operations++;
+                c.operations = next;
                 skill = "Operations";
             } else {
-                c.charisma++;
+                c.charisma = next;
                 skill = "Charisma";
             }
-            out.add(c.name() + " now has " + fromzero.frames.Catalog.grade(low + 1) + " in " + skill + ".");
+            out.add(c.name() + " now has " + defs.letter(next) + " in " + skill + ".");
         }
         return out;
     }

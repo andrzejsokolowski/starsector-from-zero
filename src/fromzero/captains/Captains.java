@@ -50,6 +50,16 @@ public final class Captains {
         return null;
     }
 
+    /** 1.7.2 (FZ-134, the author: "delete E grade"): captains from an older save who have an E get a D. On every load. */
+    public static void settle(List<Captain> list) {
+        CaptainDefs d = CaptainDefs.get();
+        for (Captain c : list) {
+            c.piloting = d.settle(c.piloting);
+            c.operations = d.settle(c.operations);
+            c.charisma = d.settle(c.charisma);
+        }
+    }
+
     /** A skill's grade letter, such as "B". */
     public static String letter(Captain c, String skill) {
         return CaptainDefs.get().letter(c.skill(skill));

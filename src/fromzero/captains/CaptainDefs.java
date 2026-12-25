@@ -51,8 +51,9 @@ public final class CaptainDefs {
     public int forHire = 4;
     public float refreshDays = 30f;
     public String faction = "independent";
-    /** Grade letters, worst first. */
+    /** Grade letters, worst first. A save keeps a grade as its place in this list, so a place never moves. */
     public final List<String> grades = new ArrayList<>();
+    /** How often each grade is rolled. 1.7.2 (FZ-134): 0 is a grade no captain has anymore (E). */
     public float[] gradeWeights;
     public final Map<String, Skill> skills = new LinkedHashMap<>();
     /** How often a captain has 0, 1, 2, ... traits. */
@@ -66,6 +67,20 @@ public final class CaptainDefs {
 
     public String letter(int grade) {
         return grades.get(Math.max(0, Math.min(grades.size() - 1, grade)));
+    }
+
+    /** 1.7.2 (FZ-134): this grade, or the next one up when no captain has it anymore. */
+    public int settle(int grade) {
+        int g = Math.max(0, grade);
+        while (g < gradeWeights.length - 1 && gradeWeights[g] <= 0f) g++;
+        return Math.min(g, gradeWeights.length - 1);
+    }
+
+    /** The letters captains can have, worst first. */
+    public List<String> letters() {
+        List<String> out = new ArrayList<>();
+        for (int i = 0; i < grades.size(); i++) if (gradeWeights[i] > 0f) out.add(grades.get(i));
+        return out;
     }
 
     public Skill skill(String id) {

@@ -33,9 +33,9 @@ public class FZAddCaptain implements BaseCommand {
         CaptainDefs d = CaptainDefs.get();
         int grade = -1;
         if (!a.isEmpty()) {
-            grade = d.grades.indexOf(a);
+            grade = d.letters().contains(a) ? d.grades.indexOf(a) : -1;
             if (grade < 0) {
-                Console.showMessage("Grades: " + String.join(", ", d.grades) + " (or nothing for random ones).");
+                Console.showMessage("Grades: " + String.join(", ", d.letters()) + " (or nothing for random ones).");
                 return CommandResult.BAD_SYNTAX;
             }
         }

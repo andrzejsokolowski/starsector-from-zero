@@ -6,7 +6,7 @@ FZAddModule,fromzero.console.FZAddModule,"fromzero,cheat,campaign",fzaddmodule <
 FZBlueprints,fromzero.console.FZBlueprints,"fromzero,cheat,campaign",fzblueprints,"From Zero: learns every module and frame blueprint."
 FZMaterials,fromzero.console.FZMaterials,"fromzero,cheat,campaign",fzmaterials [amount],"From Zero: adds metals, rare metals, heavy machinery, supplies and domestic goods to your cargo (1000 of each by default)."
 FZHireForeman,fromzero.console.FZHireForeman,"fromzero,cheat,campaign",fzhireforeman <id>|all,"From Zero: hires a frame-wright foreman, or all of them, for free."
-FZAddCaptain,fromzero.console.FZAddCaptain,"fromzero,cheat,campaign",fzaddcaptain [grade],"From Zero: hires a frame captain for free (random grades, or every grade set to F to S). They take the frame shown on the Frames or Modules page if it has none."
+FZAddCaptain,fromzero.console.FZAddCaptain,"fromzero,cheat,campaign",fzaddcaptain [grade],"From Zero: hires a frame captain for free (random grades, or every skill at F, D, C, B, A or S). They take the frame shown on the Frames or Modules page if it has none."
 FZChangeGrade,fromzero.console.FZChangeGrade,"fromzero,cheat,campaign",fzchangegrade <weight|fuel|stealth|maintenance|engines|all> <grade>,"From Zero: sets a grade (F to S+) of the frame shown on the Frames or Modules page."
 FZResearchAll,fromzero.console.FZResearchAll,"fromzero,cheat,campaign",fzresearchall,"From Zero: finishes every research node and opens every research tier."
 FZSetLeaderLevel,fromzero.console.FZSetLeaderLevel,"fromzero,cheat,campaign","fzsetleaderlevel [number]","From Zero: puts your leader ship on that step of its line at once (8 is Threat I); with no number, lists the steps."

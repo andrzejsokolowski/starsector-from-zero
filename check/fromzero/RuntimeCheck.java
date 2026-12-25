@@ -902,7 +902,7 @@ public final class RuntimeCheck {
     }
 
     /** 0.24.0 (FZ-100, the author's pick of 2026-12-21): the twelve rule nodes of the top three research tiers. */
-    private static void checkPerks(fromzero.research.ResearchDefs d, fromzero.flotilla.Modules mods) {
+    private static void checkPerks(fromzero.research.ResearchDefs d, fromzero.flotilla.Modules mods) throws Exception {
         String[][] where = {{"m_recfab", "threat"}, {"t_couriers", "threat"}, {"f_silent", "threat"},
             {"f_silentdrive", "shrouded"}, {"m_grown", "shrouded"}, {"m_abyss", "shrouded"}, {"f_rations", "shrouded"},
             {"f_blackholds", "shrouded"}, {"t_ghost", "shrouded"}, {"h_phase", "omega"}, {"m_tesseract", "omega"},
@@ -1065,7 +1065,7 @@ public final class RuntimeCheck {
     }
 
     /** 0.25.0 (FZ-101, the author's midgame pick of 2026-12-21): the pure parts of the 15 nodes. */
-    private static void checkMidgame(fromzero.research.ResearchDefs d, fromzero.flotilla.Modules mods) {
+    private static void checkMidgame(fromzero.research.ResearchDefs d, fromzero.flotilla.Modules mods) throws Exception {
         String[][] where = {{"f_fieldrefit", "high"}, {"f_drones", "high"}, {"m_overflow", "high"}, {"m_school", "high"},
             {"f_autodeck", "remnant"}, {"m_discipline", "remnant"}, {"f_corerecovery", "remnant"}, {"m_parallel", "remnant"},
             {"f_selfcal", "remnant"}, {"m_twin", "threat"}, {"m_scrap", "threat"}, {"m_harvest", "threat"},
@@ -1100,8 +1100,9 @@ public final class RuntimeCheck {
         expect("Core recovery: a frigate's 0.5 is nothing", null, fromzero.research.Perks.recoveredCore(0.5f, 1f));
         expect("Core recovery: a capital's 0.5 is a gamma core", "gamma_core", fromzero.research.Perks.recoveredCore(0.5f, 3f));
         // Officer school: the lowest skill up one grade, up to A (0.27.0, FZ-110).
+        loadCaptains();
         fromzero.captains.Captain low = new fromzero.captains.Captain();
-        low.piloting = 1;
+        low.piloting = 0;
         low.operations = 4;
         low.charisma = 2;
         fromzero.captains.Captain good = new fromzero.captains.Captain();
@@ -1110,7 +1111,8 @@ public final class RuntimeCheck {
         good.charisma = 5;
         List<String> raised = fromzero.research.Perks.officerSchool(Arrays.asList(low, good));
         expect("Officer school: one captain raised", 1, raised.size());
-        expect("Officer school: Piloting E to D", 2, low.piloting);
+        expect("Officer school: Piloting F to D", 2, low.piloting);
+        expect("Officer school: the message says D", "Captain now has D in Piloting.", raised.get(0));
         expect("Officer school: a captain at A or better stays", 5, good.piloting);
         // Machine discipline: a lab with an AI core stops mutinies.
         Frame lab = frame("md", "hulk");
@@ -1136,11 +1138,21 @@ public final class RuntimeCheck {
         fromzero.research.Research.testDone = new ArrayList<>();
     }
 
-    /** 0.11.0 (FZ-28): captains roll by grade, never two traits on one thing, and their traits reach the frame. */
-    private static void checkCaptains() throws Exception {
+    private static fromzero.captains.CaptainDefs loadCaptains() throws Exception {
         fromzero.captains.CaptainDefs d = fromzero.captains.CaptainDefs.parse(json(fromzero.captains.CaptainDefs.PATH),
                 Catalog.get().properties.keySet(), fromzero.flotilla.Modules.get().families.keySet());
         fromzero.captains.CaptainDefs.set(d);
+        return d;
+    }
+
+    private static String letters(fromzero.captains.Captain c) {
+        return fromzero.captains.Captains.letter(c, "piloting") + " " + fromzero.captains.Captains.letter(c, "operations") + " "
+                + fromzero.captains.Captains.letter(c, "charisma");
+    }
+
+    /** 0.11.0 (FZ-28): captains roll by grade, never two traits on one thing, and their traits reach the frame. */
+    private static void checkCaptains() throws Exception {
+        fromzero.captains.CaptainDefs d = loadCaptains();
         // 0.11.0 (the author: three random grades, Piloting, Operations, Charisma, and traits rolled at random).
         expect("grades F to S", Arrays.asList("F", "E", "D", "C", "B", "A", "S"), d.grades);
         Random random = new Random(3);
@@ -1164,7 +1176,22 @@ public final class RuntimeCheck {
                 }
             }
         }
-        for (int i = 0; i < seen.length; i++) expect("grade " + d.letter(i) + " rolls", true, seen[i] > 0);
+        // 1.7.2 (FZ-134, the author: "delete E grade"): never rolled, and its place stays so that saved grades keep theirs.
+        for (int i = 0; i < seen.length; i++) expect("grade " + d.letter(i) + " rolls", i != 1, seen[i] > 0);
+        expect("the grades captains have", Arrays.asList("F", "D", "C", "B", "A", "S"), d.letters());
+        fromzero.captains.Captain oldE = new fromzero.captains.Captain();
+        oldE.piloting = 1;
+        oldE.operations = 0;
+        oldE.charisma = 1;
+        fromzero.captains.Captain oldRest = new fromzero.captains.Captain();
+        oldRest.piloting = 2;
+        oldRest.operations = 4;
+        oldRest.charisma = 6;
+        float restPay = fromzero.captains.Captains.pay(oldRest);
+        fromzero.captains.Captains.settle(Arrays.asList(oldE, oldRest));
+        expect("an old save's E, F, E", "D F D", letters(oldE));
+        expect("an old save's D, B, S stay", "D B S", letters(oldRest));
+        expect("and so does their pay", restPay, fromzero.captains.Captains.pay(oldRest));
         expect("some captains have no traits", true, traitCounts[0] > 100);
         expect("some have three", true, traitCounts[3] > 100);
         expect("good and bad traits both common", true, goodTraits > allTraits * 0.45 && goodTraits < allTraits * 0.65);
@@ -1226,13 +1253,16 @@ public final class RuntimeCheck {
         expect("Quartermaster: modules +10%", fuel * 1.1f, fromzero.flotilla.Flotilla.effect(f, tank, list(f)));
         // 1.7.1 (FZ-133, the author: "Shouldn't it be balanced for C?" and his numbers): C changes nothing, every grade is
         // better than the one below it, and one skill's number never holds the other's.
-        float[] byGrade = {-0.15f, -0.1f, -0.05f, 0f, 0.05f, 0.15f, 0.25f};
+        float[] byGrade = {-0.15f, Float.NaN, -0.05f, 0f, 0.05f, 0.15f, 0.25f};
         fromzero.captains.CaptainDefs.Skill ops = d.skill(fromzero.captains.CaptainDefs.OPERATIONS);
         fromzero.captains.CaptainDefs.Skill cha = d.skill(fromzero.captains.CaptainDefs.CHARISMA);
         for (int i = 0; i < byGrade.length; i++) {
+            if (i == 1) continue;
             c.operations = i;
             expect("Operations " + d.letter(i) + ": worked modules", byGrade[i], fromzero.captains.Captains.work(c));
-            if (i > 0) expect("Charisma " + d.letter(i) + " beats the grade below", true, cha.work[i] > cha.work[i - 1]);
+            if (i > 0) {
+                expect("Charisma " + d.letter(i) + " beats the grade below", true, cha.work[i] > cha.work[i == 2 ? 0 : i - 1]);
+            }
         }
         expect("Charisma C: worked modules as usual", 0f, cha.work[3]);
         c.operations = 2;

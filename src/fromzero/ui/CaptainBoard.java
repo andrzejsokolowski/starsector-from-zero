@@ -278,7 +278,7 @@ final class CaptainBoard {
         return h;
     }
 
-    /** F to S: red, orange, brown, yellow, green, blue, purple (the frame grade badges' order). */
+    /** F to S by place in captains.json (the second was E): red, orange, brown, yellow, green, blue, purple, as the frame grade badges. */
     static Color gradeColor(int index) {
         Color[] c = {new Color(130, 30, 30), new Color(190, 75, 60), new Color(130, 85, 50), new Color(175, 150, 35),
                 new Color(70, 150, 70), new Color(60, 120, 200), new Color(140, 80, 190)};

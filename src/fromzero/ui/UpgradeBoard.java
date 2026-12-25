@@ -102,7 +102,7 @@ final class UpgradeBoard {
     private static String[] decisionsHelp(Captain c) {
         List<String> out = new ArrayList<>();
         out.add("Every decision makes something on this frame better and something else worse. The captain's Charisma"
-                + " decides how many you can make: none at F, one at E to C, two at B and A, and three at S.");
+                + " decides how many you can make: none at F, one at D and C, two at B and A, and three at S.");
         if (c != null) {
             out.add(c.name() + " has " + Captains.letter(c, CaptainDefs.CHARISMA) + " in Charisma.");
         }

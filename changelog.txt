@@ -1,3 +1,7 @@
+Version 1.7.2 (2026-12-25)
+- Captains no longer have the E grade. Their grades are now F, D, C, B, A and S. A skill that was E is now D, for the captains you've hired and for those you can still hire. Each one raises that captain's pay by about 11%. All other grades stay as they are.
+- New captains get a D where they used to get an E, so good grades are as common as before.
+
 Version 1.7.1 (2026-12-25)
 - Captains: Operations now changes nothing at C. F -15% (was -20%), E -10%, D -5% (was 0%), B +5% (was +10%), A +15% and S +25% for Module Fabs, labs and production modules on their frame. Captains you already have change too.
 - The tooltips of Operations and Charisma each show only that skill's own percentage. Before, both showed the two added together, so Operations D could say +5% because of Charisma B.

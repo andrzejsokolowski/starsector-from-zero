@@ -1215,3 +1215,10 @@ burn out after 3 months of research", then "I dont want to make alpha cores over
   -15, -10, -5, 0, 5, 15, 25% from F to S (E was not in his list). Charisma was centered on C already and is unchanged, and so are the `steps`
   (fuel efficiency and maintenance grades), where D still does the same as C.
 - `Captains.work(c, skill)` is one skill's own share, for its tooltip; `Captains.work(c)` is both together, for the modules.
+
+1.7.2:
+
+- FZ-134, the author: "delete E grade" (captains only; frames keep theirs). A save keeps a captain's grade as its place in captains.json `grades`,
+  so E's place stays with `gradeWeights` 0, which means no captain has it. Never take a place out of a list by grade, or every saved captain
+  moves up one. `CaptainDefs.settle(grade)` gives the next grade in use, `letters()` the ones in use.
+- `Captains.settle` turns an E into a D on every load, for hired captains and those for hire. E's share of the rolls went to D.
