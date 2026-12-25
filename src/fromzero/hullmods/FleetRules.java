@@ -40,6 +40,8 @@ public class FleetRules extends BaseHullMod implements HullModFleetEffect {
     public static final String ID = "fz_fleet_rules";
     private static final String FLOTILLA = "fz_flotilla";
     private static final String BUBBLE = "fz_bubble";
+    /** 1.3.0 (FZ-81): the extra burn (engines against weight), a flat bonus on the fleet's burn. */
+    public static final String EXTRA_BURN = "fz_extra_burn";
     private static final String CAPTAINS = "fz_captains";
     /** 0.20.0 (FZ-34): the fleet support modules' share on every ship and on the fleet. */
     private static final String SUPPORT = "fz_support";
@@ -207,8 +209,12 @@ public class FleetRules extends BaseHullMod implements HullModFleetEffect {
         }
         salvage(fleet, totals == null ? 0f : totals.salvage);
         lastVisible = totals == null ? new ArrayList<>() : sensorProfile(members);
-        if (totals != null && Settings.bubbleBurn()) bubble(members);
-        else lastBurn = -1f;
+        if (totals != null && Settings.bubbleBurn()) {
+            bubble(fleet, members);
+        } else {
+            lastBurn = -1f;
+            fleet.getStats().getFleetwideMaxBurnMod().unmodify(EXTRA_BURN);
+        }
     }
 
     /**
@@ -310,10 +316,12 @@ public class FleetRules extends BaseHullMod implements HullModFleetEffect {
      * Drive bubble burn. 0.9.2 (FZ-61, the author: "thrust and weight as a multiple of one another ... 1000 thrust and 900
      * weight, then you essentially have +1 burn"): the base burn (0.11.1: 7 plus research), plus 1 for every 100 thrust over weight, minus
      * 1 for every 100 weight over thrust. Thrust comes from the frames' engines, weight from the frames and
-     * their modules. Every ship is set to that burn, so fleetwide bonuses (Navigation, Sustained Burn, terrain) still apply
-     * on top.
+     * their modules. 1.3.0 (FZ-81, the author: "make the weight stuff from engines vs weight count on top, and not disturb
+     * the base burn"): every ship is set to the base burn, and the extra burn is a flat bonus on the whole fleet. The game
+     * adds up (ships' burn + percent bonuses + flat bonuses) x multipliers, so Sustained Burn (+100%) doubles the base burn
+     * only: base 6 and extra -1 is 6 x 2 - 1 = 11.
      */
-    private static void bubble(List<FleetMemberAPI> members) {
+    private static void bubble(CampaignFleetAPI fleet, List<FleetMemberAPI> members) {
         Catalog c = Catalog.get();
         float slowest = Float.MAX_VALUE;
         String slowestName = null;
@@ -340,8 +348,10 @@ public class FleetRules extends BaseHullMod implements HullModFleetEffect {
         lastFrameWeight = weight;
         lastSlowest = slowest == Float.MAX_VALUE ? 0f : slowest;
         lastSlowestName = slowestName;
+        StatBonus fleetBurn = fleet.getStats().getFleetwideMaxBurnMod();
         if (ships.isEmpty()) {
             lastBurn = -1f;
+            fleetBurn.unmodify(EXTRA_BURN);
             return;
         }
         // 0.11.1 (FZ-61 Changes, the author: "have another row that would say base burn, and the second one would say ...
@@ -351,12 +361,16 @@ public class FleetRules extends BaseHullMod implements HullModFleetEffect {
         // divided by weight.
         float base = Flotilla.bubbleBase(fromzero.frames.Bubble.now()) + fromzero.research.Research.bonus("burn");
         lastBase = base;
-        float b = Flotilla.burn(base, t.thrust, weight, c.burnSteps, c.maxBurnLoss,
-                fromzero.Settings.burnCap(c.maxBurn));
+        float cap = fromzero.Settings.burnCap(c.maxBurn);
+        int extra = Flotilla.burnChange(t.thrust, weight, c.burnSteps, c.maxBurnLoss);
+        float b = Flotilla.burn(base, t.thrust, weight, c.burnSteps, c.maxBurnLoss, cap);
         lastBurn = b;
         // 0.24.0 (FZ-100, Silent drive): Go Dark moves a fleet at half its ships' burn, so the ships get twice the
-        // bubble's burn while it is on and the fleet keeps the full burn, still slow-moving.
-        float ship = fromzero.research.Perks.silentDriveNow() ? b * 2f : b;
+        // bubble's burn (extra burn too) while it is on and the fleet keeps the full burn, still slow-moving.
+        boolean silent = fromzero.research.Perks.silentDriveNow();
+        float ship = silent ? b * 2f : Math.max(1f, Math.min(cap, base));
+        if (silent || extra == 0) fleetBurn.unmodify(EXTRA_BURN);
+        else fleetBurn.modifyFlat(EXTRA_BURN, extra, extra > 0 ? "Frame engines" : "Frame weight");
         for (FleetMemberAPI m : ships) {
             MutableStat burn = m.getStats().getMaxBurnLevel();
             float k = mult(burn);

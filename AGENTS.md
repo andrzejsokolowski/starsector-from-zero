@@ -1143,3 +1143,13 @@ merchants sell modules normally, but hike up the price 25%"): frame merchants se
   A sold-out merchant has an empty list, which stays empty until the next stock.
 - Never add damaged modules or repairs for them: built, seen in the test game and rejected by the author ("lets ditch the whole
   repair thing").
+
+1.3.0 (FZ-81 Changes 4, the author: "One +1 base burn in midline" and "make the weight stuff from engines vs weight count "on top",
+and not disturb the base burn ... sustained burn which now does 6x2 = 12 -1 = 11 burn"):
+
+- The ships get the base burn; the extra burn (`Flotilla.burnChange`) is a flat bonus on the fleet's burn, `FleetRules.EXTRA_BURN`.
+  The game's sum is (slowest ship + percent bonuses + flat bonuses) x multipliers. Sustained Burn is +100%, so it doubles the base
+  only; Navigation and the like are flat too. Anything that adds up flat bonuses for "Base burn" has to leave `EXTRA_BURN` out.
+- Go Dark and moving slowly go by the slowest ship, so by half the base burn. Silent drive still gives the ships twice the whole
+  burn, extra burn included, and the flat bonus is off meanwhile.
+- `f_burn` (Midline) and `f_abyss` (Shrouded) are base burn +1 each and share a row.

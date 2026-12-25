@@ -434,6 +434,12 @@ public final class RuntimeCheck {
         expect("base 7 and +6", 13f, fromzero.flotilla.Flotilla.burn(7f, 9600f, 2400f, st, loss, 20f));
         expect("never below burn 1", 1f, fromzero.flotilla.Flotilla.burn(2f, 0f, 2000f, st, loss, 20f));
         expect("never above the top", 20f, fromzero.flotilla.Flotilla.burn(19f, 5000f, 1000f, st, loss, 20f));
+        // 1.3.0 (FZ-81 Changes 4, the author: "sustained burn which now does 6x2 = 12 -1 = 11 burn (instead of 10 ...)").
+        com.fs.starfarer.api.combat.StatBonus fleetBurn = new com.fs.starfarer.api.combat.StatBonus();
+        fleetBurn.modifyFlat(fromzero.hullmods.FleetRules.EXTRA_BURN, -1f, "Frame weight");
+        expect("base 6, extra -1", 5f, fleetBurn.computeEffective(6f));
+        fleetBurn.modifyPercent("sustained_burn", 100f, "Sustained burn");
+        expect("base 6, extra -1, Sustained Burn: 11", 11f, fleetBurn.computeEffective(6f));
         expect("tier I base burn 6", 6f, fromzero.flotilla.Flotilla.bubbleBase(1));
         expect("tier V base burn still 6", 6f, fromzero.flotilla.Flotilla.bubbleBase(5));
         Frame built = new Frame();
@@ -733,6 +739,11 @@ public final class RuntimeCheck {
         // 0.17.0 (FZ-81, the author: "Up to midline we have +20% frame engine thrust. That's kinda insane"): +5% each.
         expect("Nexus logic: +25% research", 3.75f, fromzero.research.Research.pointsPerDay(3f));
         expect("Crew rotation: -15% pay", -0.15f, fromzero.research.Research.bonus("crewPay"));
+        // 1.3.0 (FZ-81 Changes 4, the author: "One +1 base burn in midline"); the Shrouded one adds up with it.
+        fromzero.research.Research.testDone = new ArrayList<>(Arrays.asList("f_burn"));
+        expect("Overcharged Drive Field: base burn +1", 1f, fromzero.research.Research.bonus("burn"));
+        fromzero.research.Research.testDone = new ArrayList<>(Arrays.asList("f_burn", "f_abyss", "f_rota"));
+        expect("with Abyssal Drive Field: +2", 2f, fromzero.research.Research.bonus("burn"));
         fromzero.research.Research.testDone = new ArrayList<>(Arrays.asList("h_trellis", "h_light"));
         expect("Light alloys: ordered frames' Weight one grade better", 1,
                 fromzero.yard.Yards.steps(null, null).get(Catalog.WEIGHT));

@@ -316,20 +316,25 @@ final class FleetView {
     }
     /**
      * The burn tooltip (0.8.0, the author: "What is the total push? What is the total size? ... am I actually heavy right
-     * now?"): the sum with its parts, then every other effect on the fleet's burn, such as being over capacity.
+     * now?"): the sum line by line in the game's order. 1.3.0 (FZ-81): the base burn, what Sustained Burn adds to it, the
+     * extra burn, then what multiplies the lot, such as being over capacity.
      */
     private static String[] burnLines(CampaignFleetAPI fleet, float burn, float thrust, float weight) {
-        Catalog c = Catalog.get();
         List<String> out = new ArrayList<>();
         int change = Flotilla.burnChange(thrust, weight);
         float base = FleetRules.lastBase + flatEffects(fleet);
         out.add("Burn " + Canvas.yellow(FrameCard.num(burn)) + ": how fast your fleet travels.");
-        out.add("Base burn " + FrameCard.num(base) + ", extra burn " + (change >= 0 ? Canvas.green("+" + change)
-                : Canvas.red(String.valueOf(change))) + ".");
-        List<String> after = otherEffects(fleet);
-        if (!after.isEmpty()) {
-            out.add("These also affect your whole fleet:");
-            out.addAll(after);
+        out.add("    Base burn: " + FrameCard.num(base));
+        StatBonus b = fleet == null ? new StatBonus() : fleet.getStats().getFleetwideMaxBurnMod();
+        float ships = fleet == null ? 0f : fleet.getFleetData().getMinBurnLevel();
+        for (Map.Entry<String, MutableStat.StatMod> e : b.getPercentBonuses().entrySet()) {
+            float v = ships * e.getValue().getValue() / 100f;
+            if (v != 0f) out.add("    " + name(e) + ": " + colored((v > 0 ? "+" : "") + FrameCard.short1(v), v > 0));
+        }
+        out.add("    Extra burn: " + (change >= 0 ? Canvas.green("+" + change) : Canvas.red(String.valueOf(change))));
+        for (Map.Entry<String, MutableStat.StatMod> e : b.getMultBonuses().entrySet()) {
+            float v = e.getValue().getValue();
+            if (v != 1f) out.add("    " + name(e) + ": " + colored("x" + FrameCard.two(v), v > 1f));
         }
         return out.toArray(new String[0]);
     }
@@ -378,8 +383,9 @@ final class FleetView {
         if (fleet != null) {
             for (Map.Entry<String, MutableStat.StatMod> e : fleet.getStats().getFleetwideMaxBurnMod().getFlatBonuses()
                     .entrySet()) {
+                if (FleetRules.EXTRA_BURN.equals(e.getKey())) continue;
                 float v = e.getValue().getValue();
-                if (v != 0f) out.add("    " + name(e) + ": " + colored((v > 0 ? "+" : "") + FrameCard.one(v), v > 0));
+                if (v != 0f) out.add("    " + name(e) + ": " + colored((v > 0 ? "+" : "") + FrameCard.short1(v), v > 0));
             }
         }
         out.add(Catalog.get().bubbleBurn > 0f ? "You can raise it with drive bubble upgrades, research and skills."
@@ -409,28 +415,14 @@ final class FleetView {
         return out.toArray(new String[0]);
     }
 
-    /** The sum of the fleetwide flat burn bonuses (skills and the like), counted into the base burn. */
+    /** The sum of the fleetwide flat burn bonuses (skills and the like, not the extra burn), counted into the base burn. */
     private static float flatEffects(CampaignFleetAPI fleet) {
         if (fleet == null) return 0f;
         float sum = 0f;
-        for (MutableStat.StatMod m : fleet.getStats().getFleetwideMaxBurnMod().getFlatBonuses().values()) sum += m.getValue();
+        for (Map.Entry<String, MutableStat.StatMod> e : fleet.getStats().getFleetwideMaxBurnMod().getFlatBonuses().entrySet()) {
+            if (!FleetRules.EXTRA_BURN.equals(e.getKey())) sum += e.getValue().getValue();
+        }
         return sum;
-    }
-
-    /** Fleetwide percent and multiplier effects on burn (being over capacity, terrain), which come after the sum. */
-    private static List<String> otherEffects(CampaignFleetAPI fleet) {
-        List<String> out = new ArrayList<>();
-        if (fleet == null) return out;
-        StatBonus b = fleet.getStats().getFleetwideMaxBurnMod();
-        for (Map.Entry<String, MutableStat.StatMod> e : b.getPercentBonuses().entrySet()) {
-            float v = e.getValue().getValue();
-            if (v != 0f) out.add("    " + name(e) + ": " + colored((v > 0 ? "+" : "") + Math.round(v) + "%", v > 0));
-        }
-        for (Map.Entry<String, MutableStat.StatMod> e : b.getMultBonuses().entrySet()) {
-            float v = e.getValue().getValue();
-            if (v != 1f) out.add("    " + name(e) + ": " + colored("x" + FrameCard.two(v), v > 1f));
-        }
-        return out;
     }
 
     /** 0.9.2 (FZ-61, the author: "display where this thrust comes from"): every frame's engines. */
@@ -493,6 +485,8 @@ final class FleetView {
         if (worst != null) return worst;
         float minus = 0f;
         for (Map.Entry<String, MutableStat.StatMod> e : b.getFlatBonuses().entrySet()) {
+            // The extra burn has its own row above.
+            if (FleetRules.EXTRA_BURN.equals(e.getKey())) continue;
             if (e.getValue().getValue() < minus) {
                 minus = e.getValue().getValue();
                 worst = name(e);
