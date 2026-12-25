@@ -1,3 +1,7 @@
+Version 1.7.1 (2026-12-25)
+- Captains: Operations now changes nothing at C. F -15% (was -20%), E -10%, D -5% (was 0%), B +5% (was +10%), A +15% and S +25% for Module Fabs, labs and production modules on their frame. Captains you already have change too.
+- The tooltips of Operations and Charisma each show only that skill's own percentage. Before, both showed the two added together, so Operations D could say +5% because of Charisma B.
+
 Version 1.7.0 (2026-12-25)
 - Research for a bigger size, a higher frame tier or a higher level now needs the one before it. For example, Holds (L) needs Holds (M), Tier III frames need Tier II frames, and Beta core integration needs Gamma core integration. Heavy Works (L) needs Refinery (S) and Supply Forge (M).
 - You can put both in the queue one after the other. If you cancel the first, the ones that need it are cancelled too, and you get back what you paid for them.

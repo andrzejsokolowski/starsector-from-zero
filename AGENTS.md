@@ -1208,3 +1208,10 @@ burn out after 3 months of research", then "I dont want to make alpha cores over
 - `Research.waitsFor(entry)` looks only at entries ahead of it in the queue, so a later step queued alone before 1.7.0 goes on. A step that waits
   can't be moved to the front of the queue.
 - `Research.dependents(entry)`: what is cancelled with it, never one that has progress. The x tooltip names them.
+
+1.7.1:
+
+- FZ-133, the author, about "Operations D ... +5%": "Shouldn't it be balanced for C?", with his numbers. captains.json Operations `work` is
+  -15, -10, -5, 0, 5, 15, 25% from F to S (E was not in his list). Charisma was centered on C already and is unchanged, and so are the `steps`
+  (fuel efficiency and maintenance grades), where D still does the same as C.
+- `Captains.work(c, skill)` is one skill's own share, for its tooltip; `Captains.work(c)` is both together, for the modules.

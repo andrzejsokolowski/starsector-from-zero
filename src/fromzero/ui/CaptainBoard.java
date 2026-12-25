@@ -296,7 +296,7 @@ final class CaptainBoard {
                     + " better.") : Canvas.red(prop + " " + (-s) + " grade" + (s < -1 ? "s" : "") + " worse.")));
         }
         if (k.work != null) {
-            float wk = Captains.work(c);
+            float wk = Captains.work(c, k);
             out.add(wk == 0f ? "Module Fabs, labs and production: no change." : (wk > 0 ? Canvas.green("Module Fabs, labs and"
                     + " production: +" + Math.round(wk * 100f) + "%.") : Canvas.red("Module Fabs, labs and production: "
                     + Math.round(wk * 100f) + "%.")));

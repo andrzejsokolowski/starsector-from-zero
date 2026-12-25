@@ -1224,7 +1224,23 @@ public final class RuntimeCheck {
                 f.grade(Catalog.FUEL));
         expect("Operations F: maintenance two grades worse", Math.max(0, maintenance - 2), f.grade(Catalog.MAINTENANCE));
         expect("Quartermaster: modules +10%", fuel * 1.1f, fromzero.flotilla.Flotilla.effect(f, tank, list(f)));
-        expect("Operations F: worked modules -20%", -0.2f, fromzero.captains.Captains.work(c));
+        // 1.7.1 (FZ-133, the author: "Shouldn't it be balanced for C?" and his numbers): C changes nothing, every grade is
+        // better than the one below it, and one skill's number never holds the other's.
+        float[] byGrade = {-0.15f, -0.1f, -0.05f, 0f, 0.05f, 0.15f, 0.25f};
+        fromzero.captains.CaptainDefs.Skill ops = d.skill(fromzero.captains.CaptainDefs.OPERATIONS);
+        fromzero.captains.CaptainDefs.Skill cha = d.skill(fromzero.captains.CaptainDefs.CHARISMA);
+        for (int i = 0; i < byGrade.length; i++) {
+            c.operations = i;
+            expect("Operations " + d.letter(i) + ": worked modules", byGrade[i], fromzero.captains.Captains.work(c));
+            if (i > 0) expect("Charisma " + d.letter(i) + " beats the grade below", true, cha.work[i] > cha.work[i - 1]);
+        }
+        expect("Charisma C: worked modules as usual", 0f, cha.work[3]);
+        c.operations = 2;
+        c.charisma = 4;
+        expect("Operations D with Charisma B: Operations' own number", -0.05f, fromzero.captains.Captains.work(c, ops));
+        expect("Operations D with Charisma B: Charisma's own number", 0.05f, fromzero.captains.Captains.work(c, cha));
+        expect("Operations D with Charisma B: together", 0f, fromzero.captains.Captains.work(c));
+        c.operations = 0;
         // 0.22.0 (FZ-84 Changes, the author: "no difference between A nad B charisma? ... S tier charismatics should
         // contribute +1 stab to the fleet as a whole"): Charisma is work by grade, and +1 fleet stability at S only.
         c.charisma = 4;

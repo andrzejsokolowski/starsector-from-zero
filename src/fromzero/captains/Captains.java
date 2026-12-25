@@ -80,11 +80,14 @@ public final class Captains {
      * charisma"): plus Charisma's share, a different one at every grade.
      */
     public static float work(Captain c) {
-        CaptainDefs.Skill ops = CaptainDefs.get().skill(CaptainDefs.OPERATIONS);
-        CaptainDefs.Skill cha = CaptainDefs.get().skill(CaptainDefs.CHARISMA);
-        float w = ops == null || ops.work == null ? 0f : ops.work[clamp(c.operations, ops.work.length)];
-        if (cha != null && cha.work != null) w += cha.work[clamp(c.charisma, cha.work.length)];
+        float w = 0f;
+        for (CaptainDefs.Skill k : CaptainDefs.get().skills.values()) w += work(c, k);
         return w;
+    }
+
+    /** One skill's own part of {@link #work(Captain)}. 1.7.1 (FZ-133): its tooltip shows this, not the sum. */
+    public static float work(Captain c, CaptainDefs.Skill k) {
+        return k.work == null ? 0f : k.work[clamp(c.skill(k.id), k.work.length)];
     }
 
     /** Charisma's stability for their frame's people, by grade. */
