@@ -1238,3 +1238,10 @@ burn out after 3 months of research", then "I dont want to make alpha cores over
 - FZ-136, the author on frames found in space: "Require the research". `Derelicts.locked(model)` is checked before the frame limit and the goods.
   A derelict needs the node that unlocks its model at a merchant (a plus frame: the next tier's), a unique frame its tier's node
   (`Catalog.researchedAs`). The screen, the text after the guards and the Intel entry all show it. Frames already in a fleet stay.
+
+1.8.2:
+
+- FZ-137, the author's leader ship said "Crew understrength" with 643 crew aboard and 517 needed. The game's order in a fleet sync: ship stats, crew
+  handed out by `getMinCrew`, `onFleetSync` (FleetRules), then combat readiness from the crew. `strip` on Efficiency Overhaul raised the needed
+  crew after the crew was handed out. `FleetRules.recrew` hands it out again whenever stripping changed what a ship needs.
+- Anything in `onFleetSync` that changes a ship's needed crew has to set `recrew` too.

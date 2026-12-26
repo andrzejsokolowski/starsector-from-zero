@@ -137,6 +137,7 @@ public class FleetRules extends BaseHullMod implements HullModFleetEffect {
         // 0.9.0 (FZ-47): the captain's cabin's every-ship effects, for what the fleet is doing now.
         fromzero.cabin.CabinEffects.Situation now = fromzero.cabin.CabinEffects.now(fleet);
         boolean stormproof = logistics && fromzero.frames.Uniques.on(fromzero.frames.Uniques.STORMPROOF);
+        boolean recrew = false;
         for (FleetMemberAPI m : members) {
             if (m.isFighterWing()) continue;
             MutableShipStatsAPI s = m.getStats();
@@ -176,9 +177,11 @@ public class FleetRules extends BaseHullMod implements HullModFleetEffect {
             }
 
             if (modsOff) {
+                float needed = m.getMinCrew();
                 for (String id : logisticsMods()) {
                     if (m.getVariant() != null && m.getVariant().hasHullMod(id)) strip(s, id);
                 }
+                if (m.getMinCrew() != needed) recrew = true;
             }
             boolean civilian = isCivilian(m);
             if (civilian && civOff) {
@@ -207,6 +210,7 @@ public class FleetRules extends BaseHullMod implements HullModFleetEffect {
             if (m == carrier) addFrames(s, totals, carrierCargo + (rest == null ? open : 0f));
             if (m == rest) addCargo(s, totals.cargo - totals.shieldedCargo + open);
         }
+        if (recrew) recrew(fleet, members);
         salvage(fleet, totals == null ? 0f : totals.salvage);
         lastVisible = totals == null ? new ArrayList<>() : sensorProfile(members);
         if (totals != null && Settings.bubbleBurn()) {
@@ -215,6 +219,34 @@ public class FleetRules extends BaseHullMod implements HullModFleetEffect {
             lastBurn = -1f;
             fleet.getStats().getFleetwideMaxBurnMod().unmodify(EXTRA_BURN);
         }
+    }
+
+    /**
+     * 1.8.2 (FZ-137): the game hands out the crew before the fleet rules run, by what each ship needs with its logistics
+     * hull mods on. A ship with Efficiency Overhaul got 80% of its crew that way and stayed understrength however much
+     * crew the fleet had. So once those hull mods are off, the crew is handed out again, the way the game does it. The
+     * game works out combat readiness from the crew after this.
+     */
+    private static void recrew(CampaignFleetAPI fleet, List<FleetMemberAPI> members) {
+        List<FleetMemberAPI> ships = new ArrayList<>();
+        for (FleetMemberAPI m : members) if (!m.isMothballed()) ships.add(m);
+        float[] needed = new float[ships.size()];
+        for (int i = 0; i < needed.length; i++) needed[i] = ships.get(i).getMinCrew();
+        float[] given = crewShares(fleet.getCargo().getCrew(), needed);
+        for (int i = 0; i < given.length; i++) ships.get(i).getCrewComposition().setCrew(given[i]);
+    }
+
+    /** What each ship gets of the crew aboard: all it needs, or the same share of it on every ship when there is too little. */
+    public static float[] crewShares(float crew, float[] needed) {
+        float total = 0f;
+        for (float n : needed) total += n;
+        float share = total <= 0f ? 0f : Math.min(1f, crew / total);
+        float[] out = new float[needed.length];
+        for (int i = 0; i < needed.length; i++) {
+            out[i] = Math.min(crew, Math.round(needed[i] * share));
+            crew -= out[i];
+        }
+        return out;
     }
 
     /**

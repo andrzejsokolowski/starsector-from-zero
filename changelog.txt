@@ -1,3 +1,6 @@
+Version 1.8.2 (2026-12-26)
+- A ship with a logistics hull mod that lowers the crew it needs, such as Efficiency Overhaul, no longer shows "Crew understrength" and loses combat readiness when your fleet has enough crew.
+
 Version 1.8.1 (2026-12-26)
 - Derelict and unique frames need research before they can join your fleet. A derelict needs the same research as at a frame merchant, and a unique frame needs the research of its tier. Until then, the frame stays where you found it. You can still strip a derelict for parts.
 - The frame's screen and a unique frame's Intel entry show which research is missing.

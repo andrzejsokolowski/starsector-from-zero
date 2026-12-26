@@ -3030,6 +3030,13 @@ public final class RuntimeCheck {
             expect("contacts at " + p, new int[] {1, 1, 2, 2, 3, 4}[i] + 0f, d.def("fz_logbook").effects.get(0).powered(p));
             expect("organics at " + p, new int[] {75, 94, 113, 150, 188, 263}[i] + 0f, d.def("lls_grow_lamps").effects.get(0).powered(p));
         }
+        // 1.8.2 (FZ-137): every ship gets the crew it needs, and the same share of it when the fleet has too little.
+        expect("crew for every ship", "[150.0, 280.0, 75.0, 12.0]", java.util.Arrays.toString(
+                fromzero.hullmods.FleetRules.crewShares(643f, new float[] {150f, 280f, 75f, 12f})));
+        expect("crew shared out", "[50.0, 10.0, 0.0]", java.util.Arrays.toString(
+                fromzero.hullmods.FleetRules.crewShares(60f, new float[] {100f, 20f, 0f})));
+        expect("no crew, no needs", "[0.0]", java.util.Arrays.toString(
+                fromzero.hullmods.FleetRules.crewShares(0f, new float[] {0f})));
         expect("strip light is on the campaign map only", "+7% sensor range while Go Dark is on",
                 linesOf(d.def("fz_strip_light"), 1f).get(0));
         expect("red lamp line", "+7% sensor range while the transponder is off", linesOf(d.def("fz_red_lamp"), 1f).get(0));
