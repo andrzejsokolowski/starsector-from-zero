@@ -441,7 +441,15 @@ public final class ModuleBoard {
         p.text(t.name, Canvas.GOLD, tx, y + 10f, tw);
         Modules.Category cat = Modules.get().category(Modules.get().categoryOf(t));
         p.text("Size " + Modules.sizeName(t.size) + (cat == null ? "" : ", " + cat.name), Misc.getGrayColor(), tx, y + 30f, tw);
-        float sy = Math.max(y + 10f + t.h * cell, y + 52f) + 8f;
+        // 1.9.0 (FZ-138): weight and crew beside the picture, under the size, so the longest cards (Mining Drone Bay) fit
+        // above the Build button. A fab's crew line is a sentence: that one stays on its own row below.
+        float hy = FrameCard.statLine(p, FrameCard.WEIGHT_ICON, "Weight " + Canvas.red(FrameCard.num(t.weight)), tx, y + 50f,
+                tw * 0.45f);
+        boolean crewBelow = t.crew > 0 && t.isFabricator();
+        if (t.crew > 0 && !crewBelow) {
+            FrameCard.statLine(p, FrameCard.EMBARKED_ICON, crewLine(t), tx + tw * 0.45f, y + 50f, tw * 0.55f);
+        }
+        float sy = Math.max(y + 10f + t.h * cell, hy) + 6f;
 
         List<Modules.Synergy> syn = synergiesOf(t);
         // 0.12.0: "Synergies: none." on one line, so production modules' extra lines fit above the Build button.
@@ -479,15 +487,13 @@ public final class ModuleBoard {
         sy += 7f;
 
         sy = FrameCard.statLine(p, effectIcon(t), Canvas.green(effectLine(t, t.amount)), x + 10f, sy, w - 20f);
-        for (String[] line : produceLines(t, 1f)) sy = FrameCard.statLine(p, line[0], line[1], x + 10f, sy, w - 20f);
-        // 0.12.0: weight and crew share a line.
-        float wy = FrameCard.statLine(p, FrameCard.WEIGHT_ICON, "Weight " + Canvas.red(FrameCard.num(t.weight)), x + 10f,
-                sy, (w - 20f) * 0.4f);
-        if (t.crew > 0) {
-            wy = Math.max(wy, FrameCard.statLine(p, FrameCard.EMBARKED_ICON, crewLine(t), x + 10f + (w - 20f) * 0.4f, sy,
-                    (w - 20f) * 0.6f));
+        for (String[] line : produceLines(t, 1f)) {
+            float top = sy;
+            sy = FrameCard.statLine(p, line[0], line.length > 2 ? line[2] : line[1], x + 10f, sy, w - 20f);
+            if (line.length > 2) p.tip(x + 10f, top, w - 20f, sy - top, line[3]);
         }
-        sy = wy + 4f;
+        if (crewBelow) sy = FrameCard.statLine(p, FrameCard.EMBARKED_ICON, crewLine(t), x + 10f, sy, w - 20f);
+        sy += 2f;
         FrameCard.costIcons(p, t.cost, GamePlayer.INSTANCE, x + 10f, sy, w - 20f);
         // 0.12.0: the fabricator's work on the cost icons' row, at its right (a line less, for production modules).
         // 0.27.0 (FZ-111): and the days that is now.
@@ -768,19 +774,42 @@ public final class ModuleBoard {
         }
         // A click puts in the next AI core. 0.25.1 (FZ-103): more modules than fit scroll.
         if (takers.isEmpty()) return;
-        p.section(sockets ? "AI cores and colony items" : "AI cores", x, y, w);
+        // 1.9.0 (FZ-138, the author: "With a button that switches the focus from metals to rare metals and vice versa"): a
+        // module with two kinds of goods has a second row under its AI core, a button that says what it makes. The same
+        // module twice in a row here: its core, then its goods.
+        List<Module> rows = new ArrayList<>();
+        boolean refines = false;
+        for (Module mod : takers) {
+            rows.add(mod);
+            if (!mod.type().switches()) continue;
+            rows.add(mod);
+            refines = true;
+        }
+        p.section(refines ? (sockets ? "AI cores, items and refineries" : "AI cores and refineries")
+                : sockets ? "AI cores and colony items" : "AI cores", x, y, w);
         y += Canvas.SECTION_H + 4f;
         int fit = Math.max(1, (int) ((end - y + 4f) / 30f));
-        if (takers.size() > fit) fit = Math.max(1, (int) ((end - y - 14f) / 30f));
-        coresFirst = Math.max(0, Math.min(coresFirst, takers.size() - fit));
-        int last = Math.min(takers.size(), coresFirst + fit);
-        if (takers.size() > fit) {
+        if (rows.size() > fit) fit = Math.max(1, (int) ((end - y - 14f) / 30f));
+        coresFirst = Math.max(0, Math.min(coresFirst, rows.size() - fit));
+        int last = Math.min(rows.size(), coresFirst + fit);
+        if (rows.size() > fit) {
             coresX = x;
             coresTop = y;
-            p.text((coresFirst + 1) + " to " + last + " of " + takers.size() + " (scroll for more)", Misc.getGrayColor(), x,
+            p.text((coresFirst + 1) + " to " + last + " of " + rows.size() + " (scroll for more)", Misc.getGrayColor(), x,
                     y + fit * 30f - 2f, w);
         }
-        for (Module mod : takers.subList(coresFirst, last)) {
+        for (int i = coresFirst; i < last; i++) {
+            Module mod = rows.get(i);
+            if (i > 0 && rows.get(i - 1) == mod) {
+                float sx = x + 28f;
+                p.button("mswitch:" + mod.id, "", sx, y, w - 28f, 26f, true);
+                p.picture(FrameCard.commodityIcon(first(mod.makes())), sx + 4f, y + 3f, 20f, 20f);
+                p.text("Makes " + goodsNames(mod.makes()), Misc.getTextColor(), sx + 28f, y + 4f, w - 60f);
+                p.tip(sx, y, w - 28f, 26f, "This " + mod.type().name + " makes " + goodsNames(mod.makes()) + " from "
+                        + goodsNames(mod.uses()) + ".", "Click to switch it to " + goodsNames(mod.type().makes(!mod.alt)) + ".");
+                y += 30f;
+                continue;
+            }
             String why = fromzero.flotilla.Cores.cannotChange(mod);
             boolean socket = sockets && fromzero.flotilla.ColonyItems.takes(mod.type());
             float cw = socket ? w - 30f : w;
@@ -1233,7 +1262,8 @@ public final class ModuleBoard {
 
     Object hoverKey(float x, float y) {
         if (dragging || hover == null) return null;
-        return hover.id + ":" + hover.assigned + ":" + hover.rot + ":" + hover.x + ":" + hover.y + ":" + shift();
+        return hover.id + ":" + hover.assigned + ":" + hover.rot + ":" + hover.x + ":" + hover.y + ":" + shift()
+                + ":" + hover.alt;
     }
 
     /**
@@ -1254,8 +1284,8 @@ public final class ModuleBoard {
         boolean produce = Modules.PRODUCE.equals(Modules.get().family(t.family) == null ? null
                 : Modules.get().family(t.family).effect);
         if (f == null) {
-            out.add(Canvas.iconLine(effectIcon(t), Canvas.green(effectLine(t, t.amount))));
-            for (String[] line : produceLines(t, 1f)) out.add(Canvas.iconLine(line[0], line[1]));
+            out.add(Canvas.iconLine(effectIcon(t, m.alt), Canvas.green(effectLine(t, m.alt, t.amount))));
+            for (String[] line : produceLines(t, m.alt, 1f)) out.add(Canvas.iconLine(line[0], line[1]));
             out.add(Canvas.iconLine(FrameCard.WEIGHT_ICON, Canvas.red(FrameCard.num(m.weight()))));
             if (t.crew > 0) out.add(Canvas.iconLine(FrameCard.EMBARKED_ICON, crewLine(t)));
             // 0.25.1 (FZ-103): a module in Your modules keeps its AI core.
@@ -1277,11 +1307,11 @@ public final class ModuleBoard {
             // 1.4.0 (FZ-126): a lab's own research a day, and what its AI core adds.
             float labOwn = lab ? fromzero.research.Research.labPerDay(f, m, all, fromzero.flotilla.Stores.work()) : 0f;
             float labCore = lab ? Flotilla.coreResearch(f, m, labOwn) : 0f;
-            out.add(Canvas.iconLine(effectIcon(t), Canvas.green(lab ? "+" + FrameCard.one(labOwn + labCore) + " research a day"
-                    : effectLine(t, shown))));
+            out.add(Canvas.iconLine(effectIcon(t, m.alt), Canvas.green(lab ? "+" + FrameCard.one(labOwn + labCore) + " research a day"
+                    : effectLine(t, m.alt, shown))));
             if (produce) {
                 float useK = (t.amount > 0f ? e / t.amount : 1f) * Flotilla.coreUses(f, m) * work;
-                for (String[] line : produceLines(t, useK)) out.add(Canvas.iconLine(line[0], line[1]));
+                for (String[] line : produceLines(t, m.alt, useK)) out.add(Canvas.iconLine(line[0], line[1]));
             } else {
                 for (String[] line : extraLines(t, m.assigned)) out.add(Canvas.iconLine(line[0], line[1]));
             }
@@ -1490,6 +1520,12 @@ public final class ModuleBoard {
                 p.say(now == null ? "AI core removed. It's back in your cargo."
                         : fromzero.flotilla.Cores.name(now) + " installed.", Misc.getPositiveHighlightColor());
             }
+        } else if (a.startsWith("mswitch:")) {
+            Module m = Workshop.find(a.substring(8));
+            if (m != null && m.type().switches()) {
+                m.alt = !m.alt;
+                p.say("Your " + m.type().name + " makes " + goodsNames(m.makes()) + " now.", Misc.getPositiveHighlightColor());
+            }
         } else if (a.startsWith("mitem:")) {
             Module m = Workshop.find(a.substring(6));
             if (m != null) {
@@ -1541,6 +1577,11 @@ public final class ModuleBoard {
 
     /** "+110 cargo", "+60 fuel", "+50 crew space", "Room for 2 embarked crew" or "Builds small modules". */
     static String effectLine(Modules.Type t, float amount) {
+        return effectLine(t, false, amount);
+    }
+
+    /** 1.9.0 (FZ-138): {@code alt}: with the module switched over to its second goods. */
+    static String effectLine(Modules.Type t, boolean alt, float amount) {
         Modules.Family fam = Modules.get().family(t.family);
         String e = fam == null ? "" : fam.effect;
         // 0.26.0 (FZ-104, FZ-108).
@@ -1559,7 +1600,7 @@ public final class ModuleBoard {
         if (Modules.STORES.equals(e)) return "+" + num(amount) + " room in your stores";
         // 0.15.0 (FZ-71, the author: "*automatically* should be added").
         if (Modules.TRADE.equals(e)) return "Sells up to " + num(amount) + " goods a month automatically";
-        if (Modules.PRODUCE.equals(e)) return "Makes " + goodsList(t.makes, t.amount > 0f ? amount / t.amount : 1f) + " a month";
+        if (Modules.PRODUCE.equals(e)) return "Makes " + goodsList(t.makes(alt), t.amount > 0f ? amount / t.amount : 1f) + " a month";
         // 0.17.0 (FZ-32, FZ-75): mining and suction work on their own near the fleet.
         if (Modules.MINE.equals(e)) return "Mines surveyed planets and asteroids nearby";
         if (Modules.SIPHON.equals(e)) {
@@ -1594,19 +1635,43 @@ public final class ModuleBoard {
         return String.join(" and ", parts);
     }
 
-    /** 0.12.0: a production module's lines after what it makes: what it uses up and what it needs in stock. */
+    /** 1.9.0 (FZ-138): "metals": the goods' names without amounts. */
+    private static String goodsNames(java.util.Map<String, Float> goods) {
+        List<String> names = new ArrayList<>();
+        for (String id : goods.keySet()) names.add(fromzero.flotilla.Stores.name(id));
+        return String.join(" and ", names);
+    }
+
+    private static String first(java.util.Map<String, Float> goods) {
+        return goods.keySet().iterator().next();
+    }
+
+    /**
+     * 0.12.0: a production module's lines after what it makes: what it uses up and what it needs in stock. 1.9.0 (FZ-138):
+     * for a module you don't have yet, also what it makes when switched over.
+     */
     static List<String[]> produceLines(Modules.Type t, float useK) {
+        List<String[]> out = produceLines(t, false, useK);
+        if (t.switches()) {
+            // Right after what it uses.
+            out.add(1, new String[] {FrameCard.commodityIcon(first(t.altMakes)), "Or makes "
+                    + Canvas.green(goodsList(t.altMakes, useK)) + " from " + Canvas.red(goodsList(t.altUses, useK))});
+        }
+        return out;
+    }
+
+    static List<String[]> produceLines(Modules.Type t, boolean alt, float useK) {
         List<String[]> out = new ArrayList<>();
         // 0.17.0 (FZ-32, FZ-75): what one visit gives at full strength, and how long a place then rests.
         Modules.Family fam = Modules.get().family(t.family);
         String effect = fam == null ? "" : fam.effect;
         Modules.Extract ex = Modules.get().extract;
         if (Modules.MINE.equals(effect)) {
-            out.add(new String[] {FrameCard.commodityIcon("ore"), range(ex.ore, t.yield, most(ex, "ore")) + " ore and "
+            out.add(new String[] {FrameCard.commodityIcon("ore"), range(ex.ore, t.yield, most(ex, "ore")) + " ore, "
                     + range(ex.rareOre, t.yield, most(ex, "rare_ore"))
-                    + " rare ore per planet"});
+                    + " transplutonic ore per planet"});
             out.add(new String[] {null, "You get at most " + num(most(ex, "ore")) + " ore and "
-                    + num(most(ex, "rare_ore")) + " rare ore from each place every "
+                    + num(most(ex, "rare_ore")) + " transplutonic ore from each place every "
                     + num(Extraction.mineRest(Math.min(ex.planetDays, ex.beltDays))) + " days"});
         } else if (Modules.SIPHON.equals(effect)) {
             out.add(new String[] {FrameCard.commodityIcon("volatiles"), range(ex.volatiles, t.yield, most(ex, "volatiles")) + " volatiles per gas giant, "
@@ -1623,8 +1688,8 @@ public final class ModuleBoard {
                     + "% cheaper") : "Order ships and weapons on the Production page"});
         }
         if (!t.uses.isEmpty()) {
-            out.add(new String[] {FrameCard.commodityIcon(t.uses.keySet().iterator().next()),
-                    Canvas.red("Uses " + goodsList(t.uses, useK) + " a month")});
+            out.add(new String[] {FrameCard.commodityIcon(first(t.uses(alt))),
+                    Canvas.red("Uses " + goodsList(t.uses(alt), useK) + " a month")});
         }
         if (!t.tools.isEmpty()) {
             out.add(new String[] {FrameCard.commodityIcon(t.tools.keySet().iterator().next()),
@@ -1666,7 +1731,8 @@ public final class ModuleBoard {
 
     /**
      * 0.26.0: lines a module on a frame shows too: a rare module's rule beside its plain effect (FZ-104), the miners' drugs
-     * for {@code crew} units (FZ-107), a Colonial Research Lab Module's upkeep (FZ-108).
+     * for {@code crew} units (FZ-107), a Colonial Research Lab Module's upkeep (FZ-108). 1.9.0: a line can have a third
+     * part, a shorter one for the build card, and a fourth, what the card says on hover instead.
      */
     static List<String[]> extraLines(Modules.Type t, int crew) {
         List<String[]> out = new ArrayList<>();
@@ -1678,7 +1744,9 @@ public final class ModuleBoard {
         if (Modules.MINE.equals(effect) && !mods.minerGoods.isEmpty() && crew > 0) {
             out.add(new String[] {FrameCard.commodityIcon(mods.minerGoods.keySet().iterator().next()),
                     Canvas.red("Its crew use " + goodsList(mods.minerGoods, crew) + " a month") + " and mine "
-                            + Math.round(mods.minerShort * 100f) + "% less without them"});
+                            + Math.round(mods.minerShort * 100f) + "% less without them",
+                    Canvas.red("Uses " + goodsList(mods.minerGoods, crew) + " a month"),
+                    "Its crew mine " + Math.round(mods.minerShort * 100f) + "% less without them."});
         }
         if (Modules.COLONIAL.equals(effect)) {
             out.add(new String[] {null, Canvas.red("Costs " + num(fromzero.flotilla.ColonialLabs.UPKEEP) + " credits a month")});
@@ -1688,6 +1756,10 @@ public final class ModuleBoard {
     }
 
     static String effectIcon(Modules.Type t) {
+        return effectIcon(t, false);
+    }
+
+    static String effectIcon(Modules.Type t, boolean alt) {
         Modules.Family fam = Modules.get().family(t.family);
         String e = fam == null ? "" : fam.effect;
         // 0.26.0 (FZ-104, FZ-108): the rare modules by what their rule changes.
@@ -1705,7 +1777,7 @@ public final class ModuleBoard {
         if (Modules.RESEARCH.equals(e)) return FrameCard.commodityIcon("gamma_core");
         if (Modules.STORES.equals(e)) return FrameCard.commodityIcon("food");
         if (Modules.TRADE.equals(e)) return FrameCard.commodityIcon("luxury_goods");
-        if (Modules.PRODUCE.equals(e) && !t.makes.isEmpty()) return FrameCard.commodityIcon(t.makes.keySet().iterator().next());
+        if (Modules.PRODUCE.equals(e) && !t.makes.isEmpty()) return FrameCard.commodityIcon(first(t.makes(alt)));
         if (Modules.MINE.equals(e)) return FrameCard.commodityIcon("ore");
         if (Modules.SIPHON.equals(e)) return FrameCard.commodityIcon("volatiles");
         if (Modules.NANOFORGE.equals(e)) return FrameCard.commodityIcon("heavy_machinery");

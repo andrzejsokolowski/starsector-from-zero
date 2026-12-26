@@ -31,9 +31,20 @@ public class Module {
     public float machineryBack;
     /** 0.24.0 (FZ-100, Grown modules): whole months on its current frame (0 in the stock; moving it starts over). */
     public int months;
+    /** 1.9.0 (FZ-138): switched over to its type's second goods: a refinery that makes transplutonics. */
+    public boolean alt;
 
     public Modules.Type type() {
         return Modules.get().type(type);
+    }
+
+    /** 1.9.0 (FZ-138): what it uses and makes as it is switched now. */
+    public java.util.Map<String, Float> uses() {
+        return type().uses(alt);
+    }
+
+    public java.util.Map<String, Float> makes() {
+        return type().makes(alt);
     }
 
     /** What it weighs: its type's weight, less or more when a foreman built it (0.27.0). */

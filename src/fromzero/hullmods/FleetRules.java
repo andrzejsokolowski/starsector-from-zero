@@ -48,7 +48,7 @@ public class FleetRules extends BaseHullMod implements HullModFleetEffect {
     /** 0.28.0 (FZ-106): the Icebreaker. */
     private static final String STORMPROOF = "fz_stormproof";
     private static final Logger LOG = Global.getLogger(FleetRules.class);
-    /** The hull mods under Logistics in refit (and the ids in frames.json), read from the game once. */
+    /** The hull mods under Logistics in refit (not the ids in frames.json), read from the game once. */
     private static List<String> logisticsMods;
 
     /** The fleet's bubble burn the last time it was worked out, for the Fleet page. */
@@ -106,7 +106,7 @@ public class FleetRules extends BaseHullMod implements HullModFleetEffect {
                     }
                 }
             }
-            for (String id : c.logisticsMods) if (!out.contains(id)) out.add(id);
+            out.removeAll(c.logisticsMods);
             logisticsMods = out;
         }
         return logisticsMods;
@@ -178,8 +178,9 @@ public class FleetRules extends BaseHullMod implements HullModFleetEffect {
 
             if (modsOff) {
                 float needed = m.getMinCrew();
-                for (String id : logisticsMods()) {
-                    if (m.getVariant() != null && m.getVariant().hasHullMod(id)) strip(s, id);
+                if (m.getVariant() != null) {
+                    for (String id : logisticsMods()) if (m.getVariant().hasHullMod(id)) stripSpace(s, id);
+                    for (String id : Catalog.get().logisticsMods) if (m.getVariant().hasHullMod(id)) strip(s, id);
                 }
                 if (m.getMinCrew() != needed) recrew = true;
             }
@@ -463,7 +464,42 @@ public class FleetRules extends BaseHullMod implements HullModFleetEffect {
         return h != null && h.getHints().contains(ShipHullSpecAPI.ShipTypeHints.CIVILIAN);
     }
 
-    /** Takes back what a logistics hull mod did to the ship outside combat. */
+    /**
+     * 1.9.0 (FZ-139, the author: "I thought only the "extra space" are removed, like extra berthing, extra storage"): takes
+     * back the cargo, fuel and crew space a logistics hull mod gave the ship, and its burn, since the fleet's burn comes
+     * from the frames. One that gave space also gives back what it cost for it (more supplies, crew or fuel, a bigger
+     * sensor profile). Everything else it does stays as in the base game.
+     */
+    public static void stripSpace(MutableShipStatsAPI s, String id) {
+        s.getMaxBurnLevel().unmodify(id);
+        boolean gave = false;
+        for (StatBonus b : new StatBonus[] {s.getCargoMod(), s.getFuelMod(), s.getMaxCrewMod()}) gave |= side(b, id) > 0;
+        if (!gave) return;
+        s.getCargoMod().unmodify(id);
+        s.getFuelMod().unmodify(id);
+        s.getMaxCrewMod().unmodify(id);
+        if (side(s.getMinCrewMod(), id) > 0) s.getMinCrewMod().unmodify(id);
+        if (side(s.getFuelUseMod(), id) > 0) s.getFuelUseMod().unmodify(id);
+        if (side(s.getSuppliesPerMonth(), id) > 0) s.getSuppliesPerMonth().unmodify(id);
+        if (side(s.getSensorProfile(), id) > 0) s.getSensorProfile().unmodify(id);
+    }
+
+    /** Above 0 when the hull mod raises the stat, below 0 when it lowers it, 0 when it leaves it alone. */
+    private static int side(StatBonus b, String id) {
+        return side(b.getFlatBonus(id), b.getPercentBonus(id), b.getMultBonus(id));
+    }
+
+    private static int side(MutableStat s, String id) {
+        return side(s.getFlatStatMod(id), s.getPercentStatMod(id), s.getMultStatMod(id));
+    }
+
+    private static int side(MutableStat.StatMod flat, MutableStat.StatMod percent, MutableStat.StatMod mult) {
+        float v = (flat == null ? 0f : Math.signum(flat.getValue())) + (percent == null ? 0f : Math.signum(percent.getValue()))
+                + (mult == null ? 0f : Math.signum(mult.getValue() - 1f));
+        return (int) Math.signum(v);
+    }
+
+    /** Takes back everything a hull mod in frames.json logisticsMods (salvage and tow gear) did to the ship outside combat. */
     private static void strip(MutableShipStatsAPI s, String id) {
         s.getCargoMod().unmodify(id);
         s.getFuelMod().unmodify(id);

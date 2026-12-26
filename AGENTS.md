@@ -101,8 +101,8 @@ game's own Java: the save state survives an XStream round trip, the clock's day 
   fill, the starting flotilla (`State.flotillaGiven`), `refreshFleet` (forces a fleet sync).
 - `hullmods/FleetRules` (hidden hull mod `fz_fleet_rules`, on no ship): the game calls `onFleetSync` of every
   hull mod class after each ship's stats are rebuilt and before cargo, fuel and crew space are summed
-  (decompiled `FleetData.syncIfNeeded`). For the player's fleet it strips the Logistics hull mods (read by UI
-  tag, plus `repair_gantry`) off campaign stats, multiplies civilian cargo and fuel by 0 (crew space down to
+  (decompiled `FleetData.syncIfNeeded`). For the player's fleet it takes the space and burn of the Logistics hull mods
+  (read by UI tag) off campaign stats and everything `repair_gantry` does (1.9.0, before that everything both did), multiplies civilian cargo and fuel by 0 (crew space down to
   min crew, salvage bonus 0) and combat cargo and fuel by 0.5, and adds the flotilla's space as flat bonuses on
   the leader ship (else flagship, else any combat ship), divided by the stat's multipliers so it counts in full.
 - `Settings` reads LunaLib (data/config/LunaSettings.csv): `fz_crewUnit`, `fz_civilianOff`, `fz_combatHalf`,
@@ -1245,3 +1245,16 @@ burn out after 3 months of research", then "I dont want to make alpha cores over
   handed out by `getMinCrew`, `onFleetSync` (FleetRules), then combat readiness from the crew. `strip` on Efficiency Overhaul raised the needed
   crew after the crew was handed out. `FleetRules.recrew` hands it out again whenever stripping changed what a ship needs.
 - Anything in `onFleetSync` that changes a ship's needed crew has to set `recrew` too.
+
+1.9.0:
+
+- FZ-138, the author: "a button that switches the focus from metals to rare metals and vice versa". modules.json `altUses` / `altMakes` are a type's
+  second goods (both refineries), `Module.alt` (saved) says which are on, `Module.uses()` / `makes()` give the ones in use: read those, not
+  `type.uses` / `type.makes`, for a built module. The amounts add the same value a month either way (RuntimeCheck holds it within 5%).
+- `Tick.stopped` and `ran` and the saved `productionStopped` are keyed by `Stores.kind`: the type id, with "+alt" for a module that is switched over,
+  so one refinery without ore is said to have stopped while another works.
+- FZ-139, the author: "I thought only the "extra space" are removed, like extra berthing, extra storage". `FleetRules.stripSpace` takes back only the
+  cargo, fuel and crew space of a hull mod under Logistics, what that space cost (supplies, crew, fuel, sensor profile) and burn, as the fleet's burn
+  comes from the frames. `strip` (everything outside combat) is left for frames.json `logisticsMods`: the Salvage Gantry and tow gear.
+- The Build card (`ModuleBoard.detail`) has a fixed height: a longer line can push the cost onto the Build buttons. Mining Drone Bay (M) and Omega
+  Suction Device (L) are the longest, with next to no room left. A line's third part is a shorter text for the card, its fourth the hover.

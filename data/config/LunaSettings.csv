@@ -9,7 +9,7 @@ fz_crewUnit,People per embarked crew,Int,100,,"How many crew from your cargo mak
 fz_header_logistics,Logistics Header,Header,Base game logistics for your fleet,,"These only change your own fleet. Other fleets work as they do in the base game.",,,
 fz_civilianOff,Civilian ships carry nothing,Boolean,true,,"Your civilian ships don't have any cargo or fuel space, and only enough crew space for their own crew. Salvage rigs don't give a salvage bonus.",,,
 fz_combatHalf,Combat ships carry half,Boolean,true,,"Your combat ships keep all their crew space, but only half of their cargo and fuel space.",,,
-fz_logisticsModsOff,Logistics hull mods do nothing,Boolean,true,,"Hull mods in the Logistics group (Expanded Cargo Holds, Auxiliary Fuel Tanks, Additional Berthing, Augmented Drive Field and others) don't do anything on your ships outside of combat.",,,
+fz_logisticsModsOff,Hull mods don't add space or burn,Boolean,true,,"Hull mods like Expanded Cargo Holds, Auxiliary Fuel Tanks and Additional Berthing don't add any cargo, fuel or crew space to your ships, and hull mods like Augmented Drive Field don't add burn. Other logistics hull mods work as they do in the base game.",,,
 fz_bubbleBurn,Drive bubble burn,Boolean,true,,"Your fleet's burn depends on its drive bubble instead of its slowest ship. It starts at 6, and goes up or down depending on how much thrust your frames have for their weight.",,,
 fz_header_research,Research Header,Header,Research,,,,,
 fz_researchHidden,Hide later research,Boolean,true,,"Hides research after high tech until you unlock it. If this is off, you can see the whole research tree.",,,

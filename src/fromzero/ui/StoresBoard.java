@@ -290,8 +290,7 @@ final class StoresBoard {
         java.util.List<String> out = new java.util.ArrayList<>();
         out.add("At full speed, your modules make " + FrameCard.one(full) + " a month.");
         for (Map.Entry<String, String> e : now.stopped.entrySet()) {
-            Modules.Type t = Modules.get().type(e.getKey());
-            if (t != null && t.makes.containsKey(id)) out.add(Canvas.red(Stores.stopLine(t.id, e.getValue())));
+            if (Stores.makes(e.getKey()).containsKey(id)) out.add(Canvas.red(Stores.stopLine(e.getKey(), e.getValue())));
         }
         return out.toArray(new String[0]);
     }

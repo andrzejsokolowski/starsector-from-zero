@@ -1709,6 +1709,44 @@ public final class RuntimeCheck {
         expect("full work: news again next time", true, t4.stopped.isEmpty() && told.isEmpty());
         expect("its inputs are counted apart from the crew's", 10f, t4.inputs.get("organics"));
         mods.types.remove(farm.id);
+        // 1.9.0 (FZ-138): a refinery switched over uses transplutonic ore and makes transplutonics, and nothing else.
+        g.modules().clear();
+        fromzero.flotilla.Module smelter = new fromzero.flotilla.Module();
+        smelter.id = "sg_r";
+        smelter.type = "refinery";
+        smelter.assigned = mods.type("refinery").crew;
+        g.modules().add(smelter);
+        s2.clear();
+        s2.put("ore", 40f);
+        s2.put("rare_ore", 10f);
+        s2.put("heavy_machinery", 4f);
+        fromzero.flotilla.Stores.Tick t5 = fromzero.flotilla.Stores.run(list(g), 0, s2, 1000f, 0f, 0f, 1f);
+        expect("a refinery starts on metals", "28.0 null", t5.made.get("metals") + " " + t5.made.get("rare_metals"));
+        expect("and leaves transplutonic ore alone", 10f, s2.get("rare_ore"));
+        smelter.alt = true;
+        s2.put("ore", 40f);
+        t5 = fromzero.flotilla.Stores.run(list(g), 0, s2, 1000f, 0f, 0f, 1f);
+        expect("switched: transplutonics", "6.0 null", t5.made.get("rare_metals") + " " + t5.made.get("metals"));
+        expect("from transplutonic ore, not ore", "false 40.0", s2.containsKey("rare_ore") + " " + s2.get("ore"));
+        // One on metals works, one on transplutonics has no ore: only that one is said to have stopped.
+        fromzero.flotilla.Module smelter2 = new fromzero.flotilla.Module();
+        smelter2.id = "sg_r2";
+        smelter2.type = "refinery";
+        smelter2.assigned = smelter.assigned;
+        g.modules().add(smelter2);
+        s2.put("ore", 400f);
+        s2.put("heavy_machinery", 8f);
+        t5 = fromzero.flotilla.Stores.run(list(g), 0, s2, 1000f, 0f, 0f, 1f);
+        expect("one of two kinds stopped", 1, t5.stopped.size());
+        String kind = t5.stopped.keySet().iterator().next();
+        expect("the one that makes transplutonics", "[rare_metals]", fromzero.flotilla.Stores.makes(kind).keySet().toString());
+        expect("its message", true, fromzero.flotilla.Stores.stopLine(kind, "x").startsWith("Your Refinery (S) stopped because"));
+        for (String id : new String[] {"refinery", "large_refinery"}) {
+            fromzero.flotilla.Modules.Type r = mods.type(id);
+            float metal = r.makes.get("metals") * 30f - r.uses.get("ore") * 10f;
+            float rare = r.altMakes.get("rare_metals") * 200f - r.altUses.get("rare_ore") * 75f;
+            expect(id + " earns about the same either way", true, Math.abs(rare / metal - 1f) < 0.05f);
+        }
         List<String> line = new ArrayList<>(Arrays.asList("a", "b", "c", "d"));
         fromzero.flotilla.Workshop.moveUp(line, "c", false);
         expect("one place up", Arrays.asList("a", "c", "b", "d"), line);

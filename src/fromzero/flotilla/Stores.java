@@ -87,6 +87,8 @@ public final class Stores {
             for (Module m : fr.modules()) {
                 Modules.Type type = m.type();
                 if (type == null || type.makes.isEmpty() && type.uses.isEmpty()) continue;
+                Map<String, Float> uses = m.uses();
+                Map<String, Float> makes = m.makes();
                 float base = scale(fr, m, frames);
                 if (base <= 0f) continue;
                 float scale = base * Math.max(0f, work);
@@ -97,7 +99,7 @@ public final class Stores {
                 // 0.27.0 (FZ-111): what holds it back most: a good that is short, or where there is no room.
                 String lacks = null;
                 String full = null;
-                for (Map.Entry<String, Float> u : type.uses.entrySet()) {
+                for (Map.Entry<String, Float> u : uses.entrySet()) {
                     float need = u.getValue() * useK * f;
                     float e = need > 0f ? get(stock, u.getKey()) / need : 1f;
                     if (e < eff) {
@@ -118,7 +120,7 @@ public final class Stores {
                 }
                 // Room for what it makes: in the stores, the fleet's cargo (supplies) or its tanks (fuel).
                 float intoStores = 0f;
-                for (Map.Entry<String, Float> mk : type.makes.entrySet()) {
+                for (Map.Entry<String, Float> mk : makes.entrySet()) {
                     float out = mk.getValue() * makeK * f;
                     if (Commodities.SUPPLIES.equals(mk.getKey())) {
                         if (out > 0f && suppliesRoom / out < eff) {
@@ -135,7 +137,7 @@ public final class Stores {
                     }
                 }
                 float freed = 0f;
-                for (Map.Entry<String, Float> u : type.uses.entrySet()) freed += u.getValue() * useK * f;
+                for (Map.Entry<String, Float> u : uses.entrySet()) freed += u.getValue() * useK * f;
                 if (intoStores > 0f) {
                     float e = (room + freed * Math.min(1f, eff)) / intoStores;
                     if (e < eff) {
@@ -144,17 +146,18 @@ public final class Stores {
                     }
                 }
                 eff = Math.max(0f, Math.min(1f, eff));
-                if (eff < STOPPED) t.stopped.putIfAbsent(type.id, full != null ? full : "you don't have enough " + name(lacks) + " in your stores");
-                else t.ran.merge(type.id, eff, Math::max);
+                String kind = kind(m);
+                if (eff < STOPPED) t.stopped.putIfAbsent(kind, full != null ? full : "you don't have enough " + name(lacks) + " in your stores");
+                else t.ran.merge(kind, eff, Math::max);
                 if (eff <= 0f) continue;
-                for (Map.Entry<String, Float> u : type.uses.entrySet()) {
+                for (Map.Entry<String, Float> u : uses.entrySet()) {
                     float take = u.getValue() * useK * f * eff;
                     put(stock, u.getKey(), Math.max(0f, get(stock, u.getKey()) - take));
                     room += take;
                     add(t.used, u.getKey(), take);
                     add(t.inputs, u.getKey(), take);
                 }
-                for (Map.Entry<String, Float> mk : type.makes.entrySet()) {
+                for (Map.Entry<String, Float> mk : makes.entrySet()) {
                     float out = mk.getValue() * makeK * f * eff;
                     if (Commodities.SUPPLIES.equals(mk.getKey())) {
                         t.supplies += out;
@@ -173,6 +176,24 @@ public final class Stores {
         // Two of a kind, one of them short: that kind works.
         t.stopped.keySet().removeAll(t.ran.keySet());
         return t;
+    }
+
+    /** 1.9.0 (FZ-138): after the type id of a module that is switched over, in {@link #kind}. */
+    private static final String SWITCHED = "+alt";
+
+    /** 1.9.0 (FZ-138): the kind of production a module does: its type, and which goods it is switched to. */
+    static String kind(Module m) {
+        return m.alt && m.type().switches() ? m.type + SWITCHED : m.type;
+    }
+
+    private static Modules.Type typeOf(String kind) {
+        return Modules.get().type(kind.endsWith(SWITCHED) ? kind.substring(0, kind.length() - SWITCHED.length()) : kind);
+    }
+
+    /** What a kind of production makes ({@link #kind}); empty for a module that is gone. */
+    public static Map<String, Float> makes(String kind) {
+        Modules.Type t = typeOf(kind);
+        return t == null ? new LinkedHashMap<>() : t.makes(kind.endsWith(SWITCHED));
     }
 
     /** Under this share of full work a production module counts as stopped. */
@@ -442,10 +463,10 @@ public final class Stores {
                 Modules.Type t = m.type();
                 if (t == null) continue;
                 float scale = t.makes.isEmpty() && t.uses.isEmpty() ? 0f : scale(f, m, frames) * work;
-                for (Map.Entry<String, Float> u : t.uses.entrySet()) {
+                for (Map.Entry<String, Float> u : m.uses().entrySet()) {
                     add(out[0], u.getKey(), u.getValue() * scale * Flotilla.coreUses(f, m));
                 }
-                for (Map.Entry<String, Float> u : t.makes.entrySet()) {
+                for (Map.Entry<String, Float> u : m.makes().entrySet()) {
                     add(out[1], u.getKey(), u.getValue() * scale * Flotilla.coreMakes(f, m));
                 }
             }
@@ -528,7 +549,11 @@ public final class Stores {
         s.shortages().putAll(t.shortages);
         // 0.27.0 (FZ-111): one message when production stops.
         List<String> said = new ArrayList<>();
-        for (String id : newlyStopped(t, s.productionStopped())) said.add(stopLine(id, t.stopped.get(id)));
+        for (String id : newlyStopped(t, s.productionStopped())) {
+            String line = stopLine(id, t.stopped.get(id));
+            // 1.9.0 (FZ-138): refineries on both kinds of ore may stop for the same reason.
+            if (!said.contains(line)) said.add(line);
+        }
         if (!said.isEmpty() && Global.getSector().getCampaignUI() != null) {
             Global.getSector().getCampaignUI().addMessage(String.join(" ", said),
                     Misc.getHighlightColor());
@@ -536,9 +561,9 @@ public final class Stores {
     }
 
     /** "Your Refinery (S) stopped because you don't have enough ore in your stores." */
-    public static String stopLine(String typeId, String why) {
-        Modules.Type t = Modules.get().type(typeId);
-        return "Your " + (t == null ? typeId : t.name) + " stopped because " + why + ".";
+    public static String stopLine(String kind, String why) {
+        Modules.Type t = typeOf(kind);
+        return "Your " + (t == null ? kind : t.name) + " stopped because " + why + ".";
     }
 
     /** Each month: the Trading Posts may sell their full amount again. */

@@ -217,6 +217,22 @@ public final class Modules {
         public final Map<String, Float> uses = new LinkedHashMap<>();
         public final Map<String, Float> makes = new LinkedHashMap<>();
         public final Map<String, Float> tools = new LinkedHashMap<>();
+        /** 1.9.0 (FZ-138): what it uses and makes while it is switched over ({@link Module#alt}). Empty: it has no switch. */
+        public final Map<String, Float> altUses = new LinkedHashMap<>();
+        public final Map<String, Float> altMakes = new LinkedHashMap<>();
+
+        /** 1.9.0 (FZ-138): a module with two kinds of goods, one at a time: a refinery makes metals or transplutonics. */
+        public boolean switches() {
+            return !altMakes.isEmpty();
+        }
+
+        public Map<String, Float> uses(boolean alt) {
+            return alt && switches() ? altUses : uses;
+        }
+
+        public Map<String, Float> makes(boolean alt) {
+            return alt && switches() ? altMakes : makes;
+        }
         /** 0.26.0 (FZ-104): found, never built: no blueprint, no cost, no scrapping. */
         public boolean rare;
         /** 0.26.0: what a rare module does to the modules around it (one of {@link Rares#RULES}), or null. */
@@ -636,6 +652,11 @@ public final class Modules {
             goods(t.optJSONObject("uses"), type.uses, where + ".uses");
             goods(t.optJSONObject("makes"), type.makes, where + ".makes");
             goods(t.optJSONObject("tools"), type.tools, where + ".tools");
+            goods(t.optJSONObject("altUses"), type.altUses, where + ".altUses");
+            goods(t.optJSONObject("altMakes"), type.altMakes, where + ".altMakes");
+            if (type.altUses.isEmpty() != type.altMakes.isEmpty() || type.switches() && type.makes.isEmpty()) {
+                throw new JSONException(where + ": altUses and altMakes go together, next to makes");
+            }
             // 0.26.0 (FZ-104, FZ-108): rare modules and their rules, and modules of other mods.
             type.rare = t.optBoolean("rare", false);
             type.rule = t.has("rule") && !t.isNull("rule") ? t.getString("rule") : null;

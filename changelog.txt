@@ -1,3 +1,9 @@
+Version 1.9.0 (2026-12-26)
+- Refineries can make transplutonics from transplutonic ore instead of metals from ore. A button under the refinery's AI core on the Modules page switches between the two. A Refinery (S) turns 10 transplutonic ore into 6 transplutonics a month, a Refinery (L) turns 25 into 15.
+- Logistics hull mods such as Efficiency Overhaul, Insulated Engine Assembly, Solar Shielding, Surveying Equipment and Recovery Shuttles work on your ships again, as they do in the base game. Hull mods that add cargo, fuel or crew space or burn, such as Expanded Cargo Holds and Augmented Drive Field, still don't add any.
+- The mining and refinery texts call rare ore by its name in the game, transplutonic ore.
+- The Build card of the Mining Drone Bay (M) no longer draws its cost over the Build button. Weight and crew are at the top of every module's card now.
+
 Version 1.8.2 (2026-12-26)
 - A ship with a logistics hull mod that lowers the crew it needs, such as Efficiency Overhaul, no longer shows "Crew understrength" and loses combat readiness when your fleet has enough crew.
 

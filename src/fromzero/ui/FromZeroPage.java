@@ -542,7 +542,7 @@ public final class FromZeroPage implements ManagePage {
             Module m = framesHover;
             Frame f = selected();
             if (m == null || m.type() == null || f == null) return null;
-            return new String[] {m.type().name, Canvas.green(ModuleBoard.effectLine(m.type(),
+            return new String[] {m.type().name, Canvas.green(ModuleBoard.effectLine(m.type(), m.alt,
                     Flotilla.effect(f, m, Frames.owned()))), "Click to open the Modules page."};
         }
 
