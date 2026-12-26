@@ -1,3 +1,9 @@
+Version 1.8.0 (2026-12-26)
+- Research is now all it takes to unlock a frame tier, for frame merchants and for your colonies. Before, you also had to upgrade your drive bubble to that tier on the Fleet page.
+- The drive bubble's tiers and their upgrades are gone. Your fleet's burn works as before.
+- Derelict and unique frames can join your fleet whatever their tier. Repairing a derelict still needs the research of its tier.
+- The Fleet page has more room for your frames.
+
 Version 1.7.2 (2026-12-25)
 - Captains no longer have the E grade. Their grades are now F, D, C, B, A and S. A skill that was E is now D, for the captains you've hired and for those you can still hire. Each one raises that captain's pay by about 11%. All other grades stay as they are.
 - New captains get a D where they used to get an E, so good grades are as common as before.

@@ -1222,3 +1222,14 @@ burn out after 3 months of research", then "I dont want to make alpha cores over
   so E's place stays with `gradeWeights` 0, which means no captain has it. Never take a place out of a list by grade, or every saved captain
   moves up one. `CaptainDefs.settle(grade)` gives the next grade in use, `letters()` the ones in use.
 - `Captains.settle` turns an E into a D on every load, for hired captains and those for hire. E's share of the rolls went to D.
+
+1.8.0:
+
+- FZ-135, the author, who had the Tier II frames research and couldn't buy a Barge: "Remove the drive bubble thing, only make the research the one
+  thing keeping you from buying/building tier 2 frames." `Bubble`, frames.json `bubble` and `bubbleBurn` and the Fleet page's right column are gone
+  (the 0.14.0 to 0.22.0 notes above about drive bubble classes, tiers and upgrades are history). What stops a purchase now: `Merchants.locked`
+  (research), the frame limit, the price. An order also needs a yard that builds that tier.
+- `State.bubbleClass` stays, unused: saves have it, and a save doesn't load when a field in it is missing from the class. RuntimeCheck holds it.
+- Derelict and unique frames have no tier check: the drive bubble was the only one. The author's rule for them is that the tier's research is
+  needed "to repair them fully".
+- One gate per thing: a second gate under another name reads as a bug.

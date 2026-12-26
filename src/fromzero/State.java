@@ -378,16 +378,12 @@ public final class State {
         return tradeLog;
     }
 
-    /** 0.14.0 (FZ-31): the drive bubble's class (0 in an older save reads as class 1). */
+    /**
+     * Not used since 1.8.0 (FZ-135, the author: "Remove the drive bubble thing, only make the research the one thing keeping
+     * you from buying/building tier 2 frames"). Saves have it, and a save doesn't load without it: never take it out.
+     */
+    @SuppressWarnings("unused")
     private int bubbleClass;
-
-    public int bubbleClass() {
-        return Math.max(1, bubbleClass);
-    }
-
-    public void setBubbleClass(int c) {
-        bubbleClass = Math.max(1, c);
-    }
 
     /** 0.11.0 (FZ-28): hired frame captains, the list for hire, and when it was rolled (0 for never). */
     private List<fromzero.captains.Captain> captains;

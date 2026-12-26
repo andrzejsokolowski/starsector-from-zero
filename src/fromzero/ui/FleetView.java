@@ -192,13 +192,9 @@ final class FleetView {
             p.tip(x, sy, w, y - sy, "How many research points your labs earn each day, and what they're researching now.");
         }
 
-        // 0.15.0 (FZ-31 Changes, the author: "place that drive bubble upgrade on the right permanently"): the drive
-        // bubble's tier and its next upgrade on the right, the frames between.
-        float rx = p.width() - 20f - BUBBLE_W;
-        bubblePanel(p, rx, top + 4f, BUBBLE_W, bottom);
-        // The frames.
+        // The frames, over the whole rest of the page (1.8.0, FZ-135: no drive bubble upgrade on the right anymore).
         float fx = x + COL_W + 16f;
-        float fw = rx - 24f - fx;
+        float fw = p.width() - 20f - fx;
         int perRow = Math.max(1, (int) ((fw + 10f) / (CARD_W + 10f)));
         int i = 0;
         for (Frame f : Frames.owned()) {
@@ -221,60 +217,6 @@ final class FleetView {
                     Alignment.MID, Fonts.DEFAULT_SMALL);
             i++;
         }
-    }
-
-    /** 0.15.0: the drive bubble panel's width on the right of the Fleet page. */
-    private static final float BUBBLE_W = 330f;
-
-    /** The drive bubble's tier, what it holds, and the next upgrade with its cost and button. */
-    private static void bubblePanel(FromZeroPage.Panel p, float x, float y, float w, float bottom) {
-        fromzero.frames.Bubble b = fromzero.frames.Bubble.get();
-        int now = fromzero.frames.Bubble.now();
-        fromzero.req.Player pl = fromzero.req.GamePlayer.INSTANCE;
-        p.panelBox(x - 8f, y - 6f, w + 16f, bottom - y + 6f);
-        p.section("Drive bubble", x, y, w);
-        y += Canvas.SECTION_H + 8f;
-        String tier = Catalog.roman(b.maxTier(now));
-        // 0.18.4 (FZ-81, "Ratio-based burn"): each tier also raises the base burn.
-        String burn = Catalog.get().bubbleBurn > 0f
-                ? " It gives a base burn of " + Canvas.yellow(FrameCard.num(Flotilla.bubbleBase(now))) + "." : "";
-        com.fs.starfarer.api.ui.LabelAPI l = p.marked("Your drive bubble is tier " + Canvas.yellow(tier)
-                + ", so your fleet can hold frames up to tier " + tier + "." + burn, Misc.getTextColor(), x, y, w);
-        y += Math.max(18f, l.autoSizeToWidth(w).getHeight()) + 10f;
-        if (now >= b.topClass()) {
-            p.text("Your drive bubble can't be upgraded any further.", Misc.getGrayColor(), x, y, w);
-            return;
-        }
-        int next = now + 1;
-        String nextTier = Catalog.roman(b.maxTier(next));
-        fromzero.req.Requirements cost = b.cost(next);
-        p.section("Upgrade to tier " + nextTier, x, y, w);
-        y += Canvas.SECTION_H + 8f;
-        float more = Flotilla.bubbleBase(next) - Flotilla.bubbleBase(now);
-        com.fs.starfarer.api.ui.LabelAPI gain = p.marked(more > 0f ? "Your base burn goes up by " + Canvas.green(FrameCard.num(more))
-                + ", and your fleet can hold frames up to tier " + nextTier + "."
-                : "Your fleet can hold frames up to tier " + nextTier + ".",
-                Misc.getTextColor(), x, y, w);
-        y += Math.max(18f, gain.autoSizeToWidth(w).getHeight()) + 8f;
-        y += FrameCard.costIcons(p, cost, pl, x, y, w) + 8f;
-        String why = fromzero.frames.Bubble.cannotUpgrade();
-        p.button("fv_bubble_up", "Upgrade to tier " + nextTier, x, y, w, 30f, why == null);
-        p.tip(x, y, w, 30f, why != null ? why : "Requires dock.");
-    }
-
-    /** The Fleet page's own buttons; false for any other action. */
-    static boolean act(FromZeroPage.Panel p, String a) {
-        if ("fv_bubble_up".equals(a)) {
-            String why = fromzero.frames.Bubble.cannotUpgrade();
-            if (why != null) {
-                p.say(why, Misc.getNegativeHighlightColor());
-            } else if (fromzero.frames.Bubble.upgrade()) {
-                p.say("Your drive bubble is now tier " + Catalog.roman(fromzero.frames.Bubble.maxTierNow()) + ".",
-                        Misc.getPositiveHighlightColor());
-            }
-            return true;
-        }
-        return false;
     }
 
     /**
@@ -374,10 +316,7 @@ final class FleetView {
     private static String[] baseLines(CampaignFleetAPI fleet, float base) {
         List<String> out = new ArrayList<>();
         out.add("Base burn " + FrameCard.num(base) + ":");
-        int tier = fromzero.frames.Bubble.now();
-        boolean byTier = Catalog.get().bubbleBurn > 0f;
-        out.add("    Drive bubble" + (byTier ? ", tier " + Catalog.roman(fromzero.frames.Bubble.get().maxTier(tier)) : "")
-                + ": " + FrameCard.num(Flotilla.bubbleBase(tier)));
+        out.add("    Drive bubble: " + FrameCard.num(Catalog.get().baseBurn));
         float research = fromzero.research.Research.bonus("burn");
         if (research != 0f) out.add("    Research: " + Canvas.green("+" + FrameCard.num(research)));
         if (fleet != null) {
@@ -388,8 +327,7 @@ final class FleetView {
                 if (v != 0f) out.add("    " + name(e) + ": " + colored((v > 0 ? "+" : "") + FrameCard.short1(v), v > 0));
             }
         }
-        out.add(Catalog.get().bubbleBurn > 0f ? "You can raise it with drive bubble upgrades, research and skills."
-                : "You can raise it with research and skills.");
+        out.add("You can raise it with research and skills.");
         return out.toArray(new String[0]);
     }
 

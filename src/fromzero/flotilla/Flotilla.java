@@ -301,17 +301,10 @@ public final class Flotilla {
 
     /**
      * The fleet's burn: the base burn plus {@link #burnChange} (the extra burn), between 1 and {@code max}. 0.11.1 (FZ-61
-     * Changes): the base is frames.json baseBurn plus research, no longer the slowest ship's burn. 0.18.4: plus the drive
-     * bubble's tier.
+     * Changes): the base is frames.json baseBurn plus research, no longer the slowest ship's burn.
      */
     public static float burn(float base, float thrust, float weight, float[] steps, int maxLoss, float max) {
         return Math.max(1f, Math.min(max, base + burnChange(thrust, weight, steps, maxLoss)));
-    }
-
-    /** 0.18.4 (FZ-81): base burn at a drive bubble tier (1 is tier I), before research and skills. */
-    public static float bubbleBase(int tier) {
-        fromzero.frames.Catalog c = fromzero.frames.Catalog.get();
-        return c.baseBurn + Math.max(0, tier - 1) * c.bubbleBurn;
     }
 
     /** 0 to 1: the share of its crew the module has. Modules that need nobody always work fully. */

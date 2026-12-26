@@ -186,8 +186,6 @@ public final class Catalog {
     public float maxBurn;
     /** 0.11.1 (FZ-61 Changes): the base burn every fleet starts from (research and skills add to it). */
     public float baseBurn;
-    /** 0.18.4 (FZ-81): base burn for each drive bubble tier above I. */
-    public float bubbleBurn;
     /**
      * 0.22.0 (FZ-81 Changes 3): extra burn +1 for each step thrust over weight reaches (1.2, 1.65, 2, ...), the same
      * steps downward for weight over thrust, at most {@link #maxBurnLoss}.
@@ -382,7 +380,6 @@ public final class Catalog {
 
         JSONObject fleet = frames.getJSONObject("fleet");
         c.frameThrust = (float) fleet.getDouble("frameThrust");
-        c.bubbleBurn = (float) fleet.getDouble("bubbleBurn");
         JSONArray steps = fleet.getJSONArray("burnSteps");
         c.burnSteps = new float[steps.length()];
         for (int i = 0; i < steps.length(); i++) {

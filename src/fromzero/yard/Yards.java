@@ -179,9 +179,6 @@ public final class Yards {
     public static String cannotOrder(Catalog.Model model, MarketAPI yard, String foremanId, String replaces) {
         if (yard == null) return "You don't own a colony with Heavy Industry.";
         if (!known(model)) return "You don't have the blueprint for this frame.";
-        // 0.14.0 (FZ-31): the drive bubble's top tier.
-        String bubble = fromzero.frames.Bubble.cannotHold(model);
-        if (bubble != null) return bubble;
         if (replaces != null && !replaceable().contains(Frames.find(replaces))) return "That frame is already being replaced.";
         String limit = replaces != null && Frames.takesPlace(Frames.find(replaces)) ? null : Frames.cannotAdd();
         if (limit != null) return limit + " Pick a frame to replace.";

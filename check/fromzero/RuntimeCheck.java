@@ -439,7 +439,7 @@ public final class RuntimeCheck {
         // 0.18.4 (FZ-81, the author: "With just 4 ships, I am able to go into +38 burn", then "Ratio-based burn"): extra
         // burn from thrust divided by weight, the same at any fleet size. 0.18.5 (the author: "the vanilla game limits the
         // burn of higher tier frreighters and stuff to 6 ... can go up to 10"): 2 for each doubling, within -2 and +2,
-        // base 6 at every drive bubble tier.
+        // base 6.
         // 0.22.0 (FZ-81 Changes 3, the author: "1x = 0 burn. 1.20x = +1, 1.65 = +2, 2x = +3 burn ... up to ~14 with
         // skills"): +1 for each step reached, then 2.5x +4, 3x +5, 4x +6; weight over thrust down to -3.
         Catalog cat = Catalog.get();
@@ -471,8 +471,7 @@ public final class RuntimeCheck {
         expect("base 6, extra -1", 5f, fleetBurn.computeEffective(6f));
         fleetBurn.modifyPercent("sustained_burn", 100f, "Sustained burn");
         expect("base 6, extra -1, Sustained Burn: 11", 11f, fleetBurn.computeEffective(6f));
-        expect("tier I base burn 6", 6f, fromzero.flotilla.Flotilla.bubbleBase(1));
-        expect("tier V base burn still 6", 6f, fromzero.flotilla.Flotilla.bubbleBase(5));
+        expect("base burn 6", 6f, cat.baseBurn);
         Frame built = new Frame();
         built.model = "crate";
         // Engines D: 200 x 3.2 x 0.85.
@@ -1449,42 +1448,17 @@ public final class RuntimeCheck {
         }
     }
 
-    /** 0.14.0: the drive bubble's classes (FZ-31), Trade research and the trade log (FZ-26). */
+    /** 0.14.0: Trade research and the trade log (FZ-26). 1.8.0 (FZ-135): research alone unlocks a frame tier. */
     private static void checkCommerce() throws Exception {
-        fromzero.frames.Bubble b = fromzero.frames.Bubble.parse(json(Catalog.FRAMES_PATH));
-        fromzero.frames.Bubble.set(b);
-        // 0.15.0 (FZ-31 Changes, the author: "class 1 only by default, upgradable from upgrade to tier II").
-        expect("the start holds tier I only", 1, b.maxTier(1));
-        expect("the first upgrade holds tier II", 2, b.maxTier(2));
-        expect("the fifth step holds tier V", 5, b.maxTier(5));
-        // 0.19.0 (FZ-91): two more steps for tiers VI and VII.
-        expect("seven steps, I to VII", 7, b.topClass());
-        expect("the top holds tier VII", 7, b.maxTier(7));
-        expect("tier II costs 20,000 credits", 20000f, b.cost(2).credits());
-        expect("tier VII costs 5,000,000 credits", 5000000f, b.cost(7).credits());
-        expect("nothing past the top", null, b.cost(8));
+        // 1.8.0 (FZ-135, the author: "Remove the drive bubble thing, only make the research the one thing keeping you from
+        // buying/building tier 2 frames").
+        expect("no drive bubble tiers", false, json(Catalog.FRAMES_PATH).has("bubble"));
+        expect("saves still have the old class", int.class, State.class.getDeclaredField("bubbleClass").getType());
         expect("roman numerals", "I II IV V X", fromzero.frames.Catalog.roman(1) + " " + fromzero.frames.Catalog.roman(2)
                 + " " + fromzero.frames.Catalog.roman(4) + " " + fromzero.frames.Catalog.roman(5) + " "
                 + fromzero.frames.Catalog.roman(10));
         expect("ISS comes off a ship name", "Meteor", fromzero.frames.Frames.withoutPrefix("ISS Meteor"));
         expect("a plain name stays", "Third Moon Of Mars", fromzero.frames.Frames.withoutPrefix("Third Moon Of Mars"));
-        expect("the top class covers the biggest frames", true, b.maxTier(b.topClass()) >= Catalog.get().tiers.size());
-        for (int c = 2; c <= b.topClass(); c++) {
-            fromzero.req.Requirement.Group g = null;
-            for (fromzero.req.Requirement r : b.cost(c).list()) {
-                if (r instanceof fromzero.req.Requirement.Group) g = (fromzero.req.Requirement.Group) r;
-            }
-            // 0.21.3 (FZ-41 Changes 2): no level; star systems only up to 40, so the top three steps ask 2 of 3.
-            expect("class " + c + ": any 3 of 4, then 2 of 3", c <= 4 ? "3 of 4" : "2 of 3",
-                    g == null ? "none" : g.need + " of " + g.parts().size());
-            for (fromzero.req.Requirement p : g == null ? java.util.Collections.<fromzero.req.Requirement>emptyList() : g.parts()) {
-                expect("class " + c + " asks no level", false, p instanceof fromzero.req.Requirement.Level);
-                if (p instanceof fromzero.req.Requirement.Feat && fromzero.Feats.SYSTEMS.equals(((fromzero.req.Requirement.Feat) p).key)) {
-                    expect("class " + c + " star systems at most 40", true, ((fromzero.req.Requirement.Feat) p).atLeast <= 40);
-                }
-            }
-            if (c > 2) expect("class " + c + " costs more", true, b.cost(c).credits() > b.cost(c - 1).credits());
-        }
         // Trade research: Trading Posts' amount, the tariff the stores pay, the sale share.
         Frame raft = frame("tr", "raft");
         put(raft, "trading_post", 0, 0, 0, 0);
@@ -2822,9 +2796,7 @@ public final class RuntimeCheck {
         f.decisions().add("drills");
         f.decisionTaken().put("drills", -4242L);
         state.frames().add(f);
-        // 0.14.0: the trade log and the drive bubble's class.
-        expect("an older save reads as bubble class 1", 1, state.bubbleClass());
-        state.setBubbleClass(3);
+        // 0.14.0: the trade log.
         fromzero.flotilla.TradeEntry te = new fromzero.flotilla.TradeEntry();
         te.at = -9999L;
         te.market = "Jangala";
@@ -2916,7 +2888,6 @@ public final class RuntimeCheck {
         expect("fittings survive", Arrays.asList("efficiency_overhaul"), loaded.frames().get(0).fittings());
         expect("decisions survive", Arrays.asList("drills"), loaded.frames().get(0).decisions());
         expect("decision time survives", -4242L, loaded.frames().get(0).decisionTaken().get("drills"));
-        expect("bubble class survives", 3, loaded.bubbleClass());
         expect("trade log survives", "12 food", loaded.tradeLog().get(0).bought);
         expect("trade time survives", -9999L, loaded.tradeLog().get(0).at);
         expect("feat survives", 12L, loaded.feats().get(Feats.SYSTEMS));

@@ -144,7 +144,6 @@ public final class Derelicts {
     /** Why it can't be got running now, or null when it can. */
     public static String cannotRun(Frame f) {
         String no = Frames.takesPlace(f) ? Frames.cannotAdd() : null;
-        if (no == null) no = Bubble.cannotHold(f.model());
         if (no == null && !runCost(f).met(GamePlayer.INSTANCE)) no = "You don't have everything on the list.";
         return no;
     }
