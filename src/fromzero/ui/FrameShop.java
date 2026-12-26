@@ -124,7 +124,7 @@ public final class FrameShop extends Canvas implements CustomVisualDialogDelegat
             float ry = y + i * (rowH + 4f);
             toggle("pick:" + i, "", M, ry, LIST_W, rowH, i == selected);
             text("Tier " + fromzero.frames.Catalog.tierName(m) + " " + m.name, GOLD, M + 10f, ry + top, LIST_W - 20f);
-            text(Misc.getDGSCredits(l.price), M + 10f, ry + top + 18f, LIST_W - 20f);
+            text(Misc.getDGSCredits(Merchants.now(l.price)), M + 10f, ry + top + 18f, LIST_W - 20f);
             // 0.9.2 (FZ-60): the traits as icons, like Landlordsector's homes; their names on hover.
             float tx = M + LIST_W - 10f;
             int shown = 0;
@@ -209,7 +209,7 @@ public final class FrameShop extends Canvas implements CustomVisualDialogDelegat
             float tw = LIST_W - (tx - M) - 10f;
             float ty = ry + (rowH - 38f) / 2f;
             text(t.name, GOLD, tx, ty, tw);
-            text(Misc.getDGSCredits(l.price), tx, ty + 19f, tw);
+            text(Misc.getDGSCredits(Merchants.now(l.price)), tx, ty + 19f, tw);
         }
 
         Shop.ModuleListing l = list.get(selectedModule);

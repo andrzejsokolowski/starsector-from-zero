@@ -60,10 +60,13 @@ public final class Mutiny {
 
     // ---- In the game ----
 
-    /** Each day: count the days at 0 and maybe mutiny. Back above 0, the count starts over. */
+    /**
+     * Each day: count the days at 0 and maybe mutiny. Back above 0, the count starts over. 1.10.0 (FZ-140): a rule can make
+     * that a higher stability than 0.
+     */
     public static void daily() {
         State s = State.get();
-        if (Crew.embarked() <= 0 || Stores.stability() > 0.0001f) {
+        if (Crew.embarked() <= 0 || Stores.stability() > fromzero.RuleHooks.mutinyAt() + 0.0001f) {
             s.setStabilityZeroDays(0);
             return;
         }
@@ -104,6 +107,7 @@ public final class Mutiny {
             dead += aboard;
         }
         Workshop.refreshFleet();
+        fromzero.Milestones.mark("mutiny");
         if (Global.getSector() == null || Global.getSector().getCampaignUI() == null) return;
         int people = dead * fromzero.Settings.crewUnit();
         String text = "There was a mutiny on your frames. " + Misc.getWithDGS(people) + " crew were killed"

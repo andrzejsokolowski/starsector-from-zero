@@ -9,6 +9,7 @@ import com.fs.starfarer.api.ui.Alignment;
 import com.fs.starfarer.api.ui.Fonts;
 import com.fs.starfarer.api.util.Misc;
 
+import fromzero.RuleHooks;
 import fromzero.req.GamePlayer;
 import fromzero.req.Requirement;
 import fromzero.research.Research;
@@ -58,7 +59,7 @@ final class ResearchBoard {
         if (rate > 0f) {
             p.marked(Canvas.green("+" + FrameCard.one(rate)) + " research a day", Misc.getTextColor(), ix, y, iw);
         } else {
-            p.text("Put crew in a lab to start researching.", Misc.getNegativeHighlightColor(), ix, y, iw);
+            p.text(RuleHooks.crew(1) > 0 ? "Put crew in a lab to start researching." : "Put a lab on a frame to start researching.", Misc.getNegativeHighlightColor(), ix, y, iw);
         }
         p.tip(ix, y, iw, 20f, "The embarked crew in your labs earn research points every day.",
                 "You can find labs in the Research category on the Modules page.");
@@ -221,7 +222,7 @@ final class ResearchBoard {
             if (Research.isDone(node.id)) {
                 p.text("Researched.", Canvas.GOLD, kx, cy, kw);
             } else {
-                cy += FrameCard.costIcons(p, node.cost, GamePlayer.INSTANCE, kx, cy, kw) + 6f;
+                cy += FrameCard.costIcons(p, node.cost(), GamePlayer.INSTANCE, kx, cy, kw) + 6f;
                 ResearchJob in = Research.queued(ResearchJob.NODE, node.id);
                 if (in != null) {
                     p.text("It's in the queue.", Misc.getPositiveHighlightColor(), kx, cy, kw);

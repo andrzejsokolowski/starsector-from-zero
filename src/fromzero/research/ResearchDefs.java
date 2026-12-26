@@ -130,6 +130,12 @@ public final class ResearchDefs {
         public String ring;
         public float points;
         public Requirements cost = Requirements.NONE;
+
+        /** 1.10.0 (FZ-140): the goods it takes now, with the rules of Rule Book - Renewed on them. */
+        public Requirements cost() {
+            return fromzero.RuleHooks.scaled(cost, fromzero.RuleHooks.researchGoods(), true);
+        }
+
         public final List<String> needs = new ArrayList<>();
         public final List<Effect> effects = new ArrayList<>();
         /** 0.12.0: the node exists only with this mod on (null: always). */

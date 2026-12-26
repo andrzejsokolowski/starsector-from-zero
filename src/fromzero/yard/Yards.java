@@ -128,7 +128,7 @@ public final class Yards {
                 lines.add(r);
             }
         }
-        return Requirements.of(lines.toArray(new Requirement[0]));
+        return fromzero.RuleHooks.cost(Requirements.of(lines.toArray(new Requirement[0])));
     }
 
     /** Days an order takes, with the foreman's bonus. */
@@ -137,7 +137,7 @@ public final class Yards {
         if (foreman != null) days *= foreman.daysMult(model.tier);
         // 0.24.0 (FZ-100, Time-folded workshops): a third of the time (buildSpeed 2).
         days /= Math.max(1f, 1f + fromzero.research.Research.bonus("buildSpeed"));
-        return Math.max(1, Math.round(days));
+        return fromzero.RuleHooks.days(days);
     }
 
     /**

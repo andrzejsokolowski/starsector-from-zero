@@ -61,7 +61,7 @@ public class ModuleItem extends BaseSpecialItemPlugin {
     public int getPrice(MarketAPI market, SubmarketAPI submarket) {
         Modules.Type t = type();
         if (t == null) return super.getPrice(market, submarket);
-        return Math.round(t.value > 0f ? t.value : t.cost.credits() * BUILT_SHARE);
+        return Math.round(t.value > 0f ? t.value : t.cost.credits() * BUILT_SHARE * fromzero.RuleHooks.worth());
     }
 
     @Override
@@ -102,7 +102,7 @@ public class ModuleItem extends BaseSpecialItemPlugin {
         if (t == null) return;
         float opad = 10f;
         for (String line : ModuleBoard.itemLines(t)) tooltip.addPara(line, Misc.getHighlightColor(), 3f);
-        tooltip.addPara("Weight " + t.weight + (t.crew > 0 ? ", crew " + t.crew : ""), Misc.getGrayColor(), 3f);
+        tooltip.addPara("Weight " + t.weight + (fromzero.research.Perks.crewNeeded(t) > 0 ? ", crew " + fromzero.research.Perks.crewNeeded(t) : ""), Misc.getGrayColor(), 3f);
         addCostLabel(tooltip, opad, transferHandler, stackSource);
         if (fromzero.Settings.logisticsHalf()) {
             tooltip.addPara("Right-click to move it to Your modules", Misc.getPositiveHighlightColor(), opad);

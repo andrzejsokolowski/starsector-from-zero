@@ -57,6 +57,7 @@ public final class RuntimeCheck {
         checkSupport();
         checkHalves();
         checkLeaderLine();
+        checkRules();
         checkStateRoundTrip();
         checkDayNumber();
         if (failures > 0) {
@@ -64,6 +65,156 @@ public final class RuntimeCheck {
             System.exit(1);
         }
         System.out.println("RuntimeCheck passed");
+    }
+
+    private static void rule(Object... pairs) {
+        RuleHooks.test = new HashMap<>();
+        for (int i = 0; i < pairs.length; i += 2) RuleHooks.test.put((String) pairs[i], ((Number) pairs[i + 1]).floatValue());
+    }
+
+    /** 1.10.0 (FZ-140): what the rules of Rule Book - Renewed change, and that nothing changes without them. */
+    private static void checkRules() throws Exception {
+        fromzero.flotilla.Modules mods = fromzero.flotilla.Modules.get();
+        fromzero.research.Research.testDone = new ArrayList<>();
+        Catalog.Model crate = Catalog.get().model("crate");
+        fromzero.flotilla.Modules.Type refinery = mods.type("refinery");
+        fromzero.flotilla.Modules.Type lab = mods.type("small_lab");
+        rule();
+        expect("no rules: 4 frames", 4, Frames.limit());
+        expect("no rules: the module's own cost", true, refinery.cost() == refinery.cost);
+        float work = refinery.work();
+        int days = fromzero.yard.Yards.orderDays(crate, null);
+        float sells = Frames.sellValue(frame("r", "crate"));
+        float credits = refinery.cost.credits();
+        rule("frames_add", -2);
+        expect("Minimalist: 2 frames fewer", 2, Frames.limit());
+        rule("frames_add", -9);
+        expect("never under 1 frame", 1, Frames.limit());
+        rule("frames_cap", 2);
+        expect("Minimalist, golden: 2 frames", 2, Frames.limit());
+        rule("frames_nolimit", 1);
+        expect("Hoarder, golden: no limit", true, Frames.limit() > 1000000 && RuleHooks.noFrameLimit());
+
+        rule("cost_mult", 2);
+        expect("Dealer Markup: an order costs twice the credits", 36000f, fromzero.yard.Yards.orderCost(crate, null).credits());
+        expect("and twice the metals", 200f, metals(fromzero.yard.Yards.orderCost(crate, null)));
+        expect("a module costs twice the credits", credits * 2f, refinery.cost().credits());
+        expect("a merchant asks twice the price", 60000f, fromzero.shop.Merchants.now(30000f));
+        expect("a frame sells for the same", sells, Frames.sellValue(frame("r", "crate")));
+        rule("cost_mult", 0.25);
+        expect("Family Discount: a quarter of the metals", 25f, metals(fromzero.yard.Yards.orderCost(crate, null)));
+        expect("a frame sells for a quarter too", Frames.round(sells * 0.25f), Frames.sellValue(frame("r", "crate")));
+
+        rule("time_mult", 3);
+        expect("Smoke Break: an order takes three times as long", days * 3, fromzero.yard.Yards.orderDays(crate, null));
+        expect("and a module", work * 3f, refinery.work());
+        rule("one_day", 1);
+        expect("Crunch Time: an order takes a day", 1, fromzero.yard.Yards.orderDays(crate, null));
+        expect("a module next to no work", true, refinery.work() <= 0.01f);
+
+        rule("research_mult", 3);
+        Frame labs = frame("rl", "crate");
+        put(labs, "small_lab", 1, 0, 0, 0);
+        expect("Eureka!: 3 research a day is 9", 9f, fromzero.research.Research.pointsPerDay(list(labs), 1f));
+        fromzero.flotilla.Module one = labs.modules().get(0);
+        one.core = "alpha_core";
+        expect("with an Alpha Core 18", 18f, fromzero.research.Research.pointsPerDay(list(labs), 1f));
+        rule("lab_no_cores", 1);
+        expect("labs without AI cores: the core does nothing", 3f, fromzero.research.Research.pointsPerDay(list(labs), 1f));
+        expect("and none can go in", 0, fromzero.flotilla.Cores.allowed(one).size());
+        fromzero.flotilla.Cores.burn(list(labs));
+        expect("the one inside doesn't wear down", 0, one.coreDays);
+        rule("lab_core_days", 30);
+        for (int i = 0; i < 29; i++) fromzero.flotilla.Cores.burn(list(labs));
+        expect("Planned Obsolescence: day 29", "alpha_core", one.core);
+        fromzero.flotilla.Cores.burn(list(labs));
+        expect("day 30: burned out", null, one.core);
+        one.core = "alpha_core";
+        rule("lab_cores_last", 1);
+        for (int i = 0; i < 400; i++) fromzero.flotilla.Cores.burn(list(labs));
+        expect("Extended Warranty, golden: never", "alpha_core", one.core);
+        one.core = null;
+
+        fromzero.research.ResearchDefs defs = fromzero.research.ResearchDefs.get();
+        for (fromzero.research.ResearchDefs.Node n : defs.nodes.values()) {
+            rule("research_goods_mult", 0);
+            expect(n.id + ": no goods", true, n.cost().list().stream().noneMatch(r -> r instanceof Requirement.Commodity
+                    || r instanceof Requirement.Item || r instanceof Requirement.Credits));
+            rule("research_goods_mult", 3);
+            expect(n.id + ": as many lines", n.cost.list().size(), n.cost().list().size());
+        }
+        rule("open_tiers", 2);
+        expect("Early Access: High tech is open", true, fromzero.research.Research.ringOpen(defs.rings.get(2)));
+
+        rule("crew_mult", 1.25);
+        int own = mods.type("large_lab").crew;
+        expect("Too Many Cooks: rounded up", (int) Math.ceil(own * 1.25f), fromzero.research.Perks.crewNeeded(mods.type("large_lab")));
+        rule("crew_mult", 0.01);
+        expect("Skeleton Crew: at least 1", 1, fromzero.research.Perks.crewNeeded(lab));
+        rule("crew_mult", 0);
+        expect("no crew needed", 0, fromzero.research.Perks.crewNeeded(lab));
+        one.assigned = 0;
+        expect("and it works at full strength", 1f, fromzero.flotilla.Flotilla.strength(labs, one));
+
+        Frame works = frame("rw", "crate");
+        put(works, "refinery", 1, 0, 0, 0);
+        fromzero.flotilla.Module ref = works.modules().get(0);
+        rule();
+        float makes = fromzero.flotilla.Flotilla.coreMakes(works, ref);
+        float uses = fromzero.flotilla.Flotilla.coreUses(works, ref);
+        rule("make_mult", 1.5);
+        expect("Overtime: 50% more", makes * 1.5f, fromzero.flotilla.Flotilla.coreMakes(works, ref));
+        expect("from the same goods", uses, fromzero.flotilla.Flotilla.coreUses(works, ref));
+        fromzero.flotilla.Modules.Extract ex = mods.extract;
+        Map<String, Float> giant = new HashMap<>();
+        giant.put("volatiles", 10f);
+        rule("gather_mult", 3);
+        expect("Rock and Stone!: three times", 30f, fromzero.flotilla.Extraction.visit(ex, giant, 1f).get("volatiles"));
+        expect("a place still gives 50 at most", 50f, fromzero.flotilla.Extraction.visit(ex, giant, 70f).get("volatiles"));
+        rule("gather_mult", 0.25);
+        expect("Slag: takes from a full place too", 12.5f, fromzero.flotilla.Extraction.visit(ex, giant, 70f).get("volatiles"));
+
+        Map<String, Float> none = new HashMap<>();
+        rule("stability_add", -2);
+        expect("Cabin Fever: 2 less", mods.stabilityBase - 2f, fromzero.flotilla.Stores.stability(0f, none));
+        rule("stability_max", 3);
+        expect("never above 3", 3f, fromzero.flotilla.Stores.stability(9f, none));
+        rule("stability_min", 8);
+        expect("Found Family, golden: never below 8", 8f, fromzero.flotilla.Stores.stability(-9f, none));
+
+        fromzero.captains.CaptainDefs cd = fromzero.captains.CaptainDefs.get();
+        expect("a D captain two grades up is a B (no E, one step C, one step B)", "B", cd.letter(cd.shifted(cd.grades.indexOf("D"), 2)));
+        expect("one down is an F", "F", cd.letter(cd.shifted(cd.grades.indexOf("D"), -1)));
+        Random random = new Random(7);
+        rule("captain_best", 1);
+        for (int i = 0; i < 30; i++) expect("S in everything", "S", cd.letter(fromzero.captains.Captains.make(random).charisma));
+        rule("captain_worst", 1);
+        for (int i = 0; i < 30; i++) expect("F in everything", "F", cd.letter(fromzero.captains.Captains.make(random).piloting));
+
+        fromzero.leader.Ladder l = fromzero.leader.Ladder.get() != null ? fromzero.leader.Ladder.get()
+                : fromzero.leader.Ladder.parse(json(fromzero.leader.Ladder.PATH));
+        rule("upgrade_mult", 0);
+        for (fromzero.leader.Ladder.Step s : l.steps) {
+            expect(s.hullId + ": no credits or goods", true, s.cost().list().stream().noneMatch(r -> r instanceof Requirement.Commodity
+                    || r instanceof Requirement.Credits));
+            expect(s.hullId + ": items, ships and feats stay", s.cost.list().stream().filter(r -> !(r instanceof Requirement.Commodity)
+                    && !(r instanceof Requirement.Credits)).count(), (long) s.cost().list().size());
+        }
+        for (int tier = 1; tier <= 3; tier++) expect("Trust Fund has a tier " + tier + " frame", true, RuleWatch.models(tier).size() >= 2);
+        RuleHooks.test = null;
+
+        // The achievements name only keys the code sets, and every key has one.
+        Set<String> keys = new HashSet<>(Arrays.asList(Milestones.KEYS));
+        Set<String> used = new HashSet<>();
+        for (String line : Files.readAllLines(Paths.get("data/config/achievements_renewed/achievements.csv"), StandardCharsets.UTF_8)) {
+            int at = line.indexOf("memory:" + Milestones.PREFIX);
+            if (at < 0) continue;
+            String key = line.substring(at + 7 + Milestones.PREFIX.length()).split(",")[0];
+            expect("achievement key " + key, true, keys.contains(key));
+            used.add(key);
+        }
+        expect("every achievement key is used", keys.size(), used.size());
+        fromzero.research.Research.testDone = null;
     }
 
     /**

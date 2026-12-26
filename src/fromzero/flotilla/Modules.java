@@ -202,6 +202,17 @@ public final class Modules {
             return amount * yield * (isFabricator() ? crew : 1);
         }
         public Requirements cost = Requirements.NONE;
+
+        /** 1.10.0 (FZ-140): what building it takes now, with the rules of Rule Book - Renewed on it. */
+        public Requirements cost() {
+            return fromzero.RuleHooks.cost(cost);
+        }
+
+        /** 1.10.0 (FZ-140): crew-days of work it takes now, with the rules on it. */
+        public float work() {
+            return fromzero.RuleHooks.work(work);
+        }
+
         /** 0.17.0: for mining and suction modules, their take as a multiple of modules.json "extraction". */
         public float yield = 1f;
         /** 0.17.0 (FZ-75): a suction module that also draws from hyperspace clouds. */

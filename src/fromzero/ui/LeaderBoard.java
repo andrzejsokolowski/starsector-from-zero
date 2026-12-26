@@ -140,7 +140,7 @@ final class LeaderBoard {
                     "Your ship keeps its officer, hull mods and S-mods, and takes the name above. Weapons that no longer fit go to your cargo.");
             ny += 30f;
             ry = Math.max(ry + 200f, ny + 8f);
-            FrameCard.costIcons(p, next.cost, GamePlayer.INSTANCE, rx, ry, rw);
+            FrameCard.costIcons(p, next.cost(), GamePlayer.INSTANCE, rx, ry, rw);
         }
 
         // ---- The line ----

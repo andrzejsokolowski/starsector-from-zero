@@ -281,7 +281,7 @@ final class GridView {
         float bh = Math.max(4f, Math.min(8f, ch(m.bay) * 0.12f));
         Color bar = fromzero.flotilla.Flotilla.strength(m) > 0f ? WORK : WORK_IDLE;
         for (fromzero.flotilla.Build work : works) {
-            float done = Math.max(0f, Math.min(1f, work.done / work.type().work));
+            float done = Math.max(0f, Math.min(1f, work.done / work.type().work()));
             c.quad(bx - 1f, by - 1f, bw + 2f, bh + 2f, WORK_BG, alpha);
             c.quad(bx, by, bw * done, bh, bar, alpha);
             by += bh + 3f;
@@ -326,6 +326,7 @@ final class GridView {
         // 0.25.0 (FZ-101): an autonomous module shows no crew; Drone-assisted crews show the crew it needs.
         if (t == null || t.crew <= 0 || fromzero.research.Perks.autonomous(m)) return;
         int crewShown = fromzero.research.Perks.crewNeeded(t);
+        if (crewShown <= 0) return;
         int[][] cells = m.cells();
         int bestRow = cells[0][1];
         int bestCount = 0;

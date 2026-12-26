@@ -1258,3 +1258,15 @@ burn out after 3 months of research", then "I dont want to make alpha cores over
   comes from the frames. `strip` (everything outside combat) is left for frames.json `logisticsMods`: the Salvage Gantry and tow gear.
 - The Build card (`ModuleBoard.detail`) has a fixed height: a longer line can push the cost onto the Build buttons. Mining Drone Bay (M) and Omega
   Suction Device (L) are the longest, with next to no room left. A line's third part is a shorter text for the card, its fourth the hover.
+
+1.10.0:
+
+- FZ-140, rules for Rule Book - Renewed 2.6.0 (its Oddisz's Mods tab). `RuleHooks` reads numbers from sector memory `$fz_rb_*`; a key that isn't
+  there changes nothing. The names are the whole contract with that mod and never change. Any new code that reads a cost, a time, crew, research points,
+  stability or an output has to go through the same method as the old code (`Type.cost()` / `work()`, `Node.cost()`, `Step.cost()`, `Yards.orderCost` /
+  `orderDays`, `Perks.crewNeeded`, `Frames.limit`), never the raw field, or a rule misses it.
+- `RuleHooks.test` stands in for the sector in RuntimeCheck (`checkRules`). `RuleWatch` refreshes the fleet when rules change and gives Trust Fund's
+  frame once (`State.ruleFrameGiven`): it works without its research and without room in the frame limit.
+- Selling never pays more because of a rule (`RuleHooks.worth` is at most 1).
+- `Milestones` sets `$fz_ach_*` for data/config/achievements_renewed/achievements.csv. No code link to Achievements - Renewed. Never rename an `fz_*`
+  achievement: finished ones are kept by id, and Rule Book's golden levels name them.

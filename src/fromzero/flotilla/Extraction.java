@@ -80,12 +80,14 @@ public final class Extraction {
      * good up to its most.
      */
     public static Map<String, Float> visit(Modules.Extract e, Map<String, Float> goods, float k) {
-        Map<String, Float> out = times(goods, k);
+        // 1.10.0 (FZ-140): a rule for more fills a place's limit sooner, one for less takes from the limit too.
+        float rule = fromzero.RuleHooks.gather();
+        Map<String, Float> out = times(goods, k * Math.max(1f, rule));
         for (Map.Entry<String, Float> g : out.entrySet()) {
             Float most = e.most.get(g.getKey());
             if (most != null && g.getValue() > most) g.setValue(most);
         }
-        return out;
+        return rule < 1f ? times(out, rule) : out;
     }
 
     /** The same for a place that gives only volatiles. */
@@ -234,6 +236,7 @@ public final class Extraction {
                 continue;
             }
             toldFull.remove(s.key);
+            fromzero.Milestones.add("gathered", sum(took));
             rested.put(s.key, Global.getSector().getClock().getTimestamp());
             boolean full = took.size() < s.goods.size() || sum(took) < sum(s.goods) - 0.5f;
             Global.getSector().getCampaignUI().addMessage((s.mine ? "Your mining drones" : "Your suction devices")

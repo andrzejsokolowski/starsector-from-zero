@@ -104,7 +104,7 @@ public final class Upgrade {
         if (Leader.inFleet() == null) return "Your leader ship isn't in your fleet.";
         if (Global.getSettings().getHullSpec(next.hullId) == null) return "The next hull is missing.";
         if (Leader.dock() == null) return "Requires dock.";
-        if (!next.cost.met(GamePlayer.INSTANCE)) return "You don't have everything on the list.";
+        if (!next.cost().met(GamePlayer.INSTANCE)) return "You don't have everything on the list.";
         return null;
     }
 
@@ -112,7 +112,7 @@ public final class Upgrade {
         if (cannot() != null) return false;
         Ladder.Step next = next();
         FleetMemberAPI member = Leader.inFleet();
-        if (!next.cost.pay(GamePlayer.INSTANCE)) return false;
+        if (!next.cost().pay(GamePlayer.INSTANCE)) return false;
         String changed = swap(member, Global.getSettings().getHullSpec(next.hullId));
         if (next.rename != null) member.setShipName(next.rename);
         fromzero.State.get().setLeaderTop(Ladder.get().index(next.hullId));

@@ -178,7 +178,7 @@ public final class FromZeroPage implements ManagePage {
 
         private String tabName(Mode md) {
             switch (md) {
-                case FRAMES: return "Frames (" + Frames.inLimit() + "/" + Frames.limit() + ")";
+                case FRAMES: return "Frames (" + Frames.inLimit() + (fromzero.RuleHooks.noFrameLimit() ? "" : "/" + Frames.limit()) + ")";
                 case MODULES: return "Modules (" + State.get().stock().size() + ")";
                 case CREW: return "Crew (" + Crew.embarked() + ")";
                 case STORES: return "Stores";

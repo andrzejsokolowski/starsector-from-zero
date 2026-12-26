@@ -289,14 +289,20 @@ public final class Merchants {
         return Frames.round(sum * Modules.get().merchantPriceMult);
     }
 
+    /** 1.10.0 (FZ-140): a listing's price with the rules on it. */
+    public static float now(float price) {
+        return fromzero.RuleHooks.cost() == 1f ? price : Frames.round(price * fromzero.RuleHooks.cost());
+    }
+
     public static Requirements cost(Shop.ModuleListing l) {
-        return Requirements.of(new Requirement.Credits(l.price));
+        return Requirements.of(new Requirement.Credits(now(l.price)));
     }
 
     /** Pays for the module and puts it in Your modules. Null when it cannot be paid. */
     public static fromzero.flotilla.Module buy(Shop s, Shop.ModuleListing l) {
         if (l.type() == null || !s.modules().contains(l) || !cost(l).pay(GamePlayer.INSTANCE)) return null;
         s.modules().remove(l);
+        fromzero.Milestones.add("bought", 1);
         return fromzero.flotilla.Workshop.give(l.type);
     }
 
@@ -318,7 +324,7 @@ public final class Merchants {
     public static Requirements cost(Shop.Listing l) {
         Catalog.Model model = Catalog.get().model(l.model);
         Requirements extra = model == null ? Requirements.NONE : Catalog.get().tier(model.tier).buy;
-        return Requirements.of(new Requirement.Credits(l.price)).plus(extra);
+        return Requirements.of(new Requirement.Credits(now(l.price))).plus(fromzero.RuleHooks.cost(extra));
     }
 
     /** Pays for the listing and adds the frame to the flotilla. Null when it cannot be paid. */
@@ -340,6 +346,7 @@ public final class Merchants {
         if (Frames.cannotAdd() != null) return null;
         if (!cost(l).pay(GamePlayer.INSTANCE)) return null;
         s.listings().remove(l);
-        return Frames.add(model, l.traits(), l.price, "Bought at " + m.getName());
+        fromzero.Milestones.add("bought", 1);
+        return Frames.add(model, l.traits(), now(l.price), "Bought at " + m.getName());
     }
 }

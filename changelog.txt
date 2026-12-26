@@ -1,3 +1,7 @@
+Version 1.10.0 (2026-12-26)
+- With Rule Book - Renewed 2.6.0, there are 33 rules for From Zero on its Oddisz's Mods tab, about frames, research, modules, production, crew, captains and the leader ship.
+- With Achievements - Renewed, From Zero has 33 achievements. Each one unlocks the golden level of a rule.
+
 Version 1.9.0 (2026-12-26)
 - Refineries can make transplutonics from transplutonic ore instead of metals from ore. A button under the refinery's AI core on the Modules page switches between the two. A Refinery (S) turns 10 transplutonic ore into 6 transplutonics a month, a Refinery (L) turns 25 into 15.
 - Logistics hull mods such as Efficiency Overhaul, Insulated Engine Assembly, Solar Shielding, Surveying Equipment and Recovery Shuttles work on your ships again, as they do in the base game. Hull mods that add cargo, fuel or crew space or burn, such as Expanded Cargo Holds and Augmented Drive Field, still don't add any.

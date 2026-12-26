@@ -494,14 +494,15 @@ public final class ModuleBoard {
         }
         if (crewBelow) sy = FrameCard.statLine(p, FrameCard.EMBARKED_ICON, crewLine(t), x + 10f, sy, w - 20f);
         sy += 2f;
-        FrameCard.costIcons(p, t.cost, GamePlayer.INSTANCE, x + 10f, sy, w - 20f);
+        FrameCard.costIcons(p, t.cost(), GamePlayer.INSTANCE, x + 10f, sy, w - 20f);
         // 0.12.0: the fabricator's work on the cost icons' row, at its right (a line less, for production modules).
         // 0.27.0 (FZ-111): and the days that is now.
         float days = Workshop.buildDays(t);
         String takes = days < 0f ? "" : ", " + dayText(days);
-        p.label(FrameCard.num(t.work) + " crew-days" + takes, Misc.getGrayColor(), x + 10f, sy + 22f, w - 20f, 20f,
+        p.label(fromzero.RuleHooks.oneDay() ? "1 day" : FrameCard.num(t.work()) + " crew-days" + takes, Misc.getGrayColor(), x + 10f, sy + 22f, w - 20f, 20f,
                 Alignment.RMID, Fonts.DEFAULT_SMALL);
-        p.tip(x + 10f, sy + 22f, w - 20f, 20f, "Building it takes " + FrameCard.num(t.work) + " crew-days of work."
+        p.tip(x + 10f, sy + 22f, w - 20f, 20f, fromzero.RuleHooks.oneDay() ? "Any Module Fab with crew builds it in a day."
+                : "Building it takes " + FrameCard.num(t.work()) + " crew-days of work."
                 + (days < 0f ? "" : " Your fastest Module Fab would finish it in " + dayText(days) + "."));
         // 0.9.2 (FZ-62, the author: "the queued small hauler text to go under the build, if possible, or above it next to
         // the metals cost"): on the cost line, at its right.
@@ -553,6 +554,8 @@ public final class ModuleBoard {
     static String crewLine(Modules.Type t) {
         // 0.25.0 (FZ-101, Drone-assisted crews): the crew it needs for full strength.
         int crew = fromzero.research.Perks.crewNeeded(t);
+        // 1.10.0 (FZ-140): the rules can take all of it away.
+        if (crew <= 0) return "Needs no crew" + (t.isFabricator() ? ", does " + FrameCard.num(t.output()) + " crew-days of work a day" : "");
         if (t.isFabricator()) {
             return crew == t.crew && t.amount == 1f ? "Needs " + crew + " crew, who each do a crew-day of work a day"
                     : "Needs " + crew + " crew, who do " + FrameCard.num(t.output()) + " crew-days of work a day";
@@ -607,7 +610,7 @@ public final class ModuleBoard {
             p.picture(GridView.art(t), leftX + 4f, y + 4f, QUEUE_H - 12f, QUEUE_H - 12f);
             float tx = leftX + QUEUE_H;
             float tw = leftW - QUEUE_H - 86f - 30f;
-            p.text(t.name + ": " + Math.round(100f * Math.min(1f, b.done / t.work)) + "%", Misc.getTextColor(), tx, y + 5f,
+            p.text(t.name + ": " + Math.round(100f * Math.min(1f, b.done / t.work())) + "%", Misc.getTextColor(), tx, y + 5f,
                     tw);
             String status;
             if (fab == null) status = "It's waiting for a Module Fab";
@@ -620,7 +623,8 @@ public final class ModuleBoard {
             p.button("mod_up:" + b.id, "^", leftX + leftW - 110f, y + 12f, 26f, QUEUE_H - 28f,
                     fab == null && i > 0 && builds.get(i - 1).fab == null);
             p.tip(leftX + leftW - 110f, y + 12f, 26f, QUEUE_H - 28f, UP_TIP);
-            p.tip(leftX, y, leftW - 116f, QUEUE_H - 4f, FrameCard.num(b.done) + " of " + FrameCard.num(t.work)
+            p.tip(leftX, y, leftW - 116f, QUEUE_H - 4f, fromzero.RuleHooks.oneDay() ? "Building it takes a day."
+                    : FrameCard.num(b.done) + " of " + FrameCard.num(t.work())
                     + " crew-days of work are done.", on == null ? "It's waiting for a free Module Fab with crew that can build this size."
                     : "It's being built by the " + fab.type().name + " on " + on.name + ", which does "
                     + FrameCard.one(Flotilla.workRate(on, fab) * Workshop.share(b)) + " crew-days of work a day.");
@@ -820,7 +824,7 @@ public final class ModuleBoard {
             // 1.4.0 (FZ-126): a core in a lab burns out; the row counts its days (its icon says which core it is).
             Module holder = fromzero.flotilla.Rares.coreHolder(Workshop.frameOf(mod), mod);
             boolean lab = Modules.get().isLab(mod.type());
-            boolean burns = holder != null && (lab || fromzero.flotilla.Cores.burns(f, mod));
+            boolean burns = holder != null && (lab && !fromzero.RuleHooks.labCoresLast() && !fromzero.RuleHooks.noLabCores() || fromzero.flotilla.Cores.burns(f, mod));
             boolean used = fromzero.flotilla.Cores.used(mod);
             String left = holder == null ? "" : fromzero.flotilla.Cores.days(fromzero.flotilla.Cores.daysLeft(holder));
             if (core != null) p.picture(FrameCard.commodityIcon(core), x + 4f, y + 3f, 20f, 20f);
@@ -834,8 +838,8 @@ public final class ModuleBoard {
                                 : Modules.get().effectiveCore(core).id) + "."
                         + (burns ? " Burns out after " + left + " of research." : ""));
             }
-            if (lab && core == null) {
-                tip.add("An AI core in a lab burns out after " + fromzero.flotilla.Cores.days(Modules.get().labCoreDays)
+            if (lab && core == null && !fromzero.RuleHooks.labCoresLast() && !fromzero.RuleHooks.noLabCores()) {
+                tip.add("An AI core in a lab burns out after " + fromzero.flotilla.Cores.days(fromzero.flotilla.Cores.labCoreDays())
                         + " of research. Once it's been used, you can't get it back.");
             }
             tip.add(why != null ? why : used ? "Click twice to throw it out. It's been used, so you can't get it back."
@@ -1335,6 +1339,8 @@ public final class ModuleBoard {
                 out.add(Canvas.green(by.fab.perk));
             } else if (t.crew > 0 && fromzero.research.Perks.autonomous(m)) {
                 out.add(Canvas.iconLine(FrameCard.EMBARKED_ICON, Canvas.green("Works without crew") + " (Autonomous decks)"));
+            } else if (t.crew > 0 && fromzero.research.Perks.crewNeeded(t) <= 0) {
+                out.add(Canvas.iconLine(FrameCard.EMBARKED_ICON, Canvas.green("Doesn't need crew")));
             } else if (t.crew > 0) {
                 out.add(Canvas.iconLine(FrameCard.EMBARKED_ICON, "Crew " + m.assigned + " / "
                         + fromzero.research.Perks.crewNeeded(t)));
@@ -1398,7 +1404,7 @@ public final class ModuleBoard {
             out.add(Canvas.yellow("Hold Shift") + " to see its synergies.");
         }
         // 0.8.0 (the author: "get rid of the tutorializing text ... People know how to do it"): no drag hints.
-        if (f != null && t.crew > 0 && !fromzero.research.Perks.autonomous(m)) {
+        if (f != null && fromzero.research.Perks.crewNeeded(t) > 0 && !fromzero.research.Perks.autonomous(m)) {
             out.add("Left click to add a crew, right click to take one out.");
         } else if (f != null && m.assigned > 0) {
             out.add("Right click to take a crew out.");
@@ -1426,7 +1432,7 @@ public final class ModuleBoard {
         for (Build work : State.get().builds()) {
             if (!fab.id.equals(work.fab) || work.type() == null) continue;
             any = true;
-            int pct = Math.round(100f * Math.min(1f, work.done / work.type().work));
+            int pct = Math.round(100f * Math.min(1f, work.done / work.type().work()));
             float days = Flotilla.daysLeft(work, rate * Workshop.share(work));
             out.add("Building " + work.type().name + ": " + pct + "%"
                     + (Float.isInfinite(days) ? ", but it has no crew." : ", " + (int) Math.ceil(days) + " days left."));

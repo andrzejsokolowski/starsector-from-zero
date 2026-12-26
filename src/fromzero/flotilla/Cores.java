@@ -43,7 +43,9 @@ public final class Cores {
      * {@link #allowed()}.
      */
     public static List<Modules.Core> allowed(Module m) {
-        if (m != null && Modules.get().isLab(m.type())) return new ArrayList<>(Modules.get().cores);
+        if (m != null && Modules.get().isLab(m.type())) {
+            return fromzero.RuleHooks.noLabCores() ? new ArrayList<>() : new ArrayList<>(Modules.get().cores);
+        }
         if (m == null || !Modules.get().isStorage(m.type())) return allowed();
         List<Modules.Core> out = new ArrayList<>();
         if (!Modules.storageCoresOn()) return out;
@@ -70,6 +72,7 @@ public final class Cores {
                     : "You can only put AI cores in labs, production modules and storage modules.";
         }
         if (m.core != null) return null;
+        if (fromzero.RuleHooks.noLabCores() && Modules.get().isLab(m.type())) return "Your rules don't let labs use AI cores.";
         List<Modules.Core> ok = allowed(m);
         if (ok.isEmpty()) {
             Modules.Core first = Modules.get().cores.isEmpty() ? null : Modules.get().cores.get(0);
@@ -114,16 +117,21 @@ public final class Cores {
 
     /** Whether the core in this module burns out: a lab's does, and a Nexus Relay's next to a lab. */
     public static boolean burns(Frame f, Module m) {
-        if (m == null || m.type() == null) return false;
+        if (m == null || m.type() == null || fromzero.RuleHooks.labCoresLast()) return false;
         if (Modules.get().isLab(m.type()) || used(m)) return true;
         if (f == null || !Rares.SHARE_CORE.equals(m.type().rule)) return false;
         for (Module o : f.modules()) if (Modules.get().isLab(o.type()) && Grid.touching(f, m, o)) return true;
         return false;
     }
 
+    /** Days of research a core lasts in a lab, with the rules on it. */
+    public static int labCoreDays() {
+        return fromzero.RuleHooks.labCoreDays(Modules.get().labCoreDays);
+    }
+
     /** Days of research until the core in this module burns out. */
     public static int daysLeft(Module m) {
-        return Math.max(1, Modules.get().labCoreDays - m.coreDays);
+        return Math.max(1, labCoreDays() - m.coreDays);
     }
 
     /** "62 days". */
@@ -137,6 +145,7 @@ public final class Cores {
      */
     public static List<String> burn(List<Frame> frames) {
         List<String> out = new ArrayList<>();
+        if (fromzero.RuleHooks.labCoresLast() || fromzero.RuleHooks.noLabCores()) return out;
         for (Frame f : frames) {
             Set<Module> worked = new LinkedHashSet<>();
             for (Module m : f.modules()) {
@@ -146,7 +155,7 @@ public final class Cores {
             }
             for (Module m : worked) {
                 m.coreDays++;
-                if (m.coreDays < Modules.get().labCoreDays) continue;
+                if (m.coreDays < labCoreDays()) continue;
                 out.add(m.core);
                 m.core = null;
                 m.coreDays = 0;
@@ -177,8 +186,9 @@ public final class Cores {
         if (Rares.SHARE_CORE.equals(t.rule)) return "works in every module next to it";
         Modules.Family f = Modules.get().family(t.family);
         if (f != null && Modules.RESEARCH.equals(f.effect)) {
+            if (fromzero.RuleHooks.noLabCores()) return "doesn't do anything in a lab under your rules";
             return "+" + pct(c.research - 1f) + " research"
-                    + (c.researchMax < Float.MAX_VALUE ? ", up to +" + Math.round(c.researchMax) + " a day" : "");
+                    + (c.researchMax < Float.MAX_VALUE ? ", up to +" + Math.round(c.researchMax * fromzero.RuleHooks.research()) + " a day" : "");
         }
         // 0.17.0 (FZ-80): storage modules.
         if (Modules.get().isStorage(t)) {

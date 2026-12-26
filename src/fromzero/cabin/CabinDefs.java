@@ -106,6 +106,8 @@ public final class CabinDefs {
             CabinDefs d = get();
             Float growth = d.growth.get(kind);
             float a = amount * (1f + (power - 1f) * (growth == null ? 1f : growth));
+            // 1.10.0 (FZ-140): a rule for stronger or weaker furniture.
+            a *= fromzero.RuleHooks.furniture();
             if (CUTS.contains(kind) && a > d.cutFull) a = fromzero.flotilla.Modules.diminish(true, d.cutFull, a);
             return Math.max(1f, Math.round(a));
         }

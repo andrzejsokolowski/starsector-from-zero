@@ -320,7 +320,10 @@ public final class Flotilla {
         // 0.25.0 (FZ-101): Autonomous decks (one module a frame needs nobody), Drone-assisted crews (one crew less).
         // 0.26.0 (FZ-104): next to a Swarm Nest nobody is needed.
         if (fromzero.research.Perks.unmanned(f, m)) return 1f;
-        return Math.max(0f, Math.min(1f, m.assigned / (float) fromzero.research.Perks.crewNeeded(t)));
+        int needed = fromzero.research.Perks.crewNeeded(t);
+        // 1.10.0 (FZ-140): a rule can leave it with no crew to need.
+        if (needed <= 0) return 1f;
+        return Math.max(0f, Math.min(1f, m.assigned / (float) needed));
     }
 
     private static Set<String> families(Frame f) {
@@ -485,7 +488,8 @@ public final class Flotilla {
      */
     public static float coreResearch(Frame f, Module m, float perDay) {
         Modules.Core c = Modules.get().effectiveCore(Rares.core(f, m));
-        return c == null ? 0f : Math.min(perDay * (c.research - 1f), c.researchMax);
+        if (c == null || fromzero.RuleHooks.noLabCores()) return 0f;
+        return Math.min(perDay * (c.research - 1f), c.researchMax * fromzero.RuleHooks.research());
     }
 
     /**
@@ -500,7 +504,7 @@ public final class Flotilla {
     /** What its AI core does to the goods it makes (1 with none). 0.27.0 (FZ-110): and the frame's colony item. */
     public static float coreMakes(Frame f, Module m) {
         Modules.Core c = Modules.get().effectiveCore(Rares.core(f, m));
-        return (c == null ? 1f : c.makes) * ColonyItems.makes(f, m);
+        return (c == null ? 1f : c.makes) * ColonyItems.makes(f, m) * fromzero.RuleHooks.makes();
     }
 
     public static Totals totals(List<Frame> frames) {
@@ -601,7 +605,7 @@ public final class Flotilla {
     public static float daysLeft(Build b, float rate) {
         Modules.Type t = b.type();
         if (t == null) return 0f;
-        float left = Math.max(0f, t.work - b.done);
+        float left = Math.max(0f, t.work() - b.done);
         return rate <= 0f ? Float.POSITIVE_INFINITY : left / rate;
     }
 }

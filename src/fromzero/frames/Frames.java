@@ -31,7 +31,7 @@ public final class Frames {
      * research"): frames.json frameLimit plus research bonus {@code frames}.
      */
     public static int limit() {
-        return Catalog.get().frameLimit + Math.round(fromzero.research.Research.bonus("frames"));
+        return fromzero.RuleHooks.frameLimit(Catalog.get().frameLimit + Math.round(fromzero.research.Research.bonus("frames")));
     }
 
     /**
@@ -157,7 +157,7 @@ public final class Frames {
     public static float sellValue(Frame f) {
         Catalog.Model m = f.model();
         // 0.26.0 (FZ-105): a damaged frame is worth a share of that.
-        return m == null ? 0f : round(orderWorth(m) * Catalog.get().sellFraction * (f.damaged() ? Catalog.get().derelictSell : 1f));
+        return m == null ? 0f : round(orderWorth(m) * Catalog.get().sellFraction * fromzero.RuleHooks.worth() * (f.damaged() ? Catalog.get().derelictSell : 1f));
     }
 
     /** Takes the frame out of the fleet and pays {@code value} credits. Its modules go to Your modules (0.4.0). */

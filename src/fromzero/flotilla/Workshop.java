@@ -33,7 +33,7 @@ public final class Workshop {
     public static String cannotBuild(Modules.Type t) {
         if (!State.get().blueprints().contains(t.id)) return "You don't have the blueprint for this module.";
         if (!canBeBuilt(t)) return "None of your Module Fabs can build this size.";
-        if (!t.cost.met(GamePlayer.INSTANCE)) return "You don't have everything on the list.";
+        if (!t.cost().met(GamePlayer.INSTANCE)) return "You don't have everything on the list.";
         return null;
     }
 
@@ -76,14 +76,14 @@ public final class Workshop {
             fromzero.yard.Foremen.Def d = fromzero.yard.Foremen.runner(fab);
             best = Math.max(best, Flotilla.workRate(frameOf(fab), fab) * (d == null ? 1f : d.fab.speed(t)));
         }
-        return best <= 0f ? -1f : t.work / best;
+        return best <= 0f ? -1f : fromzero.RuleHooks.oneDay() ? 1f : t.work() / best;
     }
 
     /** 0.27.0 (FZ-111): why {@code n} of a module can't be started at once, or null when they can. */
     public static String cannotBuild(Modules.Type t, int n) {
         String why = cannotBuild(t);
         if (why != null) return why;
-        return t.cost.scaled(n).met(GamePlayer.INSTANCE) ? null : "You can't afford " + n + ".";
+        return t.cost().scaled(n).met(GamePlayer.INSTANCE) ? null : "You can't afford " + n + ".";
     }
 
     /** 0.27.0 (FZ-111): a build goes to the front of the queue, or one place up. */
@@ -101,11 +101,12 @@ public final class Workshop {
     }
 
     public static Build build(Modules.Type t) {
-        if (cannotBuild(t) != null || !t.cost.pay(GamePlayer.INSTANCE)) return null;
+        fromzero.req.Requirements cost = t.cost();
+        if (cannotBuild(t) != null || !cost.pay(GamePlayer.INSTANCE)) return null;
         Build b = new Build();
         b.id = State.get().newId("build");
         b.type = t.id;
-        for (Requirement r : t.cost.list()) {
+        for (Requirement r : cost.list()) {
             if (r instanceof Requirement.Credits) b.paidCredits += ((Requirement.Credits) r).amount;
             if (r instanceof Requirement.Commodity) {
                 Requirement.Commodity c = (Requirement.Commodity) r;
@@ -244,7 +245,7 @@ public final class Workshop {
             Requirement.Commodity c = (Requirement.Commodity) r;
             boolean metals = com.fs.starfarer.api.impl.campaign.ids.Commodities.METALS.equals(c.id);
             if (!metals && !com.fs.starfarer.api.impl.campaign.ids.Commodities.HEAVY_MACHINERY.equals(c.id)) continue;
-            float left = (float) Math.floor(c.amount * (1f - (metals ? m.metalsBack : m.machineryBack)) + 0.001f);
+            float left = (float) Math.floor(c.amount * fromzero.RuleHooks.worth() * (1f - (metals ? m.metalsBack : m.machineryBack)) + 0.001f);
             if (left >= 1f) out.merge(c.id, left, Float::sum);
         }
         return out;
@@ -471,10 +472,11 @@ public final class Workshop {
             for (int i = 0; i < each.length; i++) {
                 Build work = works.get(i);
                 work.done += each[i];
-                if (work.done < work.type().work) continue;
+                if (work.done < work.type().work()) continue;
                 builds.remove(work);
                 Modules.Type t = work.type();
                 Module m = give(t.id);
+                fromzero.Milestones.add("built", 1);
                 m.metalsBack = metalsBack(foreman == null ? null : foreman.fab);
                 m.machineryBack = machineryBack();
                 String free = "";

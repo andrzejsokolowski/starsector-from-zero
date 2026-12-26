@@ -245,7 +245,11 @@ public final class Captains {
 
     private static int grade(CaptainDefs d, Random random, boolean best) {
         int g = pick(d.gradeWeights, random);
-        return best ? Math.max(g, pick(d.gradeWeights, random)) : g;
+        if (best) g = Math.max(g, pick(d.gradeWeights, random));
+        // 1.10.0 (FZ-140): rules for better or worse captains.
+        if (fromzero.RuleHooks.captainsWorst()) return d.shifted(g, -d.grades.size());
+        if (fromzero.RuleHooks.captainsBest()) return d.shifted(g, d.grades.size());
+        return d.shifted(g, fromzero.RuleHooks.captainShift());
     }
 
     /** An index picked by its weight. */
@@ -299,6 +303,7 @@ public final class Captains {
         if (cannotHire(c) != null) return false;
         Global.getSector().getPlayerFleet().getCargo().getCredits().subtract(fee(c));
         forHire().remove(c);
+        fromzero.Milestones.add("captains", 1);
         State.get().captains().add(c);
         // 1.0.1 (FZ-121): they wait without a frame until the player picks them on the Frames page.
         c.frameId = null;

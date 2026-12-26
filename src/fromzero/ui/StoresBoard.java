@@ -69,16 +69,18 @@ final class StoresBoard {
                 : work + "%"), Misc.getTextColor(), ix, y, iw);
         y += 20f;
         int zero = s.stabilityZeroDays();
-        if (stability <= 0.0001f && Crew.embarked() > 0) {
+        float mutinyAt = fromzero.RuleHooks.mutinyAt();
+        String low = mutinyAt > 0f ? FrameCard.num(mutinyAt) + " stability or lower" : "0 stability";
+        if (stability <= mutinyAt + 0.0001f && Crew.embarked() > 0) {
             int risk = Math.round(fromzero.flotilla.Mutiny.chance(zero + 1) * 100f);
             p.marked("Mutiny risk: " + Canvas.red(risk + "% a day") + (zero > 0 ? " (" + zero + (zero == 1 ? " day" : " days")
-                    + " at 0 stability)" : ""),
+                    + " at " + low + ")" : ""),
                     Misc.getTextColor(), ix, y, iw);
             y += 20f;
         }
         p.tip(ix, wy, iw, y - wy, "Production and research: +" + Math.round(mods.stabilityStep * 100f)
                 + "% for every point of stability above " + FrameCard.num(mods.stabilityBase) + ", -"
-                + Math.round(mods.stabilityStep * 100f) + "% for every point below.", "At 0 stability your crew can mutiny, and it gets more"
+                + Math.round(mods.stabilityStep * 100f) + "% for every point below.", "At " + low + " your crew can mutiny, and it gets more"
                 + " likely every day. Mutinies kill crew, and after " + mods.mutinyFrameAfterDays
                 + " days they can also wreck a frame.");
         // 0.27.2 (FZ-110): how much of its production the fleet can run.
@@ -343,6 +345,11 @@ final class StoresBoard {
             out.add("    Not enough " + Stores.name(e.getKey()) + ": " + Canvas.red("-" + FrameCard.one(wgt * Math.min(1f,
                     e.getValue()))));
         }
+        // 1.10.0 (FZ-140): the rules of Rule Book - Renewed.
+        float rule = fromzero.RuleHooks.stabilityAdd();
+        if (rule != 0f) out.add("    Your rules: " + (rule > 0 ? Canvas.green("+" + FrameCard.num(rule)) : Canvas.red(FrameCard.num(rule))));
+        if (fromzero.RuleHooks.stabilityMax() > 0f) out.add("    Your rules: never above " + Canvas.red(FrameCard.num(fromzero.RuleHooks.stabilityMax())));
+        if (fromzero.RuleHooks.stabilityMin() > 0f) out.add("    Your rules: never below " + Canvas.green(FrameCard.num(fromzero.RuleHooks.stabilityMin())));
         // 0.22.0 (the author's words for it).
         out.add("Can be raised by entertainment decks, certain captains and research upgrades.");
         return out.toArray(new String[0]);

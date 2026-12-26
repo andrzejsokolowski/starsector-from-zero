@@ -70,7 +70,7 @@ public final class Cabin {
      * while the leader ship is turned off in LunaLib.
      */
     public static boolean working() {
-        return fromzero.Settings.shipHalf() && Leader.inFleet() != null;
+        return fromzero.Settings.shipHalf() && fromzero.RuleHooks.furniture() > 0f && Leader.inFleet() != null;
     }
 
     /** A piece can go in the cabin: it is shared furniture and does something here. */

@@ -168,7 +168,7 @@ public final class CabinEffects {
                 if (scope == Scope.SHIP || (scope == Scope.LEADER && !d.when.isEmpty())) b.append(key(d, i)).append(';');
             }
         }
-        b.append(Cabin.tier());
+        b.append(Cabin.tier()).append(';').append(fromzero.RuleHooks.furniture());
         return b.toString();
     }
 

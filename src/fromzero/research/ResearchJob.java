@@ -21,6 +21,8 @@ public class ResearchJob {
     /** 0.17.0 (FZ-79): true when {@link #took} is a commodity (Alpha cores for Remnant). */
     public boolean commodity;
     public float progress;
+    /** 1.10.0 (FZ-140): the share more or less of its goods a rule made it take: 0 in older saves is the usual cost. */
+    public float goodsChange;
 
     public boolean isStudy() {
         return STUDY.equals(kind);

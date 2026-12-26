@@ -110,6 +110,10 @@ public final class CabinWatch implements EveryFrameScript, ColonyInteractionList
         List<String> lines = Cabin.lines(id);
         if (lines.isEmpty()) return false;
         tooltip.addPara("In the captain's cabin:", Misc.getHighlightColor(), pad);
+        if (fromzero.RuleHooks.furniture() <= 0f) {
+            tooltip.addPara("   Nothing, because of your rules", Misc.getNegativeHighlightColor(), 2f);
+            return true;
+        }
         for (String l : lines) tooltip.addPara("   " + l, Misc.getPositiveHighlightColor(), 2f);
         return true;
     }
@@ -148,6 +152,8 @@ public final class CabinWatch implements EveryFrameScript, ColonyInteractionList
             since += amount;
             if (since < EVERY) return;
             since = 0f;
+            // 1.10.0 (FZ-140): the rules of Rule Book - Renewed.
+            fromzero.RuleWatch.watch();
             CabinEffects.Situation s = CabinEffects.now(fleet);
             CabinEffects.applyFleet(fleet, s);
             String ships = CabinEffects.shipSignature(s);

@@ -72,6 +72,9 @@ public final class State {
     /** 0.3.0: true once this game has handed out its starting frame. */
     private boolean flotillaGiven;
 
+    /** 1.10.0 (FZ-140): true once a rule of Rule Book - Renewed has given its frame. */
+    private boolean ruleFrameGiven;
+
     /** 0.26.0 (FZ-105): true once this game has its derelict frames. */
     private boolean derelictsPlaced;
 
@@ -204,6 +207,14 @@ public final class State {
     public List<fromzero.flotilla.Build> builds() {
         if (builds == null) builds = new ArrayList<>();
         return builds;
+    }
+
+    public boolean isRuleFrameGiven() {
+        return ruleFrameGiven;
+    }
+
+    public void setRuleFrameGiven(boolean given) {
+        ruleFrameGiven = given;
     }
 
     public boolean isFlotillaGiven() {

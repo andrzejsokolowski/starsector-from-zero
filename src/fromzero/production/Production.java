@@ -97,7 +97,8 @@ public final class Production {
         if (t == null || !t.nanoforge) return 0f;
         // 0.25.0 (FZ-101, Fabricator feedback): faster while the stores hold more metals than their minimum.
         float feedback = metalsAboveMin() ? Math.max(0f, Research.bonus("forgeFeedback")) : 0f;
-        return Flotilla.effect(f, forge, all) * 1000f * Math.max(0f, 1f + Research.bonus("fabricate")) * (1f + feedback);
+        return Flotilla.effect(f, forge, all) * 1000f * Math.max(0f, 1f + Research.bonus("fabricate")) * (1f + feedback)
+                * fromzero.RuleHooks.forgeSpeed();
     }
 
     /** Fabricator feedback: the stores hold more metals than their minimum (false outside a game). */
@@ -485,6 +486,10 @@ public final class Production {
             FleetMemberAPI m = Global.getFactory().createFleetMember(FleetMemberType.SHIP, it.id + "_Hull");
             m.setShipName(Global.getSector().getPlayerFaction().pickRandomShipName());
             fleet.getFleetData().addFleetMember(m);
+            // 1.10.0 (FZ-140): d-mods or built-in hull mods from a rule.
+            fromzero.Milestones.add("shipsBuilt", 1);
+            if (m.isCapital()) fromzero.Milestones.mark("capitalBuilt");
+            Finish.apply(m, fromzero.RuleHooks.shipDMods(), fromzero.RuleHooks.shipHullMods(), new java.util.Random());
             m.updateStats();
             m.getRepairTracker().setCR(m.getRepairTracker().getMaxCR());
         } else if (ProdJob.WEAPON.equals(it.kind)) {

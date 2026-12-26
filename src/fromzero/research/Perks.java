@@ -151,11 +151,12 @@ public final class Perks {
      * production modules first; at least 1.
      */
     public static int crewNeeded(fromzero.flotilla.Modules.Type t) {
-        if (t == null || t.crew <= 1) return t == null ? 0 : t.crew;
+        if (t == null || t.crew <= 0) return 0;
+        if (t.crew == 1) return fromzero.RuleHooks.crew(1);
         int n = t.crew;
         if (on("worksCrew") && fromzero.flotilla.Modules.get().produces(t)) n = (n + 1) / 2;
         if (on("droneCrews")) n--;
-        return Math.max(1, n);
+        return fromzero.RuleHooks.crew(Math.max(1, n));
     }
 
     /** 0.27.0 (FZ-110), Production lines: the most the other production modules on a frame add. */

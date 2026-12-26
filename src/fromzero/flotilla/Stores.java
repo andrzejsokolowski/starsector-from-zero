@@ -331,7 +331,7 @@ public final class Stores {
             Float w = mods.shortStability.get(e.getKey());
             if (w != null) s -= w * Math.min(1f, e.getValue()) + 1e-6f;
         }
-        return Math.max(0f, Math.min(mods.stabilityMax, s));
+        return fromzero.RuleHooks.stability(s, mods.stabilityMax);
     }
 
     // ---- In the game ----
@@ -545,6 +545,9 @@ public final class Stores {
                 work());
         if (t.supplies > 0f) cargo.addSupplies(t.supplies);
         if (t.fuel > 0f) cargo.addFuel(t.fuel);
+        float made = 0f;
+        for (float v : t.made.values()) made += v;
+        fromzero.Milestones.add("made", made);
         s.shortages().clear();
         s.shortages().putAll(t.shortages);
         // 0.27.0 (FZ-111): one message when production stops.
@@ -660,6 +663,7 @@ public final class Stores {
             earned += price;
             sold.add(Requirement.num(units) + " " + name(id));
         }
+        fromzero.Milestones.add("traded", earned);
         return earned;
     }
 

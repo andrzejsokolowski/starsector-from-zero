@@ -82,6 +82,10 @@ public final class Research {
     /** Stands in for the save's queue in the runtime check. */
     public static List<ResearchJob> testQueue;
 
+    public static int doneCount() {
+        return done().size();
+    }
+
     public static boolean isDone(String nodeId) {
         return done().contains(nodeId);
     }
@@ -167,7 +171,7 @@ public final class Research {
     }
 
     public static float pointsPerDay(float labs) {
-        return labs * Math.max(0f, 1f + bonus("research"));
+        return labs * Math.max(0f, 1f + bonus("research")) * fromzero.RuleHooks.research();
     }
 
     // ---- Rings ----
@@ -179,7 +183,8 @@ public final class Research {
     /** A ring is open when the one before it is, its feat is met and its study (if it has one) is done. */
     public static boolean ringOpen(ResearchDefs.Ring r) {
         if (r == null) return false;
-        if (r.index == 0) return true;
+        // 1.10.0 (FZ-140): a rule can open the first ones from the start.
+        if (r.index == 0 || r.index <= fromzero.RuleHooks.openTiers()) return true;
         ResearchDefs.Ring before = ResearchDefs.get().rings.get(r.index - 1);
         if (!ringOpen(before)) return false;
         // 1.1.1 (FZ-124): or all of its goods are in (a price that went down can already be paid in a save).
@@ -432,7 +437,7 @@ public final class Research {
         if (!ringOpen(r)) return "You haven't opened the " + r.name + " tier yet.";
         String missing = missing(n);
         if (missing != null) return missing;
-        if (!n.cost.met(GamePlayer.INSTANCE)) return "You don't have everything on the list.";
+        if (!n.cost().met(GamePlayer.INSTANCE)) return "You don't have everything on the list.";
         return null;
     }
 
@@ -485,10 +490,11 @@ public final class Research {
 
     public static boolean start(ResearchDefs.Node n) {
         if (cannotStart(n) != null) return false;
-        if (!n.cost.pay(GamePlayer.INSTANCE)) return false;
+        if (!n.cost().pay(GamePlayer.INSTANCE)) return false;
         ResearchJob j = new ResearchJob();
         j.kind = ResearchJob.NODE;
         j.id = n.id;
+        j.goodsChange = fromzero.RuleHooks.researchGoods() - 1f;
         queue().add(j);
         return true;
     }
@@ -530,7 +536,7 @@ public final class Research {
                 else GamePlayer.INSTANCE.addItems(j.took, Math.max(1, j.tookCount));
             } else {
                 ResearchDefs.Node n = ResearchDefs.get().node(j.id);
-                if (n != null) n.cost.refund(GamePlayer.INSTANCE);
+                if (n != null) fromzero.RuleHooks.scaled(n.cost, 1f + j.goodsChange, true).refund(GamePlayer.INSTANCE);
             }
         }
         // Whatever needed it (a later step, or a node in the ring this study opens) cannot run now.
@@ -565,7 +571,9 @@ public final class Research {
         if (extra > 0f && second != null) worked |= parallel(second, extra);
         // 1.4.0 (FZ-126): the AI cores in the labs burn out, but only on days with something to research.
         if (!worked) return;
-        for (String text : fromzero.flotilla.Cores.burnedTexts(fromzero.flotilla.Cores.burn(Frames.owned()))) message(text);
+        List<String> burned = fromzero.flotilla.Cores.burn(Frames.owned());
+        fromzero.Milestones.add("coresBurned", burned.size());
+        for (String text : fromzero.flotilla.Cores.burnedTexts(burned)) message(text);
     }
 
     /** Parallel scheduling: points for an entry that is not first, if it can be worked on now. False when it can't. */

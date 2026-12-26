@@ -36,6 +36,11 @@ public final class Ladder {
             this.cost = cost;
             this.rename = rename;
         }
+
+        /** 1.10.0 (FZ-140): what it costs now, with the rules of Rule Book - Renewed on its credits and goods. */
+        public Requirements cost() {
+            return fromzero.RuleHooks.upgrade(cost);
+        }
     }
 
     private static Ladder current;

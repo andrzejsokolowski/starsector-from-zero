@@ -159,6 +159,7 @@ public class FromZeroModPlugin extends BaseModPlugin {
         fromzero.production.Production.clear();
         fromzero.flotilla.Extraction.clear();
         fromzero.flotilla.RareFinds.clear();
+        RuleWatch.clear();
         fromzero.flotilla.ColonialLabs.clear();
         if (logistics) {
             Merchants.update(new Random());
@@ -192,6 +193,8 @@ public class FromZeroModPlugin extends BaseModPlugin {
     private static final Clock.Daily DAILY = () -> {
         if (Settings.shipHalf()) Leader.snapshot();
         Feats.scan();
+        // 1.10.0 (FZ-140): From Zero's achievements.
+        Milestones.scan();
         // 0.21.0 (FZ-96): everything below is the frames and logistics half.
         if (!Settings.logisticsHalf()) return;
         Merchants.update(new Random());

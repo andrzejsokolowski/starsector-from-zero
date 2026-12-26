@@ -76,6 +76,18 @@ public final class CaptainDefs {
         return Math.min(g, gradeWeights.length - 1);
     }
 
+    /** 1.10.0 (FZ-140): the grade this many steps up (or down, below 0), counting only grades captains can have. */
+    public int shifted(int grade, int by) {
+        int g = grade;
+        for (int left = Math.abs(by); left > 0; left--) {
+            int next = g + (by > 0 ? 1 : -1);
+            while (next >= 0 && next < gradeWeights.length && gradeWeights[next] <= 0f) next += by > 0 ? 1 : -1;
+            if (next < 0 || next >= gradeWeights.length) return g;
+            g = next;
+        }
+        return g;
+    }
+
     /** The letters captains can have, worst first. */
     public List<String> letters() {
         List<String> out = new ArrayList<>();
