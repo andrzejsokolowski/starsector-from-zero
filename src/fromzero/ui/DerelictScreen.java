@@ -97,14 +97,17 @@ public final class DerelictScreen extends Canvas implements CustomVisualDialogDe
         y += 26f;
         y += FrameCard.costIcons(this, Derelicts.runCost(frame), GamePlayer.INSTANCE, x, y, w);
         y += 6f;
-        fromzero.research.ResearchDefs.Node node = fromzero.shop.Merchants.locked(m) == null ? null
-                : fromzero.research.Research.frameNode(m.id);
+        // 1.8.1 (FZ-136): the research it needs, in sight and not only on the button.
+        String locked = Derelicts.locked(m);
+        if (locked != null) {
+            text(locked, Misc.getNegativeHighlightColor(), x, y, w);
+            y += 24f;
+        }
         if (m.unique != null) {
             text("It isn't damaged, so it won't need any repairs.", Misc.getGrayColor(), x, y, w);
             y += 26f;
         } else {
-            text("It will join your fleet damaged. You can repair it on the Frames page"
-                    + (node == null ? "." : " once you've researched " + node.name + "."), Misc.getGrayColor(), x, y, w);
+            text("It will join your fleet damaged. You can repair it on the Frames page.", Misc.getGrayColor(), x, y, w);
             y += 40f;
         }
         String no = guarded != null ? guarded : Derelicts.cannotRun(frame);

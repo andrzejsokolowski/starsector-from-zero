@@ -30,8 +30,8 @@ import fromzero.req.Requirements;
 /**
  * 0.26.0 (FZ-105, the author: "Derelict frames too, could be rare and damaged (for example with worse maintenance). You
  * would need the frame research of that tier to repair them fully."): a few damaged frames adrift in uninhabited systems,
- * once a campaign. Getting one running costs a share of its materials and leaves the damage; the rest is repaired on the
- * Frames page with its tier's research. Numbers in frames.json {@code derelicts}.
+ * once a campaign. Getting one running takes its research (1.8.1) and a share of its materials, and leaves the damage; that
+ * is repaired on the Frames page. Numbers in frames.json {@code derelicts}.
  */
 public final class Derelicts {
 
@@ -141,9 +141,18 @@ public final class Derelicts {
         return materials(f.model(), Catalog.get().derelictFix, false);
     }
 
+    /**
+     * 1.8.1 (FZ-136, the author: "Require the research"): why the fleet can't run a found frame yet, or null once the research
+     * that unlocks it at a frame merchant is done. A unique frame needs its tier's.
+     */
+    public static String locked(Catalog.Model m) {
+        return fromzero.shop.Merchants.locked(Catalog.get().researchedAs(m));
+    }
+
     /** Why it can't be got running now, or null when it can. */
     public static String cannotRun(Frame f) {
-        String no = Frames.takesPlace(f) ? Frames.cannotAdd() : null;
+        String no = locked(f.model());
+        if (no == null && Frames.takesPlace(f)) no = Frames.cannotAdd();
         if (no == null && !runCost(f).met(GamePlayer.INSTANCE)) no = "You don't have everything on the list.";
         return no;
     }

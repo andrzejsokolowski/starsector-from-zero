@@ -1230,6 +1230,11 @@ burn out after 3 months of research", then "I dont want to make alpha cores over
   (the 0.14.0 to 0.22.0 notes above about drive bubble classes, tiers and upgrades are history). What stops a purchase now: `Merchants.locked`
   (research), the frame limit, the price. An order also needs a yard that builds that tier.
 - `State.bubbleClass` stays, unused: saves have it, and a save doesn't load when a field in it is missing from the class. RuntimeCheck holds it.
-- Derelict and unique frames have no tier check: the drive bubble was the only one. The author's rule for them is that the tier's research is
-  needed "to repair them fully".
+- Derelict and unique frames had no tier check in 1.8.0, as the drive bubble was the only one (see 1.8.1).
 - One gate per thing: a second gate under another name reads as a bug.
+
+1.8.1:
+
+- FZ-136, the author on frames found in space: "Require the research". `Derelicts.locked(model)` is checked before the frame limit and the goods.
+  A derelict needs the node that unlocks its model at a merchant (a plus frame: the next tier's), a unique frame its tier's node
+  (`Catalog.researchedAs`). The screen, the text after the guards and the Intel entry all show it. Frames already in a fleet stay.

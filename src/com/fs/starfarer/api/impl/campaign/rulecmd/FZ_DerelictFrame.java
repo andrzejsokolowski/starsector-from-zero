@@ -39,7 +39,13 @@ public class FZ_DerelictFrame extends BaseCommandPlugin {
             Guards.fight(dialog, target, m.unique.guard, () -> {
                 new ShowDefaultVisual().execute(null, dialog, Misc.tokenize(""), memoryMap);
                 dialog.setPromptText("You decide to...");
-                dialog.getTextPanel().addPara("With its guards gone, the " + m.name + " is yours to take.");
+                String locked = fromzero.frames.Derelicts.locked(m);
+                if (locked == null) {
+                    dialog.getTextPanel().addPara("With its guards gone, the " + m.name + " is yours to take.");
+                } else {
+                    dialog.getTextPanel().addPara("Its guards are gone.");
+                    dialog.getTextPanel().addPara(locked, Misc.getNegativeHighlightColor());
+                }
                 Uniques.beaten(m, target, dialog.getTextPanel());
                 options(dialog, false);
             });

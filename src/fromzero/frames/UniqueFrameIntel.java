@@ -62,6 +62,9 @@ public class UniqueFrameIntel extends BaseIntelPlugin {
             String where = "It's drifting in the " + place.getStarSystem().getNameWithLowercaseType();
             info.addPara(Guards.beaten(place) ? where + ". You've already destroyed its guards."
                     : where + ", guarded by " + Guards.name(m.unique.guard) + ".", pad);
+            // 1.8.1 (FZ-136): the research it needs.
+            String locked = Derelicts.locked(m);
+            if (locked != null) info.addPara(locked, Misc.getNegativeHighlightColor(), pad);
         }
         addLogTimestamp(info, Misc.getTextColor(), pad);
     }

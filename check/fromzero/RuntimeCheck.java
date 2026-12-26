@@ -800,6 +800,16 @@ public final class RuntimeCheck {
         // 1.7.0 (FZ-132, the author: "do I need to research hauler M to get hauler L research available? It should be"): a bigger
         // size, tier or level needs the one before. Bonuses that add up need nothing (FZ-79, his cabin example).
         checkResearchSteps(d);
+        // 1.8.1 (FZ-136, the author: "Require the research"): every frame found in space has a research that unlocks it.
+        Catalog found = Catalog.get();
+        for (Catalog.Model m : found.uniqueModels()) {
+            expect(m.id + " needs its tier's research", "Tier " + Catalog.roman(m.tier) + " frames",
+                    fromzero.research.Research.frameNode(found.researchedAs(m).id).name);
+        }
+        for (Catalog.Model m : found.allModels()) {
+            expect(m.id + " needs its own research", m, found.researchedAs(m));
+            expect(m.id + " has a research", true, fromzero.research.Research.frameNode(m.id) != null);
+        }
         for (fromzero.research.ResearchDefs.Node n : d.nodes.values()) {
             expect(n.id + " has lore", true, !n.lore.isEmpty());
             expect(n.id + " says what it does", true, !fromzero.research.Research.effectLines(n).isEmpty());

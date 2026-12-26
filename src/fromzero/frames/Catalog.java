@@ -248,6 +248,13 @@ public final class Catalog {
         return out;
     }
 
+    /** 1.8.1 (FZ-136): the model whose research a frame found in space needs: its own, or a plain one of its tier for a unique one. */
+    public Model researchedAs(Model m) {
+        if (m == null || m.unique == null) return m;
+        for (Model x : modelsOfTier(m.tier)) if (!x.plus) return x;
+        return null;
+    }
+
     /** 1.5.0 (FZ-128): whether some frame merchant sells this model: every frame up to their top tier, but no unique one. */
     public boolean sold(Model m) {
         int top = shopAiMarketTier;

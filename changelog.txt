@@ -1,3 +1,7 @@
+Version 1.8.1 (2026-12-26)
+- Derelict and unique frames need research before they can join your fleet. A derelict needs the same research as at a frame merchant, and a unique frame needs the research of its tier. Until then, the frame stays where you found it. You can still strip a derelict for parts.
+- The frame's screen and a unique frame's Intel entry show which research is missing.
+
 Version 1.8.0 (2026-12-26)
 - Research is now all it takes to unlock a frame tier, for frame merchants and for your colonies. Before, you also had to upgrade your drive bubble to that tier on the Fleet page.
 - The drive bubble's tiers and their upgrades are gone. Your fleet's burn works as before.
