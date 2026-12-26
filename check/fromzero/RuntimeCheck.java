@@ -696,6 +696,16 @@ public final class RuntimeCheck {
     }
 
     /** Puts a fully crewed module at a place, failing the check when it does not fit there. */
+    /** A module on a frame whose place doesn't matter. */
+    private static fromzero.flotilla.Module loose(Frame f, String type) {
+        fromzero.flotilla.Module m = new fromzero.flotilla.Module();
+        m.id = f.id + "_m" + f.modules().size();
+        m.type = type;
+        m.assigned = m.type().crew;
+        f.modules().add(m);
+        return m;
+    }
+
     private static fromzero.flotilla.Module put(Frame f, String type, int bay, int x, int y, int rot) {
         fromzero.flotilla.Module m = new fromzero.flotilla.Module();
         m.id = f.id + "_m" + f.modules().size();
@@ -1399,6 +1409,7 @@ public final class RuntimeCheck {
         float fuel = fromzero.flotilla.Flotilla.effect(f, tank, list(f));
         int fuelGrade = f.grade(Catalog.FUEL);
         int maintenance = f.grade(Catalog.MAINTENANCE);
+        int stealth = f.grade(Catalog.STEALTH);
         fromzero.captains.Captain c = new fromzero.captains.Captain();
         c.piloting = 4;
         c.operations = 0;
@@ -1409,34 +1420,65 @@ public final class RuntimeCheck {
         expect("Engineer: engines one grade better", Math.min(Catalog.MAX_GRADE, engines + 1), f.grade(Catalog.ENGINES));
         expect("Piloting B: fuel efficiency one grade better", Math.min(Catalog.MAX_GRADE, fuelGrade + 1),
                 f.grade(Catalog.FUEL));
-        expect("Operations F: maintenance two grades worse", Math.max(0, maintenance - 2), f.grade(Catalog.MAINTENANCE));
+        expect("Piloting B: stealth as usual", stealth, f.grade(Catalog.STEALTH));
+        c.piloting = 5;
+        expect("Piloting A: stealth one grade better", Math.min(Catalog.MAX_GRADE, stealth + 1), f.grade(Catalog.STEALTH));
+        c.piloting = 2;
+        expect("Piloting D: stealth one grade worse", Math.max(0, stealth - 1), f.grade(Catalog.STEALTH));
+        c.piloting = 4;
+        expect("Operations F: maintenance as usual (FZ-142)", maintenance, f.grade(Catalog.MAINTENANCE));
         expect("Quartermaster: modules +10%", fuel * 1.1f, fromzero.flotilla.Flotilla.effect(f, tank, list(f)));
-        // 1.7.1 (FZ-133, the author: "Shouldn't it be balanced for C?" and his numbers): C changes nothing, every grade is
-        // better than the one below it, and one skill's number never holds the other's.
+        // 1.7.1 (FZ-133, the author: "Shouldn't it be balanced for C?" and the numbers): C changes nothing, every grade is
+        // better than the one below it. 1.11.0 (FZ-142): Operations is Module Fabs and production, Charisma is labs,
+        // Berthing and Quarters, and neither touches the other's.
         float[] byGrade = {-0.15f, Float.NaN, -0.05f, 0f, 0.05f, 0.15f, 0.25f};
-        fromzero.captains.CaptainDefs.Skill ops = d.skill(fromzero.captains.CaptainDefs.OPERATIONS);
-        fromzero.captains.CaptainDefs.Skill cha = d.skill(fromzero.captains.CaptainDefs.CHARISMA);
+        c.traits().clear();
+        fromzero.flotilla.Module fab = loose(f, "small_fabricator");
+        fromzero.flotilla.Module lab = loose(f, "small_lab");
+        fromzero.flotilla.Module forge = loose(f, "large_forge");
+        fromzero.flotilla.Module berths = loose(f, "small_berthing");
         for (int i = 0; i < byGrade.length; i++) {
             if (i == 1) continue;
             c.operations = i;
-            expect("Operations " + d.letter(i) + ": worked modules", byGrade[i], fromzero.captains.Captains.work(c));
-            if (i > 0) {
-                expect("Charisma " + d.letter(i) + " beats the grade below", true, cha.work[i] > cha.work[i == 2 ? 0 : i - 1]);
+            c.charisma = 3;
+            expect("Operations " + d.letter(i) + ": Module Fabs", byGrade[i], fromzero.captains.Captains.moduleBonus(f, fab));
+            expect("Operations " + d.letter(i) + ": production", byGrade[i], fromzero.captains.Captains.moduleBonus(f, forge));
+            expect("Operations " + d.letter(i) + ": not labs", 0f, fromzero.captains.Captains.moduleBonus(f, lab));
+            expect("Operations " + d.letter(i) + ": not fuel tanks", 0f, fromzero.captains.Captains.moduleBonus(f, tank));
+            c.operations = 3;
+            c.charisma = i;
+            expect("Charisma " + d.letter(i) + ": labs", byGrade[i], fromzero.captains.Captains.moduleBonus(f, lab));
+            expect("Charisma " + d.letter(i) + ": Berthing", byGrade[i], fromzero.captains.Captains.moduleBonus(f, berths));
+            expect("Charisma " + d.letter(i) + ": not Module Fabs", 0f, fromzero.captains.Captains.moduleBonus(f, fab));
+        }
+        for (fromzero.captains.CaptainDefs.Skill k : d.skills.values()) {
+            float below = Float.NEGATIVE_INFINITY;
+            for (int i = 0; i < byGrade.length; i++) {
+                if (i == 1) continue;
+                float total = 0f;
+                for (int[] st : k.steps.values()) total += st[i];
+                for (fromzero.captains.CaptainDefs.Work w : k.work) total += w.share[i];
+                expect(k.name + " " + d.letter(i) + " beats the grade below", true, total > below);
+                if (i == 3) expect(k.name + " C changes nothing", 0f, total);
+                below = total;
             }
         }
-        expect("Charisma C: worked modules as usual", 0f, cha.work[3]);
-        c.operations = 2;
-        c.charisma = 4;
-        expect("Operations D with Charisma B: Operations' own number", -0.05f, fromzero.captains.Captains.work(c, ops));
-        expect("Operations D with Charisma B: Charisma's own number", 0.05f, fromzero.captains.Captains.work(c, cha));
-        expect("Operations D with Charisma B: together", 0f, fromzero.captains.Captains.work(c));
-        c.operations = 0;
-        // 0.22.0 (FZ-84 Changes, the author: "no difference between A nad B charisma? ... S tier charismatics should
-        // contribute +1 stab to the fleet as a whole"): Charisma is work by grade, and +1 fleet stability at S only.
-        c.charisma = 4;
-        float workB = fromzero.captains.Captains.work(c);
+        // Quarters: all of a frame's together, to the nearest whole crew.
+        Frame home = frame("ch", "crate");
+        c.frameId = "ch";
+        for (int i = 0; i < 4; i++) loose(home, "small_quarters");
+        c.charisma = 3;
+        int room = fromzero.flotilla.Flotilla.totals(list(home)).housing;
         c.charisma = 5;
-        expect("Charisma A works harder than B", true, fromzero.captains.Captains.work(c) > workB);
+        expect("Charisma A: 4 Quarters (S) house 1 more", room + 1, fromzero.flotilla.Flotilla.totals(list(home)).housing);
+        c.charisma = 6;
+        expect("Charisma S: 2 more", room + 2, fromzero.flotilla.Flotilla.totals(list(home)).housing);
+        c.charisma = 0;
+        expect("Charisma F: 1 less", room - 1, fromzero.flotilla.Flotilla.totals(list(home)).housing);
+        c.frameId = "cf";
+        c.operations = 0;
+        // 0.22.0 (FZ-84 Changes, the author: "S tier charismatics should contribute +1 stab to the fleet as a whole").
+        c.charisma = 5;
         expect("Charisma A: no stability", 0f, fromzero.captains.Captains.stability(c));
         c.charisma = 6;
         expect("Charisma S: +1 stability", 1f, fromzero.captains.Captains.stability(c));
@@ -1672,7 +1714,7 @@ public final class RuntimeCheck {
             }
             expect(key + " is a LunaLib switch, on by default", true, found);
         }
-        List<String> all = Arrays.asList("FLEET", "FRAMES", "MODULES", "CREW", "STORES", "CAPTAINS", "RESEARCH",
+        List<String> all = Arrays.asList("RESEARCH", "FLEET", "FRAMES", "MODULES", "CREW", "STORES", "CAPTAINS",
                 "PRODUCTION", "FOREMEN", "LEADER", "QUARTERS");
         expect("both on: every page", all, fromzero.ui.FromZeroPage.shownNames(true, true, true));
         expect("both on, no Production research yet", 10, fromzero.ui.FromZeroPage.shownNames(true, true, false).size());

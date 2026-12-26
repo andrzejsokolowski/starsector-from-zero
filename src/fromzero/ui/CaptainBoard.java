@@ -289,17 +289,16 @@ final class CaptainBoard {
     private static String[] skillTip(Captain c, CaptainDefs.Skill k) {
         List<String> out = new ArrayList<>();
         out.add(k.name + " " + CaptainDefs.get().letter(c.skill(k.id)) + ": " + k.desc);
-        if (k.property != null) {
-            int s = Captains.gradeShift(c, k.property) - traitShift(c, k.property);
-            String prop = fromzero.frames.Catalog.get().properties.get(k.property).name;
+        for (String property : k.steps.keySet()) {
+            int s = Captains.skillShift(c, k, property);
+            String prop = fromzero.frames.Catalog.get().properties.get(property).name;
             out.add(s == 0 ? prop + ": no change." : (s > 0 ? Canvas.green(prop + " " + s + " grade" + (s > 1 ? "s" : "")
                     + " better.") : Canvas.red(prop + " " + (-s) + " grade" + (s < -1 ? "s" : "") + " worse.")));
         }
-        if (k.work != null) {
-            float wk = Captains.work(c, k);
-            out.add(wk == 0f ? "Module Fabs, labs and production: no change." : (wk > 0 ? Canvas.green("Module Fabs, labs and"
-                    + " production: +" + Math.round(wk * 100f) + "%.") : Canvas.red("Module Fabs, labs and production: "
-                    + Math.round(wk * 100f) + "%.")));
+        for (CaptainDefs.Work w : k.work) {
+            int pct = Math.round(Captains.share(c, k, w) * 100f);
+            String line = w.name + ": " + (pct > 0 ? "+" : "") + pct + "% " + w.unit + ".";
+            out.add(pct == 0 ? w.name + ": no change." : pct > 0 ? Canvas.green(line) : Canvas.red(line));
         }
         if (k.stability != null) {
             float st = Captains.stability(c);
@@ -307,17 +306,6 @@ final class CaptainBoard {
                     : Canvas.red("Stability " + Math.round(st) + ".")));
         }
         return out.toArray(new String[0]);
-    }
-
-    /** The part of a grade shift that comes from traits, so a skill's tooltip shows only its own. */
-    private static int traitShift(Captain c, String property) {
-        int s = 0;
-        for (String id : c.traits()) {
-            CaptainDefs.Trait t = CaptainDefs.get().trait(id);
-            Integer v = t == null ? null : t.grades.get(property);
-            if (v != null) s += v;
-        }
-        return s;
     }
 
     private static Captain find(List<Captain> list, String id) {

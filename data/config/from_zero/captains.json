@@ -3,13 +3,19 @@
 	"forHire": 4,
 	"refreshDays": 30,
 	"faction": "independent",
-	"#skills": "Three grades per captain, F to S, rolled with gradeWeights. 1.7.2 (FZ-134, the author: 'delete E grade'): a grade with weight 0 is gone (E). Its place stays in every list by grade, because a save keeps a grade as its place in this list; a captain who still has it gets the next one up (D). The numbers at its place are never used. piloting: grade steps on their frame's fuel efficiency; operations: grade steps on their frame's maintenance, and a share more or less work from its fabricators, labs and production modules; charisma: 0.22.0 (the author: 'no difference between A nad B charisma? why even have it? ... maybe instead make a work % bonus out of charisma instead. S tier charismatics should contribute +1 stab to the fleet as a whole'): a share more or less work from the same modules, different at every grade, and at S +1 stability for the whole fleet (added up over captains on frames). steps and work are by grade index. 1.7.1 (FZ-133, the author: 'Shouldn't it be balanced for C?'): work is 0 at C and different at every grade.",
+	"#skills": "Three grades per captain, F to S, rolled with gradeWeights. 1.7.2 (FZ-134, the author: 'delete E grade'): a grade with weight 0 is gone (E). Its place stays in every list by grade, because a save keeps a grade as its place in this list; a captain who still has it gets the next one up (D). The numbers at its place are never used. 1.11.0 (FZ-142, the author: 'I want piloting to affect: fuel efficiency, stealth. Operations to be: Module production speed, module fabrication speed, Charisma to be research labs, stability, crew and berthing module efficiency'): properties: grade steps on their frame's grades; effects: a share more or less from the modules of these families on their frame (name and unit are for the tooltip); stability: for the whole fleet, added up over captains on frames. Everything is by grade index, 0 at C (FZ-133), and every grade is better than the one below it. Quarters get theirs per frame (Captains.housing), because one crew more or less is a whole number.",
 	"grades": ["F", "E", "D", "C", "B", "A", "S"],
 	"gradeWeights": [6, 0, 38, 26, 18, 9, 3],
 	"skills": [
-		{"id": "piloting", "name": "Piloting", "desc": "Fuel efficiency of their frame.", "property": "fuel", "steps": [-2, 0, 0, 0, 1, 1, 2]},
-		{"id": "operations", "name": "Operations", "desc": "Maintenance of their frame, and the speed of its Module Fabs, labs and production modules.", "property": "maintenance", "steps": [-2, 0, 0, 0, 1, 1, 2], "work": [-0.15, -0.05, -0.05, 0, 0.05, 0.15, 0.25]},
-		{"id": "charisma", "name": "Charisma", "desc": "How hard the crew on their frame work. At S: stability +1.", "work": [-0.15, -0.05, -0.05, 0, 0.05, 0.1, 0.15], "stability": [0, 0, 0, 0, 0, 0, 1]}
+		{"id": "piloting", "name": "Piloting", "desc": "Fuel efficiency and stealth of their frame.", "properties": {"fuel": [-2, 0, 0, 0, 1, 1, 2], "stealth": [-2, -1, -1, 0, 0, 1, 2]}},
+		{"id": "operations", "name": "Operations", "desc": "How fast their frame builds modules and makes goods.", "effects": [
+			{"name": "Module Fabs", "unit": "speed", "families": ["fabricator"], "share": [-0.15, -0.05, -0.05, 0, 0.05, 0.15, 0.25]},
+			{"name": "Production, gathering and Nanoforges", "unit": "speed", "families": ["hydroponics", "refinery", "light_industry", "fuel_cracker", "supply_forge", "organics_farm", "drug_lab", "mining", "suction", "nanoforge"], "share": [-0.15, -0.05, -0.05, 0, 0.05, 0.15, 0.25]}
+		]},
+		{"id": "charisma", "name": "Charisma", "desc": "Labs, Berthing and Quarters on their frame. At S: stability +1.", "stability": [0, 0, 0, 0, 0, 0, 1], "effects": [
+			{"name": "Labs", "unit": "research", "families": ["lab", "colonial_lab"], "share": [-0.15, -0.05, -0.05, 0, 0.05, 0.15, 0.25]},
+			{"name": "Berthing and Quarters", "unit": "room", "families": ["berthing", "quarters"], "share": [-0.15, -0.05, -0.05, 0, 0.05, 0.15, 0.25]}
+		]}
 	],
 	"#traits": "Rolled at random, like Landlordsector's tenants: count by traitCounts (0, 1, 2, 3 traits), each good by goodChance, never two on the same thing. A trait: grades (grade steps on their frame), families (a share more or less from those modules on their frame), modules (a share on every module on their frame), crRecovery (more combat readiness recovery for every combat ship), pay (a share more or less pay).",
 	"traitCounts": [15, 40, 33, 12],

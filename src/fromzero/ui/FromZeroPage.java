@@ -41,8 +41,11 @@ public final class FromZeroPage implements ManagePage {
 
     public static final String TAB_NAME = "From Zero";
 
-    /** 0.18.0 (FZ-82): PRODUCTION's tab shows once research opens it. */
-    enum Mode { FLEET, FRAMES, MODULES, CREW, STORES, CAPTAINS, RESEARCH, PRODUCTION, FOREMEN, LEADER, QUARTERS }
+    /**
+     * The pages in the order of their tabs. 0.18.0 (FZ-82): PRODUCTION's tab shows once research opens it. 1.10.1
+     * (FZ-141, the author's order): Research first.
+     */
+    enum Mode { RESEARCH, FLEET, FRAMES, MODULES, CREW, STORES, CAPTAINS, PRODUCTION, FOREMEN, LEADER, QUARTERS }
 
     /**
      * 0.21.0 (FZ-96): the pages of the halves turned on in LunaLib: Leader and Cabin for the leader ship, the rest for
@@ -141,7 +144,7 @@ public final class FromZeroPage implements ManagePage {
 
         @Override
         protected void build() {
-            // 0.18.0 (FZ-82): the Production tab only once research opens it, after Research.
+            // 0.18.0 (FZ-82): the Production tab only once research opens it, after Captains.
             // 0.21.0 (FZ-96): only the pages of the halves that are on.
             boolean logistics = Settings.logisticsHalf();
             List<Mode> modeList = shown(Settings.shipHalf(), logistics,

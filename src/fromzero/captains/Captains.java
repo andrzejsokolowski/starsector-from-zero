@@ -65,7 +65,7 @@ public final class Captains {
         return CaptainDefs.get().letter(c.skill(skill));
     }
 
-    /** Grade steps their captain gives a frame's property: a skill (Piloting: fuel, Operations: maintenance) and traits. */
+    /** Grade steps their captain gives a frame's property: Piloting (fuel and stealth) and traits. */
     public static int gradeShift(Frame f, String property) {
         Captain c = of(f);
         return c == null ? 0 : gradeShift(c, property);
@@ -74,7 +74,7 @@ public final class Captains {
     public static int gradeShift(Captain c, String property) {
         int s = 0;
         for (CaptainDefs.Skill k : CaptainDefs.get().skills.values()) {
-            if (property.equals(k.property) && k.steps != null) s += k.steps[clamp(c.skill(k.id), k.steps.length)];
+            s += skillShift(c, k, property);
         }
         for (String id : c.traits()) {
             CaptainDefs.Trait t = CaptainDefs.get().trait(id);
@@ -84,20 +84,47 @@ public final class Captains {
         return s;
     }
 
-    /**
-     * Operations' share more or less work from worked modules (ones that need crew), by grade. 0.22.0 (FZ-84 Changes,
-     * the author: "no difference between A nad B charisma? why even have it? ... maybe instead make a "work % bonus" out of
-     * charisma"): plus Charisma's share, a different one at every grade.
-     */
-    public static float work(Captain c) {
-        float w = 0f;
-        for (CaptainDefs.Skill k : CaptainDefs.get().skills.values()) w += work(c, k);
-        return w;
+    /** One skill's own part of {@link #gradeShift(Captain, String)}. */
+    public static int skillShift(Captain c, CaptainDefs.Skill k, String property) {
+        int[] steps = k.steps.get(property);
+        return steps == null ? 0 : steps[clamp(c.skill(k.id), steps.length)];
     }
 
-    /** One skill's own part of {@link #work(Captain)}. 1.7.1 (FZ-133): its tooltip shows this, not the sum. */
-    public static float work(Captain c, CaptainDefs.Skill k) {
-        return k.work == null ? 0f : k.work[clamp(c.skill(k.id), k.work.length)];
+    /**
+     * 1.11.0 (FZ-142): the share more or less their skills give modules of this family: Operations to Module Fabs and
+     * production, Charisma to labs, Berthing and Quarters.
+     */
+    public static float work(Captain c, String family) {
+        float b = 0f;
+        for (CaptainDefs.Skill k : CaptainDefs.get().skills.values()) {
+            for (CaptainDefs.Work w : k.work) if (w.families.contains(family)) b += share(c, k, w);
+        }
+        return b;
+    }
+
+    /** One effect of a skill at this captain's grade. */
+    public static float share(Captain c, CaptainDefs.Skill k, CaptainDefs.Work w) {
+        return w.share[clamp(c.skill(k.id), w.share.length)];
+    }
+
+    /**
+     * 1.11.0 (FZ-142): embarked crew units more or less their Charisma makes room for in the Quarters of this frame. For
+     * all of them together, to the nearest whole unit: one by one, 15% of a Quarters (S) with room for 2 would be lost.
+     */
+    public static int housing(Frame f) {
+        Captain c = of(f);
+        if (c == null) return 0;
+        float sum = 0f;
+        for (Module m : f.modules()) {
+            if (housesCrew(m)) sum += m.type().amount * work(c, m.type().family);
+        }
+        return Math.round(sum);
+    }
+
+    private static boolean housesCrew(Module m) {
+        fromzero.flotilla.Modules.Family fam = m.type() == null ? null
+                : fromzero.flotilla.Modules.get().family(m.type().family);
+        return fam != null && fromzero.flotilla.Modules.HOUSING.equals(fam.effect);
     }
 
     /** Charisma's stability for their frame's people, by grade. */
@@ -110,11 +137,11 @@ public final class Captains {
         return Math.max(0, Math.min(n - 1, i));
     }
 
-    /** The share more (or less) their captain gives a module on a frame: traits, and Operations on worked modules. */
+    /** The share more (or less) their captain gives a module on a frame: traits and skills. */
     public static float moduleBonus(Frame f, Module m) {
         Captain c = of(f);
         if (c == null || m.type() == null) return 0f;
-        float b = m.type().crew > 0 ? work(c) : 0f;
+        float b = housesCrew(m) ? 0f : work(c, m.type().family);
         for (String id : c.traits()) {
             CaptainDefs.Trait t = CaptainDefs.get().trait(id);
             if (t == null) continue;

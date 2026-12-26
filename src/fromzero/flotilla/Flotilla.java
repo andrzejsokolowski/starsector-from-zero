@@ -510,7 +510,8 @@ public final class Flotilla {
     public static Totals totals(List<Frame> frames) {
         Totals t = new Totals();
         for (Frame f : frames) {
-            t.housing += frameHousing(f);
+            // 1.11.0 (FZ-142): and its captain's Charisma.
+            t.housing += frameHousing(f) + fromzero.captains.Captains.housing(f);
             t.weight += weight(f);
             t.fuelUse += fuelUse(f);
             t.supplies += supplies(f);

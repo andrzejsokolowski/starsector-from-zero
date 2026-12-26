@@ -346,8 +346,8 @@ public final class Stores {
 
     /**
      * The Charisma stability of captains on frames, added up. 0.22.0 (FZ-84 Changes, the author: "S tier charismatics
-     * should contribute +1 stab to the fleet as a whole"): only S gives any (+1 each); Charisma's other grades work as a
-     * work bonus on their frame (Captains.work).
+     * should contribute +1 stab to the fleet as a whole"): only S gives any (+1 each); Charisma's other grades work on
+     * the labs, Berthing and Quarters of their frame (Captains.work).
      */
     public static float charisma() {
         float sum = 0f;

@@ -62,6 +62,8 @@ public final class ModuleBoard {
     private static Tab tab = Tab.STOCK;
     private static String category;
     private static String search = "";
+    /** 1.11.0 (FZ-143): the Build tab's size filter: a size rank, or -1 for every size. */
+    private static int size = -1;
     private static String chosen;
     private static int page;
     /** 0.5.0: Show placement (the empty cells) is on by default on this page. */
@@ -338,13 +340,14 @@ public final class ModuleBoard {
 
     // ---- Build: categories, search, tiles, pages and the chosen module ----
 
-    /** The module types with a blueprint, in the chosen category, matching the search. */
+    /** The module types with a blueprint, in the chosen category and size, matching the search. */
     private static List<Modules.Type> shownTypes() {
         List<Modules.Type> out = new ArrayList<>();
         String q = search.trim().toLowerCase(Locale.ROOT);
         for (Modules.Type t : Modules.get().allTypes()) {
             if (!State.get().blueprints().contains(t.id)) continue;
             if (category != null && !category.equals(Modules.get().categoryOf(t))) continue;
+            if (size >= 0 && Modules.sizeRank(t.size) != size) continue;
             if (!q.isEmpty() && !t.name.toLowerCase(Locale.ROOT).contains(q)) continue;
             out.add(t);
         }
@@ -385,11 +388,20 @@ public final class ModuleBoard {
         // The search box: click it and type; the list follows every key.
         boolean typing = p.typingSearch();
         if (typing) search = p.typedNow();
-        p.button("msearch", "", leftX, y, leftW - 40f, 28f, true);
+        // 1.11.0 (FZ-143, the author: "filters for size as well"): S, M, L and XL right of the search; the picked one
+        // clicked again shows every size.
+        float sizesW = Modules.sizeCount() * 36f;
+        float searchW = leftW - 40f - sizesW;
+        p.button("msearch", "", leftX, y, searchW, 28f, true);
         String shown = search.isEmpty() && !typing ? "Search" : search + (typing ? "_" : "");
         p.text(shown, search.isEmpty() && !typing ? Misc.getGrayColor() : Misc.getTextColor(), leftX + 8f, y + 5f,
-                leftW - 56f);
-        p.button("msearch_clear", "x", leftX + leftW - 34f, y, 34f, 28f, !search.isEmpty());
+                searchW - 16f);
+        p.button("msearch_clear", "x", leftX + searchW + 4f, y, 30f, 28f, !search.isEmpty());
+        for (int i = 0; i < Modules.sizeCount(); i++) {
+            float sx = leftX + leftW - sizesW + i * 36f + 4f;
+            p.toggle("msize:" + i, Modules.sizeLetter(i), sx, y, 32f, 28f, size == i);
+            p.tip(sx, y, 32f, 28f, size == i ? "Click to show every size." : "Only shows " + Modules.sizeLetter(i) + " modules.");
+        }
         y += 36f;
 
         List<Modules.Type> types = shownTypes();
@@ -404,7 +416,8 @@ public final class ModuleBoard {
         int perPage = rows * cols;
         int pages = Math.max(1, (types.size() + perPage - 1) / perPage);
         page = Math.max(0, Math.min(page, pages - 1));
-        if (types.isEmpty()) p.text("No modules match your search.", Misc.getGrayColor(), leftX, y + 4f, leftW);
+        if (types.isEmpty()) p.text(search.trim().isEmpty() ? "You can't build any modules like this yet."
+                : "No modules match your search.", Misc.getGrayColor(), leftX, y + 4f, leftW);
         for (int i = page * perPage; i < types.size() && i < (page + 1) * perPage; i++) {
             int k = i - page * perPage;
             tile(types.get(i), leftX + (k % cols) * (tw + GAP), y + (k / cols) * (TILE_H + GAP), tw, types.get(i) == sel);
@@ -1472,6 +1485,10 @@ public final class ModuleBoard {
         } else if (a.startsWith("mcat:")) {
             String id = a.substring(5);
             category = id.isEmpty() ? null : id;
+            page = 0;
+        } else if (a.startsWith("msize:")) {
+            int picked = Integer.parseInt(a.substring(6));
+            size = size == picked ? -1 : picked;
             page = 0;
         } else if ("msearch".equals(a)) {
             p.startSearch(search);

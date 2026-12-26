@@ -1,3 +1,8 @@
+Version 1.11.0 (2026-12-26)
+- Captains' skills do other things now. Piloting changes fuel efficiency and stealth. Operations changes how fast Module Fabs, production, gathering and Nanoforges work, and no longer changes maintenance. Charisma changes research from labs and the room in Berthing and Quarters, and still gives +1 stability at S.
+- The Build tab of the Modules page can show only S, M, L or XL modules.
+- Research is the first page of the From Zero tab, followed by Fleet, Frames, Modules, Crew, Stores, Captains, Production, Foremen, Leader and Cabin.
+
 Version 1.10.0 (2026-12-26)
 - With Rule Book - Renewed 2.6.0, there are 33 rules for From Zero on its Oddisz's Mods tab, about frames, research, modules, production, crew, captains and the leader ship.
 - With Achievements - Renewed, From Zero has 33 achievements. Each one unlocks the golden level of a rule.

@@ -23,15 +23,23 @@ public final class CaptainDefs {
     public static final String OPERATIONS = "operations";
     public static final String CHARISMA = "charisma";
 
+    /** 1.11.0 (FZ-142): a share more or less from the modules of some families on their frame, by grade. */
+    public static final class Work {
+        /** The modules in the skill's tooltip, such as "Module Fabs". */
+        public String name;
+        /** What there is more or less of, such as "speed". */
+        public String unit;
+        public final java.util.Set<String> families = new java.util.HashSet<>();
+        public float[] share;
+    }
+
     public static final class Skill {
         public String id;
         public String name;
         public String desc;
-        /** The frame property its grade shifts, or null. */
-        public String property;
-        public int[] steps;
-        /** A share more or less work from the frame's worked modules, by grade; or null. */
-        public float[] work;
+        /** The frame properties its grade shifts, each with its steps by grade. */
+        public final Map<String, int[]> steps = new LinkedHashMap<>();
+        public final List<Work> work = new ArrayList<>();
         /** Stability of the frame's people, by grade; or null. */
         public float[] stability;
     }
@@ -140,22 +148,39 @@ public final class CaptainDefs {
             skill.id = s.getString("id");
             skill.name = s.getString("name");
             skill.desc = s.getString("desc");
-            skill.property = s.has("property") && !s.isNull("property") ? s.getString("property") : null;
-            if (skill.property != null && !properties.contains(skill.property)) {
-                throw new JSONException(where + ": no property " + skill.property);
+            JSONObject props = s.optJSONObject("properties");
+            if (props != null) {
+                for (java.util.Iterator<?> it = props.sortedKeys(); it.hasNext(); ) {
+                    String p = (String) it.next();
+                    if (!properties.contains(p)) throw new JSONException(where + ": no property " + p);
+                    JSONArray a = props.getJSONArray(p);
+                    if (a.length() != n) throw new JSONException(where + ": one number for every grade");
+                    int[] steps = new int[n];
+                    for (int k = 0; k < n; k++) steps[k] = a.getInt(k);
+                    skill.steps.put(p, steps);
+                }
             }
-            JSONArray steps = s.optJSONArray("steps");
-            if (steps != null) {
-                skill.steps = new int[steps.length()];
-                for (int k = 0; k < steps.length(); k++) skill.steps[k] = steps.getInt(k);
+            JSONArray effects = s.optJSONArray("effects");
+            for (int k = 0; effects != null && k < effects.length(); k++) {
+                JSONObject e = effects.getJSONObject(k);
+                Work w = new Work();
+                w.name = e.getString("name");
+                w.unit = e.getString("unit");
+                JSONArray fs = e.getJSONArray("families");
+                for (int q = 0; q < fs.length(); q++) {
+                    if (!families.contains(fs.getString(q))) {
+                        throw new JSONException(where + ": no module family " + fs.getString(q));
+                    }
+                    w.families.add(fs.getString(q));
+                }
+                w.share = floats(e.getJSONArray("share"));
+                if (w.share.length != n) throw new JSONException(where + ": one number for every grade");
+                skill.work.add(w);
             }
-            skill.work = floats(s.optJSONArray("work"));
             skill.stability = floats(s.optJSONArray("stability"));
-            if ((skill.steps != null && skill.steps.length != n) || (skill.work != null && skill.work.length != n)
-                    || (skill.stability != null && skill.stability.length != n)) {
+            if (skill.stability != null && skill.stability.length != n) {
                 throw new JSONException(where + ": one number for every grade");
             }
-            if ((skill.property == null) != (skill.steps == null)) throw new JSONException(where + ": property and steps go together");
             d.skills.put(skill.id, skill);
         }
         for (String id : new String[] {PILOTING, OPERATIONS, CHARISMA}) {

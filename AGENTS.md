@@ -1270,3 +1270,14 @@ burn out after 3 months of research", then "I dont want to make alpha cores over
 - Selling never pays more because of a rule (`RuleHooks.worth` is at most 1).
 - `Milestones` sets `$fz_ach_*` for data/config/achievements_renewed/achievements.csv. No code link to Achievements - Renewed. Never rename an `fz_*`
   achievement: finished ones are kept by id, and Rule Book's golden levels name them.
+
+1.11.0:
+
+- FZ-142, the author: "I want piloting to affect: fuel efficiency, stealth. Operations to be: Module production speed, module fabrication speed,
+  Charisma to be research labs, stability, crew and berthing module efficiency." captains.json skills: `properties` (grade steps on the frame's
+  grades), `effects` (name, unit, families, share by grade) and `stability`. Replaces every older note about Operations and maintenance or a work
+  share for all worked modules. C is 0 everywhere and each grade beats the one below (RuntimeCheck), so Piloting's fuel and stealth steps differ.
+- Quarters get Charisma per frame, `Captains.housing`, to the nearest whole crew. `moduleBonus` leaves them out: per module it would round away.
+- A new module family needs a place in captains.json `effects` if a skill should work on it.
+- FZ-141: page order on the From Zero tab is `FromZeroPage.Mode`, Research first. It still opens on Fleet the first time.
+- FZ-143: `ModuleBoard.size` is the Build tab's size filter (a size rank, -1 for all), next to the search. Your modules has none.
