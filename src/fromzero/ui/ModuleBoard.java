@@ -856,7 +856,8 @@ public final class ModuleBoard {
                         + " of research. Once it's been used, you can't get it back.");
             }
             tip.add(why != null ? why : used ? "Click twice to throw it out. It's been used, so you can't get it back."
-                    : "Click to switch to your next AI core, or to none. The old one goes back to your cargo.");
+                    : "Click to switch to your next AI core, or to none."
+                            + (core == null ? "" : " The old one goes back to " + GamePlayer.goesTo(mod.coreFrom) + "."));
             p.tip(x, y, cw, 26f, tip.toArray(new String[0]));
             if (socket) {
                 String none = fromzero.flotilla.ColonyItems.cannotChange(mod);
@@ -866,7 +867,8 @@ public final class ModuleBoard {
                     p.picture(FrameCard.itemIcon(here.id), x + w - 24f, y + 2f, 22f, 22f);
                     p.tip(x + w - 26f, y, 26f, 26f, fromzero.flotilla.ColonyItems.name(here.id) + ": "
                             + fromzero.flotilla.ColonyItems.effectText(here, mod.type()) + ".",
-                            "Click to switch to your next colony item, or to none. The old one goes back to your cargo.");
+                            "Click to switch to your next colony item, or to none. The old one goes back to "
+                                    + GamePlayer.goesTo(mod.itemFrom) + ".");
                 } else {
                     // 1.6.0 (FZ-131): which item, and what it does, before you have one.
                     List<String> what = new ArrayList<>();
@@ -874,7 +876,7 @@ public final class ModuleBoard {
                         what.add(fromzero.flotilla.ColonyItems.name(c.id) + ": "
                                 + fromzero.flotilla.ColonyItems.effectText(c, mod.type()) + ".");
                     }
-                    what.add(none != null ? none : "Click to put one in from your cargo.");
+                    what.add(none != null ? none : "Click to put one in.");
                     p.tip(x + w - 26f, y, 26f, 26f, what.toArray(new String[0]));
                 }
             }
@@ -1521,7 +1523,7 @@ public final class ModuleBoard {
             String id = a.substring(11);
             for (Build b : State.get().builds()) {
                 if (b.id.equals(id)) {
-                    if (Workshop.cancel(b)) p.say("Cancelled. You got back everything you paid.", Misc.getPositiveHighlightColor());
+                    if (Workshop.cancel(b)) p.say("Cancelled. You got back everything you paid." + GamePlayer.backAt(Workshop.backAt), Misc.getPositiveHighlightColor());
                     break;
                 }
             }
@@ -1539,8 +1541,9 @@ public final class ModuleBoard {
                     p.say("You threw out the used " + core + ".", Misc.getHighlightColor());
                 }
             } else if (m != null) {
+                String to = GamePlayer.goesTo(m.coreFrom);
                 String now = fromzero.flotilla.Cores.cycle(m);
-                p.say(now == null ? "AI core removed. It's back in your cargo."
+                p.say(now == null ? "AI core removed. It's back in " + to + "."
                         : fromzero.flotilla.Cores.name(now) + " installed.", Misc.getPositiveHighlightColor());
             }
         } else if (a.startsWith("mswitch:")) {
@@ -1552,8 +1555,9 @@ public final class ModuleBoard {
         } else if (a.startsWith("mitem:")) {
             Module m = Workshop.find(a.substring(6));
             if (m != null) {
+                String to = GamePlayer.goesTo(m.itemFrom);
                 String now = fromzero.flotilla.ColonyItems.cycle(m);
-                p.say(now == null ? "Colony item removed. It's back in your cargo."
+                p.say(now == null ? "Colony item removed. It's back in " + to + "."
                         : fromzero.flotilla.ColonyItems.name(now) + " installed.", Misc.getPositiveHighlightColor());
             }
         } else if ("crew_fill".equals(a)) {

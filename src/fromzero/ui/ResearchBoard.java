@@ -337,7 +337,10 @@ final class ResearchBoard {
         FrameCard.statLine(p, Global.getSettings().getCommoditySpec(r.stock.commodity).getIconName(),
                 FrameCard.num(in) + " / " + FrameCard.num(r.stock.amount) + " " + name, x + 4f, y + 1f, w - 8f);
         String what = "Put in " + FrameCard.num(r.stock.amount) + " " + name + " to open the " + r.name + " tier.";
-        String mine = "You have " + FrameCard.num(have) + ". What you put in is used up.";
+        String there = GamePlayer.stored(r.stock.commodity, false);
+        boolean inStorage = there != null && there.startsWith(FrameCard.num(have) + " ");
+        String mine = "You have " + (inStorage ? there : FrameCard.num(have) + (there == null ? "" : ", including " + there))
+                + ". What you put in is used up.";
         p.tip(x, y, w, 24f, what, mine);
         y += 28f;
         float bw = (w - 8f) / 3f;
@@ -508,8 +511,12 @@ final class ResearchBoard {
             if (i >= 0 && i < q.size()) {
                 ResearchJob j = q.get(i);
                 boolean back = j.progress <= 0f;
-                Research.cancel(j);
-                p.say(back ? "Cancelled. You got back everything you paid." : "Cancelled.", Misc.getPositiveHighlightColor());
+                StringBuilder where = new StringBuilder();
+                for (com.fs.starfarer.api.campaign.econ.MarketAPI m : Research.cancel(j)) {
+                    where.append(where.length() == 0 ? GamePlayer.backAt(m).replaceFirst("\\.$", "") : " and " + m.getName());
+                }
+                if (where.length() > 0) where.append(".");
+                p.say((back ? "Cancelled. You got back everything you paid." : "Cancelled.") + where, Misc.getPositiveHighlightColor());
             }
         } else if (a.startsWith("rstudy:")) {
             String[] parts = a.split(":");

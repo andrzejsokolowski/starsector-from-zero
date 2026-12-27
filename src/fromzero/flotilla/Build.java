@@ -14,6 +14,8 @@ public class Build {
     public float paidCredits;
     public Map<String, Float> paidGoods;
     public Map<String, Integer> paidItems;
+    /** 1.12.0 (FZ-144): what was paid out of a market's storage, or null (always null in older saves). */
+    public fromzero.req.Taken taken;
     /** 0.5.0: the fabricator module working on it, or null while it waits. */
     public String fab;
 

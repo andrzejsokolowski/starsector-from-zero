@@ -206,8 +206,10 @@ public final class Yards {
         if (cannotOrder(model, yard, foremanId, replaces) != null) return null;
         Foremen.Def fd = Foremen.def(foremanId);
         Requirements cost = orderCost(model, fd);
-        if (!cost.pay(GamePlayer.INSTANCE)) return null;
+        fromzero.req.Taken taken = GamePlayer.INSTANCE.pay(() -> cost.pay(GamePlayer.INSTANCE));
+        if (taken == null) return null;
         Job j = new Job();
+        if (!taken.isEmpty()) j.taken = taken;
         j.id = State.get().newId("job");
         j.kind = Job.ORDER;
         j.model = model.id;
@@ -275,6 +277,9 @@ public final class Yards {
         return m == null || !m.isPlayerOwned() || !Merchants.hasHeavyIndustry(m);
     }
 
+    /** 1.12.0 (FZ-144): the market whose storage got goods back from the last {@link #cancel}, or null. */
+    public static MarketAPI backAt;
+
     /**
      * Only an order not started yet can be cancelled; it gives back everything paid. 0.25.1 (FZ-103): a stopped one can
      * be too, or it would hold its place in the frame limit for good.
@@ -283,8 +288,10 @@ public final class Yards {
         if ((j.done > 0 && !stopped(j)) || !State.get().jobs().remove(j)) return false;
         GamePlayer p = GamePlayer.INSTANCE;
         p.addCredits(j.paidCredits);
-        for (Map.Entry<String, Float> e : j.paidGoods().entrySet()) p.addCommodity(e.getKey(), e.getValue());
-        for (Map.Entry<String, Integer> e : j.paidItems().entrySet()) p.addItems(e.getKey(), e.getValue());
+        backAt = p.giveBack(j.taken, () -> {
+            for (Map.Entry<String, Float> e : j.paidGoods().entrySet()) p.addCommodity(e.getKey(), e.getValue());
+            for (Map.Entry<String, Integer> e : j.paidItems().entrySet()) p.addItems(e.getKey(), e.getValue());
+        });
         return true;
     }
 

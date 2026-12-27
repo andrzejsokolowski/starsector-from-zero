@@ -23,6 +23,8 @@ public class ResearchJob {
     public float progress;
     /** 1.10.0 (FZ-140): the share more or less of its goods a rule made it take: 0 in older saves is the usual cost. */
     public float goodsChange;
+    /** 1.12.0 (FZ-144): what was paid out of a market's storage, or null (always null in older saves). */
+    public fromzero.req.Taken taken;
 
     public boolean isStudy() {
         return STUDY.equals(kind);

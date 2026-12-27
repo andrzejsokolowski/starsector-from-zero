@@ -57,10 +57,10 @@ public final class ColonyItems {
     public static String cannotChange(Module m) {
         if (m.item != null) return null;
         for (Modules.ColonyItem c : choices(m.type())) if (GamePlayer.INSTANCE.items(c.id) > 0) return null;
-        return "You don't have one in your cargo.";
+        return "You don't have one " + GamePlayer.where() + ".";
     }
 
-    /** The next choice after the module's item: none, then each one in your cargo. Returns the new item's id, or null. */
+    /** The next choice after the module's item: none, then each one you have. Returns the new item's id, or null. */
     public static String cycle(Module m) {
         if (cannotChange(m) != null) return m.item;
         List<String> ids = new ArrayList<>();
@@ -73,10 +73,17 @@ public final class ColonyItems {
         return next;
     }
 
-    /** Puts {@code id} in (null takes the item out); the old one goes back to the cargo. */
+    /** Puts {@code id} in (null takes the item out); the old one goes back to the cargo, or to the storage it just came from. */
     public static void set(Module m, String id) {
-        if (m.item != null) GamePlayer.INSTANCE.addItems(m.item, 1);
-        if (id != null) GamePlayer.INSTANCE.addItems(id, -1);
+        GamePlayer p = GamePlayer.INSTANCE;
+        if (m.item != null) {
+            String old = m.item;
+            p.giveBack(GamePlayer.here(m.itemFrom), () -> p.addItems(old, 1));
+        }
+        m.itemFrom = id == null ? null : p.pay(() -> {
+            p.addItems(id, -1);
+            return true;
+        });
         m.item = id;
     }
 

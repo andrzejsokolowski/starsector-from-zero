@@ -102,8 +102,11 @@ public final class Workshop {
 
     public static Build build(Modules.Type t) {
         fromzero.req.Requirements cost = t.cost();
-        if (cannotBuild(t) != null || !cost.pay(GamePlayer.INSTANCE)) return null;
+        if (cannotBuild(t) != null) return null;
+        fromzero.req.Taken taken = GamePlayer.INSTANCE.pay(() -> cost.pay(GamePlayer.INSTANCE));
+        if (taken == null) return null;
         Build b = new Build();
+        if (!taken.isEmpty()) b.taken = taken;
         b.id = State.get().newId("build");
         b.type = t.id;
         for (Requirement r : cost.list()) {
@@ -203,6 +206,8 @@ public final class Workshop {
         if (m == null || !fromzero.research.Perks.on("scrapConvert") || !State.get().stock().contains(m)) return null;
         // 0.26.0 (FZ-104): a rare module can't be built again, so it can't be scrapped by a misclick either.
         if (m.type() != null && m.type().rare) return null;
+        m.coreFrom = null;
+        m.itemFrom = null;
         if (m.core != null) Cores.set(m, null);
         if (m.item != null) ColonyItems.set(m, null);
         Map<String, Float> back = scrapValue(m);
@@ -261,13 +266,18 @@ public final class Workshop {
         return m;
     }
 
+    /** 1.12.0 (FZ-144): the market whose storage got goods back from the last {@link #cancel}, or null. */
+    public static com.fs.starfarer.api.campaign.econ.MarketAPI backAt;
+
     /** Only a build no one has worked on can be cancelled; it gives back everything. */
     public static boolean cancel(Build b) {
         if (b.done > 0f || !State.get().builds().remove(b)) return false;
         GamePlayer p = GamePlayer.INSTANCE;
         p.addCredits(b.paidCredits);
-        for (Map.Entry<String, Float> e : b.paidGoods().entrySet()) p.addCommodity(e.getKey(), e.getValue());
-        for (Map.Entry<String, Integer> e : b.paidItems().entrySet()) p.addItems(e.getKey(), e.getValue());
+        backAt = p.giveBack(b.taken, () -> {
+            for (Map.Entry<String, Float> e : b.paidGoods().entrySet()) p.addCommodity(e.getKey(), e.getValue());
+            for (Map.Entry<String, Integer> e : b.paidItems().entrySet()) p.addItems(e.getKey(), e.getValue());
+        });
         return true;
     }
 

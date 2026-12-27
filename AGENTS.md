@@ -1281,3 +1281,16 @@ burn out after 3 months of research", then "I dont want to make alpha cores over
 - A new module family needs a place in captains.json `effects` if a skill should work on it.
 - FZ-141: page order on the From Zero tab is `FromZeroPage.Mode`, Research first. It still opens on Fleet the first time.
 - FZ-143: `ModuleBoard.size` is the Build tab's size filter (a size rank, -1 for all), next to the search. Your modules has none.
+
+1.12.0:
+
+- FZ-144, the author: "I have a "hub" planet where I drop off all of my stuff, 10k metals etc, so I should be able to queue research directly from
+  that, without having to pick up and move to inventory". `GamePlayer.storageMarket()` / `storage()`: the Storage submarket of the market whose dialog
+  is open, only when the player has access to it and the port didn't turn the fleet away (`$tradeMode` NONE on the entity). `commodity`, `held` and `items` count it; paying takes from it first, then the cargo, then the
+  frames' stores. Never read the fleet's cargo for a cost: go through `GamePlayer`. The pages say it with `where()`, `stored()` and `goesTo()`.
+- What a payment took out of a storage is a `req/Taken` on the job (`Build`, `ResearchJob`, yard `Job`, all saved, null when nothing came from
+  one). Pay inside `GamePlayer.pay(...)`, give back inside `giveBack(taken, ...)`: those goods go back to that storage and never into the cargo, or
+  queueing at the hub and cancelling elsewhere would move goods for free. `Taken.entityId` is for abandoned stations, which aren't in the economy.
+- `Module.coreFrom` / `itemFrom` are transient: only so that clicking through the cores at a hub doesn't leave them all in the cargo.
+- Not covered: goods that came back when a build finished or was scrapped go to the stores and the cargo as before; Vaults of Knowledge research
+  (`compat/VokResearch`) still takes its databanks from the cargo.

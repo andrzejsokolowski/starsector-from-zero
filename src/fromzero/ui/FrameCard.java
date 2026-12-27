@@ -476,7 +476,12 @@ final class FrameCard {
                 tx = cx + ICON + 4f;
             }
             c.text(amount, col, tx, cy + 4f, slot);
-            c.tip(cx, cy, slot - 8f, ICON, p != null ? q.text(p)
+            // 1.12.0 (FZ-144): how much of it is in storage where the fleet is docked.
+            String there = p == null || q instanceof Requirement.Credits ? null : q instanceof Requirement.Item
+                    ? fromzero.req.GamePlayer.stored(((Requirement.Item) q).id, true)
+                    : fromzero.req.GamePlayer.stored(((Requirement.Commodity) q).id, false);
+            if (there != null) c.tip(cx, cy, slot - 8f, ICON, q.text(p), "Includes " + there + ".");
+            else c.tip(cx, cy, slot - 8f, ICON, p != null ? q.text(p)
                     : fromzero.req.GamePlayer.INSTANCE.commodityName(((Requirement.Commodity) q).id) + ": " + amount);
             cx += slot;
             any = true;

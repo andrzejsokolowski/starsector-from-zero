@@ -1089,7 +1089,7 @@ public final class FromZeroPage implements ManagePage {
         private void cancel(String jobId) {
             for (Job j : State.get().jobs()) {
                 if (j.id.equals(jobId)) {
-                    if (Yards.cancel(j)) say("Cancelled. You got back everything you paid.", Misc.getPositiveHighlightColor());
+                    if (Yards.cancel(j)) say("Cancelled. You got back everything you paid." + GamePlayer.backAt(Yards.backAt), Misc.getPositiveHighlightColor());
                     return;
                 }
             }

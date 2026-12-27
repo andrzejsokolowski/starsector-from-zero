@@ -212,14 +212,25 @@ public final class Research {
         return null;
     }
 
-    /** How many of this study's item the fleet holds (weapons with the tag, for a weapon study). */
+    /** 1.12.0 (FZ-144): the storage where the fleet is docked, if any, and the cargo. */
+    private static List<CargoAPI> cargos() {
+        List<CargoAPI> out = new ArrayList<>();
+        CargoAPI storage = GamePlayer.storage();
+        if (storage != null) out.add(storage);
+        out.add(cargo());
+        return out;
+    }
+
+    /** How many of this study's item the player has (weapons with the tag, for a weapon study). */
     public static int have(ResearchDefs.Study s) {
         if (s.item != null) return GamePlayer.INSTANCE.items(s.item);
-        if (s.commodity != null) return (int) Math.floor(cargo().getCommodityQuantity(s.commodity));
+        if (s.commodity != null) return (int) Math.floor(GamePlayer.INSTANCE.held(s.commodity));
         int n = 0;
-        for (CargoAPI.CargoItemQuantity<String> q : cargo().getWeapons()) {
-            WeaponSpecAPI spec = weaponSpec(q.getItem());
-            if (spec != null && spec.hasTag(s.weaponTag)) n += q.getCount();
+        for (CargoAPI cargo : cargos()) {
+            for (CargoAPI.CargoItemQuantity<String> q : cargo.getWeapons()) {
+                WeaponSpecAPI spec = weaponSpec(q.getItem());
+                if (spec != null && spec.hasTag(s.weaponTag)) n += q.getCount();
+            }
         }
         return n;
     }
@@ -389,7 +400,7 @@ public final class Research {
         if (!r.either && !featMet(r, GamePlayer.INSTANCE)) return "You don't meet the other requirements yet.";
         if (have(s) < s.amount) {
             return s.amount > 1 ? "You need " + studyLabel(s) + " (you have " + have(s) + ")."
-                    : "You need " + Misc.getAOrAnFor(studyName(s)) + " " + studyName(s) + " in your cargo.";
+                    : "You need " + Misc.getAOrAnFor(studyName(s)) + " " + studyName(s) + " " + GamePlayer.where() + ".";
         }
         return null;
     }
@@ -399,30 +410,37 @@ public final class Research {
         ResearchJob j = new ResearchJob();
         j.kind = ResearchJob.STUDY;
         j.id = r.id;
+        fromzero.req.Taken taken = GamePlayer.INSTANCE.pay(() -> take(s, j));
+        if (taken == null) return false;
+        if (!taken.isEmpty()) j.taken = taken;
+        queue().add(j);
+        return true;
+    }
+
+    /** Takes what a study uses up and writes it on the job. */
+    private static boolean take(ResearchDefs.Study s, ResearchJob j) {
         if (s.item != null) {
             GamePlayer.INSTANCE.addItems(s.item, -s.amount);
             j.took = s.item;
             j.tookCount = s.amount;
         } else if (s.commodity != null) {
-            cargo().removeCommodity(s.commodity, s.amount);
+            GamePlayer.INSTANCE.addCommodity(s.commodity, -s.amount);
             j.took = s.commodity;
             j.tookCount = s.amount;
             j.commodity = true;
         } else {
             String w = null;
-            for (CargoAPI.CargoItemQuantity<String> q : cargo().getWeapons()) {
-                WeaponSpecAPI spec = weaponSpec(q.getItem());
-                if (spec != null && spec.hasTag(s.weaponTag) && q.getCount() > 0) {
-                    w = q.getItem();
-                    break;
+            for (CargoAPI cargo : cargos()) {
+                for (CargoAPI.CargoItemQuantity<String> q : cargo.getWeapons()) {
+                    WeaponSpecAPI spec = weaponSpec(q.getItem());
+                    if (w == null && spec != null && spec.hasTag(s.weaponTag) && q.getCount() > 0) w = q.getItem();
                 }
             }
             if (w == null) return false;
-            cargo().removeWeapons(w, 1);
+            GamePlayer.INSTANCE.takeWeapon(w);
             j.took = w;
             j.weapon = true;
         }
-        queue().add(j);
         return true;
     }
 
@@ -490,8 +508,10 @@ public final class Research {
 
     public static boolean start(ResearchDefs.Node n) {
         if (cannotStart(n) != null) return false;
-        if (!n.cost().pay(GamePlayer.INSTANCE)) return false;
+        fromzero.req.Taken taken = GamePlayer.INSTANCE.pay(() -> n.cost().pay(GamePlayer.INSTANCE));
+        if (taken == null) return false;
         ResearchJob j = new ResearchJob();
+        if (!taken.isEmpty()) j.taken = taken;
         j.kind = ResearchJob.NODE;
         j.id = n.id;
         j.goodsChange = fromzero.RuleHooks.researchGoods() - 1f;
@@ -523,29 +543,36 @@ public final class Research {
 
     /**
      * Takes an entry off the queue. Before any progress everything paid comes back; after, nothing does. Nodes after it
-     * that need it come off too.
+     * that need it come off too. 1.12.0 (FZ-144): returns the markets whose storage got goods back.
      */
-    public static void cancel(ResearchJob j) {
+    public static java.util.Set<com.fs.starfarer.api.campaign.econ.MarketAPI> cancel(ResearchJob j) {
+        java.util.Set<com.fs.starfarer.api.campaign.econ.MarketAPI> out = new java.util.LinkedHashSet<>();
         List<ResearchJob> q = queue();
         List<ResearchJob> later = dependents(j);
-        if (!q.remove(j)) return;
+        if (!q.remove(j)) return out;
         if (j.progress <= 0f) {
-            if (j.isStudy()) {
-                if (j.weapon) cargo().addWeapons(j.took, 1);
-                else if (j.commodity) cargo().addCommodity(j.took, Math.max(1, j.tookCount));
-                else GamePlayer.INSTANCE.addItems(j.took, Math.max(1, j.tookCount));
-            } else {
-                ResearchDefs.Node n = ResearchDefs.get().node(j.id);
-                if (n != null) fromzero.RuleHooks.scaled(n.cost, 1f + j.goodsChange, true).refund(GamePlayer.INSTANCE);
-            }
+            com.fs.starfarer.api.campaign.econ.MarketAPI at = GamePlayer.INSTANCE.giveBack(j.taken, () -> refund(j));
+            if (at != null) out.add(at);
         }
         // Whatever needed it (a later step, or a node in the ring this study opens) cannot run now.
-        for (ResearchJob o : later) cancel(o);
-        if (!j.isStudy()) return;
+        for (ResearchJob o : later) out.addAll(cancel(o));
+        if (!j.isStudy()) return out;
         for (ResearchJob o : new ArrayList<>(q)) {
             ResearchDefs.Node n = o.isStudy() ? null : ResearchDefs.get().node(o.id);
-            if (n != null && n.ring.equals(j.id) && !ringOpen(ResearchDefs.get().ring(n.ring))) cancel(o);
+            if (n != null && n.ring.equals(j.id) && !ringOpen(ResearchDefs.get().ring(n.ring))) out.addAll(cancel(o));
         }
+        return out;
+    }
+
+    private static void refund(ResearchJob j) {
+        if (j.isStudy()) {
+            if (j.weapon) GamePlayer.INSTANCE.addWeapon(j.took);
+            else if (j.commodity) GamePlayer.INSTANCE.addCommodity(j.took, Math.max(1, j.tookCount));
+            else GamePlayer.INSTANCE.addItems(j.took, Math.max(1, j.tookCount));
+            return;
+        }
+        ResearchDefs.Node n = ResearchDefs.get().node(j.id);
+        if (n != null) fromzero.RuleHooks.scaled(n.cost, 1f + j.goodsChange, true).refund(GamePlayer.INSTANCE);
     }
 
     /** Days until an entry is done at today's points (everything before it first), or -1 with no points. */

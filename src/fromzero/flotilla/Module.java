@@ -33,6 +33,12 @@ public class Module {
     public int months;
     /** 1.9.0 (FZ-138): switched over to its type's second goods: a refinery that makes transplutonics. */
     public boolean alt;
+    /**
+     * 1.12.0 (FZ-144): set while its AI core or colony item came out of a market's storage, so that trying one after the other
+     * there does not leave them all in the cargo. Not in the save.
+     */
+    public transient fromzero.req.Taken coreFrom;
+    public transient fromzero.req.Taken itemFrom;
 
     public Modules.Type type() {
         return Modules.get().type(type);

@@ -10,14 +10,14 @@ public interface Player {
 
     void addCredits(float amount);
 
-    /** Units of a commodity in the fleet's cargo. */
+    /** Units of a commodity the player can pay with. */
     float commodity(String id);
 
     void addCommodity(String id, float amount);
 
     String commodityName(String id);
 
-    /** Special or colony items with this id in the fleet's cargo. */
+    /** Special or colony items with this id the player can pay with. */
     int items(String id);
 
     void addItems(String id, int count);

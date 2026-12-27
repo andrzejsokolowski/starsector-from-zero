@@ -6,9 +6,9 @@ import java.util.List;
 import java.util.Set;
 
 import com.fs.starfarer.api.Global;
-import com.fs.starfarer.api.campaign.CargoAPI;
 
 import fromzero.frames.Frame;
+import fromzero.req.GamePlayer;
 import fromzero.research.Research;
 import fromzero.research.ResearchDefs;
 
@@ -24,10 +24,6 @@ import fromzero.research.ResearchDefs;
 public final class Cores {
 
     private Cores() {
-    }
-
-    private static CargoAPI cargo() {
-        return Global.getSector().getPlayerFleet().getCargo();
     }
 
     /** Cores research allows now, in the file's order (weakest first). */
@@ -53,8 +49,9 @@ public final class Cores {
         return out;
     }
 
-    public static int inCargo(String id) {
-        return (int) Math.floor(cargo().getCommodityQuantity(id));
+    /** In the cargo, and in storage where the fleet is docked (1.12.0, FZ-144). */
+    public static int have(String id) {
+        return (int) Math.floor(GamePlayer.INSTANCE.held(id));
     }
 
     public static String name(String id) {
@@ -79,20 +76,20 @@ public final class Cores {
             ResearchDefs.Node n = first == null ? null : Research.coreNode(first.id);
             return n == null ? "You can't use AI cores yet." : "You have to research " + n.name + " first.";
         }
-        for (Modules.Core c : ok) if (inCargo(c.id) > 0) return null;
-        return "You don't have an AI core you can use in your cargo.";
+        for (Modules.Core c : ok) if (have(c.id) > 0) return null;
+        return "You don't have an AI core you can use " + GamePlayer.where() + ".";
     }
 
     /**
-     * The next choice after the module's core: no core, then each allowed core in your cargo, weakest first. The old core
-     * goes back to the cargo. Returns the new core's id, or null for none.
+     * The next choice after the module's core: no core, then each allowed core you have, weakest first. The old core goes
+     * back where {@link #set} says. Returns the new core's id, or null for none.
      */
     public static String cycle(Module m) {
         if (cannotChange(m) != null) return m.core;
         List<String> choices = new ArrayList<>();
         choices.add(null);
         for (Modules.Core c : allowed(m)) {
-            if (c.id.equals(m.core) || inCargo(c.id) > 0) choices.add(c.id);
+            if (c.id.equals(m.core) || have(c.id) > 0) choices.add(c.id);
         }
         int at = choices.indexOf(m.core);
         String next = choices.get((at + 1) % choices.size());
@@ -100,10 +97,20 @@ public final class Cores {
         return next;
     }
 
-    /** Puts {@code id} in (null takes the core out); the old core goes back to the cargo, unless it was {@link #used}. */
+    /**
+     * Puts {@code id} in (null takes the core out). The old core, unless it was {@link #used}, goes back to the cargo, or to
+     * the storage it just came from.
+     */
     public static void set(Module m, String id) {
-        if (m.core != null && !used(m)) cargo().addCommodity(m.core, 1);
-        if (id != null) cargo().removeCommodity(id, 1);
+        GamePlayer p = GamePlayer.INSTANCE;
+        if (m.core != null && !used(m)) {
+            String old = m.core;
+            p.giveBack(GamePlayer.here(m.coreFrom), () -> p.addCommodity(old, 1));
+        }
+        m.coreFrom = id == null ? null : p.pay(() -> {
+            p.addCommodity(id, -1);
+            return true;
+        });
         m.core = id;
         m.coreDays = 0;
     }

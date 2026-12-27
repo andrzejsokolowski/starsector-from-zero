@@ -39,6 +39,7 @@ public final class RuntimeCheck {
     public static void main(String[] args) throws Exception {
         checkCatalog();
         checkRequirements();
+        for (String bad : fromzero.req.TakenCheck.run()) fail(bad);
         checkGrades();
         checkTraitRolls();
         checkModules();
@@ -3088,7 +3089,14 @@ public final class RuntimeCheck {
         build.type = "small_quarters";
         build.done = 3.5f;
         build.paidGoods().put("supplies", 20f);
+        // 1.12.0 (FZ-144): part of it came from a market's storage.
+        build.taken = fromzero.req.TakenCheck.of("jangala", "supplies", 15f);
         state.builds().add(build);
+        fromzero.research.ResearchJob paidThere = new fromzero.research.ResearchJob();
+        paidThere.kind = fromzero.research.ResearchJob.NODE;
+        paidThere.id = "m_sockets";
+        paidThere.taken = fromzero.req.TakenCheck.of("jangala", "metals", 2500f);
+        state.researchQueue().add(paidThere);
         state.setFlotillaGiven(true);
         state.cabin().addAll(Arrays.asList("fz_cot", "", "fz_ships_cat"));
         state.dockGains().put("f:hegemony", 12345L);
@@ -3143,6 +3151,11 @@ public final class RuntimeCheck {
         expect("embarked crew survives", 6, loaded.getEmbarked());
         expect("build survives", 3.5f, loaded.builds().get(0).done);
         expect("build payment survives", 20f, loaded.builds().get(0).paidGoods().get("supplies"));
+        expect("what a build took from storage survives", "jangala 15.0", loaded.builds().get(0).taken.marketId + " "
+                + fromzero.req.TakenCheck.back(loaded.builds().get(0).taken, "supplies", 20f));
+        expect("what research took from storage survives", "jangala 2500.0", loaded.researchQueue().get(0).taken.marketId + " "
+                + fromzero.req.TakenCheck.back(loaded.researchQueue().get(0).taken, "metals", 9000f));
+        expect("a job paid from the cargo keeps nothing", null, loaded.jobs().get(0).taken);
         expect("starting flotilla flag survives", true, loaded.isFlotillaGiven());
         expect("cabin slots survive, empty ones too", Arrays.asList("fz_cot", "", "fz_ships_cat"), loaded.cabin());
         expect("dock gains survive", 12345L, loaded.dockGains().get("f:hegemony"));

@@ -603,7 +603,7 @@
 		{"id": "m_sockets", "branch": "modules", "ring": "high", "line": 7, "name": "Colony item sockets", "points": 550,
 			"cost": [{"commodity": "heavy_machinery", "amount": 250}, {"commodity": "rare_metals", "amount": 100}],
 			"effects": [{"bonus": "colonyItems", "amount": 1}],
-			"desc": "On the Modules page, you can put a colony item from your cargo in a module. Every module of that kind on the same frame then makes more.",
+			"desc": "On the Modules page, you can put a colony item in a module. Every module of that kind on the same frame then makes more.",
 			"lore": "The special items you install in colony buildings, now for your modules too."},
 		{"id": "m_lines", "branch": "modules", "ring": "remnant", "line": 15, "name": "Production lines", "points": 1200,
 			"cost": [{"commodity": "heavy_machinery", "amount": 500}, {"commodity": "rare_metals", "amount": 300}],

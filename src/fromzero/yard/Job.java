@@ -33,6 +33,8 @@ public class Job {
     public float paidCredits;
     public Map<String, Float> paidGoods;
     public Map<String, Integer> paidItems;
+    /** 1.12.0 (FZ-144): what was paid out of a market's storage, or null (always null in older saves). */
+    public fromzero.req.Taken taken;
 
     public Map<String, Float> paidGoods() {
         if (paidGoods == null) paidGoods = new HashMap<>();

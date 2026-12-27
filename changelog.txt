@@ -1,3 +1,8 @@
+Version 1.12.0 (2026-12-27)
+- While you're docked at a market where you have storage, From Zero also uses what you keep in that storage: for research, opening research tiers, building modules, ordering frames, fittings and leader ship upgrades. It takes from the storage first, then from your cargo. Hover over a cost to see how much of it is in storage.
+- AI cores and colony items for your modules can come from that storage too.
+- If you cancel research, a module or a frame order that hasn't started yet, what came from storage goes back to that storage, wherever your fleet is.
+
 Version 1.11.0 (2026-12-26)
 - Captains' skills do other things now. Piloting changes fuel efficiency and stealth. Operations changes how fast Module Fabs, production, gathering and Nanoforges work, and no longer changes maintenance. Charisma changes research from labs and the room in Berthing and Quarters, and still gives +1 stability at S.
 - The Build tab of the Modules page can show only S, M, L or XL modules.
