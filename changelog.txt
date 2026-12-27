@@ -1,3 +1,6 @@
+Version 1.13.1 (2026-12-27)
+- Base burn on the Fleet page is now only the part Sustained Burn doubles. Burn from skills like Navigation is counted in Extra burn, which Sustained Burn doesn't change. How fast your fleet travels is the same as before.
+
 Version 1.13.0 (2026-12-27)
 - Mining and suction leave room in your stores for goods below their minimum, so ore can't fill the stores and keep food out.
 - If you don't have a Trading Post with crew, goods above the maximum you set on the Stores page go to your cargo hold, as long as there's room. With a maximum of 0, all of it goes there. A Trading Post with crew still sells them while you're docked.

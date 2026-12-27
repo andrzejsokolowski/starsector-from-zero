@@ -56,17 +56,16 @@ final class FleetView {
         float thrust0 = FleetRules.lastFrameThrust;
         if (Settings.bubbleBurn() && FleetRules.lastBurn >= 0f) {
             // 0.11.1 (FZ-61 Changes, the author: "another row that would say base burn, and the second one would say
-            // ... extra burn"): base burn (7, research, and fleetwide bonuses such as skills), extra burn from thrust over
-            // weight, then the burn the fleet moves at.
-            float base = FleetRules.lastBase + flatEffects(fleet);
+            // ... extra burn"): base burn, extra burn, then the burn the fleet moves at. 1.13.1 (FZ-146): the base burn is
+            // only what Sustained Burn doubles (6 and research); thrust over weight, skills and the like are extra burn.
+            float base = FleetRules.lastBase;
             float ry = y;
             y = line(p, FrameCard.BURN_ICON, "Base burn " + FrameCard.num(base), x, y, w);
-            p.tip(x, ry, w, y - ry, baseLines(fleet, base));
+            p.tip(x, ry, w, y - ry, baseLines(base));
             int change = Flotilla.burnChange(thrust0, FleetRules.lastFrameWeight);
             ry = y;
-            y = line(p, FrameCard.THRUST_ICON, "Extra burn " + (change > 0 ? Canvas.green("+" + change)
-                    : change < 0 ? Canvas.red(String.valueOf(change)) : "+0"), x, y, w);
-            p.tip(x, ry, w, y - ry, extraLines(thrust0, FleetRules.lastFrameWeight, change));
+            y = line(p, FrameCard.THRUST_ICON, "Extra burn " + FrameCard.signed(change + otherBurn(fleet)), x, y, w);
+            p.tip(x, ry, w, y - ry, extraLines(fleet, thrust0, FleetRules.lastFrameWeight, change));
         }
         float by = y;
         y = line(p, FrameCard.BURN_ICON, "Burn " + Canvas.yellow(FrameCard.num(burn)), x, y, w);
@@ -259,12 +258,12 @@ final class FleetView {
     /**
      * The burn tooltip (0.8.0, the author: "What is the total push? What is the total size? ... am I actually heavy right
      * now?"): the sum line by line in the game's order. 1.3.0 (FZ-81): the base burn, what Sustained Burn adds to it, the
-     * extra burn, then what multiplies the lot, such as being over capacity.
+     * extra burn (1.13.1: with skills and the like), then what multiplies the lot, such as being over capacity.
      */
     private static String[] burnLines(CampaignFleetAPI fleet, float burn, float thrust, float weight) {
         List<String> out = new ArrayList<>();
         int change = Flotilla.burnChange(thrust, weight);
-        float base = FleetRules.lastBase + flatEffects(fleet);
+        float base = FleetRules.lastBase;
         out.add("Burn " + Canvas.yellow(FrameCard.num(burn)) + ": how fast your fleet travels.");
         out.add("    Base burn: " + FrameCard.num(base));
         StatBonus b = fleet == null ? new StatBonus() : fleet.getStats().getFleetwideMaxBurnMod();
@@ -273,7 +272,7 @@ final class FleetView {
             float v = ships * e.getValue().getValue() / 100f;
             if (v != 0f) out.add("    " + name(e) + ": " + colored((v > 0 ? "+" : "") + FrameCard.short1(v), v > 0));
         }
-        out.add("    Extra burn: " + (change >= 0 ? Canvas.green("+" + change) : Canvas.red(String.valueOf(change))));
+        out.add("    Extra burn: " + FrameCard.signed(change + otherBurn(fleet)));
         for (Map.Entry<String, MutableStat.StatMod> e : b.getMultBonuses().entrySet()) {
             float v = e.getValue().getValue();
             if (v != 1f) out.add("    " + name(e) + ": " + colored("x" + FrameCard.two(v), v > 1f));
@@ -312,32 +311,37 @@ final class FleetView {
         return out.toArray(new String[0]);
     }
 
-    /** 0.11.1: what makes up the base burn: frames.json baseBurn, research, and fleetwide flat bonuses (skills). */
-    private static String[] baseLines(CampaignFleetAPI fleet, float base) {
+    /** 0.11.1: what makes up the base burn: frames.json baseBurn and research. */
+    private static String[] baseLines(float base) {
         List<String> out = new ArrayList<>();
         out.add("Base burn " + FrameCard.num(base) + ":");
         out.add("    Drive bubble: " + FrameCard.num(Catalog.get().baseBurn));
         float research = fromzero.research.Research.bonus("burn");
         if (research != 0f) out.add("    Research: " + Canvas.green("+" + FrameCard.num(research)));
+        out.add("Sustained Burn doubles your base burn, but not your extra burn.");
+        return out.toArray(new String[0]);
+    }
+
+    /**
+     * 0.11.1: the extra burn from thrust and weight. 0.18.4 (FZ-81): thrust divided by weight. 1.13.1 (FZ-146): skills and
+     * other flat bonuses on the fleet's burn too, each by its name.
+     */
+    private static String[] extraLines(CampaignFleetAPI fleet, float thrust, float weight, int change) {
+        Catalog c = Catalog.get();
+        List<String> out = new ArrayList<>();
+        String sign = FrameCard.signed(change);
+        out.add("Extra burn " + FrameCard.signed(change + otherBurn(fleet)) + ":");
+        if (weight > 0f) out.add("    " + (change < 0 ? "Frame weight: " : "Frame engines: ") + sign);
         if (fleet != null) {
             for (Map.Entry<String, MutableStat.StatMod> e : fleet.getStats().getFleetwideMaxBurnMod().getFlatBonuses()
                     .entrySet()) {
                 if (FleetRules.EXTRA_BURN.equals(e.getKey())) continue;
                 float v = e.getValue().getValue();
-                if (v != 0f) out.add("    " + name(e) + ": " + colored((v > 0 ? "+" : "") + FrameCard.short1(v), v > 0));
+                if (v != 0f) out.add("    " + name(e) + ": " + FrameCard.signed(v));
             }
         }
-        out.add("You can raise it with research and skills.");
-        return out.toArray(new String[0]);
-    }
-
-    /** 0.11.1: the extra burn from thrust and weight. 0.18.4 (FZ-81): thrust divided by weight. */
-    private static String[] extraLines(float thrust, float weight, int change) {
-        Catalog c = Catalog.get();
-        List<String> out = new ArrayList<>();
-        String sign = change >= 0 ? Canvas.green("+" + change) : Canvas.red(String.valueOf(change));
         if (weight <= 0f) {
-            out.add("You have no frames, so your extra burn is " + sign + ".");
+            out.add("    You have no frames.");
         } else {
             out.add("Your thrust (" + FrameCard.num(thrust) + ") is " + FrameCard.two(thrust / weight) + " times your weight ("
                     + FrameCard.num(weight) + "), which gives you " + sign + " burn.");
@@ -353,14 +357,9 @@ final class FleetView {
         return out.toArray(new String[0]);
     }
 
-    /** The sum of the fleetwide flat burn bonuses (skills and the like, not the extra burn), counted into the base burn. */
-    private static float flatEffects(CampaignFleetAPI fleet) {
-        if (fleet == null) return 0f;
-        float sum = 0f;
-        for (Map.Entry<String, MutableStat.StatMod> e : fleet.getStats().getFleetwideMaxBurnMod().getFlatBonuses().entrySet()) {
-            if (!FleetRules.EXTRA_BURN.equals(e.getKey())) sum += e.getValue().getValue();
-        }
-        return sum;
+    /** The extra burn that doesn't come from the frames: skills and other flat bonuses on the fleet's burn. */
+    private static float otherBurn(CampaignFleetAPI fleet) {
+        return fleet == null ? 0f : FleetRules.otherBurn(fleet.getStats().getFleetwideMaxBurnMod());
     }
 
     /** 0.9.2 (FZ-61, the author: "display where this thrust comes from"): every frame's engines. */

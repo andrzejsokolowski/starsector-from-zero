@@ -300,9 +300,14 @@ final class FrameCard {
                 : com.fs.starfarer.api.Global.getSector().getPlayerFleet();
         if (fleet == null || !fromzero.Settings.bubbleBurn() || fromzero.hullmods.FleetRules.lastBurn < 0f) return null;
         float thrust = fromzero.hullmods.FleetRules.lastFrameThrust;
-        int extra = Flotilla.burnChange(thrust, fromzero.hullmods.FleetRules.lastFrameWeight);
-        String e = extra > 0 ? Canvas.green("+" + extra) : extra < 0 ? Canvas.red(String.valueOf(extra)) : "+0";
-        return "Fleet burn: " + Canvas.yellow(num(fleet.getFleetData().getBurnLevel())) + " (extra burn " + e + ")";
+        float extra = Flotilla.burnChange(thrust, fromzero.hullmods.FleetRules.lastFrameWeight)
+                + fromzero.hullmods.FleetRules.otherBurn(fleet.getStats().getFleetwideMaxBurnMod());
+        return "Fleet burn: " + Canvas.yellow(num(fleet.getFleetData().getBurnLevel())) + " (extra burn " + signed(extra) + ")";
+    }
+
+    /** "+3" in green, "-1" in red, "+0" plain. */
+    static String signed(float v) {
+        return v > 0f ? Canvas.green("+" + short1(v)) : v < 0f ? Canvas.red(short1(v)) : "+0";
     }
 
     /** 0.13.0: the frame number a grade's tooltip shows, as fittings and decisions name it (null for none). */

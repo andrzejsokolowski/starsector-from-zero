@@ -1304,3 +1304,9 @@ burn out after 3 months of research", then "I dont want to make alpha cores over
   `Stores.selling()`: a crewed Trading Post keeps those goods for sale.
 - This replaces "goods never cross between the stores and the cargo" of 2026-12-12 for goods above a maximum. Still nothing is moved by hand.
 - Production doesn't leave that room free: a module without inputs (Organics Farm) can still fill the stores when its good has no maximum.
+
+1.13.1:
+
+- FZ-146, the author: "Base burn is increased by sustained burn, and that +1 from skills etc is not." The Fleet page's Base burn is `FleetRules.lastBase` and
+  nothing else (6 plus research). Extra burn is everything flat on the fleet's burn: `Flotilla.burnChange` plus `FleetRules.otherBurn` (Navigation, Emergency
+  Burn, ...), each by its name in the tooltip. This replaces "Base burn (plus the fleetwide flat bonuses such as skills)" of 0.11.1. Display only.

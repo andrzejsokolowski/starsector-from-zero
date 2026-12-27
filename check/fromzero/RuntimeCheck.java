@@ -623,6 +623,11 @@ public final class RuntimeCheck {
         expect("base 6, extra -1", 5f, fleetBurn.computeEffective(6f));
         fleetBurn.modifyPercent("sustained_burn", 100f, "Sustained burn");
         expect("base 6, extra -1, Sustained Burn: 11", 11f, fleetBurn.computeEffective(6f));
+        // 1.13.1 (FZ-146, the author: "Base burn is increased by sustained burn, and that +1 from skills etc is not").
+        expect("the frames' own burn is not counted twice", 0f, fromzero.hullmods.FleetRules.otherBurn(fleetBurn));
+        fleetBurn.modifyFlat("navigation", 1f, "Navigation");
+        expect("Navigation is extra burn", 1f, fromzero.hullmods.FleetRules.otherBurn(fleetBurn));
+        expect("base 6 twice, extra -1 and +1: 12", 12f, fleetBurn.computeEffective(6f));
         expect("base burn 6", 6f, cat.baseBurn);
         Frame built = new Frame();
         built.model = "crate";

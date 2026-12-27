@@ -58,7 +58,10 @@ public class FleetRules extends BaseHullMod implements HullModFleetEffect {
      * weight, the slowest ship's burn and name.
      */
     public static volatile float lastFrameThrust, lastFrameWeight, lastSlowest;
-    /** 0.11.1: the base burn (frames.json baseBurn plus research) the last time the bubble was worked out. */
+    /**
+     * 0.11.1: the base burn (frames.json baseBurn plus research) the last time the bubble was worked out. The only part
+     * Sustained Burn doubles: never add skills or other bonuses to it on a page (1.13.1, FZ-146).
+     */
     public static volatile float lastBase;
     /** 0.28.0 (FZ-115): the ships and frames that make up the fleet's sensor profile, biggest first. */
     public static volatile List<Flotilla.Profile> lastVisible = new ArrayList<>();
@@ -410,6 +413,18 @@ public class FleetRules extends BaseHullMod implements HullModFleetEffect {
             float cur = burn.getModifiedValue();
             if (Math.abs(ship - cur) > 0.001f) burn.modifyFlat(BUBBLE, (ship - cur) / k, "Drive bubble");
         }
+    }
+
+    /**
+     * 1.13.1 (FZ-146, the author: "Base burn is increased by sustained burn, and that +1 from skills etc is not"): the flat
+     * bonuses on the fleet's burn that don't come from the frames, such as Navigation. They belong to the extra burn.
+     */
+    public static float otherBurn(StatBonus fleetBurn) {
+        float sum = 0f;
+        for (java.util.Map.Entry<String, MutableStat.StatMod> e : fleetBurn.getFlatBonuses().entrySet()) {
+            if (!EXTRA_BURN.equals(e.getKey())) sum += e.getValue().getValue();
+        }
+        return sum;
     }
 
     /**

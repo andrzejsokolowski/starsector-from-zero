@@ -184,7 +184,7 @@ public final class Catalog {
     // plus 1 for every burnStep of thrust over weight. 0.23.0: no tugs (the author: "Remove the tug stuff completely").
     public float frameThrust;
     public float maxBurn;
-    /** 0.11.1 (FZ-61 Changes): the base burn every fleet starts from (research and skills add to it). */
+    /** 0.11.1 (FZ-61 Changes): the base burn every fleet starts from (research adds to it). */
     public float baseBurn;
     /**
      * 0.22.0 (FZ-81 Changes 3): extra burn +1 for each step thrust over weight reaches (1.2, 1.65, 2, ...), the same
