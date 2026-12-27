@@ -28,7 +28,8 @@ import org.apache.log4j.Logger;
  * planets within reach and asteroid belts or fields it is in (mining: ore and rare ore, more on richer planets), gas
  * giants within reach and nebulae it is in (suction: volatiles), and for the Omega suction device hyperspace clouds. Each
  * place then rests for its days (modules.json "extraction"), kept by place in {@code State.extracted}. What is taken goes
- * into the frames' stores as far as there is room. 0.27.2 (FZ-110): a visit gives the whole fleet at most "most".
+ * into the frames' stores or the cargo hold, as far as there is room ({@link Stores#gather}). 0.27.2 (FZ-110): a visit gives
+ * the whole fleet at most "most".
  */
 public final class Extraction {
     private static final Logger LOG = Logger.getLogger(Extraction.class);
@@ -228,11 +229,12 @@ public final class Extraction {
             Long last = rested.get(s.key);
             float days = s.mine ? mineRest(s.days) : s.days;
             if (last != null && Global.getSector().getClock().getElapsedDaysSince(last) < days) continue;
-            Map<String, Float> took = Stores.receive(s.goods);
+            Stores.Gathered got = Stores.gather(s.goods);
+            Map<String, Float> took = got.all();
             if (took.isEmpty()) {
                 if (!toldFull.add(s.key)) continue;
                 Global.getSector().getCampaignUI().addMessage((s.mine ? "Your mining drones" : "Your suction devices")
-                        + " found " + list(s.goods) + " at " + s.name + ", but your stores are full.");
+                        + " found " + list(s.goods) + " at " + s.name + ", but " + Stores.noRoom(s.goods) + "." + hint(s.goods));
                 continue;
             }
             toldFull.remove(s.key);
@@ -241,7 +243,9 @@ public final class Extraction {
             boolean full = took.size() < s.goods.size() || sum(took) < sum(s.goods) - 0.5f;
             Global.getSector().getCampaignUI().addMessage((s.mine ? "Your mining drones" : "Your suction devices")
                     + (s.mine ? " brought back " : " collected ") + list(took) + " from " + s.name + "."
-                    + (full ? " Your stores are full now." : ""));
+                    + (got.cargo.isEmpty() ? "" : got.stores.isEmpty() ? " All of it went to your cargo hold."
+                            : " " + list(got.cargo) + " went to your cargo hold.")
+                    + (full ? " " + com.fs.starfarer.api.util.Misc.ucFirst(Stores.noRoom(s.goods)) + "." : ""));
         }
     }
 
@@ -263,12 +267,27 @@ public final class Extraction {
         return s;
     }
 
+    /** 1.13.0 (FZ-145): what to do about full stores, while a good has no maximum and no Trading Post sells it. */
+    private static String hint(Map<String, Float> goods) {
+        if (Stores.selling()) return "";
+        List<String> names = new ArrayList<>();
+        for (String id : goods.keySet()) if (Stores.max(id) < 0f) names.add(Stores.name(id));
+        return names.isEmpty() ? "" : " If you set a maximum for " + and(names)
+                + " on the Stores page, the rest goes to your cargo hold.";
+    }
+
+    /** "food, metals and ore". */
+    static String and(List<String> parts) {
+        int n = parts.size();
+        return n < 2 ? String.join("", parts) : String.join(", ", parts.subList(0, n - 1)) + " and " + parts.get(n - 1);
+    }
+
     /** "140 ore and 60 rare ore". */
     public static String list(Map<String, Float> goods) {
         List<String> parts = new ArrayList<>();
         for (Map.Entry<String, Float> g : goods.entrySet()) {
             parts.add(fromzero.req.Requirement.num(g.getValue()) + " " + Stores.name(g.getKey()));
         }
-        return String.join(" and ", parts);
+        return and(parts);
     }
 }

@@ -1948,6 +1948,62 @@ public final class RuntimeCheck {
         expect("to the top", Arrays.asList("d", "a", "c", "b"), line);
         checkTakeOver();
         checkProduction();
+        checkGathered();
+    }
+
+    /** 1.13.0 (FZ-145): mined goods leave room for food, and what is above a maximum goes to the cargo hold. */
+    private static void checkGathered() {
+        Map<String, Float> min = new HashMap<>();
+        min.put("food", 24f);
+        min.put("domestic_goods", 8f);
+        Map<String, Float> none = new HashMap<>();
+        java.util.function.Function<String, Float> max = id -> none.getOrDefault(id, -1f);
+        Map<String, Float> mined = new java.util.LinkedHashMap<>();
+        mined.put("ore", 300f);
+        mined.put("rare_ore", 50f);
+        // No maximum: the stores fill up to what food and domestic goods need.
+        Map<String, Float> stock = new HashMap<>(Map.of("food", 4f));
+        fromzero.flotilla.Stores.Gathered g = fromzero.flotilla.Stores.gather(mined, stock, min, max, 146f, 500f);
+        expect("28 units of room stay free", 118f, g.stores.get("ore"));
+        expect("nothing goes to the cargo without a maximum", true, g.cargo.isEmpty());
+        expect("no room for the rest", false, g.all().containsKey("rare_ore"));
+        // A good's own minimum doesn't keep it out.
+        g = fromzero.flotilla.Stores.gather(Map.of("food", 30f), new HashMap<>(), min, max, 30f, 0f);
+        expect("food may use the room kept for food", 22f, g.stores.get("food"));
+        // Maximums: the stores take ore up to 100, the cargo hold the rest.
+        none.put("ore", 100f);
+        none.put("rare_ore", 0f);
+        stock = new HashMap<>(Map.of("food", 24f, "domestic_goods", 8f, "ore", 60f));
+        g = fromzero.flotilla.Stores.gather(mined, stock, min, max, 58f, 500f);
+        expect("ore up to its maximum", 40f, g.stores.get("ore"));
+        expect("the rest to the cargo hold", 260f, g.cargo.get("ore"));
+        expect("a maximum of 0 sends all of it", 50f, g.cargo.get("rare_ore"));
+        expect("none of it in the stores", false, stock.containsKey("rare_ore"));
+        // A hold with little room: the stores take what is left over, as far as they can.
+        stock = new HashMap<>(Map.of("food", 24f, "domestic_goods", 8f, "ore", 60f));
+        g = fromzero.flotilla.Stores.gather(mined, stock, min, max, 58f, 20.7f);
+        expect("20 units fit in the hold", 20f, g.cargo.get("ore"));
+        expect("and 58 in the stores", 58f, g.stores.get("ore"));
+        expect("all of the ore counts once", 78f, g.all().get("ore"));
+        // Each day: what is above a maximum leaves the stores.
+        stock = new HashMap<>(Map.of("ore", 152.875f, "rare_ore", 26.75f));
+        none.remove("rare_ore");
+        Map<String, Float> moved = fromzero.flotilla.Stores.spill(stock, max, 500f);
+        expect("52 ore to the cargo hold", "{ore=52.0}", moved.toString());
+        expect("and out of the stores", 100.875f, stock.get("ore"));
+        expect("once", true, fromzero.flotilla.Stores.spill(stock, max, 500f).isEmpty());
+        stock.put("ore", 150f);
+        expect("a hold that is nearly full waits", true, fromzero.flotilla.Stores.spill(stock, max, 9f).isEmpty());
+        expect("one with room for some takes that", "{ore=30.0}", fromzero.flotilla.Stores.spill(stock, max, 30.5f).toString());
+        stock.put("ore", 105f);
+        expect("5 units fit in 9", "{ore=5.0}", fromzero.flotilla.Stores.spill(stock, max, 9f).toString());
+        expect("a list", "1 ore, 2 metals and 3 food", listed("ore", 1f, "metals", 2f, "food", 3f));
+    }
+
+    private static String listed(Object... goods) {
+        Map<String, Float> m = new java.util.LinkedHashMap<>();
+        for (int i = 0; i < goods.length; i += 2) m.put((String) goods[i], (Float) goods[i + 1]);
+        return fromzero.flotilla.Extraction.list(m);
     }
 
     /** 0.27.0 (FZ-111): a new frame takes over the modules of the one it replaces, Quarters first. */

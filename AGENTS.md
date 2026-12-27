@@ -1294,3 +1294,13 @@ burn out after 3 months of research", then "I dont want to make alpha cores over
 - `Module.coreFrom` / `itemFrom` are transient: only so that clicking through the cores at a hub doesn't leave them all in the cargo.
 - Not covered: goods that came back when a build finished or was scrapped go to the stores and the cargo as before; Vaults of Knowledge research
   (`compat/VokResearch`) still takes its databanks from the cargo.
+
+1.13.0:
+
+- FZ-145, the author: "mining takes up most of my stores space, and I don't have an easy way to get rid of it without a trading post". His stores were
+  full of ore and had no food, since `Stores.docked` buys only what there is room for. `Stores.gather` puts mined goods away: up to the good's maximum,
+  never into the room other goods below their minimum need (`Stores.missing`), the rest of a good with a maximum to the cargo hold.
+- `Stores.spill` (daily, before `Extraction`) moves what is above a maximum to the cargo hold, production's goods too. Neither does it while
+  `Stores.selling()`: a crewed Trading Post keeps those goods for sale.
+- This replaces "goods never cross between the stores and the cargo" of 2026-12-12 for goods above a maximum. Still nothing is moved by hand.
+- Production doesn't leave that room free: a module without inputs (Organics Farm) can still fill the stores when its good has no maximum.

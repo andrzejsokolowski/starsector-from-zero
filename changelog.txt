@@ -1,3 +1,8 @@
+Version 1.13.0 (2026-12-27)
+- Mining and suction leave room in your stores for goods below their minimum, so ore can't fill the stores and keep food out.
+- If you don't have a Trading Post with crew, goods above the maximum you set on the Stores page go to your cargo hold, as long as there's room. With a maximum of 0, all of it goes there. A Trading Post with crew still sells them while you're docked.
+- The Stores page tells you when your Trading Post has no crew.
+
 Version 1.12.0 (2026-12-27)
 - While you're docked at a market where you have storage, From Zero also uses what you keep in that storage: for research, opening research tiers, building modules, ordering frames, fittings and leader ship upgrades. It takes from the storage first, then from your cargo. Hover over a cost to see how much of it is in storage.
 - AI cores and colony items for your modules can come from that storage too.

@@ -137,7 +137,13 @@ final class StoresBoard {
         float used = Stores.used(stock);
         p.marked((used > cap ? Canvas.red(FrameCard.num(used)) : FrameCard.num(used)) + " / " + FrameCard.num(cap)
                 + " in your stores", Misc.getTextColor(), ix, y, iw);
-        p.tip(ix, y, iw, 20f, "Your Stores modules hold the goods your frames use. They're separate from your fleet's cargo.");
+        // 1.13.0 (FZ-145): the room mining and suction leave free.
+        Map<String, Float> missing = Stores.missing(stock, s.stockMin());
+        List<String> roomTip = new java.util.ArrayList<>();
+        roomTip.add("Your Stores modules hold the goods your frames use. They're separate from your fleet's cargo.");
+        roomTip.add("Mining and suction leave room for goods below your minimum"
+                + (missing.isEmpty() ? "." : ": " + fromzero.flotilla.Extraction.list(missing) + "."));
+        p.tip(ix, y, iw, 20f, roomTip.toArray(new String[0]));
         y += 22f;
         p.box(ix, y, iw, 6f, new Color(0, 0, 0, 255), Canvas.CARD_EDGE);
         if (cap > 0f) {
@@ -150,12 +156,16 @@ final class StoresBoard {
             p.marked("Your Trading Posts can sell " + Canvas.yellow(FrameCard.num(Stores.sellLeft()))
                     + " more goods this month (out of " + FrameCard.num(trade) + ").", Misc.getTextColor(), ix, y, iw);
         } else {
-            p.text("You need a Trading Post to sell goods.", Misc.getGrayColor(), ix, y, iw);
+            int idle = posts();
+            p.text(idle == 0 ? "You need a Trading Post to sell goods."
+                    : idle == 1 ? "Your Trading Post has no crew, so it can't sell anything."
+                    : "Your Trading Posts have no crew, so they can't sell anything.",
+                    idle == 0 ? Misc.getGrayColor() : Misc.getNegativeHighlightColor(), ix, y, iw);
         }
         float tradeH = 36f;
         p.tip(ix, y, iw, tradeH, "While you're docked, your Trading Posts sell everything above the maximum you set, for "
                 + Math.round(Stores.sellShare() * 100f) + "% of the market's price.",
-                "Together they can sell up to " + FrameCard.num(trade) + " goods a month.",
+                trade > 0f ? "Together they can sell up to " + FrameCard.num(trade) + " goods a month." : NO_POST,
                 "Your stores also buy goods that are below your minimum. You pay the market's price plus "
                         + Math.round(Stores.buyTariffMult() * 100f) + "% of its tariff.");
         y += tradeH + 8f;
@@ -214,7 +224,7 @@ final class StoresBoard {
         p.tip(cMin, ry, 150f, 18f, "If you have less than this, your stores buy more at any market you dock at. Your own colonies"
                 + " don't charge a tariff.",
                 "Builds, orders and research can also use goods from your stores, but they always leave you this much.", keys);
-        p.tip(cMax, ry, 150f, 18f, "If you have more than this, your Trading Posts sell the rest while you're docked.", keys);
+        p.tip(cMax, ry, 150f, 18f, "If you have more than this, your Trading Posts sell the rest while you're docked.", NO_POST, keys);
         ry += 24f;
 
         // 0.27.0 (FZ-111): one maximum for every good.
@@ -298,6 +308,18 @@ final class StoresBoard {
     }
 
     static final String TYPE = "st_type:";
+
+    private static final String NO_POST = "Without a crewed Trading Post, goods above the maximum go to your cargo hold, as long"
+            + " as there's room.";
+
+    /** 1.13.0 (FZ-145): the Trading Posts on your frames. */
+    private static int posts() {
+        int n = 0;
+        for (fromzero.frames.Frame f : Frames.owned()) {
+            for (fromzero.flotilla.Module m : f.modules()) if (m.type() != null && "commerce".equals(m.type().family)) n++;
+        }
+        return n;
+    }
 
     /** Enter on a typed minimum or maximum: digits only; an empty maximum is "none". */
     void typed(String key, String text) {

@@ -25,8 +25,9 @@ import fromzero.req.Requirement;
 /**
  * 0.11.0 (FZ-25): the frames' own stores. One pool of goods for the fleet, room from Stores modules, separate from the
  * fleet's cargo. People use food, domestic and luxury goods (12 : 4 : 1); production modules use, make and need goods in
- * stock. Below a good's minimum it is bought at any market you dock at; above its maximum a Trading Post sells it. What is
- * above the minimum also pays for builds, orders and research (0.27.0, {@code GamePlayer}).
+ * stock. Below a good's minimum it is bought at any market you dock at; above its maximum a Trading Post sells it, and without
+ * a working one it goes to the fleet's cargo (1.13.0, {@link #spill}). What is above the minimum also pays for builds, orders
+ * and research (0.27.0, {@code GamePlayer}).
  * Supplies made go to the fleet's cargo, fuel to its fuel. Stability is one number for the fleet; since 0.12.0 it speeds
  * production and research up or slows them down ({@link #work}), and at 0 brings mutinies ({@link Mutiny}).
  */
@@ -730,6 +731,135 @@ public final class Stores {
             took.put(g.getKey(), in);
         }
         return took;
+    }
+
+    // ---- 1.13.0 (FZ-145): mined goods and the room in the stores ----
+
+    /** What mining and suction brought in, by where it went. */
+    public static final class Gathered {
+        public final Map<String, Float> stores = new LinkedHashMap<>();
+        public final Map<String, Float> cargo = new LinkedHashMap<>();
+
+        public Map<String, Float> all() {
+            Map<String, Float> out = new LinkedHashMap<>(stores);
+            for (Map.Entry<String, Float> c : cargo.entrySet()) out.merge(c.getKey(), c.getValue(), Float::sum);
+            return out;
+        }
+    }
+
+    /** The goods below their minimum and how much of each is missing: gathered goods leave this much room free. */
+    public static Map<String, Float> missing(Map<String, Float> stock, Map<String, Float> min) {
+        Map<String, Float> out = new LinkedHashMap<>();
+        // As on the Stores page: people's goods first.
+        Set<String> order = new LinkedHashSet<>(peopleOrder());
+        order.addAll(new java.util.TreeSet<>(min.keySet()));
+        for (String id : order) {
+            float lacks = get(min, id) - get(stock, id);
+            if (lacks >= 0.5f) out.put(id, lacks);
+        }
+        return out;
+    }
+
+    /**
+     * Puts gathered goods away. Each good goes into the stores up to its maximum, and never into the room other goods below
+     * their minimum need. A good with a maximum sends the rest to the cargo hold ({@code hold} units of room), and what
+     * doesn't fit there goes back to the stores. {@code max} gives -1 for a good without a maximum. {@code stock} changes in
+     * place.
+     */
+    public static Gathered gather(Map<String, Float> goods, Map<String, Float> stock, Map<String, Float> min,
+            java.util.function.Function<String, Float> max, float room, float hold) {
+        Gathered out = new Gathered();
+        for (Map.Entry<String, Float> g : goods.entrySet()) {
+            String id = g.getKey();
+            float kept = 0f;
+            for (Map.Entry<String, Float> m : missing(stock, min).entrySet()) {
+                if (!m.getKey().equals(id)) kept += m.getValue();
+            }
+            float free = Math.max(0f, room - kept);
+            float mx = max.apply(id);
+            float rest = g.getValue();
+            float in = Math.min(free, mx < 0f ? rest : Math.min(rest, Math.max(0f, mx - get(stock, id))));
+            rest -= in;
+            if (mx >= 0f) {
+                float over = Math.min(Math.round(rest), (float) Math.floor(hold));
+                if (over >= 1f) {
+                    out.cargo.put(id, over);
+                    hold -= over;
+                    rest = Math.max(0f, rest - over);
+                }
+            }
+            in = Math.min(free, in + rest);
+            if (in < 0.5f) continue;
+            put(stock, id, get(stock, id) + in);
+            room -= in;
+            out.stores.put(id, in);
+        }
+        return out;
+    }
+
+    /** With less room than this in the hold, goods wait in the stores instead of trickling over a unit at a time. */
+    static final float SPILL_LEAST = 10f;
+
+    /** Takes what is above each maximum out of {@code stock}, as far as {@code hold} has room, and says what it was. */
+    public static Map<String, Float> spill(Map<String, Float> stock, java.util.function.Function<String, Float> max,
+            float hold) {
+        Map<String, Float> over = new LinkedHashMap<>();
+        float all = 0f;
+        for (Map.Entry<String, Float> e : new java.util.TreeMap<>(stock).entrySet()) {
+            float mx = max.apply(e.getKey());
+            float units = mx < 0f ? 0f : (float) Math.floor(e.getValue() - mx + 1e-3f);
+            if (units < 1f) continue;
+            over.put(e.getKey(), units);
+            all += units;
+        }
+        Map<String, Float> out = new LinkedHashMap<>();
+        if (all > hold && hold < SPILL_LEAST) return out;
+        for (Map.Entry<String, Float> e : over.entrySet()) {
+            float units = Math.min(e.getValue(), (float) Math.floor(hold));
+            if (units < 1f) break;
+            put(stock, e.getKey(), get(stock, e.getKey()) - units);
+            hold -= units;
+            out.put(e.getKey(), units);
+        }
+        return out;
+    }
+
+    /** Whether a Trading Post with crew sells what is above the maximums. */
+    public static boolean selling() {
+        return Flotilla.totals(Frames.owned()).trade > 0f;
+    }
+
+    /** What mining and suction found, into the stores and the cargo hold. */
+    public static Gathered gather(Map<String, Float> goods) {
+        CargoAPI cargo = Global.getSector().getPlayerFleet().getCargo();
+        State s = State.get();
+        boolean selling = selling();
+        Gathered got = gather(goods, s.stores(), s.stockMin(), id -> selling ? -1f : max(id),
+                Math.max(0f, capacity() - used(s.stores())), suppliesRoom(cargo));
+        for (Map.Entry<String, Float> g : got.cargo.entrySet()) cargo.addCommodity(g.getKey(), g.getValue());
+        return got;
+    }
+
+    /** Each day: without a working Trading Post, what is above the maximums goes to the cargo hold. */
+    public static void spill() {
+        CampaignFleetAPI fleet = Global.getSector().getPlayerFleet();
+        if (fleet == null || State.get().stockMax().isEmpty() || selling()) return;
+        Map<String, Float> moved = spill(State.get().stores(), Stores::max, suppliesRoom(fleet.getCargo()));
+        if (moved.isEmpty()) return;
+        for (Map.Entry<String, Float> g : moved.entrySet()) fleet.getCargo().addCommodity(g.getKey(), g.getValue());
+        if (Global.getSector().getCampaignUI() == null) return;
+        Global.getSector().getCampaignUI().addMessage("Your stores held more than the maximum you set, so "
+                + Extraction.list(moved) + " went to your cargo hold.");
+    }
+
+    /** Why these gathered goods found no room: "your stores are full". A good with a maximum had no room in the hold either. */
+    static String noRoom(Map<String, Float> goods) {
+        if (!selling()) for (String id : goods.keySet()) if (max(id) >= 0f) return "your cargo hold is full";
+        Map<String, Float> missing = missing(stock(), State.get().stockMin());
+        if (capacity() - used(stock()) < 1f || missing.isEmpty()) return "your stores are full";
+        List<String> names = new ArrayList<>();
+        for (String id : missing.keySet()) names.add(name(id));
+        return "the room left in your stores is kept for " + Extraction.and(names);
     }
 
     public static String name(String id) {

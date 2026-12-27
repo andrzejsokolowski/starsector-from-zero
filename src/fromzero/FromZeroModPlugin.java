@@ -210,6 +210,8 @@ public class FromZeroModPlugin extends BaseModPlugin {
         fromzero.captains.Headhunters.daily();
         // 0.12.0 (FZ-27): mutinies while stability is at 0.
         fromzero.flotilla.Mutiny.daily();
+        // 1.13.0 (FZ-145): goods above their maximum go to the cargo hold, before mining needs the room.
+        fromzero.flotilla.Stores.spill();
         // 0.17.0 (FZ-32, FZ-75): mining and suction near the fleet.
         fromzero.flotilla.Extraction.daily();
         // 0.24.0 (FZ-100, Swarm couriers): Trading Posts sell weekly at the nearest market in range.
