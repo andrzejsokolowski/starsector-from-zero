@@ -1,3 +1,6 @@
+Version 1.13.2 (2026-12-28)
+- If a research tier opens another way while you're still studying items for it, the study is cancelled and you get the items back. For example, if you destroy 3 Remnant capital ships while you study 3 Alpha Cores, you get the Alpha Cores back.
+
 Version 1.13.1 (2026-12-27)
 - Base burn on the Fleet page is now only the part Sustained Burn doubles. Burn from skills like Navigation is counted in Extra burn, which Sustained Burn doesn't change. How fast your fleet travels is the same as before.
 

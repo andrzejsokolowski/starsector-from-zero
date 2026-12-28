@@ -532,13 +532,36 @@ public final class Research {
     public static String name(ResearchJob j) {
         if (j.isStudy()) {
             // Short, to fit one line of the queue; the page says which ring it opens.
-            // 0.18.7 (FZ-92): "3 Alpha Cores", as the Study button writes it.
-            String what = j.weapon ? weaponName(j.took)
-                    : counted(Math.max(1, j.tookCount), j.commodity ? commodityName(j.took) : GamePlayer.INSTANCE.itemName(j.took));
-            return "Studying " + what;
+            return "Studying " + tookName(j);
         }
         ResearchDefs.Node n = ResearchDefs.get().node(j.id);
         return n == null ? j.id : n.name;
+    }
+
+    /** 0.18.7 (FZ-92): "3 Alpha Cores", what a study took, as the Study button writes it. */
+    private static String tookName(ResearchJob j) {
+        return j.weapon ? weaponName(j.took)
+                : counted(Math.max(1, j.tookCount), j.commodity ? commodityName(j.took) : GamePlayer.INSTANCE.itemName(j.took));
+    }
+
+    /** 1.13.2 (FZ-147): the studies in the queue whose tier is already open. */
+    public static List<ResearchJob> pointless() {
+        List<ResearchJob> out = new ArrayList<>();
+        for (ResearchJob j : queue()) if (j.isStudy() && ringOpen(ResearchDefs.get().ring(j.id))) out.add(j);
+        return out;
+    }
+
+    /**
+     * 1.13.2 (FZ-147, the author: "It should be auto-cancelled and the alpha cores should return to your inventory"): a tier
+     * that opened another way (its feat, a rule) ends its study, and what the study took comes back whatever its progress.
+     */
+    public static void dropPointless() {
+        for (ResearchJob j : pointless()) {
+            queue().remove(j);
+            com.fs.starfarer.api.campaign.econ.MarketAPI at = GamePlayer.INSTANCE.giveBack(j.taken, () -> refund(j));
+            message("You opened " + ResearchDefs.get().ring(j.id).name + " research, so its study was cancelled. You got back "
+                    + tookName(j) + "." + GamePlayer.backAt(at) + idle());
+        }
     }
 
     /**
@@ -589,6 +612,7 @@ public final class Research {
 
     /** Every day: the labs' points go to the queue, in order; what finishes takes effect. */
     public static void daily() {
+        dropPointless();
         float points = pointsPerDay();
         // 0.25.0 (FZ-101, Parallel scheduling): the second entry also gets a share, on top.
         List<ResearchJob> q = queue();

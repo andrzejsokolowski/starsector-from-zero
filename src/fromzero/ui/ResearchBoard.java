@@ -45,6 +45,8 @@ final class ResearchBoard {
         float width = p.width();
         float height = p.height() - 60f;
         ResearchDefs defs = ResearchDefs.get();
+        // 1.13.2 (FZ-147): right after the battle that opened a tier too, before the next day.
+        Research.dropPointless();
 
         // ---- Left: points, queue, next ring ----
         float x = M;

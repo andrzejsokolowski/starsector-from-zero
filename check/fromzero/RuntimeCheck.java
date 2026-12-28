@@ -146,6 +146,17 @@ public final class RuntimeCheck {
         }
         rule("open_tiers", 2);
         expect("Early Access: High tech is open", true, fromzero.research.Research.ringOpen(defs.rings.get(2)));
+        // 1.13.2 (FZ-147): a study for a tier that is open goes, a node of that tier stays.
+        fromzero.research.ResearchJob study = new fromzero.research.ResearchJob();
+        study.kind = fromzero.research.ResearchJob.STUDY;
+        study.id = defs.rings.get(2).id;
+        study.progress = 5f;
+        fromzero.research.ResearchJob nodeJob = new fromzero.research.ResearchJob();
+        nodeJob.kind = fromzero.research.ResearchJob.NODE;
+        nodeJob.id = "m_medhold";
+        fromzero.research.Research.testQueue = new ArrayList<>(Arrays.asList(study, nodeJob));
+        expect("a study of an open tier is pointless", Arrays.asList(study), fromzero.research.Research.pointless());
+        fromzero.research.Research.testQueue = null;
 
         rule("crew_mult", 1.25);
         int own = mods.type("large_lab").crew;

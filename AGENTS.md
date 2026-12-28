@@ -1310,3 +1310,8 @@ burn out after 3 months of research", then "I dont want to make alpha cores over
 - FZ-146, the author: "Base burn is increased by sustained burn, and that +1 from skills etc is not." The Fleet page's Base burn is `FleetRules.lastBase` and
   nothing else (6 plus research). Extra burn is everything flat on the fleet's burn: `Flotilla.burnChange` plus `FleetRules.otherBurn` (Navigation, Emergency
   Burn, ...), each by its name in the tooltip. This replaces "Base burn (plus the fleetwide flat bonuses such as skills)" of 0.11.1. Display only.
+
+1.13.2:
+
+- FZ-147: `Research.dropPointless` (daily, and when the Research page opens) ends a study whose tier is already open (its feat, or a rule) and gives
+  back what it took, whatever its progress. Cancelling by hand still gives nothing back after progress.
