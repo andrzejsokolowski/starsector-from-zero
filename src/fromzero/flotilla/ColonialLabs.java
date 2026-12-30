@@ -43,12 +43,26 @@ public final class ColonialLabs {
 
     /** Working modules, a part-crewed one as its share. */
     public static float labs() {
-        return fromzero.Settings.logisticsHalf() ? Flotilla.totals(Frames.owned()).colonial : 0f;
+        return any() ? Flotilla.totals(Frames.owned()).colonial : 0f;
+    }
+
+    /** 1.13.3: whether one is aboard at all. Asked twice a second, and most fleets have none to add up. */
+    private static boolean any() {
+        if (!fromzero.Settings.logisticsHalf()) return false;
+        Modules mods = Modules.get();
+        for (fromzero.frames.Frame f : Frames.owned()) {
+            for (Module m : f.modules()) {
+                Modules.Type t = m.type();
+                Modules.Family fam = t == null ? null : mods.family(t.family);
+                if (fam != null && Modules.COLONIAL.equals(fam.effect)) return true;
+            }
+        }
+        return false;
     }
 
     /** Modules with crew at work: each costs the whole {@link #UPKEEP}. */
     public static int working() {
-        return fromzero.Settings.logisticsHalf() ? Flotilla.totals(Frames.owned()).colonialModules : 0;
+        return any() ? Flotilla.totals(Frames.owned()).colonialModules : 0;
     }
 
     /** What the modules add to the research speed beside {@code colonies} Research Facilities. */

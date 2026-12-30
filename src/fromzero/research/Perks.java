@@ -227,7 +227,12 @@ public final class Perks {
 
     /** The same for a module of this frame. */
     public static boolean unmanned(Frame f, Module m) {
-        return f != null && m != null && (fromzero.yard.Foremen.runner(m) != null || nested(f, m) || autonomousIn(f) == m);
+        return f != null && m != null && unmanned(f, m, autonomousIn(f));
+    }
+
+    /** The same with the frame's {@link #autonomousIn} already known. */
+    public static boolean unmanned(Frame f, Module m, Module auto) {
+        return f != null && m != null && (auto == m || fromzero.yard.Foremen.runner(m) != null || nested(f, m));
     }
 
     private static boolean nested(Frame f, Module m) {
@@ -296,9 +301,10 @@ public final class Perks {
         if (m == null || m.getHullSpec() == null || !"remnant".equals(faction) || !on("coreRecovery")) return;
         // 0.25.1 (FZ-103): the Salvage Bays do nothing while Frames and logistics is off.
         if (!fromzero.Settings.logisticsHalf()) return;
-        if (fromzero.flotilla.Flotilla.totals(Frames.owned()).salvage <= 0f) return;
+        // 1.13.3: the roll first: most ships leave nothing, and the fleet need not be added up for them.
         String core = recoveredCore(new java.util.Random().nextFloat(), sizeFactor(m.getHullSpec().getHullSize()));
-        if (core != null) pendingCores.merge(core, 1, Integer::sum);
+        if (core == null || fromzero.flotilla.Flotilla.totals(Frames.owned()).salvage <= 0f) return;
+        pendingCores.merge(core, 1, Integer::sum);
     }
 
     /** Puts the recovered cores into the loot screen. */

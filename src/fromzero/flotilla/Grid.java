@@ -58,19 +58,36 @@ public final class Grid {
     /** The module covering a cell, or null. */
     public static Module at(Frame f, int bay, int cx, int cy) {
         for (Module m : f.modules()) {
-            if (m.bay != bay) continue;
-            for (int[] c : m.cells()) if (c[0] == cx && c[1] == cy) return m;
+            Modules.Type t = m.type();
+            if (m.bay != bay || t == null) continue;
+            for (int[] c : t.turned(m.rot)) if (c[0] + m.x == cx && c[1] + m.y == cy) return m;
         }
         return null;
     }
 
     /** True when the two share an edge in the same bay. */
     public static boolean touching(Module a, Module b) {
+        return meet(a, b, false);
+    }
+
+    /**
+     * 1.13.3: the two are in the same bay and have cells next to each other: over an edge, or over a corner. Asked for every
+     * pair of modules each time the fleet's numbers are added up, so far apart ones are out at once and no cells are copied.
+     */
+    private static boolean meet(Module a, Module b, boolean corner) {
         if (a == b || a.bay != b.bay) return false;
-        int[][] bc = b.cells();
-        for (int[] p : a.cells()) {
+        Modules.Type s = a.type();
+        Modules.Type t = b.type();
+        if (s == null || t == null) return false;
+        int dx = a.x - b.x;
+        int dy = a.y - b.y;
+        if (dx > t.width(b.rot) || -dx > s.width(a.rot) || dy > t.height(b.rot) || -dy > s.height(a.rot)) return false;
+        int[][] bc = t.turned(b.rot);
+        for (int[] p : s.turned(a.rot)) {
             for (int[] q : bc) {
-                if (Math.abs(p[0] - q[0]) + Math.abs(p[1] - q[1]) == 1) return true;
+                int x = Math.abs(p[0] + dx - q[0]);
+                int y = Math.abs(p[1] + dy - q[1]);
+                if (corner ? x == 1 && y == 1 : x + y == 1) return true;
             }
         }
         return false;
@@ -83,14 +100,7 @@ public final class Grid {
 
     /** 1.1.0 (FZ-123, Symbiosis): the two are in the same bay and meet at a corner. */
     public static boolean corner(Module a, Module b) {
-        if (a == b || a.bay != b.bay) return false;
-        int[][] bc = b.cells();
-        for (int[] p : a.cells()) {
-            for (int[] q : bc) {
-                if (Math.abs(p[0] - q[0]) == 1 && Math.abs(p[1] - q[1]) == 1) return true;
-            }
-        }
-        return false;
+        return meet(a, b, true);
     }
 
     public static List<Module> neighbours(Frame f, Module m) {

@@ -210,10 +210,12 @@ final class GridView {
     /** Every module on the frame but {@code skip} (one being dragged), with its crew icons. */
     void drawModules(Canvas c, float alpha, Module skip) {
         drawShut(c, alpha);
+        boolean owned = fromzero.frames.Frames.owned().contains(frame);
+        Module auto = owned ? fromzero.research.Perks.autonomousIn(frame) : null;
         for (Module m : frame.modules()) {
             if (m == skip || m.type() == null || grid.bay(m.bay) == null) continue;
             drawModule(c, m.type(), m.rot, cellX(m.bay, m.x), cellY(m.bay, m.y), cw(m.bay), ch(m.bay), alpha, null);
-            drawCrew(c, m, alpha);
+            if (!owned || !fromzero.research.Perks.unmanned(frame, m, auto)) drawCrew(c, m, alpha);
             if (m.type().isFabricator()) drawWork(c, m, alpha);
             if (m.core != null) drawCore(c, m, alpha);
         }
@@ -323,8 +325,8 @@ final class GridView {
      */
     void drawCrew(Canvas c, Module m, float alpha) {
         Modules.Type t = m.type();
-        // 0.25.0 (FZ-101): an autonomous module shows no crew; Drone-assisted crews show the crew it needs.
-        if (t == null || t.crew <= 0 || fromzero.research.Perks.autonomous(m)) return;
+        // 0.25.0 (FZ-101): an autonomous module shows no crew (drawModules); Drone-assisted crews show the crew it needs.
+        if (t == null || t.crew <= 0) return;
         int crewShown = fromzero.research.Perks.crewNeeded(t);
         if (crewShown <= 0) return;
         int[][] cells = m.cells();

@@ -40,11 +40,16 @@ final class ModuleViews {
 
     /** {x, y, w, h} of the icon rows, laid out by {@link #crewPage}. */
     static float[] strip;
+    /** 1.13.3: the crew at work and the room aboard when the page was built; every change builds it again. */
+    private static int stripWorking;
+    private static int stripHousing;
 
     static void crewPage(FromZeroPage.Panel p, float top) {
         float x = 20f;
         float w = Math.min(760f, p.width() - 40f);
         Flotilla.Totals t = Crew.totals();
+        stripWorking = t.working;
+        stripHousing = t.housing;
         int unit = Settings.crewUnit();
         int embarked = Crew.embarked();
         int spare = Crew.spare();
@@ -127,10 +132,9 @@ final class ModuleViews {
     /** The icons, every frame: working crew, spare crew, then empty room. */
     static void drawStrip(Canvas c, float alpha) {
         if (strip == null) return;
-        Flotilla.Totals t = Crew.totals();
         int embarked = Crew.embarked();
-        int working = Math.min(embarked, t.working);
-        int slots = Math.max(embarked, t.housing);
+        int working = Math.min(embarked, stripWorking);
+        int slots = Math.max(embarked, stripHousing);
         int perRow = Math.max(1, (int) ((strip[2] - ICON) / STEP) + 1);
         SpriteAPI icon = GridView.crewIcon();
         // 0.7.0: idle crew and empty room are tinted on a light gray icon, so the yellow is a clear yellow.

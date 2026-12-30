@@ -269,7 +269,23 @@ public final class Modules {
 
         /** The cells turned {@code rot} times by 90 degrees clockwise, from the top left of the turned shape. */
         public int[][] cells(int rot) {
+            int[][] t = turned(rot);
+            int[][] out = new int[t.length][];
+            for (int i = 0; i < t.length; i++) out[i] = t[i].clone();
+            return out;
+        }
+
+        /** 1.13.3: the four turned shapes, worked out once. */
+        private final int[][][] turned = new int[4][][];
+
+        /** The same cells without a copy: only to read. */
+        int[][] turned(int rot) {
             int r = ((rot % 4) + 4) % 4;
+            if (turned[r] == null) turned[r] = turn(r);
+            return turned[r];
+        }
+
+        private int[][] turn(int r) {
             int[][] out = new int[shape.length][];
             for (int i = 0; i < shape.length; i++) {
                 int x = shape[i][0];

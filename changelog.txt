@@ -1,3 +1,7 @@
+Version 1.13.3 (2026-12-30)
+- The Fleet, Modules, Crew and Production pages do far less work, most of all with a big fleet. Adding up a full fleet of 28 frames takes about a tenth of the time it did.
+- Less work in the background while you fly. No numbers changed.
+
 Version 1.13.2 (2026-12-28)
 - If a research tier opens another way while you're still studying items for it, the study is cancelled and you get the items back. For example, if you destroy 3 Remnant capital ships while you study 3 Alpha Cores, you get the Alpha Cores back.
 

@@ -44,6 +44,8 @@ final class ProductionBoard {
     private static final float[] COL_W = {0f, 76f, 84f, 118f, 86f, 54f};
 
     private final FromZeroPage.Panel p;
+    /** 1.13.3: what the Nanoforges can do, once for each time the page is built. */
+    private Production.Offer offer;
 
     // Kept between visits.
     private static String search = "";
@@ -81,6 +83,7 @@ final class ProductionBoard {
         float height = p.height() - 60f;
         List<Item> all = Production.items();
         List<Module> forges = Production.forges();
+        offer = new Production.Offer();
         if (p.typingLine(SEARCH)) search = p.typedNow();
 
         buildFilters(all, top, height);
@@ -206,15 +209,15 @@ final class ProductionBoard {
             if (kind != null && !kind.equals(it.kind)) continue;
             if (kind != null && size >= 0 && it.sizeOrder != size && !ProdJob.WING.equals(kind)) continue;
             if (design != null && !design.equals(it.design)) continue;
-            if (buildable && !Production.anyBuilds(it)) continue;
+            if (buildable && !offer.builds(it)) continue;
             if (!s.isEmpty() && !it.name.toLowerCase().contains(s) && !it.design.toLowerCase().contains(s)) continue;
             out.add(it);
         }
         Map<String, Float> price = new java.util.HashMap<>();
         Map<String, Float> days = new java.util.HashMap<>();
         for (Item it : out) {
-            price.put(it.key(), Production.bestPrice(it));
-            days.put(it.key(), Production.bestDays(it));
+            price.put(it.key(), offer.price(it));
+            days.put(it.key(), offer.days(it));
         }
         Comparator<Item> c;
         switch (sortCol) {
@@ -266,7 +269,7 @@ final class ProductionBoard {
         for (int i = firstRow; i < items.size() && i < firstRow + rowsShown; i++) {
             Item it = items.get(i);
             float yy = ry + (i - firstRow) * ROW_H;
-            boolean can = Production.anyBuilds(it);
+            boolean can = offer.builds(it);
             p.toggle("pitem:" + it.key(), "", x, yy, w, ROW_H - 2f, it.key().equals(chosen));
             icon(it.sprite, x + 3f, yy + 1f, ROW_H - 4f, ROW_H - 4f);
             Color c = can ? Misc.getTextColor() : Misc.getGrayColor();
@@ -274,8 +277,8 @@ final class ProductionBoard {
             cell(it.size, Misc.getGrayColor(), cx[1], yy, cw[1] - 4f, Alignment.LMID);
             cell(it.type, Misc.getGrayColor(), cx[2], yy, cw[2] - 4f, Alignment.LMID);
             cell(it.design, Misc.getGrayColor(), cx[3], yy, cw[3] - 4f, Alignment.LMID);
-            cell(Misc.getDGSCredits(Production.bestPrice(it)), Misc.getHighlightColor(), cx[4], yy, cw[4] - 6f, Alignment.RMID);
-            float d = Production.bestDays(it);
+            cell(Misc.getDGSCredits(offer.price(it)), Misc.getHighlightColor(), cx[4], yy, cw[4] - 6f, Alignment.RMID);
+            float d = offer.days(it);
             cell(days(d), can ? Misc.getTextColor() : Misc.getGrayColor(), cx[5], yy, cw[5] - 6f, Alignment.RMID);
             p.tip(x, yy, w, ROW_H - 2f, itemTip(it));
         }
@@ -351,9 +354,9 @@ final class ProductionBoard {
         }
     }
 
-    private static String needsLine(Item it) {
+    private String needsLine(Item it) {
         String need = "Needs a Nanoforge (" + Production.smallestFor(it.cls) + ")" + (it.cls < 2 ? " or bigger." : " or (XL).");
-        return Production.anyBuilds(it) ? Canvas.green(need) : Canvas.red(need);
+        return offer.builds(it) ? Canvas.green(need) : Canvas.red(need);
     }
 
     // ---- Right: the order card ----
@@ -370,8 +373,8 @@ final class ProductionBoard {
         float lw = w - pic - 10f;
         p.text(it.size + " " + it.type.toLowerCase(), Misc.getTextColor(), lx, y, lw);
         p.text(it.design, Misc.getGrayColor(), lx, y + 20f, lw);
-        p.marked(Canvas.yellow(Misc.getDGSCredits(Production.bestPrice(it))) + " each", Misc.getTextColor(), lx, y + 40f, lw);
-        float d = Production.bestDays(it);
+        p.marked(Canvas.yellow(Misc.getDGSCredits(offer.price(it))) + " each", Misc.getTextColor(), lx, y + 40f, lw);
+        float d = offer.days(it);
         // 0.22.0 (the author: ""No nanoforge of yours builds it" Why the weird english? ... "You don't own a nanoforge
         // capable of building this"").
         com.fs.starfarer.api.ui.LabelAPI when = p.text(Float.isInfinite(d)
@@ -399,7 +402,7 @@ final class ProductionBoard {
         p.button("pqty:1", "+", x + 166f, y, 30f, 26f, qty < 99);
         p.button("pqty:5", "+5", x + 200f, y, 40f, 26f, qty < 99);
         y += 34f;
-        float total = Production.bestPrice(it) * qty;
+        float total = offer.price(it) * qty;
         p.button("padd", "Add " + qty + " to the queue", x, y, w, 30f, true);
         p.tip(x, y, w, 30f, "You pay for each one when a Nanoforge starts building it. That's " + Misc.getDGSCredits(total)
                 + " for " + qty + " at today's best price.", "If you don't own a nanoforge capable of building it, it waits in the queue.");

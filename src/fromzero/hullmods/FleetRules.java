@@ -218,7 +218,7 @@ public class FleetRules extends BaseHullMod implements HullModFleetEffect {
         salvage(fleet, totals == null ? 0f : totals.salvage);
         lastVisible = totals == null ? new ArrayList<>() : sensorProfile(members);
         if (totals != null && Settings.bubbleBurn()) {
-            bubble(fleet, members);
+            bubble(fleet, members, totals);
         } else {
             lastBurn = -1f;
             fleet.getStats().getFleetwideMaxBurnMod().unmodify(EXTRA_BURN);
@@ -357,7 +357,7 @@ public class FleetRules extends BaseHullMod implements HullModFleetEffect {
      * adds up (ships' burn + percent bonuses + flat bonuses) x multipliers, so Sustained Burn (+100%) doubles the base burn
      * only: base 6 and extra -1 is 6 x 2 - 1 = 11.
      */
-    private static void bubble(CampaignFleetAPI fleet, List<FleetMemberAPI> members) {
+    private static void bubble(CampaignFleetAPI fleet, List<FleetMemberAPI> members, Flotilla.Totals t) {
         Catalog c = Catalog.get();
         float slowest = Float.MAX_VALUE;
         String slowestName = null;
@@ -372,7 +372,6 @@ public class FleetRules extends BaseHullMod implements HullModFleetEffect {
             }
             ships.add(m);
         }
-        Flotilla.Totals t = Flotilla.totals(Frames.owned());
         // 0.24.0 (FZ-100, Phase holds): in hyperspace only the frames themselves weigh anything.
         float weight = t.weight;
         if (fromzero.research.Perks.phaseNow()) {

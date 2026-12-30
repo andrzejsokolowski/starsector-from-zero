@@ -1315,3 +1315,9 @@ burn out after 3 months of research", then "I dont want to make alpha cores over
 
 - FZ-147: `Research.dropPointless` (daily, and when the Research page opens) ends a study whose tier is already open (its feat, or a rule) and gives
   back what it took, whatever its progress. Cancelling by hand still gives nothing back after progress.
+
+1.13.3:
+
+- Speed only, no numbers changed: the totals, every module's effect and the 38 production items came out the same as in 1.13.2 on a fleet of 28 frames
+  and 544 modules. `Flotilla`'s totals find the modules once and reuse them, `Production.Offer` and the module views do the same for one drawing of a page.
+- `Perks.unmanned(f, m, auto)` takes the automation the caller already has: don't look it up again for each module.

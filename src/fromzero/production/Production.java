@@ -274,34 +274,61 @@ public final class Production {
         return rate(Workshop.frameOf(forge), forge, Frames.owned());
     }
 
-    /** True when one of your Nanoforges, crewed or not, builds this item. */
-    public static boolean anyBuilds(Item it) {
-        for (Module m : forges()) if (builds(m.type(), it.cls)) return true;
-        return false;
-    }
-
     /**
-     * The lowest price among your crewed Nanoforges that build it (one without crew takes no work); among all that build
-     * it when none has crew; its base value when none builds it.
+     * 1.13.3: what your Nanoforges can do for each class of item now, worked out once: the Production page asks for every
+     * item you know, and how fast a Nanoforge works takes the whole fleet to work out.
      */
-    public static float bestPrice(Item it) {
-        float best = Float.MAX_VALUE;
-        float any = Float.MAX_VALUE;
-        for (Module m : forges()) {
-            if (!builds(m.type(), it.cls)) continue;
-            float pr = price(it.value, m.type());
-            any = Math.min(any, pr);
-            if (rate(m) > 0f) best = Math.min(best, pr);
+    public static final class Offer {
+        private static final int CLASSES = 3;
+        private final boolean[] builds = new boolean[CLASSES];
+        /** The lowest costMult among all that build it, and among those with crew. */
+        private final float[] any = new float[CLASSES];
+        private final float[] crewed = new float[CLASSES];
+        private final float[] rate = new float[CLASSES];
+
+        public Offer() {
+            java.util.Arrays.fill(any, Float.MAX_VALUE);
+            java.util.Arrays.fill(crewed, Float.MAX_VALUE);
+            List<Frame> all = Frames.owned();
+            for (Frame f : all) {
+                for (Module m : f.modules()) {
+                    Modules.Type t = m.type();
+                    if (t == null || !t.nanoforge) continue;
+                    float r = rate(f, m, all);
+                    for (int c = 0; c < CLASSES; c++) {
+                        if (!Production.builds(t, c)) continue;
+                        builds[c] = true;
+                        any[c] = Math.min(any[c], t.costMult);
+                        if (r > 0f) crewed[c] = Math.min(crewed[c], t.costMult);
+                        rate[c] = Math.max(rate[c], r);
+                    }
+                }
+            }
         }
-        if (best < Float.MAX_VALUE) return best;
-        return any < Float.MAX_VALUE ? any : price(it.value, null);
+
+        /** True when one of your Nanoforges, crewed or not, builds this item. */
+        public boolean builds(Item it) {
+            return builds[it.cls];
+        }
+
+        /**
+         * The lowest price among your crewed Nanoforges that build it (one without crew takes no work); among all that
+         * build it when none has crew; its base value when none builds it.
+         */
+        public float price(Item it) {
+            float mult = crewed[it.cls] < Float.MAX_VALUE ? crewed[it.cls] : any[it.cls] < Float.MAX_VALUE ? any[it.cls] : 1f;
+            return Math.max(MIN_VALUE, it.value) * mult;
+        }
+
+        /** Days one unit takes at your fastest Nanoforge that builds it; infinite when none can. */
+        public float days(Item it) {
+            return rate[it.cls] <= 0f ? Float.POSITIVE_INFINITY : work(it.value) / rate[it.cls];
+        }
     }
 
-    /** Days one unit takes at your fastest Nanoforge that builds it; infinite when none can. */
-    public static float bestDays(Item it) {
-        float r = 0f;
-        for (Module m : forges()) if (builds(m.type(), it.cls)) r = Math.max(r, rate(m));
-        return r <= 0f ? Float.POSITIVE_INFINITY : work(it.value) / r;
+    /** {@link Offer#price} for one item. */
+    public static float bestPrice(Item it) {
+        return new Offer().price(it);
     }
 
     // ---- The queue ----

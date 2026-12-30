@@ -317,9 +317,16 @@ public final class Flotilla {
         Modules.Type t = m.type();
         if (t == null) return 0f;
         if (t.crew <= 0) return 1f;
+        return strength(f, m, fromzero.research.Perks.autonomousIn(f));
+    }
+
+    private static float strength(Frame f, Module m, Module auto) {
+        Modules.Type t = m.type();
+        if (t == null) return 0f;
+        if (t.crew <= 0) return 1f;
         // 0.25.0 (FZ-101): Autonomous decks (one module a frame needs nobody), Drone-assisted crews (one crew less).
         // 0.26.0 (FZ-104): next to a Swarm Nest nobody is needed.
-        if (fromzero.research.Perks.unmanned(f, m)) return 1f;
+        if (fromzero.research.Perks.unmanned(f, m, auto)) return 1f;
         int needed = fromzero.research.Perks.crewNeeded(t);
         // 1.10.0 (FZ-140): a rule can leave it with no crew to need.
         if (needed <= 0) return 1f;
@@ -431,15 +438,23 @@ public final class Flotilla {
     }
 
     public static float bonus(Frame f, Module m, List<Frame> all) {
+        return bonus(synergies(f, m, all));
+    }
+
+    private static float bonus(List<Modules.Synergy> found) {
         float b = 0f;
-        for (Modules.Synergy y : synergies(f, m, all)) b += share(y);
+        for (Modules.Synergy y : found) b += share(y);
         return b;
     }
 
     /** 0.7.0: what the synergies add to the amount (such as 1 more embarked crew housed). */
     public static float flat(Frame f, Module m, List<Frame> all) {
+        return flat(synergies(f, m, all));
+    }
+
+    private static float flat(List<Modules.Synergy> found) {
         float b = 0f;
-        for (Modules.Synergy y : synergies(f, m, all)) b += plus(y);
+        for (Modules.Synergy y : found) b += plus(y);
         return b;
     }
 
@@ -449,10 +464,14 @@ public final class Flotilla {
      * captain, fittings and decisions, research, the months it has grown and the foreman who built it.
      */
     public static float bonuses(Frame f, Module m, List<Frame> all) {
+        return bonusesWith(f, m, f == null ? null : synergies(f, m, all));
+    }
+
+    private static float bonusesWith(Frame f, Module m, List<Modules.Synergy> found) {
         float b = (f == null ? 0f : specBonus(f, m) + traitBonus(f, m))
                 // 0.10.0: research's "every module" nodes. 0.24.0 (FZ-100): what the module gained on its frame.
                 + fromzero.research.Research.bonus("modules") + fromzero.research.Perks.grown(m) + m.amountShare;
-        if (f != null) b += bonus(f, m, all);
+        if (found != null) b += bonus(found);
         // Research makes a Module Fab faster.
         if (m.type().isFabricator()) return b + fromzero.research.Research.bonus("fabricate");
         // 0.27.0: Two shifts and Production lines (FZ-110).
@@ -471,15 +490,27 @@ public final class Flotilla {
     public static float effect(Frame f, Module m, List<Frame> all) {
         Modules.Type t = m.type();
         if (t == null) return 0f;
-        float base = t.amount * lift(bonuses(f, m, all)) + flat(f, m, all);
+        return effect(f, m, all, t.crew <= 0 ? null : fromzero.research.Perks.autonomousIn(f),
+                Modules.get().produces(t) ? fromzero.research.Perks.fractal(all) : null);
+    }
+
+    /**
+     * 1.13.3: the same with the frame's module that needs nobody ({@code auto}) and the fleet's doubled one ({@code fractal})
+     * already known, so {@link #totals} looks for them once and not for every module.
+     */
+    private static float effect(Frame f, Module m, List<Frame> all, Module auto, Module fractal) {
+        Modules.Type t = m.type();
+        if (t == null) return 0f;
+        List<Modules.Synergy> found = synergies(f, m, all);
+        float base = t.amount * lift(bonusesWith(f, m, found)) + flat(found);
         // 0.27.0: Fractal works (0.27.2: the fleet's biggest production module).
-        if (Modules.get().produces(t) && fromzero.research.Perks.fractal(all) == m) base *= 2f;
+        if (fractal == m) base *= 2f;
         // 0.17.0 (FZ-80): an AI core in a storage module: its flat amount, then its multiplier.
         Modules.Core c = Modules.get().effectiveCore(Rares.core(f, m));
         if (c != null && c.storage > 0f && Modules.get().isStorage(t)) base = (base + c.storageFlat) * c.storage;
         // 0.26.0 (FZ-104): the Fractal Mirror.
         if (Rares.mirrored(f, m)) base *= 2f;
-        return Math.max(0f, base * strength(f, m));
+        return Math.max(0f, base * strength(f, m, auto));
     }
 
     /**
@@ -509,7 +540,9 @@ public final class Flotilla {
 
     public static Totals totals(List<Frame> frames) {
         Totals t = new Totals();
+        Module fractal = fromzero.research.Perks.fractal(frames);
         for (Frame f : frames) {
+            Module auto = fromzero.research.Perks.autonomousIn(f);
             // 1.11.0 (FZ-142): and its captain's Charisma.
             t.housing += frameHousing(f) + fromzero.captains.Captains.housing(f);
             t.weight += weight(f);
@@ -524,10 +557,10 @@ public final class Flotilla {
                 Modules.Type type = m.type();
                 if (type == null) continue;
                 t.working += m.assigned;
-                t.needed += fromzero.research.Perks.unmanned(f, m) ? 0
+                t.needed += fromzero.research.Perks.unmanned(f, m, auto) ? 0
                         : Math.max(0, fromzero.research.Perks.crewNeeded(type));
                 Modules.Family fam = Modules.get().family(type.family);
-                float e = effect(f, m, frames);
+                float e = effect(f, m, frames, auto, fractal);
                 if (fam == null) continue;
                 if (Modules.CARGO.equals(fam.effect)) {
                     t.cargo += e;

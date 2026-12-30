@@ -110,8 +110,8 @@ public final class VokResearch {
         for (ResearchOption o : m.getResearchRepoOfFaction()) {
             if (o.isResearched() || o.havePaidForResearch || offered.contains(o)) continue;
             if (o.ReqItemsToResearchFirst == null || o.ReqItemsToResearchFirst.isEmpty()) continue;
-            // A Research Facility's storage pays first.
-            if (m.haveMetReqForItems(o.Id) || !inCargo(o)) continue;
+            // A Research Facility's storage pays first. The cargo is asked first: it is one look, the storages are many.
+            if (!inCargo(o) || m.haveMetReqForItems(o.Id)) continue;
             o.havePaidForResearch = true;
             offered.add(o);
         }
