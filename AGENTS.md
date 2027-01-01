@@ -1336,7 +1336,8 @@ burn out after 3 months of research", then "I dont want to make alpha cores over
 - FZ-153: frames.json `frameLimit` 3, h_cap0 in Low tech adds one, 8 at most. Four projects (`captain` effects) only work on frames with a captain.
 - FZ-155: Core cooling I, II, III: lab cores last 180 days, 360 days, for good (`Cores.labCoreDays`, `Cores.last`).
 - FZ-149: colony items make 50% more (Corrupted Nanoforge 20%), the author's numbers. Example fleets, credits a month: -2,251, -638, 34,479 and the late one
-  133,579 without captains, about 172,000 to 200,000 with eight of them. That is above his "~100k at most": ask him before changing either side.
+  133,579 without captains, about 172,000 to 200,000 with eight of them. That is above his old "~100k at most", and he chose to keep it (2027-01-01, "Keep the income"): these
+  numbers are the new limit. Measure again after any change to production, and ask him before going past them.
 - A list that grows needs a look in the test game at its full length: the fittings list with 12 entries and the longest captain's text both ran out of their
   boxes. Fittings scroll (`UpgradeBoard.scroll`); captain cards are `CARD_H` high, room for five lines.
 - Speed: `Frame.grade` works out only the grade asked for, unless Old Ione has commanded the frame for a year.
