@@ -1,4 +1,4 @@
-"""Foreman portraits (0.6.0, FZ-54): Gemini pictures to 256x256 PNGs in graphics/from_zero/portraits.
+"""Captain portraits (0.6.0, FZ-54): Gemini pictures to 256x256 PNGs in graphics/from_zero/portraits.
 
 python tools/make_portraits.py <folder with fw_*.png from Gemini>
 

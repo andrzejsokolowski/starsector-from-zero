@@ -65,15 +65,23 @@ public final class Research {
      * Stealth +4 up to tier II). Read live, so frames already owned get them too.
      */
     public static int gradeSteps(fromzero.frames.Catalog.Model m, String property) {
+        return gradeSteps(m, property, false);
+    }
+
+    /** 1.14.0 (FZ-153): the steps only frames with a captain get. */
+    public static int captainSteps(fromzero.frames.Catalog.Model m, String property) {
+        return gradeSteps(m, property, true);
+    }
+
+    private static int gradeSteps(fromzero.frames.Catalog.Model m, String property, boolean captain) {
         if (m == null) return 0;
         List<String> d = done();
         if (d.isEmpty()) return 0;
         int steps = 0;
-        for (String id : d) {
-            ResearchDefs.Node n = ResearchDefs.get().node(id);
-            if (n == null) continue;
+        for (ResearchDefs.Node n : ResearchDefs.get().gradeNodes()) {
+            if (!d.contains(n.id)) continue;
             for (ResearchDefs.Effect e : n.effects) {
-                if (property.equals(e.grade) && m.tier <= e.maxTier) steps += e.steps;
+                if (property.equals(e.grade) && e.captain == captain && m.tier <= e.maxTier) steps += e.steps;
             }
         }
         return steps;
@@ -162,7 +170,22 @@ public final class Research {
                 sum += own + Flotilla.coreResearch(f, m, own);
             }
         }
-        return sum;
+        // 1.14.0 (FZ-150): Ilse Moravec's Radar Arrays.
+        return sum + radarPerDay(frames);
+    }
+
+    /** 1.14.0 (FZ-150): the research a day Ilse Moravec gets out of the Radar Arrays; 0 without her. */
+    public static float radarPerDay(List<fromzero.frames.Frame> frames) {
+        if (!fromzero.captains.Captains.fleetWide(fromzero.captains.Captains.MORAVEC)) return 0f;
+        float range = 0f;
+        for (fromzero.frames.Frame f : frames) {
+            for (fromzero.flotilla.Module m : f.modules()) {
+                fromzero.flotilla.Modules.Family fam = m.type() == null ? null
+                        : fromzero.flotilla.Modules.get().family(m.type().family);
+                if (fam != null && fromzero.flotilla.Modules.SENSOR.equals(fam.effect)) range += Flotilla.effect(f, m, frames);
+            }
+        }
+        return fromzero.captains.Captains.radarResearch(range);
     }
 
     /** 1.4.0 (FZ-126): what one lab makes a day without its AI core, every other bonus counted. */
@@ -306,6 +329,9 @@ public final class Research {
             name = e.grade;
         }
         int n = Math.abs(e.steps);
+        if (e.captain) {
+            return "Frames with a captain: " + name + (e.steps > 0 ? " +" : " -") + n + (n == 1 ? " grade." : " grades.");
+        }
         return tiers + " frames: " + name + (e.steps > 0 ? " +" : " -") + n + (n == 1 ? " grade" : " grades")
                 + ", also the ones you own.";
     }

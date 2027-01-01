@@ -73,7 +73,9 @@ public final class Crew {
     public static float monthlySalary() {
         // 0.10.0: research's Crew rotation.
         return embarked() * Settings.crewUnit() * crewSalary() * Modules.get().salaryShare
-                * Math.max(0f, 1f + fromzero.research.Research.bonus("crewPay"));
+                * Math.max(0f, 1f + fromzero.research.Research.bonus("crewPay"))
+                // 1.14.0 (FZ-150): Hollis Brandt.
+                * fromzero.captains.Captains.pay();
     }
 
     /**

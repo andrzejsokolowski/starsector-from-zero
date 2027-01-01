@@ -22,8 +22,6 @@ public class Job {
     public String property;
     /** The colony that builds it (orders). */
     public String marketId;
-    /** 0.6.0 (FZ-54): the hired foreman who builds it, or null for the colony's own yard. */
-    public String foreman;
     /** 0.27.0 (FZ-111): the frame (id) the new one takes the place of when it is ready, or null. */
     public String replaces;
     public int days;

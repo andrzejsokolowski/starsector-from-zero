@@ -1,36 +1,33 @@
 package fromzero.captains;
 
-import java.util.ArrayList;
-import java.util.List;
-
 import com.fs.starfarer.api.characters.PersonAPI;
 
-/** 0.11.0 (FZ-28): a frame captain, for hire or hired. In the save: keep field names. */
+/**
+ * 1.14.0 (FZ-150): one frame captain in this game, hired or waiting on their home market. In the save: keep field names.
+ */
 public class Captain {
 
+    /** Their id in captains.json. */
     public String id;
+    /** The person in the comm directory; null once hired without one (the console command, New Game Plus). */
     public PersonAPI person;
-    /** Grade indexes into captains.json grades (0 is F). */
-    public int piloting;
-    public int operations;
-    public int charisma;
-    public List<String> traits;
+    public String marketId;
+    public boolean hired;
     /** The frame they command, or null. */
     public String frameId;
+    /** Days in a row they have commanded {@link #daysOn}. */
+    public int days;
+    public String daysOn;
+    /** Lucky Fen: this month's coin, 1 or -1; 0 before the first one. */
+    public int coin;
 
-    public List<String> traits() {
-        if (traits == null) traits = new ArrayList<>();
-        return traits;
-    }
-
-    public int skill(String id) {
-        if (CaptainDefs.PILOTING.equals(id)) return piloting;
-        if (CaptainDefs.OPERATIONS.equals(id)) return operations;
-        if (CaptainDefs.CHARISMA.equals(id)) return charisma;
-        return 0;
+    /** Null for one of a mod that is off now. */
+    public CaptainDefs.Def def() {
+        return CaptainDefs.get().def(id);
     }
 
     public String name() {
-        return person == null || person.getName() == null ? "Captain" : person.getNameString();
+        CaptainDefs.Def d = def();
+        return d == null ? "Captain" : d.name();
     }
 }

@@ -49,7 +49,9 @@ public final class ResearchDefs {
             // works; Colony item sockets.
             "works", "worksUses", "worksLines", "worksLevel", "worksCrew", "worksTwice", "colonyItems",
             // 1.1.0 (FZ-123): Handshake protocol and Symbiosis (share more from good synergies; over corners too).
-            "synergies", "corners"));
+            "synergies", "corners",
+            // 1.14.0 (FZ-155): days more an AI core lasts in a lab, and forever.
+            "labCoreDays", "labCoresLast"));
 
     /** One way to open a ring: study an item (used up) or a weapon with a tag. */
     public static final class Study {
@@ -115,6 +117,8 @@ public final class ResearchDefs {
         public String grade;
         public int steps;
         public int maxTier;
+        /** 1.14.0 (FZ-153): the grade only on frames with a captain. */
+        public boolean captain;
     }
 
     /** The frame properties a research effect may shift (frames.json properties). */
@@ -187,6 +191,18 @@ public final class ResearchDefs {
     public Branch branch(String id) {
         for (Branch b : branches) if (b.id.equals(id)) return b;
         return null;
+    }
+
+    private List<Node> gradeNodes;
+
+    /** The few nodes that change a frame's grades: looked at for every grade of every frame. */
+    public List<Node> gradeNodes() {
+        if (gradeNodes == null) {
+            List<Node> out = new ArrayList<>();
+            for (Node n : nodes.values()) for (Effect e : n.effects) if (e.grade != null && !out.contains(n)) out.add(n);
+            gradeNodes = out;
+        }
+        return gradeNodes;
     }
 
     public Node node(String id) {
@@ -332,6 +348,7 @@ public final class ResearchDefs {
                     if (!GRADES.contains(ef.grade)) throw new JSONException(where + ": no frame property " + ef.grade);
                     ef.steps = e.getInt("steps");
                     ef.maxTier = e.getInt("maxTier");
+                    ef.captain = e.optBoolean("captain", false);
                     if (ef.steps == 0) throw new JSONException(where + ": grade " + ef.grade + " needs steps");
                     if (ef.maxTier < 1) throw new JSONException(where + ": grade " + ef.grade + " needs maxTier 1 or more");
                 }

@@ -50,8 +50,8 @@ public final class Settings {
     }
 
     /**
-     * 0.21.0 (FZ-96): frames, modules, crew, stores, captains, research, production, foremen, merchants, yards, the drive
-     * bubble and the fleet rules. Off: civilian ships and logistics hull mods work as in the base game.
+     * 0.21.0 (FZ-96): frames, modules, crew, stores, captains, research, production, merchants, yards and the
+     * fleet rules. Off: civilian ships and logistics hull mods work as in the base game.
      */
     public static boolean logisticsHalf() {
         return logisticsHalf;

@@ -27,7 +27,7 @@ import fromzero.req.Requirements;
 /**
  * 0.13.0: what a frame carries besides its modules. Fittings (FZ-46, fittings.json) are upgrades outside the grid named
  * and pictured after the base game hull mods, fitted while docked. Decisions (FZ-64, decisions.json) are trades the
- * frame's captain holds, as many as their Charisma allows. Both change the frame's numbers through one kind of
+ * frame's captain holds: one, and one more with Officer school (1.14.0, FZ-150). Both change the frame's numbers through one kind of
  * {@link Effect}. The first part is plain math (it reads only the frame's captain), so the runtime check can run it.
  */
 public final class Upgrades {
@@ -66,6 +66,17 @@ public final class Upgrades {
         public boolean shielded;
         /** 0.18.1 (FZ-35): the fleet's ships can fit and remove the hull mods that need a dock, anywhere. */
         public boolean dock;
+        /** 1.14.0 (FZ-152): cargo space, as a share of the frame tier's weight. */
+        public float cargo;
+        /** Embarked crew it makes room for and sensor range it adds, for each tier of the frame. */
+        public int housing;
+        public float sensors;
+        /** The share less CR the fleet's ships lose to coronas and the like; the shares of several frames are added up. */
+        public float solar;
+        /** The frame can have two specializations at once. */
+        public boolean twoSpecs;
+        /** A share on the frame's Module Fabs, labs and production modules. */
+        public float fast;
     }
 
     public static final class Fitting {
@@ -91,8 +102,6 @@ public final class Upgrades {
     public int[] fittingSlots = {1};
     public float costGrowth = 1f;
     public float removeRefund;
-    /** Decisions by the captain's Charisma grade index. */
-    public int[] decisionSlots = {0};
     public float lockDays;
 
     private static Upgrades current;
@@ -128,7 +137,6 @@ public final class Upgrades {
             f.effect = effect(o.getJSONObject("effect"), families, where);
             u.fittings.put(f.id, f);
         }
-        u.decisionSlots = ints(decisions.getJSONArray("slots"), "decisions.json slots");
         u.lockDays = (float) decisions.optDouble("lockDays", 0.0);
         JSONArray da = decisions.getJSONArray("decisions");
         for (int i = 0; i < da.length(); i++) {
@@ -182,8 +190,15 @@ public final class Upgrades {
         e.fuel = (float) o.optDouble("fuel", 0.0);
         e.shielded = o.optBoolean("shielded", false);
         e.dock = o.optBoolean("dock", false);
+        e.cargo = (float) o.optDouble("cargo", 0.0);
+        e.housing = o.optInt("housing", 0);
+        e.sensors = (float) o.optDouble("sensors", 0.0);
+        e.solar = (float) o.optDouble("solar", 0.0);
+        e.twoSpecs = o.optBoolean("twoSpecializations", false);
+        e.fast = (float) o.optDouble("fast", 0.0);
         if (e.stats.isEmpty() && e.families.isEmpty() && e.goods.isEmpty() && e.modules == 0f && e.worked == 0f
-                && e.stability == 0f && e.fuel == 0f && !e.shielded && !e.dock) {
+                && e.stability == 0f && e.fuel == 0f && !e.shielded && !e.dock && e.cargo == 0f && e.housing == 0
+                && e.sensors == 0f && e.solar == 0f && !e.twoSpecs && e.fast == 0f) {
             throw new JSONException(where + ": its effect does nothing");
         }
         return e;
@@ -191,25 +206,20 @@ public final class Upgrades {
 
     // ---- On a frame (plain math) ----
 
-    /** Fitting slots for the frame's tier. */
+    /** Fitting slots for the frame's tier, and one more with Scrapjaw Nyx (1.14.0). */
     public int fittingSlots(Frame f) {
         Catalog.Model m = f.model();
         int tier = m == null ? 1 : m.tier;
-        return fittingSlots[Math.max(0, Math.min(fittingSlots.length - 1, tier - 1))];
+        return fittingSlots[Math.max(0, Math.min(fittingSlots.length - 1, tier - 1))] + Captains.fittingSlots();
     }
 
-    /** Decisions a captain with this Charisma grade holds. */
-    public int decisionSlots(int charisma) {
-        return decisionSlots[Math.max(0, Math.min(decisionSlots.length - 1, charisma))];
-    }
-
-    /** Decisions the frame's captain holds; 0 with no captain. */
+    /** Decisions the frame's captain holds: one, and one more with Officer school; 0 with no captain. */
     public int decisionSlots(Frame f) {
-        Captain c = Captains.of(f);
-        return c == null ? 0 : decisionSlots(c.charisma);
+        if (Captains.of(f) == null) return 0;
+        return fromzero.research.Perks.on("officerSchool") ? 2 : 1;
     }
 
-    /** The frame's fittings this version knows. */
+    /** The frame's fittings this version knows, those without a slot now too. */
     public List<Fitting> fittingsOn(Frame f) {
         List<Fitting> out = new ArrayList<>();
         for (String id : f.fittings()) {
@@ -217,6 +227,12 @@ public final class Upgrades {
             if (ft != null) out.add(ft);
         }
         return out;
+    }
+
+    /** The fittings that work now: the first as many as the frame has slots. */
+    public List<Fitting> activeFittings(Frame f) {
+        List<Fitting> all = fittingsOn(f);
+        return all.isEmpty() ? all : new ArrayList<>(all.subList(0, Math.min(all.size(), fittingSlots(f))));
     }
 
     /** The frame's decisions this version knows, in the order taken. */
@@ -229,7 +245,7 @@ public final class Upgrades {
         return out;
     }
 
-    /** The decisions that work now: the first as many as the captain's Charisma holds. */
+    /** The decisions that work now: the first as many as the captain holds. */
     public List<Decision> activeDecisions(Frame f) {
         List<Decision> all = decisionsOn(f);
         int n = Math.min(all.size(), decisionSlots(f));
@@ -238,7 +254,7 @@ public final class Upgrades {
 
     private List<Effect> effects(Frame f) {
         List<Effect> out = new ArrayList<>();
-        for (Fitting ft : fittingsOn(f)) out.add(ft.effect);
+        for (Fitting ft : activeFittings(f)) out.add(ft.effect);
         for (Decision d : activeDecisions(f)) out.add(d.effect);
         return out;
     }
@@ -261,6 +277,7 @@ public final class Upgrades {
         for (Effect e : effects(f)) {
             b += e.modules;
             if (t.crew > 0) b += e.worked;
+            if (e.fast != 0f && Captains.works(t)) b += e.fast;
             Float v = e.families.get(t.family);
             if (v != null) b += v;
         }
@@ -275,6 +292,42 @@ public final class Upgrades {
         float s = 0f;
         for (Effect e : effects(f)) s += e.fuel;
         return s * tier.weight;
+    }
+
+    /** 1.14.0 (FZ-152): cargo space the frame's fittings add, from its tier's weight. */
+    public float cargoSpace(Frame f) {
+        Catalog.Model m = f.model();
+        Catalog.Tier tier = m == null ? null : Catalog.get().tier(m.tier);
+        if (tier == null) return 0f;
+        float s = 0f;
+        for (Effect e : effects(f)) s += e.cargo;
+        return Math.round(s * tier.weight);
+    }
+
+    /** Embarked crew the frame's fittings make room for. */
+    public int housing(Frame f) {
+        int s = 0;
+        for (Effect e : effects(f)) s += e.housing;
+        return f.model() == null ? 0 : s * f.model().tier;
+    }
+
+    /** Sensor range the frame's fittings add. */
+    public float sensors(Frame f) {
+        float s = 0f;
+        for (Effect e : effects(f)) s += e.sensors;
+        return f.model() == null ? 0f : s * f.model().tier;
+    }
+
+    /** What the CR the fleet's ships lose to coronas and the like is multiplied by: 30% off for each frame is 0 at four. */
+    public float solar(List<Frame> frames) {
+        float s = 0f;
+        for (Frame f : frames) for (Effect e : effects(f)) s += e.solar;
+        return Math.max(0f, 1f - s);
+    }
+
+    public boolean twoSpecializations(Frame f) {
+        for (Effect e : effects(f)) if (e.twoSpecs) return true;
+        return false;
     }
 
     public boolean shielded(Frame f) {
@@ -336,6 +389,24 @@ public final class Upgrades {
             Catalog.Tier tier = Catalog.get().tier(m == null ? 1 : m.tier);
             float amount = tier == null ? 0f : e.fuel * tier.weight;
             out.add(new Line((amount > 0f ? "+" : "") + fromzero.req.Requirement.num(amount) + " fuel space", amount > 0f));
+        }
+        int tierNo = f == null || f.model() == null ? 1 : f.model().tier;
+        if (e.cargo != 0f) {
+            Catalog.Tier tier = Catalog.get().tier(tierNo);
+            float amount = tier == null ? 0f : Math.round(e.cargo * tier.weight);
+            out.add(new Line("+" + fromzero.req.Requirement.num(amount) + " cargo space", true));
+        }
+        if (e.housing != 0) out.add(new Line("Room for " + e.housing * tierNo + " more embarked crew", true));
+        if (e.sensors != 0f) {
+            out.add(new Line("+" + fromzero.req.Requirement.num(e.sensors * tierNo) + " sensor range for your fleet", true));
+        }
+        if (e.solar != 0f) {
+            out.add(new Line("Your ships lose " + Math.round(e.solar * 100f) + "% less CR in solar coronas and hyperspace storms", true));
+            out.add(new Line("Adds up with other frames", true));
+        }
+        if (e.twoSpecs) out.add(new Line("This frame can have 2 specialization bonuses at once", true));
+        if (e.fast != 0f) {
+            out.add(new Line("Module Fabs, labs and production modules on this frame " + pct(e.fast), e.fast > 0f));
         }
         // A fixed order: the file's order is not kept when it is read.
         for (String stat : STAT_ORDER) {
@@ -453,12 +524,9 @@ public final class Upgrades {
         Captain c = Captains.of(f);
         if (c == null) return "This frame needs a captain to make decisions.";
         if (f.decisions().contains(d.id)) return "This decision is already active.";
-        int slots = u.decisionSlots(c.charisma);
+        int slots = u.decisionSlots(f);
         if (u.decisionsOn(f).size() >= slots) {
-            String letter = Captains.letter(c, fromzero.captains.CaptainDefs.CHARISMA);
-            return slots == 0 ? "This frame's captain has too little Charisma (" + letter + ") to make decisions."
-                    : "With " + letter + " in Charisma, this frame's captain can only make " + (slots == 1 ? "one decision."
-                    : slots + " decisions.");
+            return "A captain can only make " + (slots == 1 ? "one decision." : slots + " decisions.");
         }
         return null;
     }

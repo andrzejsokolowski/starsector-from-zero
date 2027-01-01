@@ -1321,3 +1321,22 @@ burn out after 3 months of research", then "I dont want to make alpha cores over
 - Speed only, no numbers changed: the totals, every module's effect and the 38 production items came out the same as in 1.13.2 on a fleet of 28 frames
   and 544 modules. `Flotilla`'s totals find the modules once and reuse them, `Production.Offer` and the module views do the same for one drawing of a page.
 - `Perks.unmanned(f, m, auto)` takes the automation the caller already has: don't look it up again for each module.
+
+1.14.0:
+
+- FZ-150, the author: "I want to get rid of captains. I want to convert foremen into captains." 13 captains, each on one world, hired once in the comm
+  directory there; no random captains, skills, grades, pay or Foremen page. Everything above about foremen, Piloting, Operations, Charisma, headhunters and
+  captain traits is history. Colonies build frames alone.
+- Every captain has a "Piloted Frame effect" (only the frame they command) and a "Fleet-wide effect" (every frame, while they command any). These two names are
+  the author's. Texts, prices and numbers: captains.json; the rules: `captains/Captains.java`, one method for each thing an effect touches. RuntimeCheck compares
+  the numbers in the texts with `numbers`. Another captain needs a constant, its methods and a portrait, not a new kind of data.
+- A captain's message goes through `Captains.say`: the game runs campaign messages through String.format, so a bare % in one breaks it.
+- FZ-152: fittings sit next to the captain's portrait, one a frame, two with Scrapjaw Nyx. Dual-Purpose Decks give `Flotilla.specializations` a second set
+  bonus: read that list, not only the first. Solar Shielding is added up over the frames (30% each) on every ship's `CORONA_EFFECT_MULT`.
+- FZ-153: frames.json `frameLimit` 3, h_cap0 in Low tech adds one, 8 at most. Four projects (`captain` effects) only work on frames with a captain.
+- FZ-155: Core cooling I, II, III: lab cores last 180 days, 360 days, for good (`Cores.labCoreDays`, `Cores.last`).
+- FZ-149: colony items make 50% more (Corrupted Nanoforge 20%), the author's numbers. Example fleets, credits a month: -2,251, -638, 34,479 and the late one
+  133,579 without captains, about 172,000 to 200,000 with eight of them. That is above his "~100k at most": ask him before changing either side.
+- A list that grows needs a look in the test game at its full length: the fittings list with 12 entries and the longest captain's text both ran out of their
+  boxes. Fittings scroll (`UpgradeBoard.scroll`); captain cards are `CARD_H` high, room for five lines.
+- Speed: `Frame.grade` works out only the grade asked for, unless Old Ione has commanded the frame for a year.

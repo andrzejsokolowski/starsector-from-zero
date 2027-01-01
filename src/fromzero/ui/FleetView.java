@@ -188,7 +188,9 @@ final class FleetView {
             com.fs.starfarer.api.ui.LabelAPI l = p.text(now, q.isEmpty() ? Misc.getGrayColor() : Misc.getTextColor(),
                     x, y + 2f, w);
             y += Math.max(20f, l.autoSizeToWidth(w).getHeight()) + 2f;
-            p.tip(x, sy, w, y - sy, "How many research points your labs earn each day, and what they're researching now.");
+            float radar = fromzero.research.Research.radarPerDay(Frames.owned());
+            p.tip(x, sy, w, y - sy, "How many research points you earn each day, and what you're researching now."
+                    + (radar > 0f ? " Your Radar Arrays earn " + FrameCard.one(radar) + " of them." : ""));
         }
 
         // The frames, over the whole rest of the page (1.8.0, FZ-135: no drive bubble upgrade on the right anymore).
@@ -242,6 +244,20 @@ final class FleetView {
                 }
                 if (shown++ < 14) out.add("    " + f.name + ", " + t.name + ": +" + FrameCard.num(e) + bonus);
                 else more++;
+            }
+            // 1.14.0 (FZ-150, FZ-152): cargo space from fittings and Petra Solvang.
+            if (fromzero.flotilla.Modules.CARGO.equals(effect)) {
+                float fit = fromzero.flotilla.Upgrades.get().cargoSpace(f);
+                float cap = fromzero.captains.Captains.cargo(f);
+                if (fit > 0f) {
+                    if (shown++ < 14) out.add("    " + f.name + ", fittings: +" + FrameCard.num(fit));
+                    else more++;
+                }
+                if (cap > 0f) {
+                    if (shown++ < 14) out.add("    " + f.name + ", " + fromzero.captains.CaptainDefs.get()
+                            .def(fromzero.captains.Captains.SOLVANG).name() + ": +" + FrameCard.num(cap));
+                    else more++;
+                }
             }
             if (fromzero.flotilla.Modules.FUEL.equals(effect)) {
                 float fs = fromzero.flotilla.Upgrades.get().fuelSpace(f);

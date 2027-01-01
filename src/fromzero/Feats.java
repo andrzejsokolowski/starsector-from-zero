@@ -171,6 +171,9 @@ public final class Feats {
                 if (battle != null && battle.isPlayerInvolved() && primaryWinner != null
                         && battle.isOnPlayerSide(primaryWinner)) {
                     add(BATTLES, 1);
+                    // 1.14.0 (FZ-150): Varro's crews. 0 stands for never.
+                    long now = com.fs.starfarer.api.Global.getSector().getClock().getTimestamp();
+                    State.get().setWonAt(now == 0L ? 1L : now);
                 }
             } catch (RuntimeException e) {
                 LOG.error("From Zero: could not count a won battle", e);

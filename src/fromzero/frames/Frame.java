@@ -83,14 +83,39 @@ public class Frame {
 
     /** The grade index (0 F to 7 S+) of a property: the model's, the traits' shifts and the steps. */
     public int grade(String property) {
-        // 0.11.0 (FZ-28): their captain's traits shift it too.
-        int shift = fromzero.captains.Captains.gradeShift(this, property);
+        // The other grades only matter to Old Ione's years.
+        if (fromzero.captains.Captains.years(this) <= 0) return base(property);
+        int[] all = allGrades();
+        int i = 0;
+        for (String p : Catalog.get().properties.keySet()) {
+            if (p.equals(property)) return all[i];
+            i++;
+        }
+        return base(property);
+    }
+
+    /** 1.14.0 (FZ-150): every grade as it counts now, in the catalog's order: Old Ione raises the worst one each year. */
+    public int[] allGrades() {
+        int[] out = new int[Catalog.get().properties.size()];
+        int i = 0;
+        for (String p : Catalog.get().properties.keySet()) out[i++] = base(p);
+        int years = fromzero.captains.Captains.years(this);
+        return years <= 0 ? out : fromzero.captains.Captains.aged(out, years);
+    }
+
+    /** A grade without the years of Old Ione. */
+    private int base(String property) {
+        Map<String, Integer> s = steps();
+        // 1.14.0 (FZ-153): research that needs a captain on the frame.
+        int shift = fromzero.captains.Captains.of(this) == null ? 0
+                : fromzero.research.Research.captainSteps(model(), property);
+        if (shift != 0) {
+            s = new HashMap<>(s);
+            s.merge(property, shift, Integer::sum);
+        }
+        int g = grade(model(), fromzero.captains.Captains.traits(this), s, property);
         // 0.26.0 (FZ-105): a derelict's damage comes off the grade the frame would show, so it always counts in full.
-        int lost = damaged() ? damage.getOrDefault(property, 0) : 0;
-        if (shift == 0) return Math.max(0, grade(model(), traits(), steps(), property) - lost);
-        Map<String, Integer> s = new HashMap<>(steps());
-        s.merge(property, shift, Integer::sum);
-        return Math.max(0, grade(model(), traits(), s, property) - lost);
+        return Math.max(0, g - (damaged() ? damage.getOrDefault(property, 0) : 0));
     }
 
     public static int grade(Catalog.Model m, List<String> traits, Map<String, Integer> steps, String property) {

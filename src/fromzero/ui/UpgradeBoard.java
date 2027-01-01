@@ -8,7 +8,6 @@ import com.fs.starfarer.api.Global;
 import com.fs.starfarer.api.util.Misc;
 
 import fromzero.captains.Captain;
-import fromzero.captains.CaptainDefs;
 import fromzero.captains.Captains;
 import fromzero.flotilla.Upgrades;
 import fromzero.frames.Frame;
@@ -26,12 +25,17 @@ final class UpgradeBoard {
     private static final float ROW = 30f;
     private static final float SIDE = 74f;
     private static final float ICON = 48f;
+    /** A fitting's card: the icon, the name, up to three lines of effects and two rows of cost. */
+    private static final float FITTING_H = 150f;
 
     private final FromZeroPage.Panel p;
     /** What the middle of the Frames page shows instead of the frame: {@link #FITTINGS}, {@link #DECISIONS} or null. */
     String picking;
     /** The Remove pressed once: the second press takes the fitting off. */
     private String armed;
+    /** Rows of fittings scrolled past (1.14.0: 12 of them don't fit the page), and whether the last one shows. */
+    private int skip;
+    private boolean end = true;
 
     UpgradeBoard(FromZeroPage.Panel p) {
         this.p = p;
@@ -44,7 +48,8 @@ final class UpgradeBoard {
         Upgrades u = Upgrades.get();
         int slots = u.fittingSlots(f);
         List<Upgrades.Fitting> on = u.fittingsOn(f);
-        p.section("Fittings " + on.size() + " of " + slots, x, y, w);
+        List<Upgrades.Fitting> active = u.activeFittings(f);
+        p.section("Fittings " + active.size() + " of " + slots, x, y, w);
         // 0.15.0 (FZ-71, the author: "remove "fit or remove them while docked" text to be "Requires dock"").
         // 0.18.7 (FZ-92): the count from fittings.json (one on every tier since 0.18.1, FZ-86), not a fixed sentence.
         p.tip(x, y, w, Canvas.SECTION_H, "Fittings are upgrades that don't take up space in the frame's holds. This frame has room for "
@@ -52,8 +57,9 @@ final class UpgradeBoard {
         y += Canvas.SECTION_H + 4f;
         for (Upgrades.Fitting ft : on) {
             icon(ft, x, y, 26f);
-            p.text(ft.name, Misc.getTextColor(), x + 34f, y + 4f, w - 34f - SIDE);
-            p.tip(x, y, w - SIDE, 26f, fittingTip(ft, f));
+            boolean works = active.contains(ft);
+            p.text(ft.name, works ? Misc.getTextColor() : Misc.getGrayColor(), x + 34f, y + 4f, w - 34f - SIDE);
+            p.tip(x, y, w - SIDE, 26f, fittingTip(ft, f, works));
             String key = "upg_unfit:" + ft.id;
             String why = Upgrades.cannotRemove(f, ft);
             p.button(key, key.equals(armed) ? "Sure?" : "Remove", x + w - SIDE + 4f, y, SIDE - 4f, 26f, why == null);
@@ -80,10 +86,10 @@ final class UpgradeBoard {
         }
         for (int i = 0; i < taken.size(); i++) {
             Upgrades.Decision d = taken.get(i);
-            boolean active = i < dslots;
-            p.text(d.name, active ? Misc.getTextColor() : Misc.getGrayColor(), x, y + 4f, w - SIDE);
+            boolean holds = i < dslots;
+            p.text(d.name, holds ? Misc.getTextColor() : Misc.getGrayColor(), x, y + 4f, w - SIDE);
             List<String> tip = new ArrayList<>(lineTexts(d.effect, f));
-            if (!active) tip.add("This decision isn't working because the captain's Charisma is too low for this many decisions.");
+            if (!holds) tip.add("This decision isn't working because your captain can't make this many decisions.");
             p.tip(x, y, w - SIDE, 26f, tip.toArray(new String[0]));
             int days = Upgrades.daysLeft(f, d);
             p.button("upg_lift:" + d.id, days > 0 ? days + (days == 1 ? " day" : " days") : "Undo", x + w - SIDE + 4f,
@@ -101,11 +107,11 @@ final class UpgradeBoard {
 
     private static String[] decisionsHelp(Captain c) {
         List<String> out = new ArrayList<>();
-        out.add("Every decision makes something on this frame better and something else worse. The captain's Charisma"
-                + " decides how many you can make: none at F, one at D and C, two at B and A, and three at S.");
-        if (c != null) {
-            out.add(c.name() + " has " + Captains.letter(c, CaptainDefs.CHARISMA) + " in Charisma.");
-        }
+        out.add("Every decision makes something on this frame better and something else worse.");
+        String who = c == null ? "A captain" : c.name();
+        // 1.14.0 (FZ-150): one each, and one more with that research.
+        out.add(fromzero.research.Perks.on("officerSchool") ? who + " can make two decisions."
+                : who + " can make one decision. Research Officer school for one more.");
         out.add("You can't undo a decision for the first " + Math.round(Upgrades.get().lockDays) + " days.");
         return out.toArray(new String[0]);
     }
@@ -119,25 +125,48 @@ final class UpgradeBoard {
         p.button("upg_back", "Back to the frame", x + w - 190f, y, 190f, 30f, true);
         y += 40f;
         float gap = 8f;
-        // Two columns, three on a wide page.
         int cols = Math.max(2, Math.min(3, (int) ((w + gap) / (340f + gap))));
         float cardW = (w - gap * (cols - 1)) / cols;
-        float cardH = fittings ? 184f : 104f;
-        // 0.28.0 (FZ-114): no taller than the page has room for.
-        int rows = ((fittings ? Upgrades.get().fittings.size() : Upgrades.get().decisions.size()) + cols - 1) / cols;
-        cardH = Math.min(cardH, (h - 40f - gap * (rows - 1)) / rows);
-        int i = 0;
+        float room = h - 40f;
         if (fittings) {
-            for (Upgrades.Fitting ft : Upgrades.get().fittings.values()) {
-                fittingCard(f, ft, x + (i % cols) * (cardW + gap), y + (i / cols) * (cardH + gap), cardW, cardH);
-                i++;
+            List<Upgrades.Fitting> all = new ArrayList<>(Upgrades.get().fittings.values());
+            int rows = (all.size() + cols - 1) / cols;
+            int fit = (int) ((room + gap) / (FITTING_H + gap));
+            // Up and Down take a strip at the bottom once there are more rows than fit.
+            if (rows > fit) {
+                room -= 32f;
+                fit = Math.max(1, (int) ((room + gap) / (FITTING_H + gap)));
             }
-        } else {
-            for (Upgrades.Decision d : Upgrades.get().decisions.values()) {
-                decisionCard(f, d, x + (i % cols) * (cardW + gap), y + (i / cols) * (cardH + gap), cardW, cardH);
-                i++;
+            skip = Math.max(0, Math.min(skip, rows - fit));
+            end = skip >= rows - fit;
+            float cardH = Math.min(FITTING_H + 20f, (room - gap * (fit - 1)) / fit);
+            for (int i = skip * cols; i < Math.min(all.size(), (skip + fit) * cols); i++) {
+                fittingCard(f, all.get(i), x + (i % cols) * (cardW + gap), y + (i / cols - skip) * (cardH + gap), cardW, cardH);
             }
+            if (rows > fit) {
+                float by = y + room + 6f;
+                p.button("upg_up", "Up", x, by, 80f, 24f, skip > 0);
+                p.button("upg_down", "Down", x + 84f, by, 80f, 24f, !end);
+                p.text(skip * cols + 1 + " to " + Math.min(all.size(), (skip + fit) * cols) + " of " + all.size(),
+                        Misc.getGrayColor(), x + 176f, by + 4f, 200f);
+            }
+            return;
         }
+        // 0.28.0 (FZ-114): no taller than the page has room for.
+        int rows = (Upgrades.get().decisions.size() + cols - 1) / cols;
+        float cardH = Math.min(104f, (room - gap * (rows - 1)) / rows);
+        int i = 0;
+        for (Upgrades.Decision d : Upgrades.get().decisions.values()) {
+            decisionCard(f, d, x + (i % cols) * (cardW + gap), y + (i / cols) * (cardH + gap), cardW, cardH);
+            i++;
+        }
+    }
+
+    /** The mouse wheel over the choices; false when nothing moves. */
+    boolean scroll(int dir) {
+        if (!FITTINGS.equals(picking) || (dir > 0 ? skip == 0 : end)) return false;
+        skip = Math.max(0, skip - dir);
+        return true;
     }
 
     private void fittingCard(Frame f, Upgrades.Fitting ft, float x, float y, float w, float h) {
@@ -146,24 +175,23 @@ final class UpgradeBoard {
         float tx = x + 20f + ICON;
         float tw = w - 30f - ICON;
         p.text(ft.name, Canvas.GOLD, tx, y + 10f, tw);
+        p.tip(x, y, w, 30f + ICON, ft.name, ft.desc);
         // Long lines wrap: each is measured so the next sits under it.
         float ly = y + 30f;
-        ly += Math.max(18f, p.text(ft.desc, Misc.getGrayColor(), tx, ly, tw).autoSizeToWidth(tw).getHeight()) + 4f;
         for (String line : marked(Upgrades.lines(ft.effect, f))) {
             ly += Math.max(18f, p.marked(line, Misc.getTextColor(), tx, ly, tw).autoSizeToWidth(tw).getHeight()) + 2f;
         }
         String why = Upgrades.cannotFit(f, ft);
         boolean fitted = f.fittings().contains(ft.id);
-        boolean known = Upgrades.known(ft);
+        float bx = x + w - 110f;
         float by = y + h - 40f;
-        if (known && !fitted) {
-            FrameCard.costIcons(p, Upgrades.get().cost(ft, f), GamePlayer.INSTANCE, x + 10f, by - 34f, w - 130f);
-        } else if (!known) {
-            p.text(why, Misc.getNegativeHighlightColor(), x + 10f, by - 26f, w - 20f);
+        if (!Upgrades.known(ft)) {
+            p.text(why, Misc.getNegativeHighlightColor(), x + 10f, by - 4f, w - 130f);
+        } else if (!fitted) {
+            FrameCard.costIcons(p, Upgrades.get().cost(ft, f), GamePlayer.INSTANCE, x + 10f, by - 24f, w - 130f);
         }
-        String key = "upg_fit:" + ft.id;
-        p.button(key, fitted ? "Installed" : "Install", x + w - 110f, by, 100f, 30f, why == null);
-        if (why != null && !fitted) p.tip(x + w - 110f, by, 100f, 30f, why);
+        p.button("upg_fit:" + ft.id, fitted ? "Installed" : "Install", bx, by, 100f, 30f, why == null);
+        if (why != null && !fitted) p.tip(bx, by, 100f, 30f, why);
     }
 
     private void decisionCard(Frame f, Upgrades.Decision d, float x, float y, float w, float h) {
@@ -208,6 +236,15 @@ final class UpgradeBoard {
             String what = a.substring(9);
             picking = what.equals(picking) ? null : what;
             armed = null;
+            return true;
+        }
+        if (a.startsWith(SLOT)) {
+            picking = FITTINGS.equals(picking) ? null : FITTINGS;
+            armed = null;
+            return true;
+        }
+        if ("upg_up".equals(a) || "upg_down".equals(a)) {
+            scroll("upg_up".equals(a) ? 1 : -1);
             return true;
         }
         if ("upg_back".equals(a)) {
@@ -278,10 +315,32 @@ final class UpgradeBoard {
         }
     }
 
-    private static String[] fittingTip(Upgrades.Fitting ft, Frame f) {
+    /** What a fitting slot's click does on the Frames page. */
+    static final String SLOT = "upg_slot:";
+
+    /**
+     * 1.14.0 (FZ-152, the author: "show the slot next to the portrait"): the frame's fitting slots, one under the other: the
+     * icon of what is in it, or a +. A click opens the fittings.
+     */
+    static void slots(Canvas c, Frame f, float x, float y, float size) {
+        Upgrades u = Upgrades.get();
+        List<Upgrades.Fitting> on = u.activeFittings(f);
+        for (int i = 0; i < u.fittingSlots(f); i++) {
+            float sy = y + i * (size + 2f);
+            Upgrades.Fitting ft = i < on.size() ? on.get(i) : null;
+            c.button(SLOT + i, ft == null ? "+" : "", x, sy, size, size, true);
+            String path = ft == null ? null : iconPath(ft);
+            if (path != null) c.picture(path, x + 2f, sy + 2f, size - 4f, size - 4f);
+            c.tip(x, sy, size, size, ft == null ? new String[] {"Empty fitting slot", "Click to see the fittings."}
+                    : fittingTip(ft, f, true));
+        }
+    }
+
+    private static String[] fittingTip(Upgrades.Fitting ft, Frame f, boolean works) {
         List<String> out = new ArrayList<>();
         out.add(ft.name + ": " + ft.desc);
         out.addAll(lineTexts(ft.effect, f));
+        if (!works) out.add(Canvas.red("This fitting isn't working because the frame doesn't have a slot for it anymore."));
         return out.toArray(new String[0]);
     }
 

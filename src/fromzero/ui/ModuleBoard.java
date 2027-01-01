@@ -837,7 +837,7 @@ public final class ModuleBoard {
             // 1.4.0 (FZ-126): a core in a lab burns out; the row counts its days (its icon says which core it is).
             Module holder = fromzero.flotilla.Rares.coreHolder(Workshop.frameOf(mod), mod);
             boolean lab = Modules.get().isLab(mod.type());
-            boolean burns = holder != null && (lab && !fromzero.RuleHooks.labCoresLast() && !fromzero.RuleHooks.noLabCores() || fromzero.flotilla.Cores.burns(f, mod));
+            boolean burns = holder != null && (lab && !fromzero.flotilla.Cores.last() && !fromzero.RuleHooks.noLabCores() || fromzero.flotilla.Cores.burns(f, mod));
             boolean used = fromzero.flotilla.Cores.used(mod);
             String left = holder == null ? "" : fromzero.flotilla.Cores.days(fromzero.flotilla.Cores.daysLeft(holder));
             if (core != null) p.picture(FrameCard.commodityIcon(core), x + 4f, y + 3f, 20f, 20f);
@@ -851,7 +851,7 @@ public final class ModuleBoard {
                                 : Modules.get().effectiveCore(core).id) + "."
                         + (burns ? " Burns out after " + left + " of research." : ""));
             }
-            if (lab && core == null && !fromzero.RuleHooks.labCoresLast() && !fromzero.RuleHooks.noLabCores()) {
+            if (lab && core == null && !fromzero.flotilla.Cores.last() && !fromzero.RuleHooks.noLabCores()) {
                 tip.add("An AI core in a lab burns out after " + fromzero.flotilla.Cores.days(fromzero.flotilla.Cores.labCoreDays())
                         + " of research. Once it's been used, you can't get it back.");
             }
@@ -1334,10 +1334,13 @@ public final class ModuleBoard {
             } else {
                 for (String[] line : extraLines(t, m.assigned)) out.add(Canvas.iconLine(line[0], line[1]));
             }
-            // 0.26.0 (FZ-104): what the rare modules touching it do.
+            // 0.26.0 (FZ-104): what the rare modules touching it do. 1.14.0 (FZ-150): Marta Keel and Corin Vash.
             boolean light = fromzero.flotilla.Rares.touches(f, m, fromzero.flotilla.Rares.WEIGHTLESS);
+            float heavy = Flotilla.weight(f, m);
+            String weight = heavy < m.weight() - 0.5f ? Canvas.green(FrameCard.num(heavy)) + " instead of " + FrameCard.num(m.weight())
+                    : Canvas.red(FrameCard.num(heavy));
             out.add(Canvas.iconLine(FrameCard.WEIGHT_ICON, light ? Canvas.green("0") + " (Gravity Ring)"
-                    : Canvas.red(FrameCard.num(m.weight()))));
+                    : weight));
             if (fromzero.flotilla.Rares.mirrored(f, m)) out.add(Canvas.green("Works twice as well") + " (Fractal Mirror).");
             if (running < 1f) {
                 out.add(Canvas.red("Works at " + Math.round(running * 100f) + "%") + " because your fleet has more production"
@@ -1348,10 +1351,9 @@ public final class ModuleBoard {
             // 0.25.0 (FZ-101): Autonomous decks, Drone-assisted crews.
             if (fromzero.flotilla.Rares.touches(f, m, fromzero.flotilla.Rares.CREWLESS) && t.crew > 0) {
                 out.add(Canvas.iconLine(FrameCard.EMBARKED_ICON, Canvas.green("Doesn't need crew") + " (Swarm Nest)"));
-            } else if (fromzero.yard.Foremen.runner(m) != null) {
-                fromzero.yard.Foremen.Def by = fromzero.yard.Foremen.runner(m);
-                out.add(Canvas.iconLine(FrameCard.EMBARKED_ICON, Canvas.green("Doesn't need crew") + " because " + by.name() + " runs it"));
-                out.add(Canvas.green(by.fab.perk));
+            } else if (fromzero.captains.Captains.runs(f, m)) {
+                out.add(Canvas.iconLine(FrameCard.EMBARKED_ICON, Canvas.green("Doesn't need crew") + " ("
+                        + fromzero.captains.Captains.of(f).name() + ")"));
             } else if (t.crew > 0 && fromzero.research.Perks.autonomous(m)) {
                 out.add(Canvas.iconLine(FrameCard.EMBARKED_ICON, Canvas.green("Works without crew") + " (Autonomous decks)"));
             } else if (t.crew > 0 && fromzero.research.Perks.crewNeeded(t) <= 0) {
@@ -1396,14 +1398,6 @@ public final class ModuleBoard {
                         + Math.round(sum * 100f) + "% added up, but everything above +" + Math.round(full * 100f) + "% counts for less)");
             }
         }
-        // 0.27.0 (FZ-113): what the foreman who built it did.
-        if (m.weightShare != 0f || m.amountShare != 0f) {
-            fromzero.yard.Foremen.Def by = fromzero.yard.Foremen.def(m.builtBy);
-            String made = (m.weightShare == 0f ? "" : share(m.weightShare, true) + " weight")
-                    + (m.weightShare != 0f && m.amountShare != 0f ? ", " : "")
-                    + (m.amountShare == 0f ? "" : share(m.amountShare, false) + " output");
-            out.add("Built by " + (by == null ? "a foreman" : by.name()) + ": " + made + ".");
-        }
         if (shift()) {
             List<Modules.Synergy> on = f == null ? new ArrayList<>() : Flotilla.synergies(f, m, all);
             List<Modules.Synergy> syn = synergiesOf(t);
@@ -1411,7 +1405,7 @@ public final class ModuleBoard {
             for (Modules.Synergy y : syn) {
                 out.add(synergyLine(y, on.contains(y)));
             }
-            Flotilla.Spec s = f == null ? null : Flotilla.specialization(f);
+            Flotilla.Spec s = f == null ? null : Flotilla.specialization(f, m);
             if (s != null && Flotilla.specBonus(f, m) != 0f) {
                 out.add(Canvas.green(FrameCard.specName(s) + ": " + FrameCard.specBonusText(s.spec, s.level)));
             }
@@ -1429,12 +1423,6 @@ public final class ModuleBoard {
         return out.toArray(new String[0]);
     }
 
-    /** "+10%" in green or red; {@code less} when less is better. */
-    private static String share(float v, boolean less) {
-        String text = (v > 0f ? "+" : "-") + Math.round(Math.abs(v) * 100f) + "%";
-        return (v > 0f) != less ? Canvas.green(text) : Canvas.red(text);
-    }
-
     /** What a fabricator's crew does now: its speed and its build. */
     private static List<String> fabricatorLines(Frame f, Module fab) {
         List<String> out = new ArrayList<>();
@@ -1443,6 +1431,15 @@ public final class ModuleBoard {
         // does one"; Twin assembly lists both builds.
         out.add("Does " + Canvas.green(FrameCard.one(rate)) + " crew-days of work a day"
                 + (Flotilla.specBonus(f, fab) > 0 ? " (Factory bonus included)." : "."));
+        // 1.14.0 (FZ-150): Scrapjaw Nyx's sizes, and Tobiah Rusk's Module Fabs that build the same again.
+        int bigger = fromzero.captains.Captains.biggerBuilds(f);
+        if (bigger > 0) out.add(Canvas.green(Modules.get().buildsLine(fab.type(), bigger)) + " (" + fromzero.captains.Captains.of(f).name() + ").");
+        Modules.Type row = fab.rowType == null ? null : Modules.get().type(fab.rowType);
+        float again = row == null ? 1f : fromzero.captains.Captains.rowSpeed(fab, row);
+        if (again > 1f) {
+            out.add("The next " + row.name + " takes " + Canvas.green(Math.round((1f - 1f / again) * 100f) + "% less time")
+                    + ", because this Module Fab just built " + (fab.row == 1 ? "one." : fab.row + " of them."));
+        }
         boolean any = false;
         for (Build work : State.get().builds()) {
             if (!fab.id.equals(work.fab) || work.type() == null) continue;

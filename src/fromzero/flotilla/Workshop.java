@@ -47,7 +47,8 @@ public final class Workshop {
     }
 
     private static boolean builds(Module fab, Modules.Type t) {
-        return Modules.fabricatorBuilds(fab.type(), t);
+        // 1.14.0 (FZ-150): one size bigger on Scrapjaw Nyx's frame.
+        return Modules.fabricatorBuilds(fab.type(), t, fromzero.captains.Captains.biggerBuilds(fromzero.research.Perks.frameOf(fab)));
     }
 
     public static boolean canBeBuilt(Modules.Type t) {
@@ -73,8 +74,7 @@ public final class Workshop {
         float best = 0f;
         for (Module fab : fabricators()) {
             if (!builds(fab, t)) continue;
-            fromzero.yard.Foremen.Def d = fromzero.yard.Foremen.runner(fab);
-            best = Math.max(best, Flotilla.workRate(frameOf(fab), fab) * (d == null ? 1f : d.fab.speed(t)));
+            best = Math.max(best, Flotilla.workRate(frameOf(fab), fab) * fromzero.captains.Captains.rowSpeed(fab, t));
         }
         return best <= 0f ? -1f : fromzero.RuleHooks.oneDay() ? 1f : t.work() / best;
     }
@@ -179,15 +179,14 @@ public final class Workshop {
     public static final float TWIN_SPEED = 0.6f;
 
     /**
-     * The share of its Module Fab's work a build gets: all of it, or 60% each while two share it (Twin assembly). 0.27.0
-     * (FZ-113): more than all of it when the foreman running the Module Fab builds modules like it faster.
+     * The share of its Module Fab's work a build gets: all of it, or 60% each while two share it (Twin assembly). 1.14.0
+     * (FZ-150): more than all of it when its Module Fab built the same module before (Tobiah Rusk).
      */
     public static float share(Build b) {
         if (b == null || b.fab == null) return 1f;
         int n = 0;
         for (Build o : State.get().builds()) if (b.fab.equals(o.fab)) n++;
-        fromzero.yard.Foremen.Def d = fromzero.yard.Foremen.runner(fabricatorOf(b));
-        return (n > 1 ? TWIN_SPEED : 1f) * (d == null ? 1f : d.fab.speed(b.type()));
+        return (n > 1 ? TWIN_SPEED : 1f) * fromzero.captains.Captains.rowSpeed(fabricatorOf(b), b.type());
     }
 
     /** 0.27.0 (FZ-113): a module needs no crew now, or does again: its crew goes back to spare, and builds follow at once. */
@@ -239,7 +238,7 @@ public final class Workshop {
 
     /**
      * Scrap converters: the metals and heavy machinery a module gives back: its build cost's, less what already came back
-     * when it was finished (0.28.0, FZ-116: with Recursive fabs and a foreman, building and scrapping gave back up to 150%).
+     * when it was finished (0.28.0, FZ-116: with Recursive fabs, building and scrapping gave back up to 150%).
      */
     public static Map<String, Float> scrapValue(Module m) {
         Map<String, Float> out = new java.util.LinkedHashMap<>();
@@ -478,7 +477,6 @@ public final class Workshop {
             // 0.25.0 (FZ-101, Twin assembly): two builds at once, each at 60%.
             float[] each = new float[works.size()];
             for (int i = 0; i < each.length; i++) each[i] = rate * share(works.get(i));
-            fromzero.yard.Foremen.Def foreman = fromzero.yard.Foremen.runner(fab);
             for (int i = 0; i < each.length; i++) {
                 Build work = works.get(i);
                 work.done += each[i];
@@ -487,32 +485,28 @@ public final class Workshop {
                 Modules.Type t = work.type();
                 Module m = give(t.id);
                 fromzero.Milestones.add("built", 1);
-                m.metalsBack = metalsBack(foreman == null ? null : foreman.fab);
+                m.metalsBack = machineryBack();
                 m.machineryBack = machineryBack();
                 String free = "";
-                if (foreman != null) {
-                    m.builtBy = foreman.id;
-                    foreman.fab.shape(m, Misc.random.nextFloat());
-                    if (fromzero.yard.Foremen.built(foreman) && give(foreman.fab.module) != null) {
-                        free = " You also got a free " + Modules.get().type(foreman.fab.module).name + ".";
-                    }
+                // 1.14.0 (FZ-150): the same type again is faster next time (Rusk), and Lucky Fen's second one.
+                fab.row = t.id.equals(fab.rowType) ? fab.row + 1 : 1;
+                fab.rowType = t.id;
+                if (fromzero.captains.Captains.twice(Misc.random.nextFloat()) && give(t.id) != null) {
+                    free = " It came out twice.";
                 }
                 Color hl = Misc.getHighlightColor();
                 Global.getSoundPlayer().playUISound("ui_cargo_special_industrial_drop", 1f, 1f);
                 // 0.24.0 (FZ-100, Recursive fabs): part of the metals and heavy machinery comes back into the stores.
                 // 0.25.1 (FZ-103): what does not fit goes to the cargo.
-                Map<String, Float> back = refund(work, foreman == null ? null : foreman.fab);
-                float credits = foreman == null ? 0f : Math.round(work.paidCredits * foreman.fab.credits);
-                if (credits > 0f) GamePlayer.INSTANCE.addCredits(credits);
+                Map<String, Float> back = refund(work);
                 Map<String, Float> took = back.isEmpty() ? back : Stores.receive(back);
                 Map<String, Float> rest = overflow(back, took);
                 for (Map.Entry<String, Float> e : rest.entrySet()) GamePlayer.INSTANCE.addCommodity(e.getKey(), e.getValue());
                 String where = whereTo(took, rest);
-                if (credits > 0f) where = Misc.getDGSCredits(credits) + (where.isEmpty() ? "" : " and " + where);
                 // 0.27.0 (FZ-111): the last one says so.
                 String plus = free + (where.isEmpty() ? "" : " You got back " + where + ".")
                         + (builds.isEmpty() ? " The build queue is empty." : "");
-                Global.getSector().getCampaignUI().addMessage((foreman == null ? "Your crew" : foreman.name()) + " built a "
+                Global.getSector().getCampaignUI().addMessage("Your crew built a "
                         + t.name + "." + plus, Misc.getTextColor(), t.name, t.name, hl, hl);
             }
         }
@@ -521,23 +515,13 @@ public final class Workshop {
 
     /** 0.24.0 (FZ-100, Recursive fabs): the metals and heavy machinery a finished build gives back (empty without it). */
     public static Map<String, Float> refund(Build b) {
-        return refund(b, null);
-    }
-
-    /** 0.27.0 (FZ-113): the same with what the foreman running the Module Fab gives back (null for none). */
-    public static Map<String, Float> refund(Build b, fromzero.yard.Foremen.Fab by) {
         Map<String, Float> out = new java.util.LinkedHashMap<>();
-        back(b, com.fs.starfarer.api.impl.campaign.ids.Commodities.METALS, metalsBack(by), out);
+        back(b, com.fs.starfarer.api.impl.campaign.ids.Commodities.METALS, machineryBack(), out);
         back(b, com.fs.starfarer.api.impl.campaign.ids.Commodities.HEAVY_MACHINERY, machineryBack(), out);
-        back(b, com.fs.starfarer.api.impl.campaign.ids.Commodities.RARE_METALS, by != null && by.rareMetals ? 1f : 0f, out);
         return out;
     }
 
-    /** The share of a finished module's metals that comes back: Recursive fabs and the foreman who built it (or null). */
-    static float metalsBack(fromzero.yard.Foremen.Fab by) {
-        return Math.min(1f, machineryBack() + (by == null ? 0f : by.metals));
-    }
-
+    /** The share of a finished module's metals and heavy machinery that comes back (Recursive fabs). */
     static float machineryBack() {
         return Math.max(0f, Math.min(1f, fromzero.research.Research.bonus("buildRefund")));
     }

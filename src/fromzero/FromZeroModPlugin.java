@@ -36,7 +36,6 @@ public class FromZeroModPlugin extends BaseModPlugin {
                     Global.getSettings().getMergedJSON(Catalog.TRAITS_PATH)));
             Modules.set(Modules.parse(Global.getSettings().getMergedJSON(Modules.PATH),
                     Catalog.get().models.keySet()));
-            fromzero.yard.Foremen.parse(Global.getSettings().getMergedJSON(fromzero.yard.Foremen.PATH));
             CabinDefs.set(CabinDefs.parse(Global.getSettings().getMergedJSON(CabinDefs.JSON),
                     Global.getSettings().getMergedSpreadsheetDataForMod("id", CabinDefs.CSV, MOD_ID)));
             // 0.10.0 (FZ-36): the research tree.
@@ -48,10 +47,10 @@ public class FromZeroModPlugin extends BaseModPlugin {
             Modules.get().cores.removeIf(c -> c.mod != null && !Global.getSettings().getModManager().isModEnabled(c.mod));
             // 0.26.0 (FZ-108): the Colonial Research Lab Module only with Vaults of Knowledge.
             Modules.get().keepMods(id -> Global.getSettings().getModManager().isModEnabled(id));
-            // 0.11.0 (FZ-28): frame captains.
+            // 1.14.0 (FZ-150): the frame captains; those of another mod only with that mod on.
             fromzero.captains.CaptainDefs.set(fromzero.captains.CaptainDefs.parse(
-                    Global.getSettings().getMergedJSON(fromzero.captains.CaptainDefs.PATH),
-                    Catalog.get().properties.keySet(), Modules.get().families.keySet()));
+                    Global.getSettings().getMergedJSON(fromzero.captains.CaptainDefs.PATH)));
+            fromzero.captains.CaptainDefs.get().keepMods(id -> Global.getSettings().getModManager().isModEnabled(id));
             // 0.13.0 (FZ-46, FZ-64): frame fittings and captains' decisions.
             fromzero.flotilla.Upgrades.set(fromzero.flotilla.Upgrades.parse(
                     Global.getSettings().getMergedJSON(fromzero.flotilla.Upgrades.FITTINGS_PATH),
@@ -73,13 +72,10 @@ public class FromZeroModPlugin extends BaseModPlugin {
         // 0.9.0 (FZ-47): furniture tooltips say what each piece does in the captain's cabin.
         Furniture.addPlace(MOD_ID + "_cabin", CabinWatch.PLACE);
         Clock.onDay(DAILY);
-        // 0.21.0 (FZ-96): payroll, captains' pay and the stores only while frames and logistics are on. The cabin's month
+        // 0.21.0 (FZ-96): payroll and the stores only while frames and logistics are on. The cabin's month
         // end checks the ship half itself (Cabin.working).
         Clock.onTick(() -> {
             if (Settings.logisticsHalf()) Crew.economyTick();
-        });
-        Clock.onTick(() -> {
-            if (Settings.logisticsHalf()) fromzero.captains.Captains.economyTick();
         });
         Clock.onTick(() -> {
             if (Settings.logisticsHalf()) fromzero.flotilla.ColonialLabs.economyTick();
@@ -94,6 +90,10 @@ public class FromZeroModPlugin extends BaseModPlugin {
         // 0.24.0 (FZ-100, Grown modules): modules on frames age a month.
         Clock.onMonth(() -> {
             if (Settings.logisticsHalf()) fromzero.research.Perks.monthly();
+        });
+        // 1.14.0 (FZ-150): Lucky Fen's coin.
+        Clock.onMonth(() -> {
+            if (Settings.logisticsHalf()) fromzero.captains.Captains.monthly();
         });
         // 0.28.0 (FZ-106): the Coral opens more cells.
         Clock.onMonth(() -> {
@@ -147,15 +147,12 @@ public class FromZeroModPlugin extends BaseModPlugin {
         Settings.readHalves();
         boolean ship = Settings.shipHalf();
         boolean logistics = Settings.logisticsHalf();
-        State state = State.get();
-        // 1.7.2 (FZ-134): no captain has an E anymore.
-        fromzero.captains.Captains.settle(state.captains());
-        fromzero.captains.Captains.settle(state.captainsForHire());
         Clock.install();
         Leader.install();
         Feats.install();
         fromzero.frames.Fragments.clear();
         fromzero.research.Perks.clear();
+        fromzero.captains.Captains.clear();
         fromzero.production.Production.clear();
         fromzero.flotilla.Extraction.clear();
         fromzero.flotilla.RareFinds.clear();
@@ -163,8 +160,8 @@ public class FromZeroModPlugin extends BaseModPlugin {
         fromzero.flotilla.ColonialLabs.clear();
         if (logistics) {
             Merchants.update(new Random());
-            fromzero.yard.Foremen.place(new Random());
-            if (newGame) fromzero.yard.Foremen.carryIn();
+            fromzero.captains.Captains.place(new Random());
+            if (newGame) fromzero.captains.Captains.carryIn();
             Workshop.tidy();
             Workshop.giveStart();
             // 1.2.0 (FZ-125): the merchants' first modules, now that the first blueprints are known.
@@ -174,9 +171,9 @@ public class FromZeroModPlugin extends BaseModPlugin {
             // 0.28.0 (FZ-106): and the unique ones, under guard.
             fromzero.frames.Uniques.place(new Random());
         }
-        // Frame merchants and foremen leave the comm directories while the half is off, and come back with it.
+        // Frame merchants and captains leave the comm directories while the half is off, and come back with it.
         Merchants.setHidden(!logistics);
-        fromzero.yard.Foremen.setHidden(!logistics);
+        fromzero.captains.Captains.setHidden(!logistics);
         CabinWatch.install();
         // Both halves off: no From Zero tab on the Manage screen (added back when a half is on again).
         if (!ship && !logistics) Manage.removePage(MOD_ID);
@@ -198,7 +195,7 @@ public class FromZeroModPlugin extends BaseModPlugin {
         // 0.21.0 (FZ-96): everything below is the frames and logistics half.
         if (!Settings.logisticsHalf()) return;
         Merchants.update(new Random());
-        fromzero.yard.Foremen.place(new Random());
+        fromzero.captains.Captains.place(new Random());
         Yards.daily();
         Workshop.daily();
         // 0.18.0 (FZ-82): Nanoforges work the Production queue.
@@ -207,7 +204,6 @@ public class FromZeroModPlugin extends BaseModPlugin {
         // 0.28.0 (FZ-106): the Coral's system and the bounties on the unique frames' guards.
         fromzero.frames.Uniques.daily();
         fromzero.captains.Captains.daily();
-        fromzero.captains.Headhunters.daily();
         // 0.12.0 (FZ-27): mutinies while stability is at 0.
         fromzero.flotilla.Mutiny.daily();
         // 1.13.0 (FZ-145): goods above their maximum go to the cargo hold, before mining needs the room.

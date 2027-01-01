@@ -1,350 +1,139 @@
 package fromzero.captains;
 
 import java.util.ArrayList;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Random;
-import java.util.Set;
+
+import org.apache.log4j.Logger;
+import org.json.JSONObject;
 
 import com.fs.starfarer.api.Global;
+import com.fs.starfarer.api.campaign.CampaignFleetAPI;
+import com.fs.starfarer.api.campaign.CargoAPI;
+import com.fs.starfarer.api.campaign.CommDirectoryAPI;
 import com.fs.starfarer.api.campaign.FactionAPI;
-import com.fs.starfarer.api.campaign.econ.MonthlyReport;
-import com.fs.starfarer.api.campaign.econ.MonthlyReport.FDNode;
+import com.fs.starfarer.api.campaign.PersonImportance;
+import com.fs.starfarer.api.campaign.econ.MarketAPI;
+import com.fs.starfarer.api.characters.FullName;
 import com.fs.starfarer.api.characters.PersonAPI;
-import com.fs.starfarer.api.impl.campaign.shared.SharedData;
+import com.fs.starfarer.api.impl.campaign.ids.Commodities;
+import com.fs.starfarer.api.impl.campaign.ids.Voices;
+import com.fs.starfarer.api.util.Misc;
 
-import fromzero.Leader;
 import fromzero.State;
+import fromzero.flotilla.Flotilla;
+import fromzero.flotilla.Grid;
 import fromzero.flotilla.Module;
+import fromzero.flotilla.Modules;
+import fromzero.flotilla.Workshop;
+import fromzero.frames.Catalog;
 import fromzero.frames.Frame;
 import fromzero.frames.Frames;
 
 /**
- * 0.11.0 (FZ-28, the design: "captains with traits and letter grades like Landlordsector, non-combat traits only ...
- * one captain per frame, hired from a list"): candidates rolled every refreshDays, hired while docked, one per frame.
+ * 1.14.0 (FZ-150, the author: "I want to get rid of captains. I want to convert foremen into captains"): thirteen people with
+ * a name and a portrait, each on their own market, paid once. Each has a Piloted Frame effect, which works on the frame they
+ * command, and a Fleet-wide effect, which works on every frame while they command any of them. An effect is found by the
+ * captain's id; its numbers are in captains.json.
  */
 public final class Captains {
 
-    public static final String REPORT_NODE = "fz_captains_pay";
+    public static final String FLAG = "$fz_captainId";
+    public static final String IS_CAPTAIN = "$fz_isCaptain";
+    public static final String PITCH = "$fz_captainPitch";
+    public static final String POST = "fz_frame_captain";
+    /** settings.json graphics category with each captain's painted portrait, by their id. */
+    public static final String PORTRAITS = "fz_captain_portraits";
+    /** saves/common: the captains who carry into later games with New Game Plus - Renewed. */
+    public static final String CARRY_FILE = "from_zero/captains_carry.json";
+    public static final String NGP_ID = "ngp_renewed";
+
+    public static final String KEEL = "fw_chicomoztoc";
+    public static final String VASH = "fw_sindria";
+    public static final String MORAVEC = "fw_culann";
+    public static final String RUSK = "fw_kazeron";
+    public static final String IYER = "fw_asharu";
+    public static final String ANSELM = "fw_gilead";
+    public static final String SOLVANG = "fw_eventide";
+    public static final String NYX = "fw_kantas_den";
+    public static final String KESSLER = "fw_procurement";
+    public static final String BRANDT = "fw_furnishings";
+    public static final String VARRO = "fw_arena";
+    public static final String FEN = "fw_fikenhild";
+    public static final String IONE = "fw_ancyra";
+
+    private static final Logger LOG = Logger.getLogger(Captains.class);
 
     private Captains() {
     }
 
-    /** For the runtime check, which has no sector: the captains it pretends are hired. */
+    /** For the runtime check, which has no sector: the captains it pretends are in the game. */
     public static List<Captain> testHired;
 
-    public static List<Captain> hired() {
+    // ---- Who commands what ----
+
+    /** Every captain in this game, hired or not. */
+    private static List<Captain> all() {
         if (testHired != null) return testHired;
-        if (Global.getSector() == null) return new ArrayList<>();
-        return State.get().captains();
+        return Global.getSector() == null ? new ArrayList<>() : State.get().captains();
     }
 
-    public static List<Captain> forHire() {
-        return State.get().captainsForHire();
+    public static Captain get(String id) {
+        for (Captain c : all()) if (c.id.equals(id)) return c;
+        return null;
+    }
+
+    public static boolean isHired(String id) {
+        Captain c = get(id);
+        return c != null && c.hired;
+    }
+
+    /** The ones who work for the player, in captains.json order. */
+    public static List<Captain> hired() {
+        List<Captain> out = new ArrayList<>();
+        for (CaptainDefs.Def d : CaptainDefs.get().all()) {
+            Captain c = get(d.id);
+            if (c != null && c.hired) out.add(c);
+        }
+        return out;
+    }
+
+    /** The ones not hired whose market is in this game. */
+    public static List<CaptainDefs.Def> waiting() {
+        List<CaptainDefs.Def> out = new ArrayList<>();
+        for (CaptainDefs.Def d : CaptainDefs.get().all()) if (!isHired(d.id) && homeMarket(d) != null) out.add(d);
+        return out;
     }
 
     /** The captain of a frame, or null. */
     public static Captain of(Frame f) {
         if (f == null || f.id == null) return null;
-        for (Captain c : hired()) if (f.id.equals(c.frameId)) return c;
+        for (Captain c : all()) if (c.hired && f.id.equals(c.frameId) && c.def() != null) return c;
         return null;
     }
 
-    /** 1.7.2 (FZ-134, the author: "delete E grade"): captains from an older save who have an E get a D. On every load. */
-    public static void settle(List<Captain> list) {
-        CaptainDefs d = CaptainDefs.get();
-        for (Captain c : list) {
-            c.piloting = d.settle(c.piloting);
-            c.operations = d.settle(c.operations);
-            c.charisma = d.settle(c.charisma);
-        }
-    }
-
-    /** A skill's grade letter, such as "B". */
-    public static String letter(Captain c, String skill) {
-        return CaptainDefs.get().letter(c.skill(skill));
-    }
-
-    /** Grade steps their captain gives a frame's property: Piloting (fuel and stealth) and traits. */
-    public static int gradeShift(Frame f, String property) {
+    /** Whether this captain commands this frame: their Piloted Frame effect works on it. */
+    public static boolean commands(Frame f, String id) {
         Captain c = of(f);
-        return c == null ? 0 : gradeShift(c, property);
+        return c != null && c.id.equals(id);
     }
 
-    public static int gradeShift(Captain c, String property) {
-        int s = 0;
-        for (CaptainDefs.Skill k : CaptainDefs.get().skills.values()) {
-            s += skillShift(c, k, property);
-        }
-        for (String id : c.traits()) {
-            CaptainDefs.Trait t = CaptainDefs.get().trait(id);
-            Integer v = t == null ? null : t.grades.get(property);
-            if (v != null) s += v;
-        }
-        return s;
+    /** Whether this captain commands a frame: their Fleet-wide effect works. */
+    public static boolean fleetWide(String id) {
+        Captain c = get(id);
+        return c != null && c.hired && c.frameId != null && c.def() != null
+                && (testHired != null || Frames.find(c.frameId) != null);
     }
 
-    /** One skill's own part of {@link #gradeShift(Captain, String)}. */
-    public static int skillShift(Captain c, CaptainDefs.Skill k, String property) {
-        int[] steps = k.steps.get(property);
-        return steps == null ? 0 : steps[clamp(c.skill(k.id), steps.length)];
+    private static float n(String id, String key) {
+        return CaptainDefs.get().def(id).n(key);
     }
 
-    /**
-     * 1.11.0 (FZ-142): the share more or less their skills give modules of this family: Operations to Module Fabs and
-     * production, Charisma to labs, Berthing and Quarters.
-     */
-    public static float work(Captain c, String family) {
-        float b = 0f;
-        for (CaptainDefs.Skill k : CaptainDefs.get().skills.values()) {
-            for (CaptainDefs.Work w : k.work) if (w.families.contains(family)) b += share(c, k, w);
-        }
-        return b;
-    }
-
-    /** One effect of a skill at this captain's grade. */
-    public static float share(Captain c, CaptainDefs.Skill k, CaptainDefs.Work w) {
-        return w.share[clamp(c.skill(k.id), w.share.length)];
-    }
-
-    /**
-     * 1.11.0 (FZ-142): embarked crew units more or less their Charisma makes room for in the Quarters of this frame. For
-     * all of them together, to the nearest whole unit: one by one, 15% of a Quarters (S) with room for 2 would be lost.
-     */
-    public static int housing(Frame f) {
-        Captain c = of(f);
-        if (c == null) return 0;
-        float sum = 0f;
-        for (Module m : f.modules()) {
-            if (housesCrew(m)) sum += m.type().amount * work(c, m.type().family);
-        }
-        return Math.round(sum);
-    }
-
-    private static boolean housesCrew(Module m) {
-        fromzero.flotilla.Modules.Family fam = m.type() == null ? null
-                : fromzero.flotilla.Modules.get().family(m.type().family);
-        return fam != null && fromzero.flotilla.Modules.HOUSING.equals(fam.effect);
-    }
-
-    /** Charisma's stability for their frame's people, by grade. */
-    public static float stability(Captain c) {
-        CaptainDefs.Skill k = CaptainDefs.get().skill(CaptainDefs.CHARISMA);
-        return k == null || k.stability == null ? 0f : k.stability[clamp(c.charisma, k.stability.length)];
-    }
-
-    private static int clamp(int i, int n) {
-        return Math.max(0, Math.min(n - 1, i));
-    }
-
-    /** The share more (or less) their captain gives a module on a frame: traits and skills. */
-    public static float moduleBonus(Frame f, Module m) {
-        Captain c = of(f);
-        if (c == null || m.type() == null) return 0f;
-        float b = housesCrew(m) ? 0f : work(c, m.type().family);
-        for (String id : c.traits()) {
-            CaptainDefs.Trait t = CaptainDefs.get().trait(id);
-            if (t == null) continue;
-            b += t.modules;
-            Float v = t.families.get(m.type().family);
-            if (v != null) b += v;
-        }
-        return b;
-    }
-
-    /** The share more combat readiness recovery every combat ship gets, from captains with a frame. */
-    public static float crRecovery() {
-        float b = 0f;
-        for (Captain c : hired()) {
-            if (c.frameId == null || Frames.find(c.frameId) == null) continue;
-            for (String id : c.traits()) {
-                CaptainDefs.Trait t = CaptainDefs.get().trait(id);
-                if (t != null) b += t.crRecovery;
-            }
-        }
-        return b;
-    }
-
-    /**
-     * How good a captain is: their three grades added up, plus traitScore for each good trait and minus it for each bad
-     * one, at least 0. Better captains cost more.
-     */
-    public static float score(Captain c) {
-        CaptainDefs d = CaptainDefs.get();
-        float s = c.piloting + c.operations + c.charisma;
-        for (String id : c.traits()) {
-            CaptainDefs.Trait t = d.trait(id);
-            if (t != null) s += t.good ? d.traitScore : -d.traitScore;
-        }
-        return Math.max(0f, s);
-    }
-
-    /** What their quality is worth a month, before pay traits (Greedy, Frugal). */
-    private static float basePay(Captain c) {
-        CaptainDefs d = CaptainDefs.get();
-        return d.payBase * (float) Math.pow(d.payGrowth, score(c));
-    }
-
-    /** A captain's pay a month: their quality's, raised or cut by their traits. */
-    public static float pay(Captain c) {
-        float mult = 1f;
-        for (String id : c.traits()) {
-            CaptainDefs.Trait t = CaptainDefs.get().trait(id);
-            if (t != null) mult += t.pay;
-        }
-        return Math.round(basePay(c) * Math.max(0f, mult) / 10f) * 10f;
-    }
-
-    /** The hiring fee: feeMonths of their quality's pay. */
-    public static float fee(Captain c) {
-        return Math.round(basePay(c) * CaptainDefs.get().feeMonths / 100f) * 100f;
-    }
-
-    public static float monthlyPay() {
-        float p = 0f;
-        for (Captain c : hired()) p += pay(c);
-        return p;
-    }
-
-    // ---- The list for hire ----
-
-    /** Every day: a new list when the old one is refreshDays old (or there is none). */
-    public static void daily() {
-        State s = State.get();
-        long now = Global.getSector().getClock().getTimestamp();
-        boolean stale = s.captainsRolledAt() == 0L
-                || Global.getSector().getClock().getElapsedDaysSince(s.captainsRolledAt()) >= CaptainDefs.get().refreshDays;
-        if (stale) {
-            roll(new Random());
-            s.setCaptainsRolledAt(now == 0L ? 1L : now);
-        }
-        // A captain whose frame is gone has none.
-        for (Captain c : s.captains()) if (c.frameId != null && Frames.find(c.frameId) == null) c.frameId = null;
-    }
-
-    public static void roll(Random random) {
-        List<Captain> list = forHire();
-        list.clear();
-        CaptainDefs d = CaptainDefs.get();
-        FactionAPI faction = Global.getSector().getFaction(d.faction);
-        for (int i = 0; i < d.forHire; i++) {
-            Captain c = make(random);
-            if (faction != null) {
-                PersonAPI p = faction.createRandomPerson(random);
-                if (p != null) {
-                    p.setRankId("spacer");
-                    p.setPostId("fz_frame_captain");
-                    c.person = p;
-                }
-            }
-            c.id = State.get().newId("captain");
-            list.add(c);
-        }
-    }
-
-    /** A captain with three rolled grades and random traits, never two on the same thing. No person yet. */
-    public static Captain make(Random random) {
-        return make(random, 0f);
-    }
-
-    /**
-     * {@code goodBonus} raises the chance that a trait is a good one (a better headhunter, FZ-65); 0 is the plain odds.
-     */
-    public static Captain make(Random random, float goodBonus) {
-        return make(random, goodBonus, false);
-    }
-
-    /**
-     * {@code best} (Landlordsector's best headhunters, FZ-65): no bad traits, and each grade the better of two rolls.
-     */
-    public static Captain make(Random random, float goodBonus, boolean best) {
-        CaptainDefs d = CaptainDefs.get();
-        Captain c = new Captain();
-        c.piloting = grade(d, random, best);
-        c.operations = grade(d, random, best);
-        c.charisma = grade(d, random, best);
-        int count = pick(d.traitCounts, random);
-        float good = best ? 1f : Math.max(0f, Math.min(1f, d.goodChance + goodBonus));
-        Set<String> used = new HashSet<>();
-        for (int i = 0; i < count; i++) addTrait(c, random.nextFloat() < good, used, random);
-        return c;
-    }
-
-    private static int grade(CaptainDefs d, Random random, boolean best) {
-        int g = pick(d.gradeWeights, random);
-        if (best) g = Math.max(g, pick(d.gradeWeights, random));
-        // 1.10.0 (FZ-140): rules for better or worse captains.
-        if (fromzero.RuleHooks.captainsWorst()) return d.shifted(g, -d.grades.size());
-        if (fromzero.RuleHooks.captainsBest()) return d.shifted(g, d.grades.size());
-        return d.shifted(g, fromzero.RuleHooks.captainShift());
-    }
-
-    /** An index picked by its weight. */
-    private static int pick(float[] weights, Random random) {
-        float total = 0f;
-        for (float w : weights) total += w;
-        float r = random.nextFloat() * total;
-        for (int i = 0; i < weights.length; i++) {
-            r -= weights[i];
-            if (r < 0f) return i;
-        }
-        return weights.length - 1;
-    }
-
-    private static void addTrait(Captain c, boolean good, Set<String> used, Random random) {
-        List<CaptainDefs.Trait> pool = new ArrayList<>();
-        for (CaptainDefs.Trait t : CaptainDefs.get().traits.values()) if (t.good == good) pool.add(t);
-        while (!pool.isEmpty()) {
-            CaptainDefs.Trait t = pool.remove(random.nextInt(pool.size()));
-            Set<String> touches = touches(t);
-            boolean clash = false;
-            for (String x : touches) if (used.contains(x)) clash = true;
-            if (clash) continue;
-            used.addAll(touches);
-            c.traits().add(t.id);
-            return;
-        }
-    }
-
-    /** What a trait changes, so a captain never has two traits on the same thing. */
-    public static Set<String> touches(CaptainDefs.Trait t) {
-        Set<String> out = new HashSet<>(t.grades.keySet());
-        for (String f : t.families.keySet()) out.add("family:" + f);
-        if (t.modules != 0) out.add("modules");
-        if (t.crRecovery != 0) out.add("cr");
-        if (t.pay != 0) out.add("pay");
-        return out;
-    }
-
-    // ---- Hiring and commanding ----
-
-    /** Why a captain cannot be hired now, or null. */
-    public static String cannotHire(Captain c) {
-        if (!forHire().contains(c)) return "They aren't for hire anymore.";
-        if (Leader.dock() == null) return "You can only hire captains while docked at a market with a spaceport or station.";
-        if (Leader.credits() < fee(c)) return "You need " + fromzero.req.Requirement.num(fee(c)) + " credits.";
-        return null;
-    }
-
-    public static boolean hire(Captain c) {
-        if (cannotHire(c) != null) return false;
-        Global.getSector().getPlayerFleet().getCargo().getCredits().subtract(fee(c));
-        forHire().remove(c);
-        fromzero.Milestones.add("captains", 1);
-        State.get().captains().add(c);
-        // 1.0.1 (FZ-121): they wait without a frame until the player picks them on the Frames page.
-        c.frameId = null;
-        refresh();
-        return true;
-    }
-
-    /** Puts a captain on a frame (null: on none); whoever commanded it is left without one. */
+    /** The frame gets this captain and nobody else. */
     public static void assign(Captain c, String frameId) {
-        if (frameId != null) {
-            for (Captain o : hired()) if (o != c && frameId.equals(o.frameId)) o.frameId = null;
-        }
+        if (frameId != null) for (Captain o : all()) if (o != c && frameId.equals(o.frameId)) o.frameId = null;
         c.frameId = frameId;
-        refresh();
+        changed();
     }
 
     /**
@@ -360,35 +149,524 @@ public final class Captains {
     public static void command(Captain c, String to) {
         // A frame sold today still has its captain until the next day.
         if (Frames.find(c.frameId) == null) c.frameId = null;
-        command(hired(), c, to);
-        refresh();
+        command(all(), c, to);
+        changed();
     }
 
-    public static void dismiss(Captain c) {
-        State.get().captains().remove(c);
-        refresh();
+    /** Effects follow at once, builds and crew too (Rusk's Module Fabs, Nyx's sizes). */
+    private static void changed() {
+        if (testHired == null && Global.getSector() != null) Workshop.crewChanged();
     }
 
-    private static void refresh() {
-        if (Global.getSector() != null && Global.getSector().getPlayerFleet() != null) {
-            Global.getSector().getPlayerFleet().getFleetData().setSyncNeeded();
+    // ---- The effects ----
+
+    private static boolean noCore(Frame f) {
+        for (Module m : f.modules()) if (m.core != null) return false;
+        return true;
+    }
+
+    private static boolean effect(Modules.Type t, String effect) {
+        Modules.Family fam = t == null ? null : Modules.get().family(t.family);
+        return fam != null && effect.equals(fam.effect);
+    }
+
+    /** Modules that work on something: Module Fabs, labs and production. */
+    public static boolean works(Modules.Type t) {
+        return t != null && (t.isFabricator() || Modules.get().isLab(t) || Modules.get().produces(t));
+    }
+
+    /** The share better (or worse) the captains make this module, Quarters too. */
+    private static float share(Frame f, Module m) {
+        Modules.Type t = m.type();
+        if (t == null) return 0f;
+        float b = 0f;
+        Captain c = of(f);
+        if (c != null) {
+            switch (c.id) {
+                case ANSELM:
+                    if (noCore(f)) b += n(ANSELM, "better");
+                    break;
+                case KESSLER:
+                    if (f.model() != null && f.model().tier <= n(KESSLER, "maxTier")) b += n(KESSLER, "better");
+                    break;
+                case BRANDT:
+                    if (effect(t, Modules.HOUSING) || effect(t, Modules.CREW)) b += n(BRANDT, "better");
+                    break;
+                case VARRO:
+                    if (works(t) && afterWin()) b += n(VARRO, "frame");
+                    break;
+                case FEN:
+                    if (!effect(t, Modules.HOUSING)) b += c.coin > 0 ? n(FEN, "good") : c.coin < 0 ? -n(FEN, "bad") : 0f;
+                    break;
+                default:
+            }
+        }
+        if (works(t) && fleetWide(VARRO) && afterWin()) b += n(VARRO, "fleet");
+        return b;
+    }
+
+    /** The share more or less the captains give a module; Quarters are in {@link #housing}. */
+    public static float moduleBonus(Frame f, Module m) {
+        return effect(m.type(), Modules.HOUSING) ? 0f : share(f, m);
+    }
+
+    /**
+     * Embarked crew a captain makes room for in the Quarters of a frame: for all of them together, to the nearest whole one.
+     * One by one, 20% of a Quarters (S) would be lost.
+     */
+    public static int housing(Frame f) {
+        if (of(f) == null) return 0;
+        float sum = 0f;
+        for (Module m : f.modules()) if (effect(m.type(), Modules.HOUSING)) sum += m.type().amount * share(f, m);
+        return Math.round(sum);
+    }
+
+    /** Keel: the heaviest module weighs nothing on her frame. */
+    public static boolean heaviestFree(Frame f) {
+        return commands(f, KEEL);
+    }
+
+    /** Keel: whether modules of one kind weigh less together now. */
+    public static boolean countsAlike() {
+        return fleetWide(KEEL);
+    }
+
+    /** Keel and Vash: what a module's weight is multiplied by; {@code alike}: other modules of its kind on the frame. */
+    public static float weightMult(Module m, int alike) {
+        float k = 1f;
+        if (alike > 0 && fleetWide(KEEL)) k *= 1f - Math.min(n(KEEL, "most"), alike * n(KEEL, "each"));
+        if (effect(m.type(), Modules.FUEL) && fleetWide(VASH)) k *= fuelLevel;
+        return k;
+    }
+
+    /** The share of the fuel tanks that is full, in whole percent; read twice a second by {@link #watch}. */
+    public static float fuelLevel = 1f;
+
+    /** Vash: his frame uses no fuel now. */
+    public static boolean freeFuel(Frame f) {
+        return fuelLevel < n(VASH, "below") && commands(f, VASH);
+    }
+
+    /** Moravec: the sensor profile the most visible ship counts with, or -1 without her. */
+    public static float shipProfile(List<Frame> frames) {
+        for (Frame f : frames) if (commands(f, MORAVEC)) return Flotilla.profile(f);
+        return -1f;
+    }
+
+    /** Moravec: research points a day from this much sensor range. */
+    public static float radarResearch(float range) {
+        return fleetWide(MORAVEC) ? range / n(MORAVEC, "range") : 0f;
+    }
+
+    /** Rusk: this Module Fab needs no crew. */
+    public static boolean runs(Frame f, Module m) {
+        return m.type() != null && m.type().isFabricator() && commands(f, RUSK);
+    }
+
+    /** Rusk: how many times faster this Module Fab builds the type, after the ones of the same type it just built. */
+    public static float rowSpeed(Module fab, Modules.Type t) {
+        if (fab == null || t == null || fab.row <= 0 || !t.id.equals(fab.rowType) || !fleetWide(RUSK)) return 1f;
+        return 1f / (1f - Math.min(n(RUSK, "most"), fab.row * n(RUSK, "each")));
+    }
+
+    /** Iyer: what the goods a production module uses are multiplied by. */
+    public static float uses(Frame f) {
+        return commands(f, IYER) ? 1f - n(IYER, "uses") : 1f;
+    }
+
+    /** What counts as metals and ore for Iyer. */
+    private static final String[] ORES = {Commodities.METALS, Commodities.ORE, Commodities.RARE_METALS, Commodities.RARE_ORE};
+
+    private static float metalRoom;
+
+    /**
+     * Iyer: cargo space for metals and ore. The game has no way to change what a good takes in one fleet, so the ship with
+     * the frames' cargo gets as much more space as they would save.
+     */
+    public static float metalRoom() {
+        return metalRoom;
+    }
+
+    private static float metalRoom(CargoAPI cargo) {
+        if (!fleetWide(IYER)) return 0f;
+        float space = 0f;
+        for (String id : ORES) space += cargo.getCommodityQuantity(id) * Global.getSettings().getCommoditySpec(id).getCargoSpace();
+        return (float) Math.floor(space * n(IYER, "space"));
+    }
+
+    /** Anselm: his frame needs no supplies now. */
+    public static boolean noSupplies(Frame f) {
+        return commands(f, ANSELM) && noCore(f);
+    }
+
+    /** Anselm: stability from frames without an AI core; empty ones don't count. */
+    public static float stability(List<Frame> frames) {
+        if (!fleetWide(ANSELM)) return 0f;
+        int plain = 0;
+        for (Frame f : frames) if (!f.modules().isEmpty() && noCore(f)) plain++;
+        return Math.min(n(ANSELM, "most"), plain * n(ANSELM, "stability"));
+    }
+
+    /** Solvang: cargo space on a frame. */
+    public static float cargo(Frame f) {
+        float s = 0f;
+        if (commands(f, SOLVANG)) {
+            int free = Grid.cells(f);
+            for (Module m : f.modules()) if (m.type() != null) free -= m.type().size();
+            s += Math.max(0, free) * n(SOLVANG, "cell");
+        }
+        if (f.model() != null && fleetWide(SOLVANG)) s += f.model().tier * n(SOLVANG, "tier");
+        return s;
+    }
+
+    /** Nyx: sizes bigger the Module Fabs of her frame build. */
+    public static int biggerBuilds(Frame f) {
+        return commands(f, NYX) ? Math.round(n(NYX, "size")) : 0;
+    }
+
+    /** Nyx: more fittings on every frame. */
+    public static int fittingSlots() {
+        return fleetWide(NYX) ? Math.round(n(NYX, "slots")) : 0;
+    }
+
+    /** Kessler: levels on every specialization. */
+    public static int specLevels() {
+        return fleetWide(KESSLER) ? Math.round(n(KESSLER, "levels")) : 0;
+    }
+
+    /** Brandt: what the embarked crew's pay is multiplied by. */
+    public static float pay() {
+        return fleetWide(BRANDT) ? 1f - n(BRANDT, "pay") : 1f;
+    }
+
+    /** For the runtime check: a battle was won just now. */
+    public static boolean testWon;
+
+    /** Varro: days left since the last won battle, 0 when it is over. */
+    public static float winDays() {
+        if (testHired != null) return testWon ? n(VARRO, "days") : 0f;
+        if (Global.getSector() == null) return 0f;
+        long at = State.get().wonAt();
+        return at == 0L ? 0f : Math.max(0f, n(VARRO, "days") - Global.getSector().getClock().getElapsedDaysSince(at));
+    }
+
+    private static boolean afterWin() {
+        return winDays() > 0f;
+    }
+
+    /** Fen: this module comes out twice; {@code luck} is 0 to 1. */
+    public static boolean twice(float luck) {
+        return fleetWide(FEN) && luck < n(FEN, "twice");
+    }
+
+    /** Ione: the frame's traits as they count now: with her the bad ones don't, and the good ones are there twice. */
+    public static List<String> traits(Frame f) {
+        if (f.traits().isEmpty() || !fleetWide(IONE)) return f.traits();
+        List<String> out = new ArrayList<>();
+        for (String id : f.traits()) {
+            Catalog.Trait t = Catalog.get().trait(id);
+            if (t == null || !t.good) continue;
+            out.add(id);
+            out.add(id);
+        }
+        return out;
+    }
+
+    /** Ione: whole years she has commanded this frame. */
+    public static int years(Frame f) {
+        Captain c = of(f);
+        return c == null || !IONE.equals(c.id) || !f.id.equals(c.daysOn) ? 0 : (int) (c.days / n(IONE, "days"));
+    }
+
+    /**
+     * Ione: {@code grades} (every grade of the frame, in order) after this many years: the worst one goes up by 1 each year,
+     * up to A. Of two as bad, the first.
+     */
+    public static int[] aged(int[] grades, int years) {
+        int[] g = grades.clone();
+        int most = Math.round(n(IONE, "most"));
+        for (int y = 0; y < years; y++) {
+            int low = 0;
+            for (int i = 1; i < g.length; i++) if (g[i] < g[low]) low = i;
+            if (g[low] >= most) break;
+            g[low]++;
+        }
+        return g;
+    }
+
+    // ---- The days ----
+
+    private static boolean lowFuel;
+    private static boolean won;
+
+    /** Twice a second: the fuel level and the room for metals. True when the fleet's numbers have to follow. */
+    public static boolean watch(CampaignFleetAPI fleet) {
+        CargoAPI cargo = fleet.getCargo();
+        float max = cargo.getMaxFuel();
+        float level = max <= 0f ? 1f : Math.max(0f, Math.min(1f, Math.round(cargo.getFuel() / max * 100f) / 100f));
+        boolean low = level < n(VASH, "below");
+        boolean follow = fleetWide(VASH) && (Math.abs(level - fuelLevel) > 0.005f || low != lowFuel);
+        fuelLevel = level;
+        lowFuel = low;
+        float room = metalRoom(cargo);
+        if (Math.abs(room - metalRoom) > 0.5f) {
+            metalRoom = room;
+            follow = true;
+        }
+        boolean win = fleetWide(VARRO) && afterWin();
+        if (win != won) {
+            won = win;
+            follow = true;
+        }
+        return follow;
+    }
+
+    /** On every load: nothing of another save's fleet is left. */
+    public static void clear() {
+        fuelLevel = 1f;
+        lowFuel = false;
+        won = false;
+        metalRoom = 0f;
+    }
+
+    public static void daily() {
+        boolean follow = false;
+        for (Captain c : all()) {
+            if (!c.hired) continue;
+            Frame f = Frames.find(c.frameId);
+            // A captain whose frame is gone has none.
+            if (f == null) c.frameId = null;
+            if (f == null || !f.id.equals(c.daysOn)) {
+                c.daysOn = c.frameId;
+                c.days = 0;
+            }
+            if (f == null) continue;
+            int before = years(f);
+            int[] was = IONE.equals(c.id) ? f.allGrades() : null;
+            c.days++;
+            if (was != null && years(f) > before) {
+                follow = true;
+                improved(c, f, was);
+            }
+            if (FEN.equals(c.id) && c.coin == 0) {
+                flip(c, new Random());
+                follow = true;
+            }
+        }
+        if (follow) changed();
+    }
+
+    private static void improved(Captain c, Frame f, int[] was) {
+        int[] now = f.allGrades();
+        int i = 0;
+        for (Catalog.Property p : Catalog.get().properties.values()) {
+            if (now[i] > was[i]) {
+                say(c.name() + " improved the " + f.name + ": " + p.name + " is now " + Catalog.grade(now[i]) + ".", c.name());
+            }
+            i++;
         }
     }
 
-    /** Each economy tick: its share of the month's pay, in the monthly report under Fleet. */
-    public static void economyTick() {
-        float pay = monthlyPay();
-        if (pay <= 0f) return;
-        float f = 1f / Global.getSettings().getFloat("economyIterPerMonth");
-        MonthlyReport report = SharedData.getData().getCurrentReport();
-        FDNode fleetNode = report.getNode(MonthlyReport.FLEET);
-        fleetNode.name = "Fleet";
-        fleetNode.custom = MonthlyReport.FLEET;
-        fleetNode.tooltipCreator = report.getMonthlyReportTooltip();
-        FDNode node = report.getNode(fleetNode, REPORT_NODE);
-        node.name = "Frame captains' pay";
-        node.custom = MonthlyReport.OFFICERS;
-        node.tooltipCreator = report.getMonthlyReportTooltip();
-        node.upkeep += pay * f;
+    /** Each month: Lucky Fen's coin. */
+    public static void monthly() {
+        Captain c = get(FEN);
+        if (c == null || !c.hired || c.def() == null) return;
+        flip(c, new Random());
+        Frame f = Frames.find(c.frameId);
+        if (f == null) return;
+        int pct = Math.round(100f * (c.coin > 0 ? n(FEN, "good") : n(FEN, "bad")));
+        say(c.name() + " flipped a coin. Modules on the " + f.name + " work " + pct + "% " + (c.coin > 0 ? "better" : "worse")
+                + " this month.", c.name());
+        changed();
+    }
+
+    private static void flip(Captain c, Random random) {
+        c.coin = random.nextBoolean() ? 1 : -1;
+    }
+
+    private static void say(String text, String name) {
+        if (Global.getSector().getCampaignUI() == null) return;
+        // The game runs the text through String.format: a bare % breaks it.
+        Global.getSector().getCampaignUI().addMessage(text.replace("%", "%%"), Misc.getTextColor(), name, "", Misc.getHighlightColor(),
+                Misc.getHighlightColor());
+    }
+
+    // ---- Placing them ----
+
+    /**
+     * On load and every day: every captain not hired waits in the comm directory of their own market; one whose market is
+     * not in this game does not appear.
+     */
+    public static void place(Random random) {
+        List<Captain> list = State.get().captains();
+        for (CaptainDefs.Def d : CaptainDefs.get().all()) {
+            Captain c = get(d.id);
+            if (c != null && c.person != null) portrait(d, c.person);
+            if (c != null && c.hired) continue;
+            MarketAPI m = homeMarket(d);
+            if (c != null && m != null && m.getId().equals(c.marketId) && c.person != null) continue;
+            if (c != null) {
+                leave(c);
+                list.remove(c);
+            }
+            if (m == null) continue;
+            Captain n = arrive(d, m, random);
+            if (n != null) list.add(n);
+        }
+    }
+
+    /** 0.21.0 (FZ-96): captains not hired leave the comm directories while frames and logistics are off, as merchants do. */
+    public static void setHidden(boolean hidden) {
+        for (Captain c : State.get().captains()) {
+            if (c.hired || c.marketId == null) continue;
+            fromzero.shop.Merchants.hide(c.person, Global.getSector().getEconomy().getMarket(c.marketId), hidden);
+        }
+    }
+
+    /** The painted portrait's path, or null. */
+    public static String portraitPath(CaptainDefs.Def d) {
+        try {
+            String path = Global.getSettings().getSpriteName(PORTRAITS, d.id);
+            return path == null || path.isEmpty() ? null : path;
+        } catch (Throwable ignored) {
+            return null;
+        }
+    }
+
+    private static void portrait(CaptainDefs.Def d, PersonAPI p) {
+        String path = portraitPath(d);
+        if (path != null) p.setPortraitSprite(path);
+    }
+
+    /** Their market: by id first, then by name. Null when it is not in this game. */
+    public static MarketAPI homeMarket(CaptainDefs.Def d) {
+        for (String id : d.markets) {
+            MarketAPI m = Global.getSector().getEconomy().getMarket(id);
+            if (usable(m)) return m;
+        }
+        for (MarketAPI m : Global.getSector().getEconomy().getMarketsCopy()) {
+            if (!usable(m) || m.getName() == null) continue;
+            for (String name : d.names) if (name.equalsIgnoreCase(m.getName())) return m;
+        }
+        return null;
+    }
+
+    private static boolean usable(MarketAPI m) {
+        return m != null && m.isInEconomy() && !m.isPlanetConditionMarketOnly();
+    }
+
+    private static Captain arrive(CaptainDefs.Def d, MarketAPI m, Random random) {
+        try {
+            FactionAPI faction = m.getFaction();
+            if (faction == null) return null;
+            FullName.Gender g = "male".equals(d.gender) ? FullName.Gender.MALE
+                    : "female".equals(d.gender) ? FullName.Gender.FEMALE : FullName.Gender.ANY;
+            PersonAPI p = g == FullName.Gender.ANY ? faction.createRandomPerson(random)
+                    : faction.createRandomPerson(g, random);
+            if (p == null) return null;
+            p.setName(new FullName(d.title.isEmpty() ? d.first : d.title, d.title.isEmpty() ? d.last : "", p.getGender()));
+            portrait(d, p);
+            p.setRankId(POST);
+            p.setPostId(POST);
+            p.setVoice(Voices.BUSINESS);
+            p.setImportance(PersonImportance.HIGH);
+            p.getMemoryWithoutUpdate().set(FLAG, d.id);
+            p.getMemoryWithoutUpdate().set(IS_CAPTAIN, true);
+            p.getMemoryWithoutUpdate().set(PITCH, d.pitch);
+            p.setMarket(m);
+            m.addPerson(p);
+            CommDirectoryAPI dir = m.getCommDirectory();
+            if (dir != null) dir.addPerson(p);
+            Captain c = new Captain();
+            c.id = d.id;
+            c.person = p;
+            c.marketId = m.getId();
+            return c;
+        } catch (Throwable t) {
+            LOG.warn("From Zero: captain " + d.id + " could not be placed on " + m.getId(), t);
+            return null;
+        }
+    }
+
+    private static void leave(Captain c) {
+        MarketAPI m = c.marketId == null ? null : Global.getSector().getEconomy().getMarket(c.marketId);
+        if (m == null || c.person == null) return;
+        try {
+            CommDirectoryAPI dir = m.getCommDirectory();
+            if (dir != null) dir.removePerson(c.person);
+            m.removePerson(c.person);
+        } catch (Throwable t) {
+            LOG.warn("From Zero: captain " + c.id + " could not be removed", t);
+        }
+    }
+
+    // ---- Hiring ----
+
+    /** Null when hired, or the reason not. */
+    public static String hire(String id) {
+        CaptainDefs.Def d = CaptainDefs.get().def(id);
+        Captain c = get(id);
+        if (d == null || c == null) return "There's nobody to hire here.";
+        if (c.hired) return d.name() + " already works for you.";
+        float credits = Global.getSector().getPlayerFleet().getCargo().getCredits().get();
+        if (credits < d.hire) return "You don't have enough credits.";
+        Global.getSector().getPlayerFleet().getCargo().getCredits().subtract(d.hire);
+        hired(d, c);
+        fromzero.Milestones.add("captains", 1);
+        return null;
+    }
+
+    /** For the console command and New Game Plus: hired at once, free, wherever they are. */
+    public static boolean hireFree(String id) {
+        CaptainDefs.Def d = CaptainDefs.get().def(id);
+        if (d == null) return false;
+        Captain c = get(id);
+        if (c == null) {
+            c = new Captain();
+            c.id = id;
+            State.get().captains().add(c);
+        }
+        if (c.hired) return false;
+        hired(d, c);
+        return true;
+    }
+
+    /** They wait without a frame until the player picks them on the Frames page. */
+    private static void hired(CaptainDefs.Def d, Captain c) {
+        c.hired = true;
+        leave(c);
+        if (d.ngpCarry) rememberCarry(d.id);
+    }
+
+    // ---- New Game Plus - Renewed (Old Ione) ----
+
+    private static void rememberCarry(String id) {
+        try {
+            JSONObject o = Global.getSettings().fileExistsInCommon(CARRY_FILE)
+                    ? new JSONObject(Global.getSettings().readTextFileFromCommon(CARRY_FILE)) : new JSONObject();
+            o.put(id, true);
+            Global.getSettings().writeTextFileToCommon(CARRY_FILE, o.toString(2));
+        } catch (Exception e) {
+            LOG.warn("From Zero: could not write " + CARRY_FILE, e);
+        }
+    }
+
+    /**
+     * On the first load of a new game: with New Game Plus - Renewed on, every captain with ngpCarry hired in an earlier
+     * game works for the player from the start.
+     */
+    public static void carryIn() {
+        if (!Global.getSettings().getModManager().isModEnabled(NGP_ID)) return;
+        try {
+            if (!Global.getSettings().fileExistsInCommon(CARRY_FILE)) return;
+            JSONObject o = new JSONObject(Global.getSettings().readTextFileFromCommon(CARRY_FILE));
+            for (CaptainDefs.Def d : CaptainDefs.get().all()) {
+                if (d.ngpCarry && o.optBoolean(d.id, false) && hireFree(d.id)) {
+                    say(d.name() + " works for you again.", d.name());
+                }
+            }
+        } catch (Exception e) {
+            LOG.warn("From Zero: could not read " + CARRY_FILE, e);
+        }
     }
 }

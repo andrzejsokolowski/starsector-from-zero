@@ -324,10 +324,10 @@ public final class Stores {
         return u;
     }
 
-    /** Stability: base, plus the average Charisma of captains on frames, minus each short good's share of its weight. */
-    public static float stability(float charisma, Map<String, Float> shortages) {
+    /** Stability: base, plus everything that adds to it, minus each short good's share of its weight. */
+    public static float stability(float plus, Map<String, Float> shortages) {
         Modules mods = Modules.get();
-        float s = mods.stabilityBase + charisma;
+        float s = mods.stabilityBase + plus;
         for (Map.Entry<String, Float> e : shortages.entrySet()) {
             Float w = mods.shortStability.get(e.getKey());
             if (w != null) s -= w * Math.min(1f, e.getValue()) + 1e-6f;
@@ -345,18 +345,9 @@ public final class Stores {
         return capacity(Frames.owned());
     }
 
-    /**
-     * The Charisma stability of captains on frames, added up. 0.22.0 (FZ-84 Changes, the author: "S tier charismatics
-     * should contribute +1 stab to the fleet as a whole"): only S gives any (+1 each); Charisma's other grades work on
-     * the labs, Berthing and Quarters of their frame (Captains.work).
-     */
-    public static float charisma() {
-        float sum = 0f;
-        for (fromzero.captains.Captain c : fromzero.captains.Captains.hired()) {
-            if (c.frameId == null || Frames.find(c.frameId) == null) continue;
-            sum += fromzero.captains.Captains.stability(c);
-        }
-        return sum;
+    /** 1.14.0 (FZ-150): what Brother Anselm adds. */
+    public static float captains() {
+        return fromzero.captains.Captains.stability(Frames.owned());
     }
 
     /** 0.13.0 (FZ-64): what the frames' decisions add to stability. */
@@ -378,7 +369,7 @@ public final class Stores {
     }
 
     public static float stability() {
-        return stability(charisma() + decisions() + entertainment() + crewStability(Crew.embarked())
+        return stability(captains() + decisions() + entertainment() + crewStability(Crew.embarked())
                 + fromzero.research.Research.bonus("stability"), State.get().shortages());
     }
 

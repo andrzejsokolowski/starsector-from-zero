@@ -22,10 +22,9 @@ public class Module {
     public int coreDays;
     /** 0.27.0 (FZ-110): the colony item in it (special item id), or null. Production and gathering modules only. */
     public String item;
-    /** 0.27.0 (FZ-113): the foreman who built it (their id), or null, and the share more or less it weighs and does. */
-    public String builtBy;
-    public float weightShare;
-    public float amountShare;
+    /** 1.14.0 (FZ-150, Rusk): for a Module Fab, the type it built last and how many of it in a row. */
+    public String rowType;
+    public int row;
     /** 0.28.0 (FZ-116): the shares of its metals and heavy machinery that came back when it was finished. */
     public float metalsBack;
     public float machineryBack;
@@ -53,10 +52,10 @@ public class Module {
         return type().makes(alt);
     }
 
-    /** What it weighs: its type's weight, less or more when a foreman built it (0.27.0). */
+    /** What its type weighs; on a frame {@link Flotilla#weight(fromzero.frames.Frame, Module)} counts the captains too. */
     public float weight() {
         Modules.Type t = type();
-        return t == null ? 0f : weightShare == 0f ? t.weight : Math.round(t.weight * (1f + weightShare));
+        return t == null ? 0f : t.weight;
     }
 
     /** Its place, crew and months, for {@link #back}. */

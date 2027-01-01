@@ -86,7 +86,7 @@ public final class Flotilla {
         float per = Modules.get().cellsPerHousing;
         int h = per > 0f ? (int) Math.floor(Grid.cells(f) / per) : 0;
         // 0.9.2 (FZ-60): Spacious and Cramped.
-        for (String id : f.traits()) {
+        for (String id : fromzero.captains.Captains.traits(f)) {
             Catalog.Trait t = Catalog.get().traits.get(id);
             if (t != null) h += t.housing;
         }
@@ -97,12 +97,12 @@ public final class Flotilla {
     public static float traitBonus(Frame f, Module m) {
         if (f == null || m.type() == null) return 0f;
         float b = 0f;
-        for (String id : f.traits()) {
+        for (String id : fromzero.captains.Captains.traits(f)) {
             Catalog.Trait t = Catalog.get().traits.get(id);
             Float v = t == null ? null : t.families.get(m.type().family);
             if (v != null) b += v;
         }
-        // 0.11.0 (FZ-28): their captain's traits. 0.13.0: the frame's fittings and decisions.
+        // 1.14.0 (FZ-150): the captains' effects. 0.13.0: the frame's fittings and decisions.
         // 0.28.0 (FZ-106): the Patchwork's different modules.
         return b + fromzero.frames.Uniques.variety(f) + fromzero.captains.Captains.moduleBonus(f, m)
                 + (loaded() ? Upgrades.get().moduleBonus(f, m) : 0f);
@@ -118,12 +118,41 @@ public final class Flotilla {
     /** The frame and every module on it. */
     public static float weight(Frame f) {
         float w = frameWeight(f);
+        float heaviest = 0f;
+        for (Module m : f.modules()) {
+            float own = lightened(f, m);
+            w += own;
+            heaviest = Math.max(heaviest, own);
+        }
+        // 1.14.0 (FZ-150): Marta Keel's frame doesn't feel its heaviest module.
+        return fromzero.captains.Captains.heaviestFree(f) ? w - heaviest : w;
+    }
+
+    /** 1.14.0 (FZ-150): what this module weighs on this frame, for its card; {@code f} null: in the stock. */
+    public static float weight(Frame f, Module m) {
+        if (f == null) return m.weight();
+        float own = lightened(f, m);
+        return own > 0f && fromzero.captains.Captains.heaviestFree(f) && m == heaviest(f) ? 0f : own;
+    }
+
+    /** The module Marta Keel's frame doesn't feel: the first of the heaviest, or null. */
+    private static Module heaviest(Frame f) {
+        Module top = null;
+        for (Module m : f.modules()) if (lightened(f, m) > (top == null ? 0f : lightened(f, top))) top = m;
+        return top;
+    }
+
+    /** A module's weight with Marta Keel's and Corin Vash's Fleet-wide effects. */
+    private static float lightened(Frame f, Module m) {
         // 0.26.0 (FZ-104): modules touching a Gravity Ring weigh nothing.
-        for (Module m : f.modules()) if (m.type() != null && !Rares.touches(f, m, Rares.WEIGHTLESS)) w += m.weight();
-        return w;
+        if (m.type() == null || Rares.touches(f, m, Rares.WEIGHTLESS)) return 0f;
+        int alike = 0;
+        if (fromzero.captains.Captains.countsAlike()) for (Module o : f.modules()) if (o != m && m.type().family.equals(family(o))) alike++;
+        return Math.round(m.weight() * fromzero.captains.Captains.weightMult(m, alike));
     }
 
     public static float fuelUse(Frame f) {
+        if (fromzero.captains.Captains.freeFuel(f)) return 0f;
         return Frame.fuelUse(weight(f), f.grade(Catalog.FUEL)) * Math.max(0f, 1f + upgrade(f, Upgrades.FUEL_USE));
     }
 
@@ -178,6 +207,7 @@ public final class Flotilla {
 
     /** 0.7.0: the frame's own supplies a month, by its tier and Maintenance grade; modules add none. */
     public static float supplies(Frame f) {
+        if (fromzero.captains.Captains.noSupplies(f)) return 0f;
         return Frame.supplies(f.model(), f.grade(Catalog.MAINTENANCE))
                 * Math.max(0f, 1f + fromzero.research.Research.bonus("supplies"))
                 * Math.max(0f, 1f + upgrade(f, Upgrades.SUPPLIES));
@@ -218,8 +248,17 @@ public final class Flotilla {
      * frame's cells, rounded up. Its level is 1 plus the size rank of its biggest module there. Null when none.
      */
     public static Spec specialization(Frame f) {
+        List<Spec> s = specializations(f);
+        return s.isEmpty() ? null : s.get(0);
+    }
+
+    /**
+     * 1.14.0 (FZ-152): every set bonus the frame has: one, or up to two with the fitting for it (the modules of other
+     * categories than these still take no more than the slack). The biggest first.
+     */
+    public static List<Spec> specializations(Frame f) {
         Modules mods = Modules.get();
-        java.util.Map<String, int[]> by = new java.util.HashMap<>();
+        java.util.Map<String, int[]> by = new java.util.LinkedHashMap<>();
         int total = 0;
         for (Module m : f.modules()) {
             Modules.Type t = m.type();
@@ -231,30 +270,39 @@ public final class Flotilla {
             s[2] = Math.max(s[2], Modules.sizeRank(t.size));
             total += t.size();
         }
-        String best = null;
-        int[] top = null;
-        for (java.util.Map.Entry<String, int[]> e : by.entrySet()) {
-            int[] s = e.getValue();
-            if (top == null || s[0] > top[0] || (s[0] == top[0] && s[1] > top[1])) {
-                best = e.getKey();
-                top = s;
-            }
+        List<String> order = new ArrayList<>();
+        for (String c : by.keySet()) {
+            if (by.get(c)[1] >= mods.specializationMinModules && mods.specialization(c) != null) order.add(c);
         }
-        if (best == null || top[1] < mods.specializationMinModules) return null;
-        int slack = (int) Math.ceil(Grid.cells(f) * mods.specializationSlack - 1e-6);
-        if (total - top[0] > slack) return null;
-        Modules.Specialization sp = mods.specialization(best);
-        if (sp == null) return null;
-        // 0.27.0 (FZ-110): Replicator works.
-        int level = top[2] + 1;
-        if ("production".equals(best)) level += Math.round(fromzero.research.Research.bonus("worksLevel"));
-        return new Spec(sp, Math.min(level, sp.levels.length));
+        order.sort((a, b) -> by.get(a)[0] != by.get(b)[0] ? by.get(b)[0] - by.get(a)[0] : by.get(b)[1] - by.get(a)[1]);
+        int most = loaded() && Upgrades.get().twoSpecializations(f) ? 2 : 1;
+        if (order.size() > most) order = order.subList(0, most);
+        List<Spec> out = new ArrayList<>();
+        if (order.isEmpty()) return out;
+        int others = total;
+        for (String c : order) others -= by.get(c)[0];
+        if (others > (int) Math.ceil(Grid.cells(f) * mods.specializationSlack - 1e-6)) return out;
+        for (String c : order) {
+            Modules.Specialization sp = mods.specialization(c);
+            // 1.14.0 (FZ-150): Ada Kessler.
+            int level = by.get(c)[2] + 1 + fromzero.captains.Captains.specLevels();
+            // 0.27.0 (FZ-110): Replicator works.
+            if ("production".equals(c)) level += Math.round(fromzero.research.Research.bonus("worksLevel"));
+            out.add(new Spec(sp, Math.min(level, sp.levels.length)));
+        }
+        return out;
     }
 
-    /** The set bonus for this module: its share when the frame's specialization is the module's category. */
+    /** The specialization that lifts this module, or null. */
+    public static Spec specialization(Frame f, Module m) {
+        for (Spec s : specializations(f)) if (s.spec.category.equals(category(m))) return s;
+        return null;
+    }
+
+    /** The set bonus for this module: its share when a specialization of the frame is the module's category. */
     public static float specBonus(Frame f, Module m) {
-        Spec s = specialization(f);
-        return s != null && s.spec.category.equals(category(m)) ? s.bonus() : 0f;
+        Spec s = specialization(f, m);
+        return s == null ? 0f : s.bonus();
     }
 
     /**
@@ -365,8 +413,7 @@ public final class Flotilla {
                 for (Frame g : all) {
                     // 0.8.0 (the author: "Tank Farm ... require 3 specialization tankers"): count specialized frames.
                     if (y.specialization != null) {
-                        Spec s = specialization(g);
-                        if (s != null && s.spec.id.equals(y.specialization)) frames++;
+                        for (Spec s : specializations(g)) if (s.spec.id.equals(y.specialization)) frames++;
                     } else if (families(g).contains(y.family)) {
                         frames++;
                     }
@@ -461,7 +508,7 @@ public final class Flotilla {
     /**
      * 0.28.0 (FZ-116, the author: "scan other effects for ... numbers that can stack so much? Add diminishing effects to
      * those"): everything that makes one module do more, added up: its synergies, its frame's specialization, traits,
-     * captain, fittings and decisions, research, the months it has grown and the foreman who built it.
+     * captains, fittings and decisions, research and the months it has grown.
      */
     public static float bonuses(Frame f, Module m, List<Frame> all) {
         return bonusesWith(f, m, f == null ? null : synergies(f, m, all));
@@ -470,7 +517,7 @@ public final class Flotilla {
     private static float bonusesWith(Frame f, Module m, List<Modules.Synergy> found) {
         float b = (f == null ? 0f : specBonus(f, m) + traitBonus(f, m))
                 // 0.10.0: research's "every module" nodes. 0.24.0 (FZ-100): what the module gained on its frame.
-                + fromzero.research.Research.bonus("modules") + fromzero.research.Perks.grown(m) + m.amountShare;
+                + fromzero.research.Research.bonus("modules") + fromzero.research.Perks.grown(m);
         if (found != null) b += bonus(found);
         // Research makes a Module Fab faster.
         if (m.type().isFabricator()) return b + fromzero.research.Research.bonus("fabricate");
@@ -525,11 +572,12 @@ public final class Flotilla {
 
     /**
      * 0.12.0 (FZ-67): what a production module's AI core does to the goods it uses (1 with none). 0.27.0 (FZ-110): and
-     * Closed loops.
+     * Closed loops. 1.14.0 (FZ-150): and Dell Iyer.
      */
     public static float coreUses(Frame f, Module m) {
         Modules.Core c = Modules.get().effectiveCore(Rares.core(f, m));
-        return (c == null ? 1f : c.uses) * Math.max(0f, 1f + fromzero.research.Research.bonus("worksUses"));
+        return (c == null ? 1f : c.uses) * Math.max(0f, 1f + fromzero.research.Research.bonus("worksUses"))
+                * fromzero.captains.Captains.uses(f);
     }
 
     /** What its AI core does to the goods it makes (1 with none). 0.27.0 (FZ-110): and the frame's colony item. */
@@ -543,7 +591,7 @@ public final class Flotilla {
         Module fractal = fromzero.research.Perks.fractal(frames);
         for (Frame f : frames) {
             Module auto = fromzero.research.Perks.autonomousIn(f);
-            // 1.11.0 (FZ-142): and its captain's Charisma.
+            // 1.14.0 (FZ-150): and what Hollis Brandt makes room for.
             t.housing += frameHousing(f) + fromzero.captains.Captains.housing(f);
             t.weight += weight(f);
             t.fuelUse += fuelUse(f);
@@ -552,7 +600,16 @@ public final class Flotilla {
             // 0.13.0 (FZ-46): Auxiliary Fuel Tanks and the like.
             // 0.24.0 (FZ-100, Black holds): every frame's cargo counts as shielded.
             boolean shielded = (loaded() && Upgrades.get().shielded(f)) || fromzero.research.Perks.on("blackHolds");
-            if (loaded()) t.fuel += Upgrades.get().fuelSpace(f);
+            // 1.14.0 (FZ-150, FZ-152): and cargo space from Petra Solvang and Expanded Cargo Holds.
+            float hold = fromzero.captains.Captains.cargo(f);
+            if (loaded()) {
+                t.fuel += Upgrades.get().fuelSpace(f);
+                hold += Upgrades.get().cargoSpace(f);
+                t.housing += Upgrades.get().housing(f);
+                t.sensor += Upgrades.get().sensors(f);
+            }
+            t.cargo += hold;
+            if (shielded) t.shieldedCargo += hold;
             for (Module m : f.modules()) {
                 Modules.Type type = m.type();
                 if (type == null) continue;

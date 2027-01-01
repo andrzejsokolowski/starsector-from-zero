@@ -139,15 +139,24 @@ public final class Modules {
      * Medium Fabricator can be built by a Small one; before this nothing could build it).
      */
     public static boolean fabricatorBuilds(Type fab, Type t) {
+        return fabricatorBuilds(fab, t, 0);
+    }
+
+    /** 1.14.0 (FZ-150): the same with the sizes {@code bigger} it builds on this frame (Scrapjaw Nyx). */
+    public static boolean fabricatorBuilds(Type fab, Type t, int bigger) {
         // 0.26.0 (FZ-104, the author: "No possibility of making them yourself"): no Module Fab builds a rare module.
         if (fab == null || fab.builds == null || t == null || t.rare) return false;
-        int r = sizeRank(fab.builds);
+        int r = Math.min(SIZES.length - 1, sizeRank(fab.builds) + bigger);
         return r >= sizeRank(t.size) || (t.isFabricator() && sizeRank(t.size) == r + 1);
     }
 
     /** What a fabricator builds, for its card: "Builds S and M modules and the Module Fab (L)". */
     public String buildsLine(Type fab) {
-        int r = sizeRank(fab.builds);
+        return buildsLine(fab, 0);
+    }
+
+    public String buildsLine(Type fab, int bigger) {
+        int r = Math.min(SIZES.length - 1, sizeRank(fab.builds) + bigger);
         String sizes = r <= 0 ? "Builds S modules" : r == 1 ? "Builds S and M modules"
                 : r >= SIZES.length - 1 ? "Builds modules of every size" : "Builds S, M and L modules";
         for (Type t : allTypes()) {

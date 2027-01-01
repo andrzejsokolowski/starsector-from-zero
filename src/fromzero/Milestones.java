@@ -10,7 +10,7 @@ import com.fs.starfarer.api.Global;
 import com.fs.starfarer.api.campaign.rules.MemoryAPI;
 
 import fromzero.captains.Captain;
-import fromzero.captains.CaptainDefs;
+import fromzero.captains.Captains;
 import fromzero.flotilla.Crew;
 import fromzero.flotilla.Module;
 import fromzero.flotilla.RareFinds;
@@ -32,7 +32,7 @@ public final class Milestones {
     /** Every key the CSV may name (checked by RuntimeCheck). */
     public static final String[] KEYS = {"frames", "tier", "bought", "built", "nodes", "allNodes", "points", "remnant", "omega",
             "coresBurned", "crew", "made", "gathered", "traded", "shipsBuilt", "capitalBuilt", "unique", "mutiny", "stability",
-            "captains", "captainS", "leader", "furniture"};
+            "captains", "commanding", "leader", "furniture"};
 
     private static final Logger LOG = Logger.getLogger(Milestones.class);
 
@@ -88,11 +88,9 @@ public final class Milestones {
             }
             atLeast("crew", Crew.embarked());
             if (Crew.embarked() > 0) atLeast("stability", Stores.stability());
-            CaptainDefs defs = CaptainDefs.get();
-            int top = defs.grades.size() - 1;
-            for (Captain c : State.get().captains()) {
-                if (c.piloting >= top || c.operations >= top || c.charisma >= top) mark("captainS");
-            }
+            int commanding = 0;
+            for (Captain c : Captains.hired()) if (c.frameId != null) commanding++;
+            atLeast("commanding", commanding);
             Set<String> held = new HashSet<>();
             for (fromzero.flotilla.Modules.Type t : fromzero.flotilla.Modules.get().allTypes()) {
                 if (t.rare && RareFinds.held(t.id)) held.add(t.id);

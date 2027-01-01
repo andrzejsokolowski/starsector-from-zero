@@ -40,7 +40,7 @@
 		{"id": "rare", "name": "Unique module", "effect": "rule", "category": "", "desc": "Unique: can only be found, not built."},
 		{"id": "colonial_lab", "name": "Colonial Research Lab Module", "effect": "colonial", "category": "research", "desc": "Counts as a Research Facility."}
 	],
-	"#bonusFull": "0.28.0 (FZ-116, the author: 'numbers that can stack so much? Add diminishing effects to those'): everything that makes one module do more (synergies, specialization, traits, captain, decisions, research, months on its frame, the foreman who built it) is added up. The sum counts in full up to this share (1 is +100%), then full x (1 + ln(sum / full)): +150% works as +141%, +200% as +169%, +280% as +203%.",
+	"#bonusFull": "0.28.0 (FZ-116, the author: 'numbers that can stack so much? Add diminishing effects to those'): everything that makes one module do more (synergies, specialization, traits, captain, decisions, research, months on its frame) is added up. The sum counts in full up to this share (1 is +100%), then full x (1 + ln(sum / full)): +150% works as +141%, +200% as +169%, +280% as +203%.",
 	"bonusFull": 1,
 	"#merchants": "1.2.0 (FZ-125, the author: \"Just make frame merchants sell modules normally, but hike up the price 25%\"): the modules a frame merchant sells, for priceMult times what building them costs: listings on a market of the smallest size, perSize more for each size above it, at most most. maxSize: the largest module by market size, never XL. Only modules you have the blueprint for, never unique ones, never these families and modules.",
 	"merchants": {"priceMult": 1.25, "listings": 4, "perSize": 2, "most": 10, "maxSize": {"4": "medium", "5": "large"}, "neverFamilies": ["nanoforge"], "never": ["omega_suction"]},
@@ -256,16 +256,16 @@
 		{"id": "alpha_core", "uses": 0.6, "makes": 1.1, "research": 2, "researchMax": 8, "storage": 1.5},
 		{"id": "omega_core", "uses": 0.5, "makes": 1.15, "research": 6, "researchMax": 20, "storage": 2, "storageFlat": 200, "mod": "omega_core_everywhere"}
 	],
-	"#colonyItems": "0.27.0 (FZ-110): the colony item a module of these families can hold after Colony item sockets, the one the base game's industry of that kind takes. makes multiplies what every module of those families on the frame makes; two items on a frame count as the better one.",
+	"#colonyItems": "0.27.0 (FZ-110): the colony item a module of these families can hold after Colony item sockets, the one the base game's industry of that kind takes. makes multiplies what every module of those families on the frame makes; two items on a frame count as the better one. 1.14.0 (FZ-149, the author: 'closer to +50% to a module, not +10%. Corrupted nanoforge should give 20%').",
 	"colonyItems": [
-		{"id": "soil_nanites", "families": ["hydroponics", "organics_farm"], "makes": 1.1},
-		{"id": "catalytic_core", "families": ["refinery"], "makes": 1.1},
-		{"id": "biofactory_embryo", "families": ["light_industry", "drug_lab"], "makes": 1.1},
-		{"id": "synchrotron", "families": ["fuel_cracker"], "makes": 1.1},
-		{"id": "corrupted_nanoforge", "families": ["supply_forge"], "makes": 1.05},
-		{"id": "pristine_nanoforge", "families": ["supply_forge"], "makes": 1.1},
-		{"id": "mantle_bore", "families": ["mining"], "makes": 1.1},
-		{"id": "plasma_dynamo", "families": ["suction"], "makes": 1.1}
+		{"id": "soil_nanites", "families": ["hydroponics", "organics_farm"], "makes": 1.5},
+		{"id": "catalytic_core", "families": ["refinery"], "makes": 1.5},
+		{"id": "biofactory_embryo", "families": ["light_industry", "drug_lab"], "makes": 1.5},
+		{"id": "synchrotron", "families": ["fuel_cracker"], "makes": 1.5},
+		{"id": "corrupted_nanoforge", "families": ["supply_forge"], "makes": 1.2},
+		{"id": "pristine_nanoforge", "families": ["supply_forge"], "makes": 1.5},
+		{"id": "mantle_bore", "families": ["mining"], "makes": 1.5},
+		{"id": "plasma_dynamo", "families": ["suction"], "makes": 1.5}
 	],
 	"#synergies": "scope touch: a module of 'family' sharing an edge with at least 'atLeast' (default 1) modules of 'touching' in the same bay. 0.15.0 (FZ-70, the author: 'Synergies should be same frame only'): no fleet-wide synergies. bonus: a share of the module's amount (below 0 is a bad synergy, shown in red); flat: added to its amount. desc: one plain sentence after the name; {n} in it is what the synergy gives now (research makes good ones stronger). 1.1.0 (FZ-123): touchingRule: next to the unique module with that rule instead of a family. through: the module it touches must itself touch one of this family. scope alone: no module shares an edge with it.",
 	"synergies": [
@@ -356,7 +356,7 @@
 		{"id": "liner", "name": "Funship", "category": "entertainment", "levels": [0.1, 0.2, 0.35, 0.5, 0.7], "effect": "stability", "desc": "Entertainment modules"},
 		{"id": "tender", "name": "Support", "category": "support", "levels": [0.1, 0.2, 0.35, 0.5, 0.7], "effect": "fleet support", "desc": "Fleet support modules"}
 	],
-	"#stores": "0.11.0 (FZ-25): people: what one embarked crew unit uses up a month (12 : 4 : 1, the author). Below a good's minimum it is bought at any market you dock at; above its maximum a Trading Post sells it there, at sellShare of what the market would pay you. Stability (one number for the fleet): stabilityBase, plus captains' Charisma, minus shortStability for each good people use that ran short. 0.12.0 (FZ-27): each point above or below stabilityBase is stabilityStep more or less production and research. mutiny: at 0 stability a chance a day of chancePerDay times the days at 0 (at most maxChance); a mutiny kills crewLost (a share from the first to the second number, at least one unit) of the embarked crew, and after frameAfterDays at 0 wrecks a frame with frameChance. 0.20.0 (FZ-84, the author: \"Stability needs to go down with amount of embarked crew, and raised by entertainment modules\"): each embarked crew unit takes crewStability, and Entertainment Decks add their amount.",
+	"#stores": "0.11.0 (FZ-25): people: what one embarked crew unit uses up a month (12 : 4 : 1, the author). Below a good's minimum it is bought at any market you dock at; above its maximum a Trading Post sells it there, at sellShare of what the market would pay you. Stability (one number for the fleet): stabilityBase, plus what research, decisions and a captain add, minus shortStability for each good people use that ran short. 0.12.0 (FZ-27): each point above or below stabilityBase is stabilityStep more or less production and research. mutiny: at 0 stability a chance a day of chancePerDay times the days at 0 (at most maxChance); a mutiny kills crewLost (a share from the first to the second number, at least one unit) of the embarked crew, and after frameAfterDays at 0 wrecks a frame with frameChance. 0.20.0 (FZ-84, the author: \"Stability needs to go down with amount of embarked crew, and raised by entertainment modules\"): each embarked crew unit takes crewStability, and Entertainment Decks add their amount.",
 	"stores": {
 		"people": {"food": 3, "domestic_goods": 1, "luxury_goods": 0.25},
 		"#miners": "0.26.0 (FZ-107, the author: 'miners need drugs because they're all addicted. That's how it is in vanilla'): what one crew unit in a Mining Drone Bay uses a month on top, and the share of the mining lost with none of it.",

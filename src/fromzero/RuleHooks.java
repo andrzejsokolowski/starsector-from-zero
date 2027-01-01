@@ -120,7 +120,7 @@ public final class RuleHooks {
         return flag("lab_no_cores");
     }
 
-    // ---- Crew and captains ----
+    // ---- Crew ----
 
     /** Crew a module needs, from the mod's own number: rounded up, and none only when the rule says no crew. */
     public static int crew(int own) {
@@ -152,19 +152,6 @@ public final class RuleHooks {
     /** The crew can mutiny at this stability or lower. */
     public static float mutinyAt() {
         return Math.max(0f, number("mutiny_at", 0f));
-    }
-
-    /** Grades up (or down, below 0) for new captains. */
-    public static int captainShift() {
-        return Math.round(number("captain_shift", 0f));
-    }
-
-    public static boolean captainsWorst() {
-        return flag("captain_worst");
-    }
-
-    public static boolean captainsBest() {
-        return flag("captain_best");
     }
 
     // ---- Production and gathering ----

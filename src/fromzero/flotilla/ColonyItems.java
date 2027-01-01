@@ -87,13 +87,13 @@ public final class ColonyItems {
         m.item = id;
     }
 
-    /** "+10% for every Refinery on this frame". */
+    /** "+50% for every Refinery on this frame". */
     public static String effectText(Modules.ColonyItem c, Modules.Type t) {
         Modules.Family f = t == null ? null : Modules.get().family(t.family);
         return "+" + percent(c) + "% for every " + (f == null ? "module" : f.name) + " on this frame";
     }
 
-    /** "Hydroponics and Organics Farm +10%: Soil Nanites": which module takes the item and what it gives (1.6.0, FZ-131). */
+    /** "Hydroponics and Organics Farm +50%: Soil Nanites": which module takes the item and what it gives (1.6.0, FZ-131). */
     public static String line(Modules.ColonyItem c, String name) {
         List<String> kinds = new ArrayList<>();
         for (String id : c.families) kinds.add(Modules.get().family(id).name);

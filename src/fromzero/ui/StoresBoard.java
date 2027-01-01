@@ -343,9 +343,10 @@ final class StoresBoard {
         java.util.List<String> out = new java.util.ArrayList<>();
         out.add("Stability " + FrameCard.num(Stores.stability()) + " of " + FrameCard.num(mods.stabilityMax) + ":");
         out.add("    Base: " + FrameCard.num(mods.stabilityBase));
-        float ch = Stores.charisma();
-        if (ch != 0f) {
-            out.add("    Captains' Charisma: " + (ch > 0 ? Canvas.green("+" + FrameCard.one(ch)) : Canvas.red(FrameCard.one(ch))));
+        float ch = Stores.captains();
+        if (ch > 0f) {
+            out.add("    " + fromzero.captains.CaptainDefs.get().def(fromzero.captains.Captains.ANSELM).name() + ": "
+                    + Canvas.green("+" + FrameCard.short1(ch)));
         }
         // 0.22.0 (FZ-84 Changes): research upgrades.
         float res = fromzero.research.Research.bonus("stability");
@@ -373,7 +374,7 @@ final class StoresBoard {
         if (fromzero.RuleHooks.stabilityMax() > 0f) out.add("    Your rules: never above " + Canvas.red(FrameCard.num(fromzero.RuleHooks.stabilityMax())));
         if (fromzero.RuleHooks.stabilityMin() > 0f) out.add("    Your rules: never below " + Canvas.green(FrameCard.num(fromzero.RuleHooks.stabilityMin())));
         // 0.22.0 (the author's words for it).
-        out.add("Can be raised by entertainment decks, certain captains and research upgrades.");
+        out.add("Can be raised by Entertainment Decks, Brother Anselm and research.");
         return out.toArray(new String[0]);
     }
 

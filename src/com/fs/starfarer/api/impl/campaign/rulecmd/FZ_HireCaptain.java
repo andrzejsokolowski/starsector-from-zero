@@ -9,18 +9,19 @@ import com.fs.starfarer.api.campaign.rules.MemoryAPI;
 import com.fs.starfarer.api.util.Misc;
 import com.fs.starfarer.api.util.Misc.Token;
 
-import fromzero.yard.Foremen;
+import fromzero.captains.CaptainDefs;
+import fromzero.captains.Captains;
 
-/** 0.6.0 (FZ-54): hires the foreman the player is talking to. */
-public class FZ_HireForeman extends BaseCommandPlugin {
+/** 1.14.0 (FZ-150): hires the frame captain the player is talking to. */
+public class FZ_HireCaptain extends BaseCommandPlugin {
 
     @Override
     public boolean execute(String ruleId, InteractionDialogAPI dialog, List<Token> params,
             Map<String, MemoryAPI> memoryMap) {
-        String id = FZ_ForemanOptions.foremanOf(dialog);
-        Foremen.Def d = Foremen.def(id);
+        String id = FZ_CaptainOptions.captainOf(dialog);
+        CaptainDefs.Def d = CaptainDefs.get().def(id);
         if (d == null) return false;
-        String no = Foremen.hire(id);
+        String no = Captains.hire(id);
         if (no != null) {
             dialog.getTextPanel().addPara(no);
             return false;
@@ -29,6 +30,7 @@ public class FZ_HireForeman extends BaseCommandPlugin {
         String fee = Misc.getDGSCredits(d.hire);
         dialog.getTextPanel().addPara("You paid " + fee + ", and " + d.name() + " now works for you.", Misc.getTextColor(),
                 Misc.getHighlightColor(), fee);
+        dialog.getTextPanel().addPara("You can give " + d.name() + " a frame on the Frames page.");
         return true;
     }
 }

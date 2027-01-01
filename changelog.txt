@@ -1,3 +1,21 @@
+Version 1.14.0 (2027-01-01)
+- Foremen and random captains are gone. Instead there are 13 captains you can hire around the Sector, each with their own effects.
+- Each captain has a Piloted Frame effect, which works on the frame they command, and a Fleet-wide effect, which works on all your frames while they command one.
+- You pay for a captain once. They don't take monthly pay, and you can move them between frames whenever you want.
+- Nine captains have new portraits.
+- Every frame with a captain can have one decision. Officer school now adds one more.
+- Colonies build frames on their own, without a foreman.
+- Fittings have their own slot next to the captain's portrait.
+- All six fittings are stronger and cost more. For example, Augmented Drive Field gives +40% thrust instead of +25%.
+- Six new fittings: Expanded Cargo Holds, Additional Berthing, High Resolution Sensors, Solar Shielding, Safety Overrides and Dual-Purpose Decks.
+- Solar Shielding takes 30% off the combat readiness your fleet loses near stars and in storms, for each frame that has it. With four of them you lose none.
+- Dual-Purpose Decks give a frame two specialization bonuses at once.
+- You start with room for 3 frames instead of 4. Drive bubble capacity I is now a Low tech research, and 8 is still the most you can get.
+- Four new research projects make frames with a captain better: Better navigation, Engineering crews, Running lights off and Lighter frames.
+- Core cooling I, II and III make AI cores in labs last longer. With the third one they never burn out.
+- Colony items in module sockets give +50% instead of +10%. A Corrupted Nanoforge gives +20%.
+- Games from before this version lose the captains and foremen you hired.
+
 Version 1.13.3 (2026-12-30)
 - The Fleet, Modules, Crew and Production pages do far less work, most of all with a big fleet. Adding up a full fleet of 28 frames takes about a tenth of the time it did.
 - Less work in the background while you fly. No numbers changed.

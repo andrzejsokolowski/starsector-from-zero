@@ -100,51 +100,17 @@ public final class Perks {
             overflowRoom = room;
             changed = true;
         }
+        // 1.14.0 (FZ-150): Corin Vash's tanks, Dell Iyer's metals and the days after Varro's win.
+        changed |= fromzero.captains.Captains.watch(fleet);
         if (changed) fromzero.flotilla.Workshop.refreshFleet();
     }
 
-    /** Each month: every module on a frame has been aboard one month longer; every 6th month, Officer school. */
+    /** Each month: every module on a frame has been aboard one month longer. */
     public static void monthly() {
         for (Frame f : Frames.owned()) for (Module m : f.modules()) m.months++;
-        com.fs.starfarer.api.campaign.CampaignClockAPI clock = Global.getSector().getClock();
-        if (on("officerSchool") && (clock.getCycle() * 12 + clock.getMonth()) % 6 == 0) {
-            java.util.List<String> raised = officerSchool(fromzero.captains.Captains.hired());
-            if (!raised.isEmpty() && Global.getSector().getCampaignUI() != null) {
-                Global.getSector().getCampaignUI().addMessage("Officer school improved your captains' skills. " + String.join(" ", raised));
-            }
-        }
     }
 
     // ---- 0.25.0 (FZ-101, the author's midgame pick of 2026-12-21) ----
-
-    /** Officer school: the most a captain's worst skill is raised to (A; C before 0.27.0, FZ-110). */
-    public static final int SCHOOL_MAX = 5;
-
-    /**
-     * Officer school: each captain's worst skill goes up one grade, up to A. Returns "Name now has B in Piloting." for each raised.
-     */
-    public static java.util.List<String> officerSchool(java.util.List<fromzero.captains.Captain> captains) {
-        java.util.List<String> out = new java.util.ArrayList<>();
-        for (fromzero.captains.Captain c : captains) {
-            int low = Math.min(c.piloting, Math.min(c.operations, c.charisma));
-            if (low >= SCHOOL_MAX) continue;
-            fromzero.captains.CaptainDefs defs = fromzero.captains.CaptainDefs.get();
-            int next = defs.settle(low + 1);
-            String skill;
-            if (c.piloting == low) {
-                c.piloting = next;
-                skill = "Piloting";
-            } else if (c.operations == low) {
-                c.operations = next;
-                skill = "Operations";
-            } else {
-                c.charisma = next;
-                skill = "Charisma";
-            }
-            out.add(c.name() + " now has " + defs.letter(next) + " in " + skill + ".");
-        }
-        return out;
-    }
 
     /**
      * The crew a module needs for full strength: Drone-assisted crews one less, 0.27.0 (FZ-110) Substrate hands half for
@@ -209,8 +175,8 @@ public final class Perks {
         Module best = null;
         for (Module m : f.modules()) {
             fromzero.flotilla.Modules.Type t = m.type();
-            // 0.26.0 (FZ-104): a module a Swarm Nest already runs leaves the place to another one. 0.27.0: a foreman's too.
-            if (t == null || t.crew <= 0 || nested(f, m) || fromzero.yard.Foremen.runner(m) != null) continue;
+            // 0.26.0 (FZ-104): a module a Swarm Nest already runs leaves the place to another one. 1.14.0: a Module Fab of Tobiah Rusk's too.
+            if (t == null || t.crew <= 0 || nested(f, m) || fromzero.captains.Captains.runs(f, m)) continue;
             if (best == null || t.crew > best.type().crew
                     || (t.crew == best.type().crew && m.assigned < best.assigned)) best = m;
         }
@@ -218,8 +184,8 @@ public final class Perks {
     }
 
     /**
-     * Works with no crew on its frame: Autonomous decks, since 0.26.0 (FZ-104) a Swarm Nest next to it, since 0.27.0
-     * (FZ-113) a foreman running it.
+     * Works with no crew on its frame: Autonomous decks, since 0.26.0 (FZ-104) a Swarm Nest next to it, since 1.14.0
+     * (FZ-150) a Module Fab on Tobiah Rusk's frame.
      */
     public static boolean autonomous(Module m) {
         return unmanned(frameOf(m), m);
@@ -232,7 +198,7 @@ public final class Perks {
 
     /** The same with the frame's {@link #autonomousIn} already known. */
     public static boolean unmanned(Frame f, Module m, Module auto) {
-        return f != null && m != null && (auto == m || fromzero.yard.Foremen.runner(m) != null || nested(f, m));
+        return f != null && m != null && (auto == m || fromzero.captains.Captains.runs(f, m) || nested(f, m));
     }
 
     private static boolean nested(Frame f, Module m) {

@@ -124,16 +124,22 @@ public final class Cores {
 
     /** Whether the core in this module burns out: a lab's does, and a Nexus Relay's next to a lab. */
     public static boolean burns(Frame f, Module m) {
-        if (m == null || m.type() == null || fromzero.RuleHooks.labCoresLast()) return false;
+        if (m == null || m.type() == null || last()) return false;
         if (Modules.get().isLab(m.type()) || used(m)) return true;
         if (f == null || !Rares.SHARE_CORE.equals(m.type().rule)) return false;
         for (Module o : f.modules()) if (Modules.get().isLab(o.type()) && Grid.touching(f, m, o)) return true;
         return false;
     }
 
-    /** Days of research a core lasts in a lab, with the rules on it. */
+    /** Days of research a core lasts in a lab, with research (1.14.0, FZ-155) and the rules on it. */
     public static int labCoreDays() {
-        return fromzero.RuleHooks.labCoreDays(Modules.get().labCoreDays);
+        return fromzero.RuleHooks.labCoreDays(Modules.get().labCoreDays
+                + Math.round(fromzero.research.Research.bonus("labCoreDays")));
+    }
+
+    /** 1.14.0 (FZ-155): cores in labs never burn out: the last research of that line, or a rule. */
+    public static boolean last() {
+        return fromzero.RuleHooks.labCoresLast() || fromzero.research.Research.bonus("labCoresLast") > 0f;
     }
 
     /** Days of research until the core in this module burns out. */
@@ -152,7 +158,7 @@ public final class Cores {
      */
     public static List<String> burn(List<Frame> frames) {
         List<String> out = new ArrayList<>();
-        if (fromzero.RuleHooks.labCoresLast() || fromzero.RuleHooks.noLabCores()) return out;
+        if (last() || fromzero.RuleHooks.noLabCores()) return out;
         for (Frame f : frames) {
             Set<Module> worked = new LinkedHashSet<>();
             for (Module m : f.modules()) {

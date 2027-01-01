@@ -30,8 +30,8 @@ frames and can have up to eight.
 - **Research:** over 130 projects, using points from your labs
 - **Ships, weapons and fighters:** anything you have the blueprint for, once you have a Nanoforge
 
-Many modules need crew, and the crew needs food. You can also hire captains for your frames, each with their
-own strengths and flaws.
+Many modules need crew, and the crew needs food. There are also 13 captains you can hire around the Sector, each
+with one effect for the frame they command and one for your whole fleet.
 
 More pictures are in [screenshots](screenshots).
 

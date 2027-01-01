@@ -241,14 +241,6 @@ public final class State {
         return blueprints;
     }
 
-    /** 0.6.0 (FZ-54): frame-wright foremen, placed and hired, by foreman id. */
-    private Map<String, fromzero.yard.Foremen.Foreman> foremanStates;
-
-    public Map<String, fromzero.yard.Foremen.Foreman> foremanStates() {
-        if (foremanStates == null) foremanStates = new HashMap<>();
-        return foremanStates;
-    }
-
     /** 0.9.0 (FZ-47): the captain's cabin, one piece of furniture per slot, "" for an empty slot. */
     private List<String> cabin;
     /** 0.9.0: when From Zero last stocked furniture in each market's open market, by market id. */
@@ -396,35 +388,23 @@ public final class State {
     @SuppressWarnings("unused")
     private int bubbleClass;
 
-    /** 0.11.0 (FZ-28): hired frame captains, the list for hire, and when it was rolled (0 for never). */
-    private List<fromzero.captains.Captain> captains;
-    private List<fromzero.captains.Captain> captainsForHire;
-    private long captainsRolledAt;
+    /** 1.14.0 (FZ-150): the frame captains in this game, hired or waiting on their home market. */
+    private List<fromzero.captains.Captain> frameCaptains;
 
     public List<fromzero.captains.Captain> captains() {
-        if (captains == null) captains = new ArrayList<>();
-        return captains;
+        if (frameCaptains == null) frameCaptains = new ArrayList<>();
+        return frameCaptains;
     }
 
-    public List<fromzero.captains.Captain> captainsForHire() {
-        if (captainsForHire == null) captainsForHire = new ArrayList<>();
-        return captainsForHire;
+    /** 1.14.0 (FZ-150, Varro): when the player last won a battle, 0 for never (the game's times are below 0). */
+    private long wonAt;
+
+    public long wonAt() {
+        return wonAt;
     }
 
-    /** 0.11.0 (FZ-65): Landlordsector headhunters searching for a captain: headhunter id to when they started. */
-    private Map<String, Long> captainSearches;
-
-    public Map<String, Long> captainSearches() {
-        if (captainSearches == null) captainSearches = new HashMap<>();
-        return captainSearches;
-    }
-
-    public long captainsRolledAt() {
-        return captainsRolledAt;
-    }
-
-    public void setCaptainsRolledAt(long t) {
-        captainsRolledAt = t;
+    public void setWonAt(long t) {
+        wonAt = t;
     }
 
     /** 0.10.0 (FZ-36): research nodes done, in the order they were done. */

@@ -42,7 +42,10 @@ public class FleetRules extends BaseHullMod implements HullModFleetEffect {
     private static final String BUBBLE = "fz_bubble";
     /** 1.3.0 (FZ-81): the extra burn (engines against weight), a flat bonus on the fleet's burn. */
     public static final String EXTRA_BURN = "fz_extra_burn";
-    private static final String CAPTAINS = "fz_captains";
+    /** 1.14.0 (FZ-150): Ilse Moravec, on the most visible ship. */
+    private static final String MORAVEC = "fz_moravec";
+    /** 1.14.0 (FZ-152): Solar Shielding. */
+    private static final String SOLAR = "fz_solar";
     /** 0.20.0 (FZ-34): the fleet support modules' share on every ship and on the fleet. */
     private static final String SUPPORT = "fz_support";
     /** 0.28.0 (FZ-106): the Icebreaker. */
@@ -140,6 +143,7 @@ public class FleetRules extends BaseHullMod implements HullModFleetEffect {
         // 0.9.0 (FZ-47): the captain's cabin's every-ship effects, for what the fleet is doing now.
         fromzero.cabin.CabinEffects.Situation now = fromzero.cabin.CabinEffects.now(fleet);
         boolean stormproof = logistics && fromzero.frames.Uniques.on(fromzero.frames.Uniques.STORMPROOF);
+        float solar = totals == null ? 1f : fromzero.flotilla.Upgrades.get().solar(Frames.owned());
         boolean recrew = false;
         for (FleetMemberAPI m : members) {
             if (m.isFighterWing()) continue;
@@ -161,7 +165,8 @@ public class FleetRules extends BaseHullMod implements HullModFleetEffect {
             // smaller in the totals, and addFrames divides this multiplier out of it, so it is not taken twice.
             s.getSuppliesPerMonth().unmodify(SUPPORT);
             s.getFuelUseMod().unmodify(SUPPORT);
-            s.getBaseCRRecoveryRatePercentPerDay().unmodify(CAPTAINS);
+            s.getSensorProfile().unmodify(MORAVEC);
+            s.getDynamic().getStat(Stats.CORONA_EFFECT_MULT).unmodify(SOLAR);
             s.getDynamic().getStat(Stats.CORONA_EFFECT_MULT).unmodify(STORMPROOF);
             // 0.21.0 (FZ-96): frames and logistics off: nothing of From Zero's own on the ship.
             if (totals == null) continue;
@@ -173,11 +178,7 @@ public class FleetRules extends BaseHullMod implements HullModFleetEffect {
             }
             // Storms, coronas and pulsar beams all go by this one number.
             if (stormproof) s.getDynamic().getStat(Stats.CORONA_EFFECT_MULT).modifyMult(STORMPROOF, 0f, "Icebreaker");
-            // 0.11.0 (FZ-28): Prepared frame captains.
-            float cr = fromzero.captains.Captains.crRecovery();
-            if (cr != 0f && !isCivilian(m)) {
-                s.getBaseCRRecoveryRatePercentPerDay().modifyPercent(CAPTAINS, cr * 100f, "Frame captains");
-            }
+            if (solar < 1f) s.getDynamic().getStat(Stats.CORONA_EFFECT_MULT).modifyMult(SOLAR, solar, "Solar Shielding on frames");
 
             if (modsOff) {
                 float needed = m.getMinCrew();
@@ -210,7 +211,8 @@ public class FleetRules extends BaseHullMod implements HullModFleetEffect {
                 s.getFuelMod().modifyMult(ID, 0.5f, "Combat hull (From Zero)");
             }
             // 0.27.0 (FZ-110, Overflow holds): the room it opened for cargo over capacity (Perks.watch).
-            float open = fromzero.research.Perks.overflowRoom();
+            // 1.14.0 (FZ-150): and the room Dell Iyer saves on metals and ore.
+            float open = fromzero.research.Perks.overflowRoom() + fromzero.captains.Captains.metalRoom();
             if (m == carrier) addFrames(s, totals, carrierCargo + (rest == null ? open : 0f));
             if (m == rest) addCargo(s, totals.cargo - totals.shieldedCargo + open);
         }
@@ -277,27 +279,39 @@ public class FleetRules extends BaseHullMod implements HullModFleetEffect {
     private static List<Flotilla.Profile> sensorProfile(List<FleetMemberAPI> members) {
         int most = Global.getSettings().getInt("maxSensorShips");
         List<Flotilla.Profile> ships = new ArrayList<>();
-        FleetMemberAPI top = null;
-        float biggest = -1f;
+        List<FleetMemberAPI> of = new ArrayList<>();
         for (FleetMemberAPI m : members) {
             if (m.isFighterWing()) continue;
-            MutableStat s = m.getStats().getSensorProfile();
-            Flotilla.Profile p = new Flotilla.Profile(m.getShipName(), s.getModifiedValue(), false);
-            ships.add(p);
-            if (p.value > biggest && mult(s) > 0f) {
-                biggest = p.value;
-                top = m;
-            }
+            ships.add(new Flotilla.Profile(m.getShipName(), m.getStats().getSensorProfile().getModifiedValue(), false));
+            of.add(m);
+        }
+        int top = biggest(ships, of);
+        // 1.14.0 (FZ-150): the most visible ship counts with Ilse Moravec's frame's profile, when that is smaller.
+        float quiet = fromzero.captains.Captains.shipProfile(Frames.owned());
+        if (top >= 0 && quiet >= 0f && quiet < ships.get(top).value) {
+            MutableStat s = of.get(top).getStats().getSensorProfile();
+            s.modifyFlat(MORAVEC, (quiet - s.getModifiedValue()) / mult(s), "Ilse Moravec");
+            ships.set(top, new Flotilla.Profile(ships.get(top).name, quiet, false));
+            top = biggest(ships, of);
         }
         boolean hidden = fromzero.research.Perks.silentNow() || fromzero.research.Perks.sentryNow();
         List<Flotilla.Profile> none = new ArrayList<>();
         List<Flotilla.Profile> seen = Flotilla.mostVisible(ships, hidden ? none : Flotilla.profiles(Frames.owned()), most);
         float extra = Flotilla.sum(seen) - Flotilla.sum(Flotilla.mostVisible(ships, none, most));
-        if (extra > 0f && top != null) {
-            MutableStat s = top.getStats().getSensorProfile();
+        if (extra > 0f && top >= 0) {
+            MutableStat s = of.get(top).getStats().getSensorProfile();
             s.modifyFlat(FLOTILLA, extra / mult(s), "Frames");
         }
         return seen;
+    }
+
+    /** The ship with the biggest profile whose profile can be changed, or -1. */
+    private static int biggest(List<Flotilla.Profile> ships, List<FleetMemberAPI> of) {
+        int top = -1;
+        for (int i = 0; i < ships.size(); i++) {
+            if ((top < 0 || ships.get(i).value > ships.get(top).value) && mult(of.get(i).getStats().getSensorProfile()) > 0f) top = i;
+        }
+        return top;
     }
 
     /**

@@ -18,7 +18,7 @@ fz_crew_100,Generation Ship,Turn your fleet into a city.,Have 100 embarked crew 
 fz_stability_10,Happy Little Fleet,Keep everyone happy.,Reach 10 stability on your frames.,,,Crew,10,,,,,,memory:$fz_ach_stability,,126,,
 fz_mutiny,Arr!,Some of your crew have concerns.,Live through a mutiny.,,,Crew,,,,,,,memory:$fz_ach_mutiny,,127,,
 fz_captains_8,Now Hiring,Someone has to steer these things.,Hire 8 captains in one campaign.,,,Crew,8,,,,,,memory:$fz_ach_captains,,128,,
-fz_captain_s,Teacher's Pet,Find someone who's really good at something.,Have a captain with an S grade.,,,Crew,,,,,,,memory:$fz_ach_captainS,,129,,
+fz_captain_s,Captains' Dinner,One big happy family.,Have 5 captains on your frames at once.,,,Crew,5,,,,,,memory:$fz_ach_commanding,,129,,
 fz_made_5k,Made In Space,Make your own goods.,"Make 5,000 units of goods in your production modules in one campaign.",,,Modules,5000,,,Goods made,1,,memory:$fz_ach_made,,130,,
 fz_made_50k,Vertical Integration,Make a mountain of goods.,"Make 50,000 units of goods in your production modules in one campaign.",,,Modules,50000,,,Goods made,2,fz_made_5k,memory:$fz_ach_made,,131,,
 fz_gathered_5k,Rock Bottom,Dig a little.,"Gather 5,000 units with mining and suction in one campaign.",,,Modules,5000,,,Goods gathered,1,,memory:$fz_ach_gathered,,132,,

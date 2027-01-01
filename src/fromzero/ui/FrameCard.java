@@ -24,6 +24,8 @@ final class FrameCard {
     /** 0.4.0: a grade badge's side. */
     static final float BADGE = 64f;
     static final float BADGE_GAP = 10f;
+    /** 1.14.0 (FZ-152): a fitting slot next to the captain's portrait; two of them are as tall as it. */
+    static final float SLOT = 31f;
 
     /** 0.5.0 (FZ-44): the game's own icons, as in the cargo screen's corner, and From Zero's weight icon. */
     /** 0.21.8 (the author: "use self-made icons ... for the fleet space (cargo, not hauler)"): our crates. */
@@ -165,13 +167,20 @@ final class FrameCard {
      * Returns the y below it.
      */
     static float specializationLine(Canvas c, Frame f, float x, float y, float w) {
-        fromzero.flotilla.Modules mods = fromzero.flotilla.Modules.get();
-        Flotilla.Spec s = Flotilla.specialization(f);
-        String text = s == null ? "Specialization: none"
-                : "Specialization: " + Canvas.green(specName(s) + ", " + specBonusText(s.spec, s.level));
-        c.marked(text, Misc.getTextColor(), x, y, w);
-        c.tip(x, y, w, 20f, specTip(f, s));
-        return y + 22f;
+        // 1.14.0 (FZ-152): one line each when the frame has two (Dual-Purpose Decks).
+        List<Flotilla.Spec> all = Flotilla.specializations(f);
+        if (all.isEmpty()) {
+            c.text("Specialization: none", Misc.getTextColor(), x, y, w);
+            c.tip(x, y, w, 20f, specTip(f, null));
+            return y + 22f;
+        }
+        for (Flotilla.Spec s : all) {
+            c.marked("Specialization: " + Canvas.green(specName(s) + ", " + specBonusText(s.spec, s.level)),
+                    Misc.getTextColor(), x, y, w);
+            c.tip(x, y, w, 20f, specTip(f, s));
+            y += 22f;
+        }
+        return y;
     }
 
     /** "Tanker 2". */
@@ -214,6 +223,10 @@ final class FrameCard {
             letters.append(fromzero.flotilla.Modules.sizeLetter(i));
         }
         tip.add("The level depends on the size of its biggest module of that kind (" + letters + ").");
+        if (fromzero.captains.Captains.specLevels() > 0) {
+            tip.add(Canvas.green(fromzero.captains.CaptainDefs.get().def(fromzero.captains.Captains.KESSLER).name())
+                    + ": that module counts as one size bigger.");
+        }
         if (s != null) tip.add("Levels: " + levelsText(s.spec, sizes));
         return tip.toArray(new String[0]);
     }
@@ -341,21 +354,26 @@ final class FrameCard {
         c.tip(x, y, 110f, 26f, gradeLines(m, traits, steps, owned, Catalog.WEIGHT));
         y += 34f;
         float bx = x;
-        for (Catalog.Property prop : badgeProperties()) {
+        // 1.14.0 (FZ-152): on your own frames a little smaller, so the captain and the fitting slots fit beside them.
+        boolean mine = owned != null && fromzero.frames.Frames.find(owned.id) != null;
+        List<Catalog.Property> props = badgeProperties();
+        float size = !mine ? BADGE : Math.min(BADGE, (w - BADGE - SLOT - 4f) / props.size() - BADGE_GAP);
+        for (Catalog.Property prop : props) {
             int g = gradeOf(m, traits, steps, owned, prop.id);
-            c.picture(badge(prop.id, g), bx, y, BADGE, BADGE);
+            c.picture(badge(prop.id, g), bx, y, size, size);
             // 0.8.0 (the author: "can the text under the letter gradings be white instead of gray ... a dark background
             // with white text").
-            c.box(bx, y + BADGE + 1f, BADGE, 17f, new Color(0, 0, 0, 230), null);
-            c.label(badgeNumber(m, prop.id, g), Color.WHITE, bx, y + BADGE + 1f, BADGE, 17f,
+            c.box(bx, y + size + 1f, size, 17f, new Color(0, 0, 0, 230), null);
+            c.label(badgeNumber(m, prop.id, g), Color.WHITE, bx, y + size + 1f, size, 17f,
                     com.fs.starfarer.api.ui.Alignment.MID, com.fs.starfarer.api.ui.Fonts.DEFAULT_SMALL);
-            c.tip(bx, y, BADGE, BADGE + 18f, gradeLines(m, traits, steps, owned, prop.id));
-            bx += BADGE + BADGE_GAP;
+            c.tip(bx, y, size, size + 18f, gradeLines(m, traits, steps, owned, prop.id));
+            bx += size + BADGE_GAP;
         }
-        // 1.0.1 (FZ-121): an owned frame's captain, next to its grades.
-        if (owned != null && fromzero.frames.Frames.find(owned.id) != null) {
-            float size = Math.min(BADGE, x + w - bx);
-            if (size >= 40f) CaptainBoard.portrait(c, owned, x + w - size, y, size);
+        // 1.0.1 (FZ-121): an owned frame's captain, next to its grades. 1.14.0 (FZ-152, the author: "show the slot next to
+        // the portrait"): then its fitting slots.
+        if (mine) {
+            CaptainBoard.portrait(c, owned, x + w - SLOT - 4f - BADGE, y, BADGE);
+            UpgradeBoard.slots(c, owned, x + w - SLOT, y, SLOT);
         }
         y += BADGE + 26f;
         if (traits != null) {
