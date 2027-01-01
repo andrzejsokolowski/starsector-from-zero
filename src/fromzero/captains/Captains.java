@@ -34,7 +34,8 @@ import fromzero.frames.Frames;
  * 1.14.0 (FZ-150, the author: "I want to get rid of captains. I want to convert foremen into captains"): thirteen people with
  * a name and a portrait, each on their own market, paid once. Each has a Piloted Frame effect, which works on the frame they
  * command, and a Fleet-wide effect, which works on every frame while they command any of them. An effect is found by the
- * captain's id; its numbers are in captains.json.
+ * captain's id; its numbers are in captains.json. 1.15.0 (FZ-157): a rule of Rule Book - Renewed makes all of them weaker or
+ * stronger, see {@link #power()}.
  */
 public final class Captains {
 
@@ -115,18 +116,97 @@ public final class Captains {
     /** Whether this captain commands this frame: their Piloted Frame effect works on it. */
     public static boolean commands(Frame f, String id) {
         Captain c = of(f);
-        return c != null && c.id.equals(id);
+        return c != null && c.id.equals(id) && power() > 0f;
     }
 
     /** Whether this captain commands a frame: their Fleet-wide effect works. */
     public static boolean fleetWide(String id) {
         Captain c = get(id);
-        return c != null && c.hired && c.frameId != null && c.def() != null
+        return c != null && c.hired && c.frameId != null && c.def() != null && power() > 0f
                 && (testHired != null || Frames.find(c.frameId) != null);
     }
 
+    // ---- 1.15.0 (FZ-157): how strong the effects are ----
+
+    /** What the effects are multiplied by: 1 without a rule, 0 when they do nothing, 2 when they are twice as strong. */
+    public static float power() {
+        return fromzero.RuleHooks.captains();
+    }
+
+    /**
+     * A number of an effect as strong as it is now. Whole numbers (Nyx's sizes and fittings, Kessler's levels) are rounded
+     * and stay at least 1. What an effect can't go past stops it: nothing takes less than no time, space or pay.
+     */
     private static float n(String id, String key) {
-        return CaptainDefs.get().def(id).n(key);
+        float v = CaptainDefs.get().def(id).n(key);
+        float s = power();
+        if (s == 1f) return v;
+        switch (id + "." + key) {
+            case KEEL + ".most":
+            case RUSK + ".most":
+                return Math.min(0.9f, v * s);
+            case VASH + ".below":
+            case IYER + ".space":
+            case BRANDT + ".pay":
+                return Math.min(1f, v * s);
+            case MORAVEC + ".range":
+            case IONE + ".days":
+                return s <= 0f ? v : Math.round(v / s);
+            case NYX + ".size":
+            case NYX + ".slots":
+            case KESSLER + ".levels":
+                return s <= 0f ? 0f : Math.max(1, Math.round(v * s));
+            case KESSLER + ".maxTier":
+            case VARRO + ".days":
+            case IONE + ".most":
+                return v;
+            default:
+                return v * s;
+        }
+    }
+
+    /**
+     * A {word} of an effect's text in captains.json: a number of the captain ("each%" in percent), "power%" (how strong the
+     * effects are), "over%" (how much past their normal strength), "half%" (half their strength), "part%" (what is left of
+     * something they divide), "sizes:x" ("one size", "two sizes") and "fittings" (how many fit on a frame with Nyx).
+     */
+    static String word(String id, String word) {
+        if (word.startsWith("sizes:")) return sizes(Math.round(n(id, word.substring(6))));
+        if (word.equals("fittings")) return n(id, "slots") > 1.5f ? "three" : "two";
+        boolean percent = word.endsWith("%");
+        String key = percent ? word.substring(0, word.length() - 1) : word;
+        float v;
+        switch (key) {
+            case "power":
+                v = power();
+                break;
+            case "over":
+                v = power() - 1f;
+                break;
+            case "half":
+                v = power() / 2f;
+                break;
+            case "part":
+                v = Math.round(100f / power()) / 100f;
+                break;
+            default:
+                v = n(id, key);
+        }
+        return percent ? percent(v) : plain(v, v >= 10f ? 0 : 2);
+    }
+
+    public static String sizes(int n) {
+        return n == 1 ? "one size" : n == 2 ? "two sizes" : n + " sizes";
+    }
+
+    /** "20%", "22.5%". */
+    private static String percent(float share) {
+        return plain(share * 100f, 1) + "%";
+    }
+
+    private static String plain(float v, int decimals) {
+        java.math.BigDecimal d = new java.math.BigDecimal(Float.toString(v)).setScale(decimals, java.math.RoundingMode.HALF_UP);
+        return d.signum() == 0 ? "0" : d.stripTrailingZeros().toPlainString();
     }
 
     /** The frame gets this captain and nobody else. */
@@ -221,9 +301,9 @@ public final class Captains {
         return Math.round(sum);
     }
 
-    /** Keel: the heaviest module weighs nothing on her frame. */
-    public static boolean heaviestFree(Frame f) {
-        return commands(f, KEEL);
+    /** Keel: how much of the heaviest module her frame doesn't feel, 1 for all of it; above 1 the rest is off the second heaviest. */
+    public static float heaviestCut(Frame f) {
+        return commands(f, KEEL) ? power() : 0f;
     }
 
     /** Keel: whether modules of one kind weigh less together now. */
@@ -235,7 +315,7 @@ public final class Captains {
     public static float weightMult(Module m, int alike) {
         float k = 1f;
         if (alike > 0 && fleetWide(KEEL)) k *= 1f - Math.min(n(KEEL, "most"), alike * n(KEEL, "each"));
-        if (effect(m.type(), Modules.FUEL) && fleetWide(VASH)) k *= fuelLevel;
+        if (effect(m.type(), Modules.FUEL) && fleetWide(VASH)) k *= Math.max(0f, 1f - power() * (1f - fuelLevel));
         return k;
     }
 
@@ -249,7 +329,7 @@ public final class Captains {
 
     /** Moravec: the sensor profile the most visible ship counts with, or -1 without her. */
     public static float shipProfile(List<Frame> frames) {
-        for (Frame f : frames) if (commands(f, MORAVEC)) return Flotilla.profile(f);
+        for (Frame f : frames) if (commands(f, MORAVEC)) return Flotilla.profile(f) / power();
         return -1f;
     }
 
@@ -260,7 +340,13 @@ public final class Captains {
 
     /** Rusk: this Module Fab needs no crew. */
     public static boolean runs(Frame f, Module m) {
-        return m.type() != null && m.type().isFabricator() && commands(f, RUSK);
+        return m.type() != null && m.type().isFabricator() && power() >= 1f && commands(f, RUSK);
+    }
+
+    /** Rusk with a weaker effect: the crew this module needs on its frame, from what it needs elsewhere; at least 1. */
+    public static int crew(Frame f, Module m, int own) {
+        if (own <= 1 || m.type() == null || !m.type().isFabricator() || power() >= 1f || !commands(f, RUSK)) return own;
+        return Math.max(1, Math.round(own * (1f - power())));
     }
 
     /** Rusk: how many times faster this Module Fab builds the type, after the ones of the same type it just built. */
@@ -294,9 +380,9 @@ public final class Captains {
         return (float) Math.floor(space * n(IYER, "space"));
     }
 
-    /** Anselm: his frame needs no supplies now. */
-    public static boolean noSupplies(Frame f) {
-        return commands(f, ANSELM) && noCore(f);
+    /** Anselm: the share of its supplies his frame still needs now: none, or some with a weaker effect. */
+    public static float supplies(Frame f) {
+        return commands(f, ANSELM) && noCore(f) ? Math.max(0f, 1f - power()) : 1f;
     }
 
     /** Anselm: stability from frames without an AI core; empty ones don't count. */
@@ -359,23 +445,20 @@ public final class Captains {
         return fleetWide(FEN) && luck < n(FEN, "twice");
     }
 
-    /** Ione: the frame's traits as they count now: with her the bad ones don't, and the good ones are there twice. */
-    public static List<String> traits(Frame f) {
-        if (f.traits().isEmpty() || !fleetWide(IONE)) return f.traits();
-        List<String> out = new ArrayList<>();
-        for (String id : f.traits()) {
-            Catalog.Trait t = Catalog.get().trait(id);
-            if (t == null || !t.good) continue;
-            out.add(id);
-            out.add(id);
-        }
-        return out;
+    /** Ione: what good traits (first) and bad ones count: 2 and 0 at normal strength. Null without her: all count once. */
+    public static float[] traits() {
+        return fleetWide(IONE) ? new float[] {1f + power(), Math.max(0f, 1f - power())} : null;
     }
 
-    /** Ione: whole years she has commanded this frame. */
+    /** Ione: how many times she has raised a grade of this frame: once a year, other times with a stronger or weaker effect. */
     public static int years(Frame f) {
         Captain c = of(f);
-        return c == null || !IONE.equals(c.id) || !f.id.equals(c.daysOn) ? 0 : (int) (c.days / n(IONE, "days"));
+        return c == null || !IONE.equals(c.id) || !f.id.equals(c.daysOn) || power() <= 0f ? 0 : (int) (c.days / n(IONE, "days"));
+    }
+
+    /** Whole years this captain has commanded their frame. */
+    public static int served(Captain c) {
+        return c.days / 365;
     }
 
     /**
@@ -473,9 +556,9 @@ public final class Captains {
         if (c == null || !c.hired || c.def() == null) return;
         flip(c, new Random());
         Frame f = Frames.find(c.frameId);
-        if (f == null) return;
-        int pct = Math.round(100f * (c.coin > 0 ? n(FEN, "good") : n(FEN, "bad")));
-        say(c.name() + " flipped a coin. Modules on the " + f.name + " work " + pct + "% " + (c.coin > 0 ? "better" : "worse")
+        if (f == null || power() <= 0f) return;
+        String pct = percent(c.coin > 0 ? n(FEN, "good") : n(FEN, "bad"));
+        say(c.name() + " flipped a coin. Modules on the " + f.name + " work " + pct + " " + (c.coin > 0 ? "better" : "worse")
                 + " this month.", c.name());
         changed();
     }

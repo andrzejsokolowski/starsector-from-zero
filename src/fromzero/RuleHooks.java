@@ -176,6 +176,13 @@ public final class RuleHooks {
         return Math.round(number("ship_hullmods", 0f));
     }
 
+    // ---- Captains ----
+
+    /** 1.15.0 (FZ-157): what captains' effects are multiplied by. */
+    public static float captains() {
+        return mult("captain_mult");
+    }
+
     // ---- Leader ship ----
 
     /** An upgrade's cost: credits and goods only, its items, feats and ships stay. */

@@ -1340,7 +1340,7 @@ public final class RuntimeCheck {
     /** What an effect's text says, from its numbers in captains.json. */
     private static void says(String id, boolean fleet, String... parts) {
         fromzero.captains.CaptainDefs.Def d = fromzero.captains.CaptainDefs.get().def(id);
-        for (String part : parts) expect(d.name() + "'s text says " + part, true, (fleet ? d.fleet : d.pilot).contains(part));
+        for (String part : parts) expect(d.name() + "'s text says " + part, true, (fleet ? d.fleet() : d.pilot()).contains(part));
     }
 
     private static String pct(String id, String key) {
@@ -1349,6 +1349,84 @@ public final class RuntimeCheck {
 
     private static String num(String id, String key) {
         return String.valueOf(Math.round(fromzero.captains.CaptainDefs.get().def(id).n(key)));
+    }
+
+    /** 1.15.0 (FZ-157): the rule that makes captains' effects weaker or stronger; f and o are Crates with 3 and 2 small tanks. */
+    private static void checkCaptainPower(Frame f, Frame o, Frame shop, fromzero.flotilla.Module fab, fromzero.flotilla.Module t1,
+            fromzero.flotilla.Module t2, float whole) {
+        List<Frame> both = list(f, o);
+        fromzero.captains.CaptainDefs d = fromzero.captains.CaptainDefs.get();
+        // Every text at every strength, for reading: no word left open.
+        for (float p : new float[] {0f, 0.5f, 0.75f, 1f, 1.25f, 1.5f, 2f}) {
+            rule("captain_mult", p);
+            for (fromzero.captains.CaptainDefs.Def x : d.all()) for (String t : new String[] {x.pilot(), x.fleet()}) {
+                expect(x.id + " at " + p + ": " + t, true, !t.contains("{") && !t.contains("}") && !t.contains("fewer")
+                        && !t.contains("-0") && !t.contains(" 0%") && t.endsWith("."));
+                if (System.getenv("FZ_CAPTAIN_TEXTS") != null) System.out.println(p + " " + x.name() + ": " + t);
+            }
+        }
+        rule("captain_mult", 0);
+        for (fromzero.captains.CaptainDefs.Def x : d.all()) {
+            fromzero.captains.Captain c = command(x.id, f);
+            c.coin = 1;
+            c.daysOn = f.id;
+            c.days = 4000;
+            fromzero.captains.Captains.testWon = true;
+            expect(x.id + ": no effect on modules", 0f, fromzero.captains.Captains.moduleBonus(f, t1));
+            expect(x.id + ": none on weight", whole * 3f, fromzero.flotilla.Flotilla.weight(f) - fromzero.flotilla.Flotilla.frameWeight(f));
+            expect(x.id + ": none on grades", 0, fromzero.captains.Captains.years(f));
+            expect(x.id + ": none on the rest", true, fromzero.captains.Captains.pay() == 1f && fromzero.captains.Captains.uses(f) == 1f
+                    && fromzero.captains.Captains.supplies(f) == 1f && fromzero.captains.Captains.cargo(f) == 0f
+                    && fromzero.captains.Captains.stability(both) == 0f && fromzero.captains.Captains.fittingSlots() == 0
+                    && fromzero.captains.Captains.specLevels() == 0 && fromzero.captains.Captains.biggerBuilds(f) == 0
+                    && fromzero.captains.Captains.shipProfile(both) < 0f && fromzero.captains.Captains.traits() == null
+                    && !fromzero.captains.Captains.twice(0f));
+            fromzero.captains.Captains.testWon = false;
+        }
+        String keel = fromzero.captains.Captains.KEEL;
+        command(keel, f);
+        rule("captain_mult", 0.5);
+        expect("Keel, half as strong: two others of its kind, 5% less, half of the heaviest", Math.round(whole * 0.95f) * 2.5f,
+                fromzero.flotilla.Flotilla.weight(f) - fromzero.flotilla.Flotilla.frameWeight(f));
+        rule("captain_mult", 1.5);
+        float each = Math.round(whole * 0.85f);
+        expect("Keel, 50% stronger: half of the second heaviest", each * 1.5f,
+                fromzero.flotilla.Flotilla.weight(f) - fromzero.flotilla.Flotilla.frameWeight(f));
+        expect("and its card says the same", each * 0.5f, fromzero.flotilla.Flotilla.weight(f, t2));
+        float cards = 0f;
+        for (fromzero.flotilla.Module m : f.modules()) cards += fromzero.flotilla.Flotilla.weight(f, m);
+        expect("the cards add up to the frame", each * 1.5f, cards);
+        rule("captain_mult", 2);
+        expect("Keel, twice as strong: 90% at most", true, Math.abs(fromzero.captains.Captains.weightMult(t1, 30) - 0.1f) < 0.001f);
+        command(fromzero.captains.Captains.VASH, f);
+        fromzero.captains.Captains.fuelLevel = 0.5f;
+        expect("Vash, twice as strong: empty tanks at half fuel", 0f, fromzero.captains.Captains.weightMult(t1, 0));
+        expect("and no fuel below 70%", true, fromzero.captains.Captains.freeFuel(f));
+        fromzero.captains.Captains.fuelLevel = 1f;
+        command(fromzero.captains.Captains.BRANDT, f);
+        expect("Brandt, twice as strong: no pay", 0f, fromzero.captains.Captains.pay());
+        command(fromzero.captains.Captains.MORAVEC, f);
+        expect("Moravec, twice as strong: half the profile", fromzero.flotilla.Flotilla.profile(f) / 2f, fromzero.captains.Captains.shipProfile(both));
+        expect("and 300 range is 6 points", 6f, fromzero.captains.Captains.radarResearch(300f));
+        command(fromzero.captains.Captains.NYX, f);
+        expect("Nyx, twice as strong: two sizes", 2, fromzero.captains.Captains.biggerBuilds(f));
+        rule("captain_mult", 0.5);
+        expect("Nyx, half as strong: still one", 1, fromzero.captains.Captains.biggerBuilds(f));
+        command(fromzero.captains.Captains.RUSK, shop);
+        expect("Rusk, half as strong: a Module Fab needs 2 of its 3 crew", 2, fromzero.flotilla.Flotilla.totals(list(shop)).needed);
+        expect("and none of them is aboard", 0f, fromzero.flotilla.Flotilla.workRate(shop, fab));
+        command(fromzero.captains.Captains.ANSELM, null);
+        float supplies = fromzero.flotilla.Flotilla.supplies(f);
+        command(fromzero.captains.Captains.ANSELM, f);
+        expect("Anselm, half as strong: half the supplies", supplies / 2f, fromzero.flotilla.Flotilla.supplies(f));
+        fromzero.captains.Captain ione = command(fromzero.captains.Captains.IONE, f);
+        ione.daysOn = f.id;
+        ione.days = 729;
+        expect("Ione, half as strong: two years for a grade", 0, fromzero.captains.Captains.years(f));
+        ione.days = 730;
+        expect("and then one", 1, fromzero.captains.Captains.years(f));
+        expect("her traits", "[1.5, 0.5]", Arrays.toString(fromzero.captains.Captains.traits()));
+        RuleHooks.test = null;
     }
 
     /** 1.14.0 (FZ-150): the thirteen captains: their files, and both effects of each. */
@@ -1360,11 +1438,11 @@ public final class RuntimeCheck {
                 .getJSONObject(fromzero.captains.Captains.PORTRAITS);
         for (fromzero.captains.CaptainDefs.Def x : d.all()) {
             expect("portrait of " + x.id, true, portraits.has(x.id) && Files.exists(Paths.get(portraits.getString(x.id))));
-            for (String t : new String[] {x.pilot, x.fleet, x.note, x.pitch}) {
+            for (String t : new String[] {x.pilot(), x.fleet(), x.note, x.pitch}) {
                 expect(x.id + " says less, never fewer", false, t.contains("fewer"));
                 expect(x.id + " is plain ASCII", true, t.chars().allMatch(ch -> ch >= 32 && ch < 127));
             }
-            expect(x.id + " has both effects", false, x.pilot.isEmpty() || x.fleet.isEmpty() || x.pitch.isEmpty());
+            expect(x.id + " has both effects", false, x.pilot().isEmpty() || x.fleet().isEmpty() || x.pitch.isEmpty());
             expect(x.id + " costs something", true, x.hire > 0);
         }
         // The frame they command, and another one.
@@ -1511,7 +1589,7 @@ public final class RuntimeCheck {
         }
         o.traits().addAll(Arrays.asList(goodTrait, badTrait));
         fromzero.captains.Captain ione = command(fromzero.captains.Captains.IONE, f);
-        expect("Ione: good traits twice, bad ones gone", Arrays.asList(goodTrait, goodTrait), fromzero.captains.Captains.traits(o));
+        expect("Ione: good traits twice, bad ones gone", "[2.0, 0.0]", Arrays.toString(fromzero.captains.Captains.traits()));
         ione.daysOn = f.id;
         ione.days = 364;
         expect("Ione: no year yet", 0, fromzero.captains.Captains.years(f));
@@ -1525,6 +1603,7 @@ public final class RuntimeCheck {
         expect("Ione: the worst first, up to A", "[5, 5, 6]", Arrays.toString(fromzero.captains.Captains.aged(new int[] {3, 4, 6}, 20)));
         expect("Ione: one year", "[2, 2, 3]", Arrays.toString(fromzero.captains.Captains.aged(new int[] {1, 2, 3}, 1)));
         expect("Ione carries over with New Game Plus", true, d.def(fromzero.captains.Captains.IONE).ngpCarry);
+        checkCaptainPower(f, o, shop, fab, t1, t2, whole);
         fromzero.captains.Captains.testHired = new ArrayList<>();
         expect("gone: everything as before", whole, fromzero.flotilla.Flotilla.weight(f, t2));
 

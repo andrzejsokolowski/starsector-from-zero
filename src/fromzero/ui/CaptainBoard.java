@@ -112,8 +112,8 @@ final class CaptainBoard {
     /** Both effects, their names in yellow. */
     private static List<String> effects(CaptainDefs.Def d) {
         List<String> out = new ArrayList<>();
-        out.add(Canvas.yellow(CaptainDefs.PILOT) + " " + d.pilot);
-        out.add(Canvas.yellow(CaptainDefs.FLEET) + " " + d.fleet);
+        out.add(Canvas.yellow(CaptainDefs.PILOT) + " " + d.pilot());
+        out.add(Canvas.yellow(CaptainDefs.FLEET) + " " + d.fleet());
         if (!d.note.isEmpty()) out.add(d.note);
         return out;
     }
@@ -122,14 +122,14 @@ final class CaptainBoard {
     private static List<String> now(Captain c) {
         List<String> out = new ArrayList<>();
         Frame f = Frames.find(c.frameId);
-        if (f == null) return out;
+        if (f == null || Captains.power() <= 0f) return out;
         if (Captains.VARRO.equals(c.id) && Captains.winDays() > 0f) {
             int left = (int) Math.ceil(Captains.winDays());
             out.add(Canvas.green("Working faster for " + left + (left == 1 ? " more day." : " more days.")));
         } else if (Captains.FEN.equals(c.id) && c.coin != 0) {
             out.add(c.coin > 0 ? Canvas.green("This month is a good one.") : Canvas.red("This month is a bad one."));
         } else if (Captains.IONE.equals(c.id)) {
-            int years = Captains.years(f);
+            int years = Captains.served(c);
             out.add("She has commanded " + f.name + " for " + (years == 0 ? "less than a year." : years + (years == 1 ? " year." : " years.")));
         }
         return out;

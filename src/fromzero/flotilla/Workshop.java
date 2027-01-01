@@ -429,7 +429,7 @@ public final class Workshop {
         if (t == null || t.crew <= 0 || frameOf(m) == null) return;
         if (delta > 0) delta = Math.min(delta, Crew.spare());
         // 0.25.0 (FZ-101, Drone-assisted crews): no more crew than it needs.
-        m.assigned = Math.max(0, Math.min(Math.max(m.assigned, fromzero.research.Perks.crewNeeded(t)), m.assigned + delta));
+        m.assigned = Math.max(0, Math.min(Math.max(m.assigned, fromzero.research.Perks.crewNeeded(frameOf(m), m)), m.assigned + delta));
         refreshFleet();
     }
 
@@ -450,7 +450,7 @@ public final class Workshop {
             for (Module m : f.modules()) {
                 Modules.Type t = m.type();
                 if (t == null) continue;
-                int keep = fromzero.research.Perks.unmanned(f, m) ? 0 : Math.max(0, fromzero.research.Perks.crewNeeded(t));
+                int keep = fromzero.research.Perks.unmanned(f, m) ? 0 : Math.max(0, fromzero.research.Perks.crewNeeded(f, m));
                 if (m.assigned > keep) {
                     m.assigned = keep;
                     freed = true;

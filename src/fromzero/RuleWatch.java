@@ -30,7 +30,7 @@ public final class RuleWatch {
     public static void watch() {
         if (!Settings.logisticsHalf()) return;
         String now = RuleHooks.stabilityAdd() + ";" + RuleHooks.furniture() + ";" + RuleHooks.crew(100) + ";" + RuleHooks.stabilityMax()
-                + ";" + RuleHooks.stabilityMin();
+                + ";" + RuleHooks.stabilityMin() + ";" + RuleHooks.captains();
         if (last != null && !last.equals(now)) Workshop.crewChanged();
         last = now;
         gift();

@@ -38,9 +38,11 @@ public final class CaptainDefs {
         /** Credits, paid once. */
         public float hire;
         public String pitch;
-        /** The Piloted Frame effect and the Fleet-wide effect. */
-        public String pilot;
-        public String fleet;
+        /** The Piloted Frame effect and the Fleet-wide effect as written; {@link #pilot()} and {@link #fleet()} are what to show. */
+        String pilot;
+        String fleet;
+        /** 1.15.0 (FZ-157): "less", "more" and "most" with ".pilot" or ".fleet": the text while effects are that strong. */
+        final Map<String, String> other = new HashMap<>();
         /** One more line, or empty. */
         public String note;
         public final Map<String, Float> numbers = new HashMap<>();
@@ -53,7 +55,35 @@ public final class CaptainDefs {
             return (first + " " + last).trim();
         }
 
-        /** A number of their effects; a name captains.json lacks is a mistake in the code. */
+        /** The Piloted Frame effect as strong as it is now. */
+        public String pilot() {
+            return effect("pilot", pilot);
+        }
+
+        /** The Fleet-wide effect as strong as it is now. */
+        public String fleet() {
+            return effect("fleet", fleet);
+        }
+
+        private String effect(String which, String normal) {
+            float power = Captains.power();
+            if (power <= 0f) return "Nothing, because of your rules.";
+            String t = null;
+            if (power < 1f) t = other.get("less." + which);
+            if (power >= 2f) t = other.get("most." + which);
+            if (power > 1f && t == null) t = other.get("more." + which);
+            if (t == null) t = normal;
+            StringBuilder out = new StringBuilder();
+            int at = 0;
+            for (int open = t.indexOf('{'); open >= 0; open = t.indexOf('{', at)) {
+                int close = t.indexOf('}', open);
+                out.append(t, at, open).append(Captains.word(id, t.substring(open + 1, close)));
+                at = close + 1;
+            }
+            return out.append(t.substring(at)).toString();
+        }
+
+        /** A number of their effects as written; a name captains.json lacks is a mistake in the code. */
         public float n(String key) {
             Float v = numbers.get(key);
             if (v == null) throw new IllegalStateException("captains.json " + id + ": no number " + key);
@@ -62,7 +92,7 @@ public final class CaptainDefs {
 
         /** Both effects, as tooltips and the hire option show them. */
         public String text() {
-            return PILOT + "\n" + pilot + "\n\n" + FLEET + "\n" + fleet + (note.isEmpty() ? "" : "\n\n" + note);
+            return PILOT + "\n" + pilot() + "\n\n" + FLEET + "\n" + fleet() + (note.isEmpty() ? "" : "\n\n" + note);
         }
     }
 
@@ -116,6 +146,11 @@ public final class CaptainDefs {
             d.pilot = c.getString("pilot");
             d.fleet = c.getString("fleet");
             d.note = text(c, "note");
+            for (String how : new String[] {"less", "more", "most"}) {
+                JSONObject o2 = c.optJSONObject(how);
+                if (o2 == null) continue;
+                for (String which : new String[] {"pilot", "fleet"}) if (o2.has(which)) d.other.put(how + "." + which, o2.getString(which));
+            }
             JSONObject numbers = c.getJSONObject("numbers");
             for (Iterator<?> it = numbers.keys(); it.hasNext(); ) {
                 String k = (String) it.next();

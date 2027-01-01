@@ -109,11 +109,18 @@ public class Frame {
         // 1.14.0 (FZ-153): research that needs a captain on the frame.
         int shift = fromzero.captains.Captains.of(this) == null ? 0
                 : fromzero.research.Research.captainSteps(model(), property);
+        // 1.14.0 (FZ-150): what Old Ione makes of its traits, on top of the traits themselves.
+        float[] ione = traits().isEmpty() ? null : fromzero.captains.Captains.traits();
+        if (ione != null) for (String id : traits()) {
+            Catalog.Trait t = Catalog.get().trait(id);
+            Integer own = t == null ? null : t.shifts.get(property);
+            if (own != null) shift += Math.round(own * ione[t.good ? 0 : 1]) - own;
+        }
         if (shift != 0) {
             s = new HashMap<>(s);
             s.merge(property, shift, Integer::sum);
         }
-        int g = grade(model(), fromzero.captains.Captains.traits(this), s, property);
+        int g = grade(model(), traits(), s, property);
         // 0.26.0 (FZ-105): a derelict's damage comes off the grade the frame would show, so it always counts in full.
         return Math.max(0, g - (damaged() ? damage.getOrDefault(property, 0) : 0));
     }

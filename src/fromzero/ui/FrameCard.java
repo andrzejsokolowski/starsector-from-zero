@@ -225,7 +225,7 @@ final class FrameCard {
         tip.add("The level depends on the size of its biggest module of that kind (" + letters + ").");
         if (fromzero.captains.Captains.specLevels() > 0) {
             tip.add(Canvas.green(fromzero.captains.CaptainDefs.get().def(fromzero.captains.Captains.KESSLER).name())
-                    + ": that module counts as one size bigger.");
+                    + ": that module counts as " + fromzero.captains.Captains.sizes(fromzero.captains.Captains.specLevels()) + " bigger.");
         }
         if (s != null) tip.add("Levels: " + levelsText(s.spec, sizes));
         return tip.toArray(new String[0]);

@@ -1341,3 +1341,13 @@ burn out after 3 months of research", then "I dont want to make alpha cores over
 - A list that grows needs a look in the test game at its full length: the fittings list with 12 entries and the longest captain's text both ran out of their
   boxes. Fittings scroll (`UpgradeBoard.scroll`); captain cards are `CARD_H` high, room for five lines.
 - Speed: `Frame.grade` works out only the grade asked for, unless Old Ione has commanded the frame for a year.
+
+1.15.0:
+
+- FZ-157: Rule Book - Renewed's Diploma Mill and Top of the Class write `$fz_rb_captain_mult` (0, 0.5, 0.75, 1.25, 1.5 or 2). `Captains.power()` is that number
+  and `Captains.n` gives every number of an effect as strong as it is now: read numbers through it, never `Def.n`. At 0 `commands` and `fleetWide` say no.
+- A new effect or captain has to work and read right at all of those. Texts in captains.json take numbers as `{key}` or `{key%}` (`Captains.word`), and
+  `less`, `more`, `most` hold another wording where the normal one can't say it. Show `Def.pilot()` and `Def.fleet()`, never the raw text. To read all of them:
+  set FZ_CAPTAIN_TEXTS=1 and run `gradlew checkRuntime`.
+- What can't get stronger stays: Rusk's Module Fabs already need no crew. Nyx's sizes and fittings and Kessler's levels are whole numbers, never under 1.
+- Crew a module on a frame needs is `Perks.crewNeeded(frame, module)`; the one with only a type is for types and modules in the stock.

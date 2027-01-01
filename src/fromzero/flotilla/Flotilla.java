@@ -86,9 +86,11 @@ public final class Flotilla {
         float per = Modules.get().cellsPerHousing;
         int h = per > 0f ? (int) Math.floor(Grid.cells(f) / per) : 0;
         // 0.9.2 (FZ-60): Spacious and Cramped.
-        for (String id : fromzero.captains.Captains.traits(f)) {
+        // 1.14.0 (FZ-150): Old Ione.
+        float[] ione = f.traits().isEmpty() ? null : fromzero.captains.Captains.traits();
+        for (String id : f.traits()) {
             Catalog.Trait t = Catalog.get().traits.get(id);
-            if (t != null) h += t.housing;
+            if (t != null) h += ione == null ? t.housing : Math.round(t.housing * ione[t.good ? 0 : 1]);
         }
         return h;
     }
@@ -97,10 +99,11 @@ public final class Flotilla {
     public static float traitBonus(Frame f, Module m) {
         if (f == null || m.type() == null) return 0f;
         float b = 0f;
-        for (String id : fromzero.captains.Captains.traits(f)) {
+        float[] ione = f.traits().isEmpty() ? null : fromzero.captains.Captains.traits();
+        for (String id : f.traits()) {
             Catalog.Trait t = Catalog.get().traits.get(id);
             Float v = t == null ? null : t.families.get(m.type().family);
-            if (v != null) b += v;
+            if (v != null) b += ione == null ? v : v * ione[t.good ? 0 : 1];
         }
         // 1.14.0 (FZ-150): the captains' effects. 0.13.0: the frame's fittings and decisions.
         // 0.28.0 (FZ-106): the Patchwork's different modules.
@@ -118,27 +121,33 @@ public final class Flotilla {
     /** The frame and every module on it. */
     public static float weight(Frame f) {
         float w = frameWeight(f);
-        float heaviest = 0f;
+        float heaviest = 0f, second = 0f;
         for (Module m : f.modules()) {
             float own = lightened(f, m);
             w += own;
+            second = Math.max(second, Math.min(heaviest, own));
             heaviest = Math.max(heaviest, own);
         }
         // 1.14.0 (FZ-150): Marta Keel's frame doesn't feel its heaviest module.
-        return fromzero.captains.Captains.heaviestFree(f) ? w - heaviest : w;
+        float cut = fromzero.captains.Captains.heaviestCut(f);
+        return cut <= 0f ? w : w - heaviest * Math.min(1f, cut) - second * Math.max(0f, cut - 1f);
     }
 
     /** 1.14.0 (FZ-150): what this module weighs on this frame, for its card; {@code f} null: in the stock. */
     public static float weight(Frame f, Module m) {
         if (f == null) return m.weight();
         float own = lightened(f, m);
-        return own > 0f && fromzero.captains.Captains.heaviestFree(f) && m == heaviest(f) ? 0f : own;
+        float cut = own > 0f ? fromzero.captains.Captains.heaviestCut(f) : 0f;
+        if (cut <= 0f) return own;
+        Module first = heaviest(f, null);
+        if (m == first) return own * (1f - Math.min(1f, cut));
+        return cut > 1f && m == heaviest(f, first) ? own * (2f - cut) : own;
     }
 
-    /** The module Marta Keel's frame doesn't feel: the first of the heaviest, or null. */
-    private static Module heaviest(Frame f) {
+    /** The module Marta Keel's frame doesn't feel: the first of the heaviest but {@code not}, or null. */
+    private static Module heaviest(Frame f, Module not) {
         Module top = null;
-        for (Module m : f.modules()) if (lightened(f, m) > (top == null ? 0f : lightened(f, top))) top = m;
+        for (Module m : f.modules()) if (m != not && lightened(f, m) > (top == null ? 0f : lightened(f, top))) top = m;
         return top;
     }
 
@@ -207,8 +216,9 @@ public final class Flotilla {
 
     /** 0.7.0: the frame's own supplies a month, by its tier and Maintenance grade; modules add none. */
     public static float supplies(Frame f) {
-        if (fromzero.captains.Captains.noSupplies(f)) return 0f;
-        return Frame.supplies(f.model(), f.grade(Catalog.MAINTENANCE))
+        float captain = fromzero.captains.Captains.supplies(f);
+        if (captain <= 0f) return 0f;
+        return captain * Frame.supplies(f.model(), f.grade(Catalog.MAINTENANCE))
                 * Math.max(0f, 1f + fromzero.research.Research.bonus("supplies"))
                 * Math.max(0f, 1f + upgrade(f, Upgrades.SUPPLIES));
     }
@@ -375,7 +385,7 @@ public final class Flotilla {
         // 0.25.0 (FZ-101): Autonomous decks (one module a frame needs nobody), Drone-assisted crews (one crew less).
         // 0.26.0 (FZ-104): next to a Swarm Nest nobody is needed.
         if (fromzero.research.Perks.unmanned(f, m, auto)) return 1f;
-        int needed = fromzero.research.Perks.crewNeeded(t);
+        int needed = fromzero.research.Perks.crewNeeded(f, m);
         // 1.10.0 (FZ-140): a rule can leave it with no crew to need.
         if (needed <= 0) return 1f;
         return Math.max(0f, Math.min(1f, m.assigned / (float) needed));
@@ -615,7 +625,7 @@ public final class Flotilla {
                 if (type == null) continue;
                 t.working += m.assigned;
                 t.needed += fromzero.research.Perks.unmanned(f, m, auto) ? 0
-                        : Math.max(0, fromzero.research.Perks.crewNeeded(type));
+                        : Math.max(0, fromzero.research.Perks.crewNeeded(f, m));
                 Modules.Family fam = Modules.get().family(type.family);
                 float e = effect(f, m, frames, auto, fractal);
                 if (fam == null) continue;
@@ -681,7 +691,7 @@ public final class Flotilla {
             for (Module m : f.modules()) {
                 Modules.Type t = m.type();
                 if (t == null || t.crew <= 0 || fromzero.research.Perks.unmanned(f, m)) continue;
-                int want = fromzero.research.Perks.crewNeeded(t) - m.assigned;
+                int want = fromzero.research.Perks.crewNeeded(f, m) - m.assigned;
                 int give = Math.min(want, spare - placed);
                 if (give > 0) {
                     m.assigned += give;

@@ -1,3 +1,6 @@
+Version 1.15.0 (2027-01-01)
+- With Rule Book - Renewed 2.6.3, the rules Diploma Mill and Top of the Class make captains' effects weaker or stronger. The effect texts always show the numbers you get.
+
 Version 1.14.0 (2027-01-01)
 - Foremen and random captains are gone. Instead there are 13 captains you can hire around the Sector, each with their own effects.
 - Each captain has a Piloted Frame effect, which works on the frame they command, and a Fleet-wide effect, which works on all your frames while they command one.

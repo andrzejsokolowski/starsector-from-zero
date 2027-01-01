@@ -215,7 +215,7 @@ final class GridView {
         for (Module m : frame.modules()) {
             if (m == skip || m.type() == null || grid.bay(m.bay) == null) continue;
             drawModule(c, m.type(), m.rot, cellX(m.bay, m.x), cellY(m.bay, m.y), cw(m.bay), ch(m.bay), alpha, null);
-            if (!owned || !fromzero.research.Perks.unmanned(frame, m, auto)) drawCrew(c, m, alpha);
+            if (!owned || !fromzero.research.Perks.unmanned(frame, m, auto)) drawCrew(c, m, owned ? frame : null, alpha);
             if (m.type().isFabricator()) drawWork(c, m, alpha);
             if (m.core != null) drawCore(c, m, alpha);
         }
@@ -323,11 +323,11 @@ final class GridView {
      * One crew icon per place in the module, lit when staffed, along the bottom of its longest row of cells. 0.5.0:
      * half again as big as 0.4.0's, the figure a little taller than half a cell.
      */
-    void drawCrew(Canvas c, Module m, float alpha) {
+    void drawCrew(Canvas c, Module m, Frame on, float alpha) {
         Modules.Type t = m.type();
         // 0.25.0 (FZ-101): an autonomous module shows no crew (drawModules); Drone-assisted crews show the crew it needs.
         if (t == null || t.crew <= 0) return;
-        int crewShown = fromzero.research.Perks.crewNeeded(t);
+        int crewShown = on == null ? fromzero.research.Perks.crewNeeded(t) : fromzero.research.Perks.crewNeeded(on, m);
         if (crewShown <= 0) return;
         int[][] cells = m.cells();
         int bestRow = cells[0][1];

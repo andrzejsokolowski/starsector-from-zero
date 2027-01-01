@@ -34,8 +34,8 @@ public class FZ_CaptainOptions extends BaseCommandPlugin {
         CaptainDefs.Def d = CaptainDefs.get().def(id);
         if (d == null || Captains.isHired(id)) return false;
         Color h = Misc.getHighlightColor();
-        dialog.getTextPanel().addPara("%s " + d.pilot.replace("%", "%%"), h, CaptainDefs.PILOT);
-        dialog.getTextPanel().addPara("%s " + d.fleet.replace("%", "%%"), h, CaptainDefs.FLEET);
+        dialog.getTextPanel().addPara("%s " + d.pilot().replace("%", "%%"), h, CaptainDefs.PILOT);
+        dialog.getTextPanel().addPara("%s " + d.fleet().replace("%", "%%"), h, CaptainDefs.FLEET);
         if (!d.note.isEmpty()) dialog.getTextPanel().addPara(d.note.replace("%", "%%"));
         dialog.getOptionPanel().addOption("Hire " + d.name() + " for " + Misc.getDGSCredits(d.hire), OPTION);
         boolean poor = Global.getSector().getPlayerFleet().getCargo().getCredits().get() < d.hire;

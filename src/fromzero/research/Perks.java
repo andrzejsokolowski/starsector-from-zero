@@ -166,6 +166,11 @@ public final class Perks {
         return best;
     }
 
+    /** 1.15.0 (FZ-157): the same for a module on a frame: Tobiah Rusk's Module Fabs need less while his effect is weaker. */
+    public static int crewNeeded(Frame f, Module m) {
+        return fromzero.captains.Captains.crew(f, m, crewNeeded(m.type()));
+    }
+
     /**
      * Autonomous decks: the module of this frame that works with no crew (the one needing the most), or null. 0.25.1
      * (FZ-103): between two that need the same, the one with fewer crew aboard, so adding a module strands nobody.

@@ -904,7 +904,7 @@ public final class ModuleBoard {
             for (Module m : f.modules()) {
                 Modules.Type t = m.type();
                 int need = t == null || fromzero.research.Perks.unmanned(f, m) ? 0
-                        : fromzero.research.Perks.crewNeeded(t);
+                        : fromzero.research.Perks.crewNeeded(f, m);
                 if (need > m.assigned) n += need - m.assigned;
             }
         }
@@ -1156,7 +1156,7 @@ public final class ModuleBoard {
             }
         } else if (Workshop.frameOf(m) != null) {
             Modules.Type t = m.type();
-            if (t != null && !fromzero.research.Perks.autonomous(m) && fromzero.research.Perks.crewNeeded(t) > m.assigned
+            if (t != null && !fromzero.research.Perks.autonomous(m) && fromzero.research.Perks.crewNeeded(Workshop.frameOf(m), m) > m.assigned
                     && Crew.spare() > 0) {
                 Workshop.assign(m, 1);
                 Global.getSoundPlayer().playUISound("ui_cargo_crew", 1f, 1f);
@@ -1360,7 +1360,7 @@ public final class ModuleBoard {
                 out.add(Canvas.iconLine(FrameCard.EMBARKED_ICON, Canvas.green("Doesn't need crew")));
             } else if (t.crew > 0) {
                 out.add(Canvas.iconLine(FrameCard.EMBARKED_ICON, "Crew " + m.assigned + " / "
-                        + fromzero.research.Perks.crewNeeded(t)));
+                        + fromzero.research.Perks.crewNeeded(f, m)));
             }
             if (t.isFabricator()) out.addAll(fabricatorLines(f, m));
             if (Modules.get().takesCore(t)) {
