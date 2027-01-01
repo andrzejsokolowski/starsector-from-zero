@@ -49,6 +49,9 @@ public final class CaptainDefs {
         public boolean ngpCarry;
         /** Only with this mod on, or null. */
         public String mod;
+        /** 1.16.0 (FZ-156): the relationship with this faction you need before you can hire them (0.66 is 66), or null and 0. */
+        public String faction;
+        public float minRel;
 
         public String name() {
             if (!title.isEmpty()) return title;
@@ -158,6 +161,9 @@ public final class CaptainDefs {
             }
             d.ngpCarry = c.optBoolean("ngpCarry", false);
             d.mod = c.has("mod") && !c.isNull("mod") ? c.getString("mod") : null;
+            d.faction = c.isNull("faction") ? null : c.optString("faction", null);
+            d.minRel = (float) c.optDouble("minRel", 0);
+            if (d.minRel > 0f != (d.faction != null)) throw new JSONException(where + ": faction and minRel need each other");
             if (d.hire <= 0f) throw new JSONException(where + ": hire must be above 0");
             if (out.defs.put(d.id, d) != null) throw new JSONException(where + ": listed twice");
         }

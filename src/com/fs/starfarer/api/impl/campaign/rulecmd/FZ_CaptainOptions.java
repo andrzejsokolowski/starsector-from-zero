@@ -39,7 +39,13 @@ public class FZ_CaptainOptions extends BaseCommandPlugin {
         if (!d.note.isEmpty()) dialog.getTextPanel().addPara(d.note.replace("%", "%%"));
         dialog.getOptionPanel().addOption("Hire " + d.name() + " for " + Misc.getDGSCredits(d.hire), OPTION);
         boolean poor = Global.getSector().getPlayerFleet().getCargo().getCredits().get() < d.hire;
-        String no = "You don't have enough credits.";
+        // 1.16.0 (FZ-156): the Sephira Conclave only lends its captains to friends.
+        String needs = Captains.needs(d);
+        String no = needs != null ? needs : "You don't have enough credits.";
+        if (needs != null) {
+            dialog.getTextPanel().addPara(needs, Misc.getNegativeHighlightColor());
+            poor = true;
+        }
         dialog.getOptionPanel().setTooltip(OPTION, d.text() + (poor ? "\n\n" + no : ""));
         dialog.getOptionPanel().setTooltipHighlights(OPTION, CaptainDefs.PILOT, CaptainDefs.FLEET, no);
         dialog.getOptionPanel().setTooltipHighlightColors(OPTION, h, h, Misc.getNegativeHighlightColor());

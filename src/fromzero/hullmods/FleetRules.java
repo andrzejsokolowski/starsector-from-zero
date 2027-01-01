@@ -42,6 +42,7 @@ public class FleetRules extends BaseHullMod implements HullModFleetEffect {
     private static final String BUBBLE = "fz_bubble";
     /** 1.3.0 (FZ-81): the extra burn (engines against weight), a flat bonus on the fleet's burn. */
     public static final String EXTRA_BURN = "fz_extra_burn";
+    private static final String NOA = "fz_noa";
     /** 1.14.0 (FZ-150): Ilse Moravec, on the most visible ship. */
     private static final String MORAVEC = "fz_moravec";
     /** 1.14.0 (FZ-152): Solar Shielding. */
@@ -219,6 +220,11 @@ public class FleetRules extends BaseHullMod implements HullModFleetEffect {
         if (recrew) recrew(fleet, members);
         salvage(fleet, totals == null ? 0f : totals.salvage);
         lastVisible = totals == null ? new ArrayList<>() : sensorProfile(members);
+        // 1.16.0 (FZ-156): Noa Hayami. Part of the extra burn, by her name, like Navigation.
+        int noa = logistics ? fromzero.captains.Captains.extraBurn() : 0;
+        StatBonus fleetwide = fleet.getStats().getFleetwideMaxBurnMod();
+        if (noa == 0) fleetwide.unmodify(NOA);
+        else fleetwide.modifyFlat(NOA, noa, "Noa Hayami");
         if (totals != null && Settings.bubbleBurn()) {
             bubble(fleet, members, totals);
         } else {

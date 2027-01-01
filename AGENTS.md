@@ -1351,3 +1351,12 @@ burn out after 3 months of research", then "I dont want to make alpha cores over
   set FZ_CAPTAIN_TEXTS=1 and run `gradlew checkRuntime`.
 - What can't get stronger stays: Rusk's Module Fabs already need no crew. Nyx's sizes and fittings and Kessler's levels are whole numbers, never under 1.
 - Crew a module on a frame needs is `Perks.crewNeeded(frame, module)`; the one with only a type is for types and modules in the stock.
+
+1.16.0:
+
+- FZ-156: six captains from other mods, two each from UAF, Domain Phase Lab and Sephira Conclave. `mod` in captains.json keeps them out of the game without
+  that mod. `faction` and `minRel` are the relationship they ask for before they can be hired.
+- A captain from another mod is painted from that mod's own portraits, never the base game's (the author's rule). Sephira Conclave people are masked or
+  helmeted, in its realistic look, not its anime one. Compare the new picture with the mod's own at 128 px: one came out as a near-copy and was thrown away.
+- Isaura's extra good trait is stored on the order (`Job.goodTraits`) when it's placed. Frames built at colonies have no random bad traits.
+- Income with the late example fleet and eight captains stays under the limit: 199,242 a month at most (Varro with Hana among the other seven).

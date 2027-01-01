@@ -365,7 +365,7 @@ public final class Stores {
      * embarked crew units take (0 or less).
      */
     public static float crewStability(int embarked) {
-        return -Math.max(0, embarked) * Modules.get().crewStability;
+        return -Math.max(0, embarked) * Modules.get().crewStability * fromzero.captains.Captains.crewStability();
     }
 
     public static float stability() {

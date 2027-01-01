@@ -33,6 +33,8 @@ public class Job {
     public Map<String, Integer> paidItems;
     /** 1.12.0 (FZ-144): what was paid out of a market's storage, or null (always null in older saves). */
     public fromzero.req.Taken taken;
+    /** 1.16.0 (FZ-156): good traits from the captain in command when it was ordered (Isaura Venn). */
+    public int goodTraits;
 
     public Map<String, Float> paidGoods() {
         if (paidGoods == null) paidGoods = new HashMap<>();

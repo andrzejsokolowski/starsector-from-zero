@@ -62,9 +62,11 @@ final class ModuleViews {
         // 0.20.0 (FZ-84): every embarked crew costs stability.
         // 0.22.0 (the author: "Can be raised by entertainment decks, certain captains and research upgrades"; frames
         // house nobody by themselves since 0.21.8).
+        float each = Math.abs(fromzero.flotilla.Stores.crewStability(1));
         y = meter(p, "Embarked", embarked + " / " + t.housing, embarked / scale, FrameCard.CREW_TINT, x, y, w,
                 "How many embarked crew you have, and how many your Quarters have room for.",
-                "Embarked crew: -" + FrameCard.short1(fromzero.flotilla.Modules.get().crewStability) + " stability each, "
+                each < 0.001f ? "Embarked crew don't lower your stability." : "Embarked crew: -"
+                        + FrameCard.two(each).replaceAll("0$", "") + " stability each, "
                         + Canvas.red("-" + FrameCard.short1(Math.abs(fromzero.flotilla.Stores.crewStability(embarked)))) + " in total.");
         // 0.22.0 (the author: "stability should be displayed on the crew page as well").
         fromzero.flotilla.Modules mods = fromzero.flotilla.Modules.get();

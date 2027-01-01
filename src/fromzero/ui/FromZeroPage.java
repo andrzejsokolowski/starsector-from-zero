@@ -852,9 +852,12 @@ public final class FromZeroPage implements ManagePage {
             Catalog.YardBonus b = Yards.bonus(yard);
             java.util.Map<String, Integer> steps = Yards.steps(b);
             sy = FrameCard.sheet(this, sx, sy, sheetW, sel, null, steps.isEmpty() ? null : steps, null);
-            if (b != null && b.goodTraits > 0) {
-                marked(Canvas.green("+" + b.goodTraits + " good trait" + (b.goodTraits > 1 ? "s" : "")),
-                        Misc.getTextColor(), sx, sy, sheetW);
+            int isaura = fromzero.captains.Captains.orderTraits();
+            int good = (b == null ? 0 : b.goodTraits) + isaura;
+            if (good > 0) {
+                marked(Canvas.green("+" + good + " good trait" + (good > 1 ? "s" : ""))
+                        + (isaura == 0 ? "" : " (" + fromzero.captains.CaptainDefs.get().def(fromzero.captains.Captains.ISAURA).name()
+                        + (isaura == good ? ")" : ": " + isaura + ")")), Misc.getTextColor(), sx, sy, sheetW);
                 sy += 22f;
             }
             // 0.27.0 (FZ-111): the frame it takes over from.

@@ -537,6 +537,8 @@ public final class Workshop {
         if (Global.getSector() == null) return;
         CampaignFleetAPI fleet = Global.getSector().getPlayerFleet();
         if (fleet == null) return;
+        // 1.16.0 (FZ-156): Hana Kurose's frame follows the stability.
+        fromzero.captains.Captains.readStability();
         fleet.getFleetData().setSyncNeeded();
         fleet.getFleetData().syncIfNeeded();
     }

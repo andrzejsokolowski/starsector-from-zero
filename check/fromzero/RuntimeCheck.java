@@ -1380,7 +1380,10 @@ public final class RuntimeCheck {
                     && fromzero.captains.Captains.stability(both) == 0f && fromzero.captains.Captains.fittingSlots() == 0
                     && fromzero.captains.Captains.specLevels() == 0 && fromzero.captains.Captains.biggerBuilds(f) == 0
                     && fromzero.captains.Captains.shipProfile(both) < 0f && fromzero.captains.Captains.traits() == null
-                    && !fromzero.captains.Captains.twice(0f));
+                    && !fromzero.captains.Captains.twice(0f) && fromzero.captains.Captains.extraBurn() == 0
+                    && fromzero.captains.Captains.thrust(f) == 1f && fromzero.captains.Captains.crewStability() == 1f
+                    && !fromzero.captains.Captains.anywhere(f) && fromzero.captains.Captains.core(f, t1) == null
+                    && fromzero.captains.Captains.orderTraits() == 0 && fromzero.captains.Captains.biggest(f) == null);
             fromzero.captains.Captains.testWon = false;
         }
         String keel = fromzero.captains.Captains.KEEL;
@@ -1429,11 +1432,158 @@ public final class RuntimeCheck {
         RuleHooks.test = null;
     }
 
+    /** 1.16.0 (FZ-156): the captains from United Aurora Federation, Domain Phase Lab and Sephira Conclave. */
+    private static void checkModCaptains(Frame f, Frame o, fromzero.flotilla.Module t1, fromzero.flotilla.Module t2) {
+        fromzero.flotilla.Modules mods = fromzero.flotilla.Modules.get();
+        // Hana Kurose.
+        String hana = fromzero.captains.Captains.HANA;
+        command(hana, f);
+        fromzero.captains.Captains.stabilityLevel = 5;
+        expect("Hana: nothing at 5 stability", 0f, fromzero.captains.Captains.moduleBonus(f, t1));
+        fromzero.captains.Captains.stabilityLevel = 3;
+        expect("Hana: nothing below", 0f, fromzero.captains.Captains.moduleBonus(f, t1));
+        fromzero.captains.Captains.stabilityLevel = 10;
+        expect("Hana: 25% at 10", 0.25f, fromzero.captains.Captains.moduleBonus(f, t1));
+        expect("Hana: only her frame", 0f, fromzero.captains.Captains.moduleBonus(o, t1));
+        expect("Hana: 100 crew take 5 points", -5f, fromzero.flotilla.Stores.crewStability(100));
+        rule("captain_mult", 2);
+        expect("Hana, twice as strong: none", 0f, Math.abs(fromzero.flotilla.Stores.crewStability(100)));
+        expect("and 50% at 10", 0.5f, fromzero.captains.Captains.moduleBonus(f, t1));
+        RuleHooks.test = null;
+        says(hana, false, pct(hana, "better"), "above " + num(hana, "from"));
+        command(hana, null);
+        expect("10 points without her", -10f, fromzero.flotilla.Stores.crewStability(100));
+        fromzero.captains.Captains.stabilityLevel = 0;
+        // Noa Hayami.
+        String noa = fromzero.captains.Captains.NOA;
+        float thrust = fromzero.flotilla.Flotilla.thrust(f);
+        command(noa, f);
+        expect("Noa: 50% more thrust", thrust * 1.5f, fromzero.flotilla.Flotilla.thrust(f));
+        expect("Noa: only her frame", thrust, fromzero.flotilla.Flotilla.thrust(o));
+        expect("Noa: extra burn", 1, fromzero.captains.Captains.extraBurn());
+        says(noa, false, pct(noa, "thrust"));
+        says(noa, true, "+1");
+        rule("captain_mult", 0.5);
+        expect("Noa, half as strong: still 1", 1, fromzero.captains.Captains.extraBurn());
+        rule("captain_mult", 2);
+        expect("Noa, twice as strong: 2", 2, fromzero.captains.Captains.extraBurn());
+        RuleHooks.test = null;
+        // Dr. Imre Castell.
+        String imre = fromzero.captains.Captains.IMRE;
+        Frame labs = frame("ml", "hulk");
+        fromzero.flotilla.Module lab = loose(labs, "small_lab");
+        command(imre, f);
+        float all = fromzero.flotilla.Flotilla.weight(f), other = fromzero.flotilla.Flotilla.weight(o);
+        expect("Imre: nothing in a star system", 0f, fromzero.captains.Captains.moduleBonus(labs, lab));
+        fromzero.captains.Captains.testHyperspace = true;
+        expect("Imre: only the frame weighs", fromzero.flotilla.Flotilla.frameWeight(f), fromzero.flotilla.Flotilla.weight(f));
+        expect("Imre: another frame as before", other, fromzero.flotilla.Flotilla.weight(o));
+        expect("Imre: labs 30% faster on any frame", 0.3f, fromzero.captains.Captains.moduleBonus(labs, lab));
+        expect("Imre: not tanks", 0f, fromzero.captains.Captains.moduleBonus(f, t1));
+        rule("captain_mult", 2);
+        expect("Imre, twice as strong: never below nothing", fromzero.flotilla.Flotilla.frameWeight(f), fromzero.flotilla.Flotilla.weight(f));
+        RuleHooks.test = null;
+        fromzero.captains.Captains.testHyperspace = false;
+        expect("Imre: back in a star system", all, fromzero.flotilla.Flotilla.weight(f));
+        says(imre, true, pct(imre, "labs"));
+        // Vesna Holm: a lab far away from quarters and a Module Fab.
+        Frame deck = frame("mv", "hulk");
+        fromzero.flotilla.Module far = put(deck, "small_lab", 0, 0, 0, 0);
+        int[] at = null;
+        fromzero.flotilla.Modules.Type q = mods.type("small_quarters"), fabType = mods.type("small_fabricator");
+        fromzero.flotilla.Module quarters = null, fab = null;
+        fromzero.frames.Layout.Bay bay = deck.model().grid.bays.get(0);
+        for (int y = bay.rows - 1; y >= 0 && fab == null; y--) for (int x = bay.cols - 1; x >= 0 && fab == null; x--) {
+            fromzero.flotilla.Modules.Type want = quarters == null ? q : fabType;
+            if (!fromzero.flotilla.Grid.fits(deck, want, 0, x, y, 0, null)) continue;
+            fromzero.flotilla.Module m = put(deck, want.id, 0, x, y, 0);
+            if (!fromzero.flotilla.Grid.neighbours(deck, far).isEmpty()) {
+                deck.modules().remove(m);
+                continue;
+            }
+            if (quarters == null) quarters = m;
+            else fab = m;
+        }
+        expect("a lab with quarters and a Module Fab out of reach", true, fab != null);
+        List<Frame> one = list(deck);
+        fromzero.captains.Captains.testHired = new ArrayList<>();
+        expect("no synergy apart", 0, fromzero.flotilla.Flotilla.synergies(deck, far, one).size());
+        String vesna = fromzero.captains.Captains.VESNA;
+        command(vesna, deck);
+        List<fromzero.flotilla.Modules.Synergy> got = fromzero.flotilla.Flotilla.synergies(deck, far, one);
+        expect("Vesna: the good one without touching, not the bad one", "[quiet_decks]",
+                got.stream().map(y -> y.id).collect(java.util.stream.Collectors.toList()).toString());
+        expect("Vesna: +10%", 0.1f, fromzero.flotilla.Flotilla.bonus(deck, far, one));
+        expect("Vesna: the outline links them", Boolean.TRUE, fromzero.flotilla.Flotilla.partners(deck, far).get(quarters));
+        rule("captain_mult", 0.5);
+        expect("Vesna, half as strong: +5%", 0.05f, fromzero.flotilla.Flotilla.bonus(deck, far, one));
+        rule("captain_mult", 1.5);
+        expect("Vesna, 50% stronger: +15%", true, Math.abs(0.15f - fromzero.flotilla.Flotilla.bonus(deck, far, one)) < 0.0001f);
+        RuleHooks.test = null;
+        // Isaura Venn.
+        String isaura = fromzero.captains.Captains.ISAURA;
+        fromzero.flotilla.Module forge = loose(deck, "supply_forge");
+        fromzero.flotilla.Modules.Core beta = mods.core("beta_core");
+        command(isaura, deck);
+        expect("Isaura: labs", "beta_core", fromzero.flotilla.Rares.core(deck, far));
+        expect("Isaura: production", beta.uses, fromzero.flotilla.Flotilla.coreUses(deck, forge));
+        expect("Isaura: not Quarters", null, fromzero.flotilla.Rares.core(deck, quarters));
+        expect("Isaura: half more research", 1f, fromzero.flotilla.Flotilla.coreResearch(deck, far, 2f));
+        far.core = "gamma_core";
+        expect("Isaura: better than a Gamma Core", "beta_core", fromzero.flotilla.Rares.core(deck, far));
+        fromzero.flotilla.Cores.burn(one);
+        expect("Isaura: which doesn't wear down", 0, far.coreDays);
+        far.core = "alpha_core";
+        expect("Isaura: an Alpha Core still counts", "alpha_core", fromzero.flotilla.Rares.core(deck, far));
+        fromzero.flotilla.Cores.burn(one);
+        expect("and wears down", 1, far.coreDays);
+        far.core = null;
+        far.coreDays = 0;
+        expect("Isaura: one more good trait", 1, fromzero.captains.Captains.orderTraits());
+        expect("Isaura needs the Conclave's trust", "sephira_conclave 0.66", fromzero.captains.CaptainDefs.get().def(isaura).faction + " "
+                + fromzero.captains.CaptainDefs.get().def(isaura).minRel);
+        rule("captain_mult", 0.5);
+        expect("Isaura, weaker: a Gamma Core", "gamma_core", fromzero.flotilla.Rares.core(deck, far));
+        rule("captain_mult", 2);
+        expect("Isaura, twice as strong: an Alpha Core", "alpha_core", fromzero.flotilla.Rares.core(deck, far));
+        expect("and two traits", 2, fromzero.captains.Captains.orderTraits());
+        RuleHooks.test = null;
+        command(isaura, o);
+        expect("Isaura: only her frame", null, fromzero.flotilla.Rares.core(deck, far));
+        // Caspian Rhode.
+        String caspian = fromzero.captains.Captains.CASPIAN;
+        command(caspian, deck);
+        fromzero.flotilla.Module big = loose(deck, "large_hauler");
+        float heavy = big.weight();
+        expect("Caspian: the biggest module", 0.5f, fromzero.captains.Captains.moduleBonus(deck, big));
+        expect("Caspian: no other", 0f, fromzero.captains.Captains.moduleBonus(deck, far));
+        expect("Caspian: of two small tanks only one", 0.5f, sum(f, caspian, t1, t2));
+        command(caspian, f);
+        expect("Caspian: a large module 25% lighter anywhere", (float) Math.round(heavy * 0.75f), fromzero.flotilla.Flotilla.weight(deck, big));
+        expect("Caspian: a small one as heavy", far.weight(), fromzero.flotilla.Flotilla.weight(deck, far));
+        says(caspian, false, pct(caspian, "better"));
+        says(caspian, true, pct(caspian, "light"));
+        fromzero.captains.Captains.testHired = new ArrayList<>();
+    }
+
+    private static float sum(Frame f, String id, fromzero.flotilla.Module... ms) {
+        List<fromzero.captains.Captain> was = fromzero.captains.Captains.testHired;
+        command(id, f);
+        float b = 0f;
+        for (fromzero.flotilla.Module m : ms) b += fromzero.captains.Captains.moduleBonus(f, m);
+        fromzero.captains.Captains.testHired = was;
+        return b;
+    }
+
     /** 1.14.0 (FZ-150): the thirteen captains: their files, and both effects of each. */
     private static void checkCaptains() throws Exception {
         fromzero.captains.CaptainDefs d = loadCaptains();
         fromzero.research.Research.testDone = new ArrayList<>();
-        expect("thirteen captains", 13, d.all().size());
+        expect("thirteen captains of From Zero's own", 13L, d.all().stream().filter(x -> x.mod == null).count());
+        expect("and six from other mods", 6L, d.all().stream().filter(x -> x.mod != null).count());
+        d.keepMods(id -> false);
+        expect("only the thirteen without those mods", 13, d.all().size());
+        d = loadCaptains();
         JSONObject portraits = json("data/config/settings.json").getJSONObject("graphics")
                 .getJSONObject(fromzero.captains.Captains.PORTRAITS);
         for (fromzero.captains.CaptainDefs.Def x : d.all()) {
@@ -1603,6 +1753,7 @@ public final class RuntimeCheck {
         expect("Ione: the worst first, up to A", "[5, 5, 6]", Arrays.toString(fromzero.captains.Captains.aged(new int[] {3, 4, 6}, 20)));
         expect("Ione: one year", "[2, 2, 3]", Arrays.toString(fromzero.captains.Captains.aged(new int[] {1, 2, 3}, 1)));
         expect("Ione carries over with New Game Plus", true, d.def(fromzero.captains.Captains.IONE).ngpCarry);
+        checkModCaptains(f, o, t1, t2);
         checkCaptainPower(f, o, shop, fab, t1, t2, whole);
         fromzero.captains.Captains.testHired = new ArrayList<>();
         expect("gone: everything as before", whole, fromzero.flotilla.Flotilla.weight(f, t2));

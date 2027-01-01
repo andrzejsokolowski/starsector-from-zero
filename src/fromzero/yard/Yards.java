@@ -194,6 +194,7 @@ public final class Yards {
         j.marketId = yard.getId();
         j.replaces = replaces;
         j.days = orderDays(model, yard);
+        j.goodTraits = fromzero.captains.Captains.orderTraits();
         for (Requirement r : cost.list()) {
             if (r instanceof Requirement.Credits) j.paidCredits += ((Requirement.Credits) r).amount;
             if (r instanceof Requirement.Commodity) {
@@ -287,7 +288,8 @@ public final class Yards {
         Catalog.YardBonus b = bonus(m);
         Random random = new Random();
         List<String> traits = new ArrayList<>();
-        if (b != null && b.goodTraits > 0) traits.addAll(Frames.rollGoodTraits(random, b.goodTraits));
+        int good = (b == null ? 0 : b.goodTraits) + j.goodTraits;
+        if (good > 0) traits.addAll(Frames.rollGoodTraits(random, good));
         Frame f = Frames.add(model, traits, j.paidCredits, "Built at " + where);
         Map<String, Integer> steps = steps(b);
         if (!steps.isEmpty()) {

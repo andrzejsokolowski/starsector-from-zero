@@ -297,6 +297,12 @@ final class FrameCard {
                 else if (Catalog.ENGINES.equals(property)) out.add("With them: " + num(Flotilla.thrust(owned)));
             }
         }
+        // 1.16.0 (FZ-156): Noa Hayami.
+        float fast = owned == null || !Catalog.ENGINES.equals(property) ? 1f : fromzero.captains.Captains.thrust(owned);
+        if (fast > 1f) {
+            out.add(fromzero.captains.Captains.of(owned).name() + ": " + Canvas.green("+" + Math.round((fast - 1f) * 100f) + "%"));
+            out.add("Thrust in total: " + num(Flotilla.thrust(owned)));
+        }
         return out.toArray(new String[0]);
     }
 

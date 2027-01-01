@@ -97,12 +97,30 @@ public final class Rares {
      * storage module takes the relay's only once it could hold a core of its own.
      */
     public static String core(Frame f, Module m) {
+        String captain = captainCore(f, m);
+        if (captain != null) return captain;
         Module holder = coreHolder(f, m);
         return holder == null ? null : holder.core;
     }
 
-    /** 1.4.0 (FZ-126): the module whose AI core works in {@code m}: itself or a Nexus Relay. Null for no core. */
+    /** 1.16.0 (FZ-156): the core Isaura Venn stands in for, when the module has no better one. Null otherwise. */
+    public static String captainCore(Frame f, Module m) {
+        String id = fromzero.captains.Captains.core(f, m);
+        if (id == null) return null;
+        Module own = realHolder(f, m);
+        Modules mods = Modules.get();
+        return rank(mods, id) > (own == null ? -1 : rank(mods, own.core)) ? id : null;
+    }
+
+    /**
+     * 1.4.0 (FZ-126): the module whose AI core works in {@code m}: itself or a Nexus Relay. Null for no core, and while
+     * Isaura Venn does better, so that a core doesn't wear down without working.
+     */
     public static Module coreHolder(Frame f, Module m) {
+        return captainCore(f, m) != null ? null : realHolder(f, m);
+    }
+
+    private static Module realHolder(Frame f, Module m) {
         if (m == null) return null;
         Module best = m.core == null ? null : m;
         if (f == null || m.type() == null) return best;

@@ -118,7 +118,7 @@ final class CaptainBoard {
         return out;
     }
 
-    /** What changes with time: Varro's days, Lucky Fen's coin and Old Ione's years. */
+    /** What changes with time: Varro's days, Lucky Fen's coin, Old Ione's years and the stability Hana Kurose goes by. */
     private static List<String> now(Captain c) {
         List<String> out = new ArrayList<>();
         Frame f = Frames.find(c.frameId);
@@ -128,6 +128,12 @@ final class CaptainBoard {
             out.add(Canvas.green("Working faster for " + left + (left == 1 ? " more day." : " more days.")));
         } else if (Captains.FEN.equals(c.id) && c.coin != 0) {
             out.add(c.coin > 0 ? Canvas.green("This month is a good one.") : Canvas.red("This month is a bad one."));
+        } else if (Captains.HANA.equals(c.id)) {
+            float better = Captains.happy();
+            out.add("Your stability is " + Captains.stabilityLevel + ", so modules on " + f.name + " work "
+                    + (better > 0f ? Canvas.green(FrameCard.short1(better * 100f) + "% better") + "." : "as usual."));
+        } else if (Captains.CASPIAN.equals(c.id) && Captains.biggest(f) != null) {
+            out.add("Biggest module: " + Captains.biggest(f).type().name + ".");
         } else if (Captains.IONE.equals(c.id)) {
             int years = Captains.served(c);
             out.add("She has commanded " + f.name + " for " + (years == 0 ? "less than a year." : years + (years == 1 ? " year." : " years.")));
@@ -212,6 +218,14 @@ final class CaptainBoard {
             float sy = y + 30f + Math.max(18f, at.autoSizeToWidth(SIDE).getHeight()) + 2f;
             if (home != null && home.getStarSystem() != null) {
                 p.text(home.getStarSystem().getNameWithNoType() + " system", Misc.getGrayColor(), bx, sy, SIDE);
+                sy += 20f;
+            }
+            // 1.16.0 (FZ-156): the Sephira Conclave's captains.
+            String needs = Captains.needs(d);
+            if (needs != null) {
+                p.marked(Canvas.red("Needs a relationship of " + Math.round(d.minRel * 100f)), Misc.getTextColor(), bx, sy, SIDE);
+                p.tip(bx, y, SIDE, CARD_H, needs, "Then fly to " + world + " and talk to " + d.name() + " through its comm directory.");
+                return;
             }
             p.tip(bx, y, SIDE, CARD_H, "To hire " + d.name() + ", fly to " + world + " and talk to them through its comm directory.");
             return;

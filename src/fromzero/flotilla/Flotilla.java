@@ -151,13 +151,13 @@ public final class Flotilla {
         return top;
     }
 
-    /** A module's weight with Marta Keel's and Corin Vash's Fleet-wide effects. */
+    /** A module's weight with what the captains take off any module. */
     private static float lightened(Frame f, Module m) {
         // 0.26.0 (FZ-104): modules touching a Gravity Ring weigh nothing.
         if (m.type() == null || Rares.touches(f, m, Rares.WEIGHTLESS)) return 0f;
         int alike = 0;
         if (fromzero.captains.Captains.countsAlike()) for (Module o : f.modules()) if (o != m && m.type().family.equals(family(o))) alike++;
-        return Math.round(m.weight() * fromzero.captains.Captains.weightMult(m, alike));
+        return Math.round(m.weight() * fromzero.captains.Captains.weightMult(m, alike) * fromzero.captains.Captains.phased(f));
     }
 
     public static float fuelUse(Frame f) {
@@ -227,7 +227,7 @@ public final class Flotilla {
     public static float thrust(Frame f) {
         return Frame.thrust(f.model(), f.grade(Catalog.ENGINES))
                 * Math.max(0f, 1f + fromzero.research.Research.bonus("thrust"))
-                * Math.max(0f, 1f + upgrade(f, Upgrades.THRUST));
+                * Math.max(0f, 1f + upgrade(f, Upgrades.THRUST)) * fromzero.captains.Captains.thrust(f);
     }
 
     /** The category a module shows under, or null. */
@@ -412,9 +412,7 @@ public final class Flotilla {
                 if (f.modules().size() >= y.minModules && here.size() == 1) out.add(y);
             } else if (Modules.TOUCH.equals(y.scope)) {
                 if (!t.family.equals(y.family)) continue;
-                int n = 0;
-                for (Module o : near(f, m, y.good())) if (partner(y, f, o)) n++;
-                if (n >= y.atLeast) out.add(y);
+                if (found(y, f, m, y.good() && fromzero.captains.Captains.anywhere(f))) out.add(y);
             } else if (Modules.ALONE.equals(y.scope)) {
                 if (t.family.equals(y.family) && Grid.neighbours(f, m).isEmpty()) out.add(y);
             } else if (Modules.FLEET.equals(y.scope)) {
@@ -439,6 +437,16 @@ public final class Flotilla {
      * Symbiosis, those that meet at a corner. Bad ones never reach over a corner, so the research can't hurt.
      */
     static List<Module> near(Frame f, Module m, boolean good) {
+        return near(f, m, good, good && fromzero.captains.Captains.anywhere(f));
+    }
+
+    /** 1.16.0 (FZ-156): with {@code all} (Vesna Holm) every other module on the frame. */
+    private static List<Module> near(Frame f, Module m, boolean good, boolean all) {
+        if (all) {
+            List<Module> others = new ArrayList<>(f.modules());
+            others.remove(m);
+            return others;
+        }
         List<Module> out = Grid.neighbours(f, m);
         if (!good || !fromzero.research.Perks.on("corners")) return out;
         for (Module o : f.modules()) if (!out.contains(o) && Grid.corner(m, o)) out.add(o);
@@ -447,10 +455,28 @@ public final class Flotilla {
 
     /** This neighbor is one the synergy needs: its family or rule, and for Full chain what is next to it. */
     private static boolean partner(Modules.Synergy y, Frame f, Module o) {
+        return partner(y, f, o, y.good() && fromzero.captains.Captains.anywhere(f));
+    }
+
+    private static boolean partner(Modules.Synergy y, Frame f, Module o, boolean all) {
         if (y.touchingRule != null ? !Rares.is(o, y.touchingRule) : !y.touching.equals(family(o))) return false;
         if (y.through == null) return true;
-        for (Module q : near(f, o, y.good())) if (y.through.equals(family(q))) return true;
+        for (Module q : near(f, o, y.good(), all)) if (y.through.equals(family(q))) return true;
         return false;
+    }
+
+    /** Whether {@code m} has enough neighbors for this synergy; {@code all}: the whole frame is next to it. */
+    private static boolean found(Modules.Synergy y, Frame f, Module m, boolean all) {
+        int n = 0;
+        for (Module o : near(f, m, y.good(), all)) if (partner(y, f, o, all)) n++;
+        return n >= y.atLeast;
+    }
+
+    /** 1.16.0 (FZ-156): how strong Vesna Holm makes this synergy of {@code m}: 1 but for the rules on captains' effects. */
+    private static float captain(Modules.Synergy y, Frame f, Module m) {
+        if (f == null || !y.good() || !Modules.TOUCH.equals(y.scope) || fromzero.captains.Captains.power() == 1f
+                || !fromzero.captains.Captains.anywhere(f)) return 1f;
+        return fromzero.captains.Captains.synergy(f, found(y, f, m, false));
     }
 
     /**
@@ -494,24 +520,34 @@ public final class Flotilla {
         return y.flat < 0f ? Math.round(y.flat) : (int) Math.floor(y.flat * power(y) + 1e-4f);
     }
 
-    public static float bonus(Frame f, Module m, List<Frame> all) {
-        return bonus(synergies(f, m, all));
+    /** The same for a module on a frame. */
+    public static float share(Modules.Synergy y, Frame f, Module m) {
+        return share(y) * captain(y, f, m);
     }
 
-    private static float bonus(List<Modules.Synergy> found) {
+    public static int plus(Modules.Synergy y, Frame f, Module m) {
+        float k = captain(y, f, m);
+        return k == 1f || y.flat < 0f ? plus(y) : (int) Math.floor(y.flat * power(y) * k + 1e-4f);
+    }
+
+    public static float bonus(Frame f, Module m, List<Frame> all) {
+        return bonusOf(f, m, synergies(f, m, all));
+    }
+
+    private static float bonusOf(Frame f, Module m, List<Modules.Synergy> found) {
         float b = 0f;
-        for (Modules.Synergy y : found) b += share(y);
+        for (Modules.Synergy y : found) b += share(y, f, m);
         return b;
     }
 
     /** 0.7.0: what the synergies add to the amount (such as 1 more embarked crew housed). */
     public static float flat(Frame f, Module m, List<Frame> all) {
-        return flat(synergies(f, m, all));
+        return flatOf(f, m, synergies(f, m, all));
     }
 
-    private static float flat(List<Modules.Synergy> found) {
+    private static float flatOf(Frame f, Module m, List<Modules.Synergy> found) {
         float b = 0f;
-        for (Modules.Synergy y : found) b += plus(y);
+        for (Modules.Synergy y : found) b += plus(y, f, m);
         return b;
     }
 
@@ -528,7 +564,7 @@ public final class Flotilla {
         float b = (f == null ? 0f : specBonus(f, m) + traitBonus(f, m))
                 // 0.10.0: research's "every module" nodes. 0.24.0 (FZ-100): what the module gained on its frame.
                 + fromzero.research.Research.bonus("modules") + fromzero.research.Perks.grown(m);
-        if (found != null) b += bonus(found);
+        if (found != null) b += bonusOf(f, m, found);
         // Research makes a Module Fab faster.
         if (m.type().isFabricator()) return b + fromzero.research.Research.bonus("fabricate");
         // 0.27.0: Two shifts and Production lines (FZ-110).
@@ -559,7 +595,7 @@ public final class Flotilla {
         Modules.Type t = m.type();
         if (t == null) return 0f;
         List<Modules.Synergy> found = synergies(f, m, all);
-        float base = t.amount * lift(bonusesWith(f, m, found)) + flat(found);
+        float base = t.amount * lift(bonusesWith(f, m, found)) + flatOf(f, m, found);
         // 0.27.0: Fractal works (0.27.2: the fleet's biggest production module).
         if (fractal == m) base *= 2f;
         // 0.17.0 (FZ-80): an AI core in a storage module: its flat amount, then its multiplier.

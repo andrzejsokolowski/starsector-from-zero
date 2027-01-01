@@ -551,15 +551,22 @@ public final class ModuleBoard {
      * green for a good synergy and red for a bad one when {@code lit}, then its sentence.
      */
     static String synergyLine(Modules.Synergy s, boolean lit) {
+        return synergyLine(s, lit, gives(s));
+    }
+
+    private static String synergyLine(Modules.Synergy s, boolean lit, String gives) {
         String name = !lit ? s.name : good(s) ? Canvas.green(s.name) : Canvas.red(s.name);
-        return name + ": " + s.desc.replace("{n}", gives(s));
+        return name + ": " + s.desc.replace("{n}", gives);
     }
 
     /** 1.1.0 (FZ-123): "+15%", "-1", what a synergy gives with the research done so far. */
     static String gives(Modules.Synergy s) {
-        int plus = Flotilla.plus(s);
+        return gives(Flotilla.plus(s), Flotilla.share(s));
+    }
+
+    private static String gives(int plus, float amount) {
         if (plus != 0) return (plus > 0 ? "+" : "") + plus;
-        float share = Flotilla.share(s) * 100f;
+        float share = amount * 100f;
         return (share < 0f ? "-" : "+") + FrameCard.short1(Math.abs(share)) + "%";
     }
 
@@ -833,7 +840,9 @@ public final class ModuleBoard {
             p.button("mcore:" + mod.id, "", x, y, cw, 26f, why == null);
             // 0.26.0 (FZ-104): the one that works in it, which may be the core of a Nexus Relay touching it.
             String core = fromzero.flotilla.Rares.core(Workshop.frameOf(mod), mod);
-            boolean relay = core != null && !core.equals(mod.core);
+            // 1.16.0 (FZ-156): or none at all, with Isaura Venn in command.
+            boolean venn = fromzero.flotilla.Rares.captainCore(Workshop.frameOf(mod), mod) != null;
+            boolean relay = core != null && !venn && !core.equals(mod.core);
             // 1.4.0 (FZ-126): a core in a lab burns out; the row counts its days (its icon says which core it is).
             Module holder = fromzero.flotilla.Rares.coreHolder(Workshop.frameOf(mod), mod);
             boolean lab = Modules.get().isLab(mod.type());
@@ -846,7 +855,7 @@ public final class ModuleBoard {
             p.text(name, core == null ? Misc.getGrayColor() : Misc.getTextColor(), x + 28f, y + 4f, cw - 32f);
             List<String> tip = new ArrayList<>();
             if (core != null) {
-                tip.add(fromzero.flotilla.Cores.name(core) + (relay ? " of the Nexus Relay" : "") + ": "
+                tip.add(fromzero.flotilla.Cores.name(core) + (relay ? " of the Nexus Relay" : venn ? " (" + fromzero.captains.Captains.of(f).name() + ")" : "") + ": "
                         + fromzero.flotilla.Cores.effectText(mod.type(), Modules.get().effectiveCore(core) == null ? core
                                 : Modules.get().effectiveCore(core).id) + "."
                         + (burns ? " Burns out after " + left + " of research." : ""));
@@ -855,6 +864,7 @@ public final class ModuleBoard {
                 tip.add("An AI core in a lab burns out after " + fromzero.flotilla.Cores.days(fromzero.flotilla.Cores.labCoreDays())
                         + " of research. Once it's been used, you can't get it back.");
             }
+            if (venn && mod.core != null) tip.add("Your " + fromzero.flotilla.Cores.name(mod.core) + " isn't used.");
             tip.add(why != null ? why : used ? "Click twice to throw it out. It's been used, so you can't get it back."
                     : "Click to switch to your next AI core, or to none."
                             + (core == null ? "" : " The old one goes back to " + GamePlayer.goesTo(mod.coreFrom) + "."));
@@ -1342,6 +1352,11 @@ public final class ModuleBoard {
             out.add(Canvas.iconLine(FrameCard.WEIGHT_ICON, light ? Canvas.green("0") + " (Gravity Ring)"
                     : weight));
             if (fromzero.flotilla.Rares.mirrored(f, m)) out.add(Canvas.green("Works twice as well") + " (Fractal Mirror).");
+            // 1.16.0 (FZ-156): the one module Caspian Rhode makes better.
+            if (fromzero.captains.Captains.biggest(f) == m) {
+                out.add(Canvas.green("Works " + Math.round(fromzero.captains.Captains.biggestBonus() * 100f) + "% better") + " ("
+                        + fromzero.captains.Captains.of(f).name() + ").");
+            }
             if (running < 1f) {
                 out.add(Canvas.red("Works at " + Math.round(running * 100f) + "%") + " because your fleet has more production"
                         + " modules than it can run.");
@@ -1369,8 +1384,9 @@ public final class ModuleBoard {
                 String core = fromzero.flotilla.Rares.core(f, m);
                 String works = core == null || Modules.get().effectiveCore(core) == null ? core
                         : Modules.get().effectiveCore(core).id;
+                boolean venn = fromzero.flotilla.Rares.captainCore(f, m) != null;
                 out.add(core == null ? "There's no AI core in it." : "AI core: " + fromzero.flotilla.Cores.name(core)
-                        + (core.equals(m.core) ? "" : " of the Nexus Relay")
+                        + (venn ? " (" + fromzero.captains.Captains.of(f).name() + ")" : core.equals(m.core) ? "" : " of the Nexus Relay")
                         + (core.equals(works) ? "" : " (works as " + fromzero.flotilla.Cores.name(works) + ")") + ", "
                         + Canvas.green(lab ? "+" + FrameCard.short1(labCore) + " research a day"
                                 : fromzero.flotilla.Cores.effectText(t, works)) + "."
@@ -1403,7 +1419,8 @@ public final class ModuleBoard {
             List<Modules.Synergy> syn = synergiesOf(t);
             if (syn.isEmpty()) out.add("This module has no synergies.");
             for (Modules.Synergy y : syn) {
-                out.add(synergyLine(y, on.contains(y)));
+                boolean lit = on.contains(y);
+                out.add(lit ? synergyLine(y, true, gives(Flotilla.plus(y, f, m), Flotilla.share(y, f, m))) : synergyLine(y, false));
             }
             Flotilla.Spec s = f == null ? null : Flotilla.specialization(f, m);
             if (s != null && Flotilla.specBonus(f, m) != 0f) {

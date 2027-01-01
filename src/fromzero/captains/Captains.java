@@ -31,7 +31,7 @@ import fromzero.frames.Frame;
 import fromzero.frames.Frames;
 
 /**
- * 1.14.0 (FZ-150, the author: "I want to get rid of captains. I want to convert foremen into captains"): thirteen people with
+ * 1.14.0 (FZ-150, the author: "I want to get rid of captains. I want to convert foremen into captains"): people with
  * a name and a portrait, each on their own market, paid once. Each has a Piloted Frame effect, which works on the frame they
  * command, and a Fleet-wide effect, which works on every frame while they command any of them. An effect is found by the
  * captain's id; its numbers are in captains.json. 1.15.0 (FZ-157): a rule of Rule Book - Renewed makes all of them weaker or
@@ -62,6 +62,13 @@ public final class Captains {
     public static final String VARRO = "fw_arena";
     public static final String FEN = "fw_fikenhild";
     public static final String IONE = "fw_ancyra";
+    // 1.16.0 (FZ-156): captains from other mods, only while their mod is on.
+    public static final String HANA = "uaf_hana";
+    public static final String NOA = "uaf_noa";
+    public static final String IMRE = "dpl_imre";
+    public static final String VESNA = "dpl_vesna";
+    public static final String ISAURA = "sc_isaura";
+    public static final String CASPIAN = "sc_caspian";
 
     private static final Logger LOG = Logger.getLogger(Captains.class);
 
@@ -148,6 +155,8 @@ public final class Captains {
             case VASH + ".below":
             case IYER + ".space":
             case BRANDT + ".pay":
+            case HANA + ".crew":
+            case CASPIAN + ".light":
                 return Math.min(1f, v * s);
             case MORAVEC + ".range":
             case IONE + ".days":
@@ -155,10 +164,13 @@ public final class Captains {
             case NYX + ".size":
             case NYX + ".slots":
             case KESSLER + ".levels":
+            case NOA + ".burn":
+            case ISAURA + ".traits":
                 return s <= 0f ? 0f : Math.max(1, Math.round(v * s));
             case KESSLER + ".maxTier":
             case VARRO + ".days":
             case IONE + ".most":
+            case HANA + ".from":
                 return v;
             default:
                 return v * s;
@@ -168,11 +180,14 @@ public final class Captains {
     /**
      * A {word} of an effect's text in captains.json: a number of the captain ("each%" in percent), "power%" (how strong the
      * effects are), "over%" (how much past their normal strength), "half%" (half their strength), "part%" (what is left of
-     * something they divide), "sizes:x" ("one size", "two sizes") and "fittings" (how many fit on a frame with Nyx).
+     * something they divide), "missing%" (what they fall short of their normal strength), "sizes:x" ("one size", "two sizes"),
+     * "fittings" (how many fit on a frame with Nyx), "traits" and "core" (what Isaura Venn gives).
      */
     static String word(String id, String word) {
         if (word.startsWith("sizes:")) return sizes(Math.round(n(id, word.substring(6))));
         if (word.equals("fittings")) return n(id, "slots") > 1.5f ? "three" : "two";
+        if (word.equals("traits")) return n(id, "traits") > 1.5f ? "two more good traits" : "one more good trait";
+        if (word.equals("core")) return coreName();
         boolean percent = word.endsWith("%");
         String key = percent ? word.substring(0, word.length() - 1) : word;
         float v;
@@ -182,6 +197,9 @@ public final class Captains {
                 break;
             case "over":
                 v = power() - 1f;
+                break;
+            case "missing":
+                v = 1f - power();
                 break;
             case "half":
                 v = power() / 2f;
@@ -278,10 +296,17 @@ public final class Captains {
                 case FEN:
                     if (!effect(t, Modules.HOUSING)) b += c.coin > 0 ? n(FEN, "good") : c.coin < 0 ? -n(FEN, "bad") : 0f;
                     break;
+                case HANA:
+                    b += happy();
+                    break;
+                case CASPIAN:
+                    if (biggest(f) == m) b += n(CASPIAN, "better");
+                    break;
                 default:
             }
         }
         if (works(t) && fleetWide(VARRO) && afterWin()) b += n(VARRO, "fleet");
+        if (Modules.get().isLab(t) && inHyperspace() && fleetWide(IMRE)) b += n(IMRE, "labs");
         return b;
     }
 
@@ -316,6 +341,7 @@ public final class Captains {
         float k = 1f;
         if (alike > 0 && fleetWide(KEEL)) k *= 1f - Math.min(n(KEEL, "most"), alike * n(KEEL, "each"));
         if (effect(m.type(), Modules.FUEL) && fleetWide(VASH)) k *= Math.max(0f, 1f - power() * (1f - fuelLevel));
+        if (m.type() != null && Modules.sizeRank(m.type().size) >= Modules.sizeRank("large") && fleetWide(CASPIAN)) k *= 1f - n(CASPIAN, "light");
         return k;
     }
 
@@ -477,10 +503,144 @@ public final class Captains {
         return g;
     }
 
+    // ---- 1.16.0 (FZ-156): captains from other mods ----
+
+    /**
+     * Hana: whole points of stability, as {@link #readStability} last saw them. Modules can't ask for the stability itself:
+     * an Entertainment Deck on her frame makes stability, so the two would ask each other forever.
+     */
+    public static int stabilityLevel;
+
+    /** Hana: the share better her frame's modules work now. */
+    public static float happy() {
+        return fleetWide(HANA) ? Math.max(0f, stabilityLevel - n(HANA, "from")) * n(HANA, "better") : 0f;
+    }
+
+    /** Reads the stability for {@link #happy}; true when it changed. Better Entertainment Decks raise it again, so a few times. */
+    public static boolean readStability() {
+        if (!fleetWide(HANA)) return false;
+        boolean moved = false;
+        for (int i = 0; i < 10; i++) {
+            int now = (int) Math.floor(fromzero.flotilla.Stores.stability() + 0.001f);
+            if (now == stabilityLevel) break;
+            stabilityLevel = now;
+            moved = true;
+        }
+        return moved;
+    }
+
+    /** Hana: what the stability embarked crew cost is multiplied by. */
+    public static float crewStability() {
+        return fleetWide(HANA) ? 1f - n(HANA, "crew") : 1f;
+    }
+
+    /** Noa: what her frame's thrust is multiplied by. */
+    public static float thrust(Frame f) {
+        return commands(f, NOA) ? 1f + n(NOA, "thrust") : 1f;
+    }
+
+    /** Noa: extra burn for the whole fleet. */
+    public static int extraBurn() {
+        return fleetWide(NOA) ? Math.round(n(NOA, "burn")) : 0;
+    }
+
+    /** For the runtime check, which has no fleet. */
+    public static boolean testHyperspace;
+
+    private static boolean inHyperspace() {
+        if (testHired != null) return testHyperspace;
+        return Global.getSector() != null && fromzero.research.Perks.hyperspace(Global.getSector().getPlayerFleet());
+    }
+
+    /** Imre: what the weight of the modules on a frame is multiplied by now. */
+    public static float phased(Frame f) {
+        return inHyperspace() && commands(f, IMRE) ? Math.max(0f, 1f - power()) : 1f;
+    }
+
+    /** Vesna: modules on this frame share their synergies wherever they are on it. */
+    public static boolean anywhere(Frame f) {
+        return commands(f, VESNA);
+    }
+
+    /**
+     * Vesna: how strong a good synergy on her frame is; {@code touching}: the modules would have it without her. Weaker
+     * effects only weaken the ones that are hers.
+     */
+    public static float synergy(Frame f, boolean touching) {
+        if (!anywhere(f)) return 1f;
+        float s = power();
+        return s >= 1f ? s : touching ? 1f : s;
+    }
+
+    /** Vesna: what the fuel for a Transverse Jump is multiplied by. */
+    private static float jumpFuel() {
+        return fleetWide(VESNA) ? Math.max(0f, 1f - power()) : 1f;
+    }
+
+    /** The base game's own number, or another mod's. */
+    private static float jumpNormal = -1f;
+    private static float jumpSet = -1f;
+
+    /** The base game charges a Transverse Jump this many light-years of fuel: one public number for everybody. */
+    private static void jump(float mult) {
+        float now = com.fs.starfarer.api.impl.campaign.abilities.FractureJumpAbility.FUEL_USE_MULT;
+        if (jumpSet < 0f || now != jumpSet) jumpNormal = now;
+        if (mult == 1f) {
+            if (jumpSet >= 0f) com.fs.starfarer.api.impl.campaign.abilities.FractureJumpAbility.FUEL_USE_MULT = jumpNormal;
+            jumpSet = -1f;
+            return;
+        }
+        jumpSet = jumpNormal * mult;
+        com.fs.starfarer.api.impl.campaign.abilities.FractureJumpAbility.FUEL_USE_MULT = jumpSet;
+    }
+
+    /** Isaura: the AI core the labs and production modules of her frame work as if they had; null without her. */
+    public static String core(Frame f, Module m) {
+        Modules.Type t = m == null ? null : m.type();
+        return t != null && (Modules.get().isLab(t) || Modules.get().produces(t)) && commands(f, ISAURA) ? coreId() : null;
+    }
+
+    private static String coreId() {
+        return power() < 1f ? Commodities.GAMMA_CORE : power() >= 1.5f ? Commodities.ALPHA_CORE : Commodities.BETA_CORE;
+    }
+
+    private static String coreName() {
+        return power() < 1f ? "a Gamma Core" : power() >= 1.5f ? "an Alpha Core" : "a Beta Core";
+    }
+
+    /** Isaura: more good traits for a frame ordered at a colony now. */
+    public static int orderTraits() {
+        return fleetWide(ISAURA) ? Math.round(n(ISAURA, "traits")) : 0;
+    }
+
+    /** Caspian: the biggest module of his frame; of several as big, the first that works. Null without him. */
+    public static Module biggest(Frame f) {
+        if (!commands(f, CASPIAN)) return null;
+        Module best = null;
+        boolean works = false;
+        for (Module m : f.modules()) {
+            Modules.Type t = m.type();
+            if (t == null || fromzero.flotilla.Rares.isRule(t)) continue;
+            int bigger = best == null ? 1 : Integer.compare(t.size(), best.type().size());
+            if (bigger < 0 || bigger == 0 && works) continue;
+            boolean on = Flotilla.strength(f, m) > 0f;
+            if (bigger > 0 || on) {
+                best = m;
+                works = on;
+            }
+        }
+        return best;
+    }
+
+    public static float biggestBonus() {
+        return n(CASPIAN, "better");
+    }
+
     // ---- The days ----
 
     private static boolean lowFuel;
     private static boolean won;
+    private static boolean hyper;
 
     /** Twice a second: the fuel level and the room for metals. True when the fleet's numbers have to follow. */
     public static boolean watch(CampaignFleetAPI fleet) {
@@ -496,6 +656,13 @@ public final class Captains {
             metalRoom = room;
             follow = true;
         }
+        jump(jumpFuel());
+        boolean in = inHyperspace() && fleetWide(IMRE);
+        if (in != hyper) {
+            hyper = in;
+            follow = true;
+        }
+        if (readStability()) follow = true;
         boolean win = fleetWide(VARRO) && afterWin();
         if (win != won) {
             won = win;
@@ -509,7 +676,10 @@ public final class Captains {
         fuelLevel = 1f;
         lowFuel = false;
         won = false;
+        hyper = false;
         metalRoom = 0f;
+        stabilityLevel = 0;
+        jump(1f);
     }
 
     public static void daily() {
@@ -685,12 +855,22 @@ public final class Captains {
 
     // ---- Hiring ----
 
+    /** 1.16.0 (FZ-156): what the captain's own faction has to think of you first, or null when you can hire them. */
+    public static String needs(CaptainDefs.Def d) {
+        if (d.minRel <= 0f || d.faction == null) return null;
+        FactionAPI faction = Global.getSector().getFaction(d.faction);
+        if (faction == null || Math.round(faction.getRelToPlayer().getRel() * 100f) >= Math.round(d.minRel * 100f)) return null;
+        return "You need a relationship of " + Math.round(d.minRel * 100f) + " with " + faction.getDisplayNameWithArticle() + ".";
+    }
+
     /** Null when hired, or the reason not. */
     public static String hire(String id) {
         CaptainDefs.Def d = CaptainDefs.get().def(id);
         Captain c = get(id);
         if (d == null || c == null) return "There's nobody to hire here.";
         if (c.hired) return d.name() + " already works for you.";
+        String no = needs(d);
+        if (no != null) return no;
         float credits = Global.getSector().getPlayerFleet().getCargo().getCredits().get();
         if (credits < d.hire) return "You don't have enough credits.";
         Global.getSector().getPlayerFleet().getCargo().getCredits().subtract(d.hire);

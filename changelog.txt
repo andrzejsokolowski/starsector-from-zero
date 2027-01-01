@@ -1,3 +1,9 @@
+Version 1.16.0 (2027-01-02)
+- Six new captains from other mods, each with their own portrait and effects. They only appear if you have that mod.
+- United Aurora Federation: Hana Kurose and Noa Hayami, at New Aurora.
+- Domain Phase Lab: Dr. Imre Castell and Vesna Holm, at Research Site V.
+- Sephira Conclave: Isaura Venn and Caspian Rhode, at Starkeep Sephira. Both need a relationship of 66 with the Conclave.
+
 Version 1.15.0 (2027-01-01)
 - With Rule Book - Renewed 2.6.3, the rules Diploma Mill and Top of the Class make captains' effects weaker or stronger. The effect texts always show the numbers you get.
 

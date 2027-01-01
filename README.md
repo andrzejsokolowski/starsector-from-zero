@@ -31,7 +31,8 @@ frames and can have up to eight.
 - **Ships, weapons and fighters:** anything you have the blueprint for, once you have a Nanoforge
 
 Many modules need crew, and the crew needs food. There are also 13 captains you can hire around the Sector, each
-with one effect for the frame they command and one for your whole fleet.
+with one effect for the frame they command and one for your whole fleet. United Aurora Federation, Domain Phase Lab
+and Sephira Conclave each add two more.
 
 More pictures are in [screenshots](screenshots).
 

@@ -124,7 +124,13 @@
 			"fw_furnishings": "graphics/from_zero/portraits/fw_furnishings.png",
 			"fw_arena": "graphics/from_zero/portraits/fw_arena.png",
 			"fw_fikenhild": "graphics/from_zero/portraits/fw_fikenhild.png",
-			"fw_ancyra": "graphics/from_zero/portraits/fw_ancyra.png"
+			"fw_ancyra": "graphics/from_zero/portraits/fw_ancyra.png",
+			"uaf_hana": "graphics/from_zero/portraits/uaf_hana.png",
+			"uaf_noa": "graphics/from_zero/portraits/uaf_noa.png",
+			"dpl_imre": "graphics/from_zero/portraits/dpl_imre.png",
+			"dpl_vesna": "graphics/from_zero/portraits/dpl_vesna.png",
+			"sc_isaura": "graphics/from_zero/portraits/sc_isaura.png",
+			"sc_caspian": "graphics/from_zero/portraits/sc_caspian.png"
 		},
 		"fz_trait_icons": {
 			"light": "graphics/from_zero/traits/light.png",
