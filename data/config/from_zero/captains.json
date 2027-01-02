@@ -1,5 +1,5 @@
 {
-	"#captains": "1.14.0 (FZ-150, the author: 'I want to get rid of captains. I want to convert foremen into captains'): the frame captains, one person each, waiting in the comm directory of their own market until hired. markets: market ids to look for; names: market names when no id matches. One whose market is not in the game does not appear. hire: credits, paid once; no pay after that. pilot: the Piloted Frame effect, on the frame they command. fleet: the Fleet-wide effect, on every frame while they command any of them. numbers: what the code of that effect (captains/Captains.java, by captain id) reads; the texts take them as {key} or {key%}, so they follow the rule of Rule Book - Renewed that makes captains' effects weaker or stronger (1.15.0). less, more, most: the texts while effects are weaker, stronger, and twice as strong, where the normal one can't say it; most falls back to more. note: one more line. ngpCarry: with New Game Plus - Renewed, hired from the start of every later game. mod: only with that mod on. faction and minRel (1.16.0, FZ-156): the relationship you need with that faction to hire them, 0.66 is 66.",
+	"#captains": "1.14.0 (FZ-150, the author: 'I want to get rid of captains. I want to convert foremen into captains'): the frame captains, one person each, waiting in the comm directory of their own market until hired. markets: market ids to look for; names: market names when no id matches. One whose market is not in the game does not appear. hire: credits, paid once; no pay after that. pilot: the Piloted Frame effect, on the frame they command. fleet: the Fleet-wide effect, on every frame while they command any of them. numbers: what the code of that effect (captains/Captains.java, by captain id) reads; the texts take them as {key} or {key%}, so they follow the rule of Rule Book - Renewed that makes captains' effects weaker or stronger (1.15.0). less, more, most: the texts while effects are weaker, stronger, and twice as strong, where the normal one can't say it; most falls back to more. note: one more line. ngpCarry: with New Game Plus - Renewed, hired from the start of every later game. mod: only with that mod on. faction and minRel (1.16.0, FZ-156): the relationship you need with that faction to hire them, 0.33 is 33.",
 	"captains": [
 		{"id": "fw_chicomoztoc", "first": "Marta", "last": "Keel", "gender": "female", "markets": ["chicomoztoc"], "names": ["Chicomoztoc"], "hire": 250000,
 			"pitch": "My frames are the lightest you'll find. Ask anyone at the yards.",
@@ -116,15 +116,16 @@
 				"fleet": "Transverse Jump uses {power%} less fuel."},
 			"more": {"pilot": "Modules on this frame don't have to touch each other for their synergies, and those synergies are {over%} stronger."},
 			"numbers": {}},
-		{"id": "sc_isaura", "mod": "bb_plus", "first": "Isaura", "last": "Venn", "gender": "female", "markets": ["conclave_starkeep"], "names": ["Conclave Starkeep", "Starkeep"], "faction": "sephira_conclave", "minRel": 0.66, "hire": 750000,
+		{"id": "sc_isaura", "mod": "bb_plus", "first": "Isaura", "last": "Venn", "gender": "female", "markets": ["conclave_starkeep"], "names": ["Conclave Starkeep", "Starkeep"], "faction": "sephira_conclave", "minRel": 0.33, "hire": 750000,
 			"pitch": "Everything I build runs on Sigma matter, and it never wears out.",
 			"pilot": "Labs and production modules on this frame work as if they had {core}. It never burns out.",
 			"fleet": "Frames you order at your colonies get {traits}.",
 			"numbers": {"traits": 1}},
-		{"id": "sc_caspian", "mod": "bb_plus", "first": "Caspian", "last": "Rhode", "gender": "male", "markets": ["conclave_starkeep"], "names": ["Conclave Starkeep", "Starkeep"], "faction": "sephira_conclave", "minRel": 0.66, "hire": 600000,
+		{"id": "sc_caspian", "mod": "bb_plus", "first": "Caspian", "last": "Rhode", "gender": "male", "markets": ["conclave_starkeep"], "names": ["Conclave Starkeep", "Starkeep"], "faction": "sephira_conclave", "minRel": 0.33, "hire": 600000,
 			"pitch": "I've only ever commanded big ships, and I don't plan to change that now.",
 			"pilot": "The biggest module on this frame works {better%} better.",
 			"fleet": "L and XL modules weigh {light%} less.",
-			"numbers": {"better": 0.5, "light": 0.25}}
+			"most": {"fleet": "L and XL modules weigh nothing."},
+			"numbers": {"better": 1, "light": 0.5}}
 	]
 }

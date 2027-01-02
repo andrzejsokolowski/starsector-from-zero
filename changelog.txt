@@ -1,3 +1,8 @@
+Version 1.16.1 (2027-01-02)
+- Isaura Venn and Caspian Rhode (Sephira Conclave) now need a relationship of 33 instead of 66.
+- Isaura Venn: labs and production modules on her frame work as if they had an Alpha Core instead of a Beta Core. Your own Alpha Cores in her labs don't burn out.
+- Caspian Rhode: the biggest module on his frame works 100% better instead of 50%, and L and XL modules weigh 50% less instead of 25%.
+
 Version 1.16.0 (2027-01-02)
 - Six new captains from other mods, each with their own portrait and effects. They only appear if you have that mod.
 - United Aurora Federation: Hana Kurose and Noa Hayami, at New Aurora.

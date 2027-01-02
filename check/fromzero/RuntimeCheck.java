@@ -1523,29 +1523,35 @@ public final class RuntimeCheck {
         // Isaura Venn.
         String isaura = fromzero.captains.Captains.ISAURA;
         fromzero.flotilla.Module forge = loose(deck, "supply_forge");
-        fromzero.flotilla.Modules.Core beta = mods.core("beta_core");
+        fromzero.flotilla.Modules.Core alpha = mods.core("alpha_core");
         command(isaura, deck);
-        expect("Isaura: labs", "beta_core", fromzero.flotilla.Rares.core(deck, far));
-        expect("Isaura: production", beta.uses, fromzero.flotilla.Flotilla.coreUses(deck, forge));
+        expect("Isaura: labs", "alpha_core", fromzero.flotilla.Rares.core(deck, far));
+        expect("Isaura: production", alpha.uses, fromzero.flotilla.Flotilla.coreUses(deck, forge));
         expect("Isaura: not Quarters", null, fromzero.flotilla.Rares.core(deck, quarters));
-        expect("Isaura: half more research", 1f, fromzero.flotilla.Flotilla.coreResearch(deck, far, 2f));
+        expect("Isaura: twice the research", 2f, fromzero.flotilla.Flotilla.coreResearch(deck, far, 2f));
         far.core = "gamma_core";
-        expect("Isaura: better than a Gamma Core", "beta_core", fromzero.flotilla.Rares.core(deck, far));
+        expect("Isaura: better than a Gamma Core", "alpha_core", fromzero.flotilla.Rares.core(deck, far));
         fromzero.flotilla.Cores.burn(one);
         expect("Isaura: which doesn't wear down", 0, far.coreDays);
         far.core = "alpha_core";
-        expect("Isaura: an Alpha Core still counts", "alpha_core", fromzero.flotilla.Rares.core(deck, far));
+        fromzero.flotilla.Cores.burn(one);
+        expect("Isaura: an Alpha Core in the lab doesn't wear down either", 0, far.coreDays);
+        rule("captain_mult", 0.75);
+        expect("Isaura, a bit weaker: that Alpha Core is better", "alpha_core", fromzero.flotilla.Rares.core(deck, far));
         fromzero.flotilla.Cores.burn(one);
         expect("and wears down", 1, far.coreDays);
+        RuleHooks.test = null;
         far.core = null;
         far.coreDays = 0;
         expect("Isaura: one more good trait", 1, fromzero.captains.Captains.orderTraits());
-        expect("Isaura needs the Conclave's trust", "sephira_conclave 0.66", fromzero.captains.CaptainDefs.get().def(isaura).faction + " "
+        expect("Isaura needs the Conclave's trust", "sephira_conclave 0.33", fromzero.captains.CaptainDefs.get().def(isaura).faction + " "
                 + fromzero.captains.CaptainDefs.get().def(isaura).minRel);
         rule("captain_mult", 0.5);
         expect("Isaura, weaker: a Gamma Core", "gamma_core", fromzero.flotilla.Rares.core(deck, far));
+        rule("captain_mult", 0.75);
+        expect("Isaura, a bit weaker: a Beta Core", "beta_core", fromzero.flotilla.Rares.core(deck, far));
         rule("captain_mult", 2);
-        expect("Isaura, twice as strong: an Alpha Core", "alpha_core", fromzero.flotilla.Rares.core(deck, far));
+        expect("Isaura, twice as strong: still an Alpha Core", "alpha_core", fromzero.flotilla.Rares.core(deck, far));
         expect("and two traits", 2, fromzero.captains.Captains.orderTraits());
         RuleHooks.test = null;
         command(isaura, o);
@@ -1555,14 +1561,17 @@ public final class RuntimeCheck {
         command(caspian, deck);
         fromzero.flotilla.Module big = loose(deck, "large_hauler");
         float heavy = big.weight();
-        expect("Caspian: the biggest module", 0.5f, fromzero.captains.Captains.moduleBonus(deck, big));
+        expect("Caspian: the biggest module", 1f, fromzero.captains.Captains.moduleBonus(deck, big));
         expect("Caspian: no other", 0f, fromzero.captains.Captains.moduleBonus(deck, far));
-        expect("Caspian: of two small tanks only one", 0.5f, sum(f, caspian, t1, t2));
+        expect("Caspian: of two small tanks only one", 1f, sum(f, caspian, t1, t2));
         command(caspian, f);
-        expect("Caspian: a large module 25% lighter anywhere", (float) Math.round(heavy * 0.75f), fromzero.flotilla.Flotilla.weight(deck, big));
+        expect("Caspian: a large module half as heavy anywhere", (float) Math.round(heavy * 0.5f), fromzero.flotilla.Flotilla.weight(deck, big));
         expect("Caspian: a small one as heavy", far.weight(), fromzero.flotilla.Flotilla.weight(deck, far));
         says(caspian, false, pct(caspian, "better"));
         says(caspian, true, pct(caspian, "light"));
+        rule("captain_mult", 2);
+        expect("Caspian, twice as strong: a large module weighs nothing", 0f, fromzero.flotilla.Flotilla.weight(deck, big));
+        RuleHooks.test = null;
         fromzero.captains.Captains.testHired = new ArrayList<>();
     }
 

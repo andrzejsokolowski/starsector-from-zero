@@ -103,13 +103,16 @@ public final class Rares {
         return holder == null ? null : holder.core;
     }
 
-    /** 1.16.0 (FZ-156): the core Isaura Venn stands in for, when the module has no better one. Null otherwise. */
+    /**
+     * 1.16.0 (FZ-156): the core Isaura Venn stands in for, when the module has no better one. Null otherwise.
+     * 1.16.1: also when its own is as good, so that an Alpha Core in a lab doesn't wear down for nothing.
+     */
     public static String captainCore(Frame f, Module m) {
         String id = fromzero.captains.Captains.core(f, m);
         if (id == null) return null;
         Module own = realHolder(f, m);
         Modules mods = Modules.get();
-        return rank(mods, id) > (own == null ? -1 : rank(mods, own.core)) ? id : null;
+        return rank(mods, id) >= (own == null ? -1 : rank(mods, own.core)) ? id : null;
     }
 
     /**

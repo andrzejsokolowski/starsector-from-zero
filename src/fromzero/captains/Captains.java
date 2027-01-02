@@ -600,12 +600,13 @@ public final class Captains {
         return t != null && (Modules.get().isLab(t) || Modules.get().produces(t)) && commands(f, ISAURA) ? coreId() : null;
     }
 
+    /** 1.16.1 (FZ-156, the author: "Production modules and labs with an alpha on one frame"): worse only while effects are weaker. */
     private static String coreId() {
-        return power() < 1f ? Commodities.GAMMA_CORE : power() >= 1.5f ? Commodities.ALPHA_CORE : Commodities.BETA_CORE;
+        return power() >= 1f ? Commodities.ALPHA_CORE : power() >= 0.75f ? Commodities.BETA_CORE : Commodities.GAMMA_CORE;
     }
 
     private static String coreName() {
-        return power() < 1f ? "a Gamma Core" : power() >= 1.5f ? "an Alpha Core" : "a Beta Core";
+        return power() >= 1f ? "an Alpha Core" : power() >= 0.75f ? "a Beta Core" : "a Gamma Core";
     }
 
     /** Isaura: more good traits for a frame ordered at a colony now. */

@@ -1360,3 +1360,11 @@ burn out after 3 months of research", then "I dont want to make alpha cores over
   helmeted, in its realistic look, not its anime one. Compare the new picture with the mod's own at 128 px: one came out as a near-copy and was thrown away.
 - Isaura's extra good trait is stored on the order (`Job.goodTraits`) when it's placed. Frames built at colonies have no random bad traits.
 - Income with the late example fleet and eight captains stays under the limit: 199,242 a month at most (Varro with Hana among the other seven).
+
+1.16.1:
+
+- FZ-156: the author found 66 with the Conclave too much and asked for 33, and for Isaura and Caspian to be a bit stronger: an Alpha Core on Isaura's frame
+  (Beta at 0.75, Gamma at 0.5 of the captain rule), and 100% and 50% for Caspian.
+- `Rares.captainCore` also stands in for a core as good as Isaura's, so an Alpha Core in a lab on that frame doesn't wear down. An Omega Core still works and wears.
+- Income, late example fleet: Caspian 156,449 a month with seven others, 173,160 after a win; Isaura 146,875 and 164,815. Trying every captain on every
+  frame, one after another, the best is 199,717 after a win, with neither of them in it: the limit holds.
