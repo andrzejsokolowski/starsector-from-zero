@@ -1368,3 +1368,13 @@ burn out after 3 months of research", then "I dont want to make alpha cores over
 - `Rares.captainCore` also stands in for a core as good as Isaura's, so an Alpha Core in a lab on that frame doesn't wear down. An Omega Core still works and wears.
 - Income, late example fleet: Caspian 156,449 a month with seven others, 173,160 after a win; Isaura 146,875 and 164,815. Trying every captain on every
   frame, one after another, the best is 199,717 after a win, with neither of them in it: the limit holds.
+
+2.0.0:
+
+- FZ-158, the author: "a scrollable list instead of up/down thing ... hover over the skills to find out what it does ... icons for the skills that they
+  have and have dedicated slots". `CaptainBoard.Bar` scrolls both lists (the Captains page and the one on the Frames page) by whole rows. A card shows no effect
+  text: `slot` puts it in the tooltip, for hired captains with `now(c)`.
+- Skill icons: settings.json graphics `fz_captain_skills`, `<captain id>_pilot` and `_fleet`, 72 px files in graphics/from_zero/skills. Blue for the Piloted Frame
+  effect, green for the Fleet-wide effect, in the look of the base game's skill icons. RuntimeCheck fails when one is missing: a new captain needs two.
+- Small icons are painted as one sheet and cut (the author's idea, against Gemini's limit): a 3x3 layout with magenta gaps, an approved icon and a sheet of the base
+  game's icons attached. Sheets in art-source/skills.

@@ -1595,8 +1595,12 @@ public final class RuntimeCheck {
         d = loadCaptains();
         JSONObject portraits = json("data/config/settings.json").getJSONObject("graphics")
                 .getJSONObject(fromzero.captains.Captains.PORTRAITS);
+        JSONObject skills = json("data/config/settings.json").getJSONObject("graphics").getJSONObject(fromzero.captains.Captains.SKILLS);
         for (fromzero.captains.CaptainDefs.Def x : d.all()) {
             expect("portrait of " + x.id, true, portraits.has(x.id) && Files.exists(Paths.get(portraits.getString(x.id))));
+            for (String s : new String[] {x.id + "_pilot", x.id + "_fleet"}) {
+                expect("icon of " + s, true, skills.has(s) && Files.exists(Paths.get(skills.getString(s))));
+            }
             for (String t : new String[] {x.pilot(), x.fleet(), x.note, x.pitch}) {
                 expect(x.id + " says less, never fewer", false, t.contains("fewer"));
                 expect(x.id + " is plain ASCII", true, t.chars().allMatch(ch -> ch >= 32 && ch < 127));

@@ -45,6 +45,8 @@ public final class Captains {
     public static final String POST = "fz_frame_captain";
     /** settings.json graphics category with each captain's painted portrait, by their id. */
     public static final String PORTRAITS = "fz_captain_portraits";
+    /** 2.0.0 (FZ-158): the icons of both effects, by captain id with "_pilot" or "_fleet". */
+    public static final String SKILLS = "fz_captain_skills";
     /** saves/common: the captains who carry into later games with New Game Plus - Renewed. */
     public static final String CARRY_FILE = "from_zero/captains_carry.json";
     public static final String NGP_ID = "ngp_renewed";
@@ -781,6 +783,16 @@ public final class Captains {
     public static String portraitPath(CaptainDefs.Def d) {
         try {
             String path = Global.getSettings().getSpriteName(PORTRAITS, d.id);
+            return path == null || path.isEmpty() ? null : path;
+        } catch (Throwable ignored) {
+            return null;
+        }
+    }
+
+    /** 2.0.0 (FZ-158): the path of an effect's icon, or null. */
+    public static String skillPath(CaptainDefs.Def d, boolean pilot) {
+        try {
+            String path = Global.getSettings().getSpriteName(SKILLS, d.id + (pilot ? "_pilot" : "_fleet"));
             return path == null || path.isEmpty() ? null : path;
         } catch (Throwable ignored) {
             return null;

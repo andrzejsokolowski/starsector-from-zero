@@ -442,6 +442,10 @@ public final class FromZeroPage implements ManagePage {
                 rebuild();
                 return true;
             }
+            if ((mode == Mode.CAPTAINS || pickingCaptain()) && captains.onPress(button, x, y, mode != Mode.CAPTAINS)) {
+                rebuild();
+                return true;
+            }
             if (mode == Mode.FRAMES && !ordering && button == 0 && framesView != null
                     && framesView.moduleAt(x, y) != null) {
                 // A click on the frame's modules opens them on the Modules page.
@@ -458,6 +462,12 @@ public final class FromZeroPage implements ManagePage {
             else if (mode == Mode.QUARTERS) cabin.onRelease(button, x, y);
             else if (mode == Mode.RESEARCH) research.onRelease(button, x, y);
             else if (mode == Mode.PRODUCTION) production.onRelease(button, x, y);
+            else captains.onRelease();
+        }
+
+        /** The Frames page shows the list to pick a captain from. */
+        private boolean pickingCaptain() {
+            return mode == Mode.FRAMES && !ordering && CaptainBoard.PICKING.equals(upgrades.picking);
         }
 
         @Override
@@ -468,6 +478,9 @@ public final class FromZeroPage implements ManagePage {
                 if (research.onMouse(x, y)) rebuild();
             } else if (mode == Mode.PRODUCTION) {
                 if (production.onMouse(x, y)) rebuild();
+            } else if (mode == Mode.CAPTAINS || pickingCaptain()) {
+                framesHover = null;
+                if (captains.onMouse(y, mode != Mode.CAPTAINS)) rebuild();
             } else framesHover = framesView == null || ordering ? null : framesView.moduleAt(x, y);
         }
 
@@ -534,7 +547,7 @@ public final class FromZeroPage implements ManagePage {
             }
             if (mode == Mode.CAPTAINS) {
                 if (y < TOP) return false;
-                captains.scroll(dir);
+                captains.scroll(dir, false);
                 rebuild();
                 return true;
             }
@@ -548,7 +561,7 @@ public final class FromZeroPage implements ManagePage {
                 return true;
             }
             if (mode == Mode.FRAMES && !ordering && x > M + LIST_W && CaptainBoard.PICKING.equals(upgrades.picking)) {
-                captains.scrollPicker(dir);
+                captains.scroll(dir, true);
                 rebuild();
                 return true;
             }

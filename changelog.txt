@@ -1,3 +1,9 @@
+Version 2.0.0 (2027-01-02)
+- The Captains page is a list that scrolls with the mouse wheel or a scroll bar.
+- Each captain has two slots with an icon, one for the Piloted Frame effect and one for the Fleet-wide effect. Hover over an icon to see what the effect does.
+- All 38 effects have their own icon.
+- The list where you choose a captain for a frame works the same way.
+
 Version 1.16.1 (2027-01-02)
 - Isaura Venn and Caspian Rhode (Sephira Conclave) now need a relationship of 33 instead of 66.
 - Isaura Venn: labs and production modules on her frame work as if they had an Alpha Core instead of a Beta Core. Your own Alpha Cores in her labs don't burn out.
